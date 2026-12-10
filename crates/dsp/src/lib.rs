@@ -13,6 +13,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod halfband_coefs;
 pub mod denormal;
 pub mod oversample;
+pub mod rng;
 pub mod smooth;
 
 #[cfg(test)]
