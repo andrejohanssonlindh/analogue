@@ -3,6 +3,19 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-11)
+- Done: Phase 0 (scaffold, check.py, render CLI, web/Pages, verifier PASS), Phase 2
+  (measurement harness: alias, response, self-oscillation, envelope, click and fuzz
+  meters; verifier PASS on the 4th run after fixes P2.4a/b and P2.5a/b/c), Phase 3 (DSP
+  infrastructure: smoother, 2x/4x halfband oversampler, denormal protection, seeded
+  PRNGs, allocation guard, fast math; verifier PASS). check.py green; 3 of 17
+  thresholds measured (oversampler stopband/ripple, allocations in process).
+- Blocked: P1.1 (sources into refs/) waits for the user's approval to download; the
+  candidates and their status are in spec/sources.md. Everything else (Phase 1 spec
+  work and Phases 4-14) depends on it, so no runnable task remains.
+- HUMAN tasks waiting: none is runnable yet (P1.8, P5.11, P14.4, P14.5 all depend on
+  unfinished work).
+
 One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 
 2026-12-10 P0.1 PASS workspace (dsp, engine, render, wasm) builds; fmt/clippy -D warnings/test clean (3 unit tests); tools/check.py not yet present (created in P0.3)
