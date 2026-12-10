@@ -1,0 +1,10 @@
+[package]
+name = "alloc-guard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Test-only global allocator that counts heap allocations made inside a guarded scope."
+
+[lints]
+workspace = true

@@ -11,3 +11,6 @@ dsp = { path = "../dsp" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+alloc-guard = { path = "../alloc-guard" }

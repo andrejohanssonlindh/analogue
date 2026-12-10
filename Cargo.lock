@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "alloc-guard"
+version = "0.1.0"
+
+[[package]]
 name = "dsp"
 version = "0.1.0"
 dependencies = [
@@ -14,6 +18,7 @@ dependencies = [
 name = "engine"
 version = "0.1.0"
 dependencies = [
+ "alloc-guard",
  "dsp",
 ]
 

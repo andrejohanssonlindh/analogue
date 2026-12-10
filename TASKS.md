@@ -39,7 +39,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P3.2 Polyphase halfband oversampler 2x/4x (deps: P2.7) — stopband/ripple thresholds met; latency logged
 - [x] P3.3 Denormal protection + benchmark (deps: P2.7) — bench result in DECISIONS
 - [x] P3.4 Seeded PRNGs: noise, random walk, tolerance profiles (deps: P2.7) — determinism test (same seed = identical output)
-- [ ] P3.5 Allocation-guard test allocator (deps: P2.7) — test proves it catches a deliberate allocation
+- [x] P3.5 Allocation-guard test allocator (deps: P2.7) — test proves it catches a deliberate allocation
 - [ ] P3.6 Fast tanh/exp2/tan with measured max error (deps: P2.7) — error table in reports/
 - [ ] P3.7 Phase 3 verifier sign-off (deps: P3.1, P3.2, P3.3, P3.4, P3.5, P3.6) — verifier PASS logged
 
