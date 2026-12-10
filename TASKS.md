@@ -31,7 +31,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P2.3 measure_selfosc.py + tests on synthetic sines (deps: P0.8) — pitch error < 0.5 cent on synthetic input
 - [ ] P2.4 measure_env.py + tests on synthetic RC curves (deps: P0.8) — time error < 1% on synthetic input
 - [ ] P2.5 measure_clicks.py + tests (deps: P0.8) — detects injected steps, no false positives on clean sines
-- [ ] P2.6 fuzz.py driver for render CLI (deps: P0.4) — runs 100 cases against the skeleton
+- [x] P2.6 fuzz.py driver for render CLI (deps: P0.4) — runs 100 cases against the skeleton
 - [ ] P2.7 Phase 2 verifier sign-off (deps: P2.1, P2.2, P2.3, P2.4, P2.5, P2.6) — verifier PASS logged
 
 ## Phase 3 — DSP infrastructure
@@ -98,7 +98,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
 - [ ] P9.4 Retune action (deps: P9.1) — drift reset test
 - [ ] P9.5 Native CPU benchmark (deps: P9.1) — native CPU threshold met
-- [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5) — verifier PASS logged
+- [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
 ## Phase 10 — Web runtime
 - [ ] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
@@ -139,3 +139,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 ## Added tasks
 - [ ] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
 - [ ] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio
+- [ ] P9.2a fuzz.py generates patches from spec/controls.json (random values within each control's range, plus extremes) (deps: P9.2, P2.6) — fuzz test asserts every generated patch validates against the patch model

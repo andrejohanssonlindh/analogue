@@ -1,0 +1,218 @@
+"""Fuzz driver for the render CLI: random patches + event streams, checked for
+NaN/Inf, bounded peak and DC runaway. Fully seeded: the same --seed gives the same cases.
+
+Usage:
+  python tools/fuzz.py --cases 100 --seed 1 [--duration-s 1.0]
+                       [--render-bin target/release/render.exe]
+                       [--summary reports/fuzz-summary.json]
+                       [--metrics reports/metrics/stability.json] [--keep]
+
+Exit 0 when every case passes, 1 otherwise. Failing cases keep their inputs in
+--work-dir so they can be re-rendered by hand.
+
+Patches are generic JSON objects until the patch model exists; generating them from
+spec/controls.json is task P9.2a.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# What counts as a failure (see DECISIONS.md D-001).
+PEAK_MAX = 2.0  # linear full scale; +6 dBFS headroom over nominal output
+DC_WINDOW_S = 0.1  # trailing window for the DC check
+DC_MAX = 0.1  # |mean| over the trailing window
+
+SAMPLE_RATES = (44_100, 48_000, 96_000)
+KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty")
+
+
+# ------------------------------------------------------------- case generation
+
+
+def _t(rng: random.Random, duration: float) -> float:
+    return round(rng.uniform(0.0, duration), 6)
+
+
+def _note_on(t: float, note: int, velocity: int) -> dict:
+    return {"t": t, "type": "note_on", "note": note, "velocity": velocity}
+
+
+def _note_off(t: float, note: int) -> dict:
+    return {"t": t, "type": "note_off", "note": note}
+
+
+def make_events(rng: random.Random, kind: str, duration: float) -> list[dict]:
+    ev: list[dict] = []
+    if kind == "empty":
+        return ev
+    if kind == "random":
+        for _ in range(rng.randint(1, 40)):
+            note = rng.randint(0, 127)
+            t_on = _t(rng, duration)
+            ev.append(_note_on(t_on, note, rng.randint(0, 127)))
+            if rng.random() < 0.8:
+                ev.append(_note_off(round(rng.uniform(t_on, duration), 6), note))
+    elif kind == "chord_overflow":
+        # More simultaneous notes than voices, then release in random order.
+        notes = rng.sample(range(24, 109), rng.randint(6, 16))
+        t0 = _t(rng, duration / 2)
+        ev += [_note_on(t0, n, rng.randint(1, 127)) for n in notes]
+        rng.shuffle(notes)
+        ev += [_note_off(_t(rng, duration), n) for n in notes]
+    elif kind == "burst":
+        # Many very short notes, including retriggers of the same note.
+        note = rng.randint(0, 127)
+        step = duration / 200
+        for k in range(200):
+            n = note if rng.random() < 0.5 else rng.randint(0, 127)
+            ev.append(_note_on(round(k * step, 6), n, rng.randint(1, 127)))
+            ev.append(_note_off(round(k * step + step / 2, 6), n))
+    elif kind == "edges":
+        # Extreme notes and velocities at the very start and very end.
+        for n in (0, 127, 0, 127):
+            ev.append(_note_on(0.0, n, rng.choice((0, 1, 127))))
+        ev.append(_note_off(duration, 0))
+        ev.append(_note_on(duration, 64, 127))
+        ev.append(_note_off(0.0, 127))  # note-off before/without a matching note-on
+    else:
+        raise ValueError(f"unknown kind {kind}")
+    return ev
+
+
+def make_patch(rng: random.Random) -> dict:
+    params = {f"p{k}": rng.choice((0.0, 1.0, rng.random())) for k in range(rng.randint(0, 40))}
+    return {"version": 1, "params": params}
+
+
+def make_case(rng: random.Random, index: int, duration: float) -> dict:
+    kind = KIND_CYCLE[index % len(KIND_CYCLE)]
+    return {
+        "index": index,
+        "kind": kind,
+        "sample_rate": rng.choice(SAMPLE_RATES),
+        "patch": make_patch(rng),
+        "events": {"duration_s": duration, "events": make_events(rng, kind, duration)},
+    }
+
+
+# ------------------------------------------------------------- checks
+
+
+def check_audio(x: np.ndarray, sr: int) -> list[str]:
+    problems = []
+    x = np.asarray(x, dtype=np.float64)
+    finite = np.isfinite(x)
+    if not finite.all():
+        problems.append(f"non-finite samples: {int((~finite).sum())}")
+        x = np.where(finite, x, 0.0)
+    if x.size:
+        peak = float(np.max(np.abs(x)))
+        if peak > PEAK_MAX:
+            problems.append(f"peak {peak:.3f} > {PEAK_MAX}")
+        tail = x[-max(1, int(DC_WINDOW_S * sr)) :]
+        dc = float(np.mean(tail))
+        if abs(dc) > DC_MAX:
+            problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX}")
+    return problems
+
+
+def run_case(case: dict, render_cmd: list[str], work: Path) -> list[str]:
+    work.mkdir(parents=True, exist_ok=True)
+    patch, events, out = work / "patch.json", work / "events.json", work / "out.wav"
+    patch.write_text(json.dumps(case["patch"]), encoding="utf-8")
+    events.write_text(json.dumps(case["events"]), encoding="utf-8")
+    sr = case["sample_rate"]
+    cmd = [*render_cmd, "--patch", str(patch), "--events", str(events), "--out", str(out),
+           "--sample-rate", str(sr)]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return [f"render did not run: {e}"]
+    if proc.returncode != 0:
+        return [f"render exit {proc.returncode}: {proc.stderr.strip()[-300:]}"]
+    try:
+        metrics = json.loads(out.with_suffix(".metrics.json").read_text(encoding="utf-8"))
+        x, sr_read = sf.read(out, dtype="float64", always_2d=False)
+    except Exception as e:  # unreadable output is a failure, not a crash
+        return [f"output unreadable: {type(e).__name__}: {e}"]
+    problems = []
+    expected = round(case["events"]["duration_s"] * sr)
+    if sr_read != sr:
+        problems.append(f"sample rate {sr_read} != {sr}")
+    if len(x) != expected or metrics.get("frames") != expected:
+        problems.append(f"length wav={len(x)} metrics={metrics.get('frames')} expected={expected}")
+    if metrics.get("non_finite", 0) != 0:
+        problems.append(f"renderer reported {metrics['non_finite']} non-finite samples")
+    problems += check_audio(x, sr)
+    return problems
+
+
+# ------------------------------------------------------------- driver
+
+
+def default_render_bin() -> Path:
+    name = "render.exe" if sys.platform == "win32" else "render"
+    return ROOT / "target" / "release" / name
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--cases", type=int, default=100)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--duration-s", type=float, default=1.0)
+    ap.add_argument("--render-bin", type=Path, default=default_render_bin())
+    ap.add_argument("--render-prefix-arg", action="append", default=[],
+                    help="argument inserted before the render arguments (testing aid)")
+    ap.add_argument("--work-dir", type=Path, default=ROOT / "target" / "fuzz")
+    ap.add_argument("--summary", type=Path, default=ROOT / "reports" / "fuzz-summary.json")
+    ap.add_argument("--metrics", type=Path, help="also write {stability.fuzz_failures: n} here")
+    ap.add_argument("--keep", action="store_true", help="keep inputs/outputs of passing cases")
+    args = ap.parse_args(argv)
+
+    if not args.render_bin.is_file():
+        print(f"fuzz: render binary not found: {args.render_bin} "
+              "(build with: cargo build -p render --release)", file=sys.stderr)
+        return 2
+    render_cmd = [str(args.render_bin), *args.render_prefix_arg]
+
+    rng = random.Random(args.seed)
+    failed = []
+    for i in range(args.cases):
+        case = make_case(rng, i, args.duration_s)
+        work = args.work_dir / f"case_{i:05d}"
+        problems = run_case(case, render_cmd, work)
+        if problems:
+            failed.append({"case": i, "kind": case["kind"], "sample_rate": case["sample_rate"],
+                           "problems": problems, "inputs": str(work)})
+        elif not args.keep:
+            shutil.rmtree(work, ignore_errors=True)
+
+    summary = {"seed": args.seed, "cases": args.cases, "duration_s": args.duration_s,
+               "failures": len(failed), "failed": failed,
+               "limits": {"peak_max": PEAK_MAX, "dc_max": DC_MAX, "dc_window_s": DC_WINDOW_S}}
+    args.summary.parent.mkdir(parents=True, exist_ok=True)
+    args.summary.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if args.metrics:
+        args.metrics.parent.mkdir(parents=True, exist_ok=True)
+        args.metrics.write_text(json.dumps({"stability.fuzz_failures": len(failed)}) + "\n",
+                                encoding="utf-8", newline="\n")
+    print(f"fuzz: {args.cases} cases, seed {args.seed}, {len(failed)} failures")
+    for f in failed[:10]:
+        print(f"  case {f['case']} ({f['kind']}, {f['sample_rate']} Hz): {'; '.join(f['problems'])}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
