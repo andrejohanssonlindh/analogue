@@ -28,7 +28,15 @@ def table():
         cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout
     data = json.loads(out)
-    (ROOT / "reports" / "fastmath.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+    # Errors are deterministic and committed; timings vary per run and go to an
+    # untracked file so check.py leaves the tree clean.
+    def split(row, timing):
+        return {f: v for f, v in row.items() if f.endswith("_ns") == timing}
+
+    errors = {k: split(row, False) for k, row in data.items()}
+    speed = {k: split(row, True) for k, row in data.items()}
+    for name, obj in (("fastmath.json", errors), ("fastmath-speed.json", speed)):
+        (ROOT / "reports" / name).write_text(json.dumps(obj, indent=2) + "\n", encoding="utf-8", newline="\n")
     return data
 
 
