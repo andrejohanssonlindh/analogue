@@ -1,0 +1,241 @@
+"""The one command that must pass before a task is marked done.
+
+Usage:  py -3 tools/check.py [--only NAME ...] [--list]
+
+Runs, in order, and keeps going after a failure so the summary is complete:
+  fmt        cargo fmt --all --check
+  clippy     cargo clippy --workspace --all-targets -- -D warnings
+  cargo-test cargo test --workspace
+  pytest     .venv python -m pytest tools/tests (and tests/ python tests)
+  thresholds tests/thresholds.toml parses; every metric in reports/metrics/*.json
+             has a threshold and meets it
+  web-test   npm --prefix web run test (only once web/package.json exists)
+
+Threshold file format (tests/thresholds.toml): nested tables whose leaves are
+inline tables with `min` and/or `max` (and optional `unit`, `note`), e.g.
+    [osc.alias]
+    f0_le_1k_db = { max = -90.0, unit = "dB" }
+Metric files (reports/metrics/*.json) are flat objects of dotted key -> number:
+    { "osc.alias.f0_le_1k_db": -93.4 }
+
+Exit code 0 only if every step passed. A summary is written to
+reports/check-summary.txt (gitignored).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    import tomli as tomllib  # type: ignore[no-redef]
+
+ROOT = Path(__file__).resolve().parents[1]
+THRESHOLDS = ROOT / "tests" / "thresholds.toml"
+METRICS_DIR = ROOT / "reports" / "metrics"
+SUMMARY = ROOT / "reports" / "check-summary.txt"
+
+
+@dataclass
+class Step:
+    name: str
+    cmd: list[str] | None = None  # external command, or
+    func: object = None  # a callable returning (ok, detail)
+    cwd: Path | None = None
+
+
+@dataclass
+class Result:
+    name: str
+    ok: bool
+    seconds: float
+    detail: str = ""
+    output: str = field(default="", repr=False)
+
+
+def run_steps(steps: list[Step], cwd: Path, echo: bool = True) -> list[Result]:
+    results = []
+    for step in steps:
+        if echo:
+            print(f"== {step.name}", flush=True)
+        t0 = time.perf_counter()
+        if step.func is not None:
+            try:
+                ok, detail = step.func()
+            except Exception as e:  # report, don't crash the whole check
+                ok, detail = False, f"{type(e).__name__}: {e}"
+            output = detail
+        else:
+            exe = shutil.which(step.cmd[0]) or (step.cmd[0] if Path(step.cmd[0]).is_file() else None)
+            if exe is None:
+                ok, detail, output = False, f"{step.cmd[0]}: not found", ""
+            else:
+                proc = subprocess.run(
+                    [exe, *step.cmd[1:]],
+                    cwd=step.cwd or cwd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+                ok = proc.returncode == 0
+                output = proc.stdout
+                detail = "" if ok else f"exit {proc.returncode}"
+        dt = time.perf_counter() - t0
+        if echo:
+            if not ok and output:
+                print(output.rstrip()[-4000:])
+            print(f"   {'PASS' if ok else 'FAIL'} {step.name} ({dt:.1f}s) {detail}".rstrip(), flush=True)
+        results.append(Result(step.name, ok, dt, detail, output))
+    return results
+
+
+def exit_code(results: list[Result]) -> int:
+    return 0 if all(r.ok for r in results) else 1
+
+
+# ---------------------------------------------------------------- thresholds
+
+
+def flatten_thresholds(doc: dict, prefix: str = "") -> dict[str, dict]:
+    """Turn nested TOML tables into {"a.b.c": {"min"/"max": ...}}."""
+    flat: dict[str, dict] = {}
+    for key, val in doc.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if not isinstance(val, dict):
+            raise ValueError(f"{path}: expected a table, got {type(val).__name__}")
+        bounds = {k: val[k] for k in ("min", "max") if k in val}
+        nested = {k: v for k, v in val.items() if isinstance(v, dict)}
+        if bounds:
+            for k, v in bounds.items():
+                if not isinstance(v, (int, float)) or isinstance(v, bool):
+                    raise ValueError(f"{path}.{k}: must be a number")
+            flat[path] = {k: v for k, v in val.items() if not isinstance(v, dict)}
+        elif nested:
+            flat.update(flatten_thresholds(nested, path))
+        else:
+            raise ValueError(f"{path}: threshold needs 'min' and/or 'max'")
+    return flat
+
+
+def load_thresholds(path: Path = THRESHOLDS) -> dict[str, dict] | None:
+    if not path.exists():
+        return None
+    with path.open("rb") as f:
+        return flatten_thresholds(tomllib.load(f))
+
+
+def load_metrics(directory: Path = METRICS_DIR) -> dict[str, float]:
+    metrics: dict[str, float] = {}
+    if not directory.is_dir():
+        return metrics
+    for p in sorted(directory.glob("*.json")):
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for k, v in data.items():
+            if k in metrics:
+                raise ValueError(f"metric {k} appears in more than one file (second: {p.name})")
+            metrics[k] = v
+    return metrics
+
+
+def compare_metrics(thresholds: dict[str, dict], metrics: dict[str, float]) -> tuple[list[str], list[str]]:
+    failures = []
+    for key, value in sorted(metrics.items()):
+        t = thresholds.get(key)
+        if t is None:
+            failures.append(f"{key}: no threshold defined for this metric")
+            continue
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+            failures.append(f"{key}: value {value!r} is not a finite number")
+            continue
+        if "max" in t and value > t["max"]:
+            failures.append(f"{key}: {value} > max {t['max']}")
+        if "min" in t and value < t["min"]:
+            failures.append(f"{key}: {value} < min {t['min']}")
+    unmeasured = sorted(k for k in thresholds if k not in metrics)
+    return failures, unmeasured
+
+
+def threshold_step() -> tuple[bool, str]:
+    thresholds = load_thresholds()
+    metrics = load_metrics()
+    if thresholds is None:
+        if metrics:
+            return False, f"{len(metrics)} metrics but tests/thresholds.toml is missing"
+        return True, "tests/thresholds.toml not present yet (P0.7); no metrics"
+    failures, unmeasured = compare_metrics(thresholds, metrics)
+    if failures:
+        return False, "; ".join(failures)
+    return True, f"{len(thresholds)} thresholds, {len(metrics)} metrics checked, {len(unmeasured)} not yet measured"
+
+
+# ---------------------------------------------------------------- steps
+
+
+def venv_python() -> str:
+    for rel in ("Scripts/python.exe", "bin/python"):
+        p = ROOT / ".venv" / rel
+        if p.is_file():
+            return str(p)
+    return "venv-python (run: py -3 -m venv .venv; .venv/Scripts/python -m pip install -r requirements.txt)"
+
+
+def all_steps() -> list[Step]:
+    py = venv_python()
+    pytest_paths = ["tools/tests"] + (["tests/python"] if (ROOT / "tests" / "python").is_dir() else [])
+    steps = [
+        Step("fmt", ["cargo", "fmt", "--all", "--check"]),
+        Step("clippy", ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]),
+        Step("cargo-test", ["cargo", "test", "--workspace"]),
+        Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),
+        Step("thresholds", func=threshold_step),
+    ]
+    if (ROOT / "web" / "package.json").is_file():
+        steps.append(Step("web-test", ["npm", "--prefix", "web", "run", "test"]))
+    return steps
+
+
+def write_summary(results: list[Result]) -> None:
+    lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}"]
+    for r in results:
+        lines.append(f"{'PASS' if r.ok else 'FAIL'}  {r.name:<11} {r.seconds:6.1f}s  {r.detail}".rstrip())
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+    SUMMARY.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n" + "\n".join(lines))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only", nargs="+", metavar="NAME", help="run only these steps")
+    ap.add_argument("--list", action="store_true", help="list steps and exit")
+    args = ap.parse_args(argv)
+
+    steps = all_steps()
+    if args.list:
+        print("\n".join(s.name for s in steps))
+        return 0
+    if args.only:
+        unknown = set(args.only) - {s.name for s in steps}
+        if unknown:
+            ap.error(f"unknown step(s): {', '.join(sorted(unknown))}")
+        steps = [s for s in steps if s.name in args.only]
+
+    os.environ.setdefault("CARGO_TERM_COLOR", "never")
+    results = run_steps(steps, cwd=ROOT)
+    write_summary(results)
+    return exit_code(results)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

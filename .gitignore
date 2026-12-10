@@ -31,3 +31,6 @@ fivefold-starter-kit.zip
 # OS
 Thumbs.db
 .DS_Store
+
+# check.py output
+reports/check-summary.txt
