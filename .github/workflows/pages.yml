@@ -1,0 +1,68 @@
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: hashFiles('web/package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Once web/ exists (P0.5), build it. Vite must use base "/<repo>/" for Pages.
+      - name: Build web app
+        if: hashFiles('web/package.json') != ''
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+          mkdir -p _site && cp -r web/dist/. _site/
+
+      # Until then, publish a placeholder page.
+      - name: Placeholder page
+        if: hashFiles('web/package.json') == ''
+        run: |
+          mkdir -p _site
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Fivefold</title>
+          <style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;line-height:1.5}</style>
+          </head>
+          <body>
+          <h1>Fivefold</h1>
+          <p>A five-voice analog-modelled polysynth for the browser. Work in progress: the playable version will appear here.</p>
+          </body>
+          </html>
+          HTML
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

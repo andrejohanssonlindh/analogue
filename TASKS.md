@@ -12,7 +12,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P0.5 web/ with Vite serving COOP/COEP headers; Playwright + Chromium + WebKit installed (deps: P0.1) — Playwright test asserts `crossOriginIsolated === true`
 - [ ] P0.6 wasm crate builds for wasm32 with SIMD; size report in reports/ (deps: P0.1) — build command in check.py passes
 - [ ] P0.7 DECISIONS.md, BLOCKERS.md, PROGRESS.md templates; tests/thresholds.toml with PLAN §6 values (deps: P0.3) — check.py parses thresholds.toml
-- [ ] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7) — verifier PASS logged in PROGRESS.md
+- [ ] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7, P0.5a) — verifier PASS logged in PROGRESS.md
 
 ## Phase 1 — Specification
 - [ ] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
@@ -107,7 +107,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
 - [ ] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
 - [ ] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
-- [ ] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6) — verifier PASS logged
+- [ ] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6, P10.8) — verifier PASS logged
 
 ## Phase 11 — UI
 - [ ] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)
@@ -135,3 +135,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
 - [ ] P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (deps: P14.3) [HUMAN]
 - [ ] P14.5 User final listening session (deps: P14.3) [HUMAN]
+
+## Added tasks
+- [ ] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
+- [ ] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio
