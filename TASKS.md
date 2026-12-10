@@ -32,7 +32,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P2.4 measure_env.py + tests on synthetic RC curves (deps: P0.8) — time error < 1% on synthetic input
 - [x] P2.5 measure_clicks.py + tests (deps: P0.8) — detects injected steps, no false positives on clean sines
 - [x] P2.6 fuzz.py driver for render CLI (deps: P0.4) — runs 100 cases against the skeleton
-- [ ] P2.7 Phase 2 verifier sign-off (deps: P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.4a, P2.4b, P2.5a) — verifier PASS logged
+- [ ] P2.7 Phase 2 verifier sign-off (deps: P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.4a, P2.4b, P2.5a, P2.5b) — verifier PASS logged
 
 ## Phase 3 — DSP infrastructure
 - [ ] P3.1 Parameter smoother + stepped mode (deps: P2.7) — unit tests; no zipper in click test
@@ -143,3 +143,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P2.4a Envelope meter: noise-robust attack/decay split (verifier P2 finding 1) (deps: P2.4) — 5 CASES x seeds 0-19 at -100/-90/-80 dB noise: no exception, time error < 1%; -70 dB meets it or has a documented bound
 - [x] P2.4b Envelope meter: curve-shape output, normalised fit residual per segment (verifier P2 finding 2; PLAN §5 P2) (deps: P2.4a) — linear-segment ADSR returns without exception with a large residual; RC curves give a residual at the noise floor
 - [x] P2.5a Click detector scope: add band-limited triangle and low-passed saws to D-002 and the docstring, with a test pinning them (verifier P2 finding 3) (deps: P2.5) — test passes; D-002 updated
+- [x] P2.5b Click detector: recommend only click-test sources that pass an injected-step test (verifier P2 re-check finding) (deps: P2.5a) — for each recommended source, f0 82.4/110/220/440/880 Hz at 44.1 and 48 kHz: clean gives 0 detections, one step gives exactly 1 within 1 ms

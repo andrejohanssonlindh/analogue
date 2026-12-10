@@ -21,12 +21,14 @@ Scope: click tests must use sources without steep band-limited edges or slope co
 These are reported as clicks (measured on 1 s at 48 kHz, see D-002):
   band-limited saw or pulse: every edge (one per period);
   band-limited triangle: every slope corner (220 at 110 Hz);
-  saw through a 4-pole Butterworth low-pass at 3 kHz or above: every edge (110 Hz and
-  440 Hz saws); at 2 kHz or below: none.
+  saw through a 4-pole Butterworth low-pass at 3 kHz: every edge (110 Hz and 440 Hz
+  saws); at 1-2 kHz the clean saw is mostly quiet, but a real step makes the edges
+  around it reportable (tens of detections for one step), so it is not valid either.
 (A long-term, period-ago predictor was tried; it removed most edge detections but gave
-echoes and false detections around real clicks and onsets: see DECISIONS.md D-002.) Use
-a sine, or a saw low-passed at 2 kHz or below, to test clicks from envelopes, VCAs and
-parameter changes.
+echoes and false detections around real clicks and onsets: see DECISIONS.md D-002.)
+Recommended sources, each tested clean and with one injected step (exactly one
+detection within 1 ms; f0 82.4-880 Hz at 44.1 and 48 kHz; steps 1e-3 to 1e-2): a sine,
+or a saw through a 4-pole Butterworth low-pass at 300 Hz.
 
 CLI: python tools/measure_clicks.py render.wav  -> JSON list of clicks
 """

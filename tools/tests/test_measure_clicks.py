@@ -134,11 +134,17 @@ def bl_triangle(f, amp=0.5):
     return amp * 8 / np.pi**2 * x
 
 
-def lowpassed_saw(f, cutoff_hz):
+def lowpassed_saw(f, cutoff_hz, sr=SR):
     from scipy.signal import butter, lfilter
 
-    b, a = butter(4, cutoff_hz, fs=SR)
-    return lfilter(b, a, bl_saw(f))
+    t = np.arange(sr) / sr
+    x = np.zeros_like(t)
+    k = 1
+    while k * f < 0.95 * sr / 2:
+        x -= np.sin(2 * np.pi * k * f * t) / k
+        k += 1
+    b, a = butter(4, cutoff_hz, fs=sr)
+    return lfilter(b, a, 0.5 * 2 / np.pi * x)
 
 
 def test_triangle_corners_are_out_of_scope():
@@ -148,8 +154,38 @@ def test_triangle_corners_are_out_of_scope():
 
 
 @pytest.mark.parametrize("f0", [110.0, 440.0])
-def test_lowpassed_saw_scope_boundary(f0):
-    # D-002: a saw through a 4-pole low-pass at 2 kHz or below is a valid click-test
-    # source; at 3 kHz and above its edges are reported, one per period.
-    assert mc.detect(lowpassed_saw(f0, 2000.0), SR) == []
-    assert len(mc.detect(lowpassed_saw(f0, 3000.0), SR)) == int(f0)
+def test_saw_lowpassed_at_3k_is_out_of_scope(f0):
+    # D-002: a saw through a 4-pole low-pass at 3 kHz reports every edge (one per
+    # period; an edge at the very start of the signal may be missed).
+    assert int(f0) - 1 <= len(mc.detect(lowpassed_saw(f0, 3000.0), SR)) <= int(f0)
+
+
+def test_saw_lowpassed_at_2k_is_not_a_valid_source():
+    # Clean at 2 kHz, but a real step makes edges near it reportable (verifier P2
+    # re-check: 55-74 detections for one step on a 440 Hz saw).
+    x = lowpassed_saw(440.0, 2000.0)
+    x[int(0.6123 * SR) :] += 0.01
+    assert len(mc.detect(x, SR)) > 1
+
+
+# Recommended click-test sources (D-002): each must be clean, and one injected step
+# must give exactly one detection within 1 ms.
+VALID_SOURCES = {
+    "sine": lambda f0, sr: 0.5 * np.sin(2 * np.pi * f0 * np.arange(sr) / sr + 0.3),
+    "saw_lp300": lambda f0, sr: lowpassed_saw(f0, 300.0, sr),
+}
+
+
+@pytest.mark.parametrize("sr", [44_100, 48_000])
+@pytest.mark.parametrize("f0", [82.4, 110.0, 220.0, 440.0, 880.0])
+@pytest.mark.parametrize("source", sorted(VALID_SOURCES))
+def test_recommended_sources_are_clean_and_show_one_step(source, f0, sr):
+    x = VALID_SOURCES[source](f0, sr)
+    assert mc.detect(x, sr) == []
+    at = 0.6123
+    for size in (1e-3, 3e-3, 1e-2):
+        y = x.copy()
+        y[int(round(at * sr)) :] += size
+        clicks = mc.detect(y, sr)
+        assert len(clicks) == 1, (size, clicks)
+        assert abs(clicks[0]["time_s"] - at) < TIME_TOL_S

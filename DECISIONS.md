@@ -55,6 +55,13 @@ detections (both slope corners each period); 110 Hz and 440 Hz saws through a 4-
 Butterworth low-pass give one detection per period at 3 kHz and 6 kHz cutoff and none
 at 300 Hz, 1 kHz and 2 kHz. Valid click-test sources: sines, or a saw low-passed at
 2 kHz or below. Tests pin the triangle count and the 2 kHz / 3 kHz boundary.
+Correction (P2.5b, verifier P2 re-check): the "2 kHz or below" claim was wrong. It was
+tested only without clicks. With one real step, saws low-passed at 1-2 kHz give 19-74
+detections (110-440 Hz), and an 82.4 Hz saw at 2 kHz / 44.1 kHz gives 27 even when
+clean. Recommended sources are now only those passing a clean test and a one-step
+test (0 detections clean; exactly 1 within 1 ms for steps of 1e-3, 3e-3 and 1e-2;
+f0 82.4, 110, 220, 440, 880 Hz at 44.1 and 48 kHz): a sine, and a saw through a 4-pole
+Butterworth low-pass at 300 Hz. Both pass all 20 combinations, which a test pins.
 Choice and reason: option 3. The clicks the project needs to test are envelope and VCA
 transitions (P6.4) and parameter zipper (P3.1); a sine source is enough for both and
 gives a detector with large, predictable margins. The relative floor of -60 dB below
