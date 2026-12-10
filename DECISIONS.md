@@ -62,6 +62,17 @@ clean. Recommended sources are now only those passing a clean test and a one-ste
 test (0 detections clean; exactly 1 within 1 ms for steps of 1e-3, 3e-3 and 1e-2;
 f0 82.4, 110, 220, 440, 880 Hz at 44.1 and 48 kHz): a sine, and a saw through a 4-pole
 Butterworth low-pass at 300 Hz. Both pass all 20 combinations, which a test pins.
+Second correction (P2.5c, verifier P2 second re-check): the 300 Hz low-passed saw is
+withdrawn too. The P2.5b test only varied f0 and sample rate, with small steps at one
+position. Counterexamples (verifier): at 82.4 Hz, 44.1 kHz a 0.015 step gives extra
+detections at 9 of 9 positions (8 detections at 0.6123 s, 7 false ones at -71.6 dBFS
+one period apart); a x1.1 gain jump fails at 6/12 phases (82.4 Hz) and 2/12 (110 Hz)
+at 44.1 kHz; a random-phase generator failed 23 of 300 trials: 19 at 41-150 Hz, and 4
+near-silent sources below the detector floor, which do not count against it.
+Recommended source is now the sine only. Test: f0 82.4, 110, 220, 440, 880 Hz at
+44.1 and 48 kHz; clean gives 0 detections; steps 1e-3, 3e-3, 1e-2, 0.015, 0.03, 0.1 at
+5 positions and a x1.1 gain jump at 8 phases each give exactly 1 detection within 1 ms
+(all pass). The 300 Hz saw counterexample is pinned as invalid.
 Choice and reason: option 3. The clicks the project needs to test are envelope and VCA
 transitions (P6.4) and parameter zipper (P3.1); a sine source is enough for both and
 gives a detector with large, predictable margins. The relative floor of -60 dB below

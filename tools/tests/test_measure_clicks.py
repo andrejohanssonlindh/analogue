@@ -168,24 +168,43 @@ def test_saw_lowpassed_at_2k_is_not_a_valid_source():
     assert len(mc.detect(x, SR)) > 1
 
 
-# Recommended click-test sources (D-002): each must be clean, and one injected step
-# must give exactly one detection within 1 ms.
-VALID_SOURCES = {
-    "sine": lambda f0, sr: 0.5 * np.sin(2 * np.pi * f0 * np.arange(sr) / sr + 0.3),
-    "saw_lp300": lambda f0, sr: lowpassed_saw(f0, 300.0, sr),
-}
+def test_saw_lowpassed_at_300hz_is_not_a_valid_source():
+    # Verifier P2 second re-check: a 0.015 step on an 82.4 Hz saw low-passed at 300 Hz
+    # (44.1 kHz) gives false detections one period apart before the real one.
+    sr = 44_100
+    x = lowpassed_saw(82.4, 300.0, sr)
+    x[int(round(0.6123 * sr)) :] += 0.015
+    assert len(mc.detect(x, sr)) > 1
+
+
+# The recommended click-test source (D-002) is a sine. Every variation below must
+# give exactly one detection within 1 ms, and none on the clean sine.
+STEP_SIZES = (1e-3, 3e-3, 1e-2, 0.015, 0.03, 0.1)
+STEP_TIMES = (0.1234, 0.3051, 0.5, 0.6123, 0.8777)
+GAIN_PHASES = [2 * np.pi * (k + 0.37) / 8 for k in range(8)]
+
+
+def _one_click(y, sr, at):
+    clicks = mc.detect(y, sr)
+    return len(clicks) == 1 and abs(clicks[0]["time_s"] - at) < TIME_TOL_S, clicks
 
 
 @pytest.mark.parametrize("sr", [44_100, 48_000])
 @pytest.mark.parametrize("f0", [82.4, 110.0, 220.0, 440.0, 880.0])
-@pytest.mark.parametrize("source", sorted(VALID_SOURCES))
-def test_recommended_sources_are_clean_and_show_one_step(source, f0, sr):
-    x = VALID_SOURCES[source](f0, sr)
+def test_recommended_sine_source(f0, sr):
+    t = np.arange(sr) / sr
+    x = 0.5 * np.sin(2 * np.pi * f0 * t + 0.3)
     assert mc.detect(x, sr) == []
-    at = 0.6123
-    for size in (1e-3, 3e-3, 1e-2):
-        y = x.copy()
-        y[int(round(at * sr)) :] += size
-        clicks = mc.detect(y, sr)
-        assert len(clicks) == 1, (size, clicks)
-        assert abs(clicks[0]["time_s"] - at) < TIME_TOL_S
+    for at in STEP_TIMES:
+        n = int(round(at * sr))
+        for size in STEP_SIZES:
+            y = x.copy()
+            y[n:] += size
+            ok, clicks = _one_click(y, sr, n / sr)
+            assert ok, ("step", at, size, clicks)
+    n = int(round(0.5 * sr))
+    for phase in GAIN_PHASES:
+        y = 0.5 * np.sin(2 * np.pi * f0 * t + phase)
+        y[n:] *= 1.1  # VCA gain jump (zipper)
+        ok, clicks = _one_click(y, sr, n / sr)
+        assert ok, ("gain", phase, clicks)

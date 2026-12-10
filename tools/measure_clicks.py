@@ -26,9 +26,10 @@ These are reported as clicks (measured on 1 s at 48 kHz, see D-002):
   around it reportable (tens of detections for one step), so it is not valid either.
 (A long-term, period-ago predictor was tried; it removed most edge detections but gave
 echoes and false detections around real clicks and onsets: see DECISIONS.md D-002.)
-Recommended sources, each tested clean and with one injected step (exactly one
-detection within 1 ms; f0 82.4-880 Hz at 44.1 and 48 kHz; steps 1e-3 to 1e-2): a sine,
-or a saw through a 4-pole Butterworth low-pass at 300 Hz.
+Recommended source: a sine. Tested clean and with injected clicks, each giving exactly
+one detection within 1 ms: f0 82.4-880 Hz at 44.1 and 48 kHz; steps of 1e-3 to 0.1 at
+5 positions; a x1.1 gain jump at 8 phases. A saw low-passed at 300 Hz is not valid:
+large steps and gain jumps at low f0 bring back edge detections (D-002).
 
 CLI: python tools/measure_clicks.py render.wav  -> JSON list of clicks
 """
