@@ -8,6 +8,7 @@ and golden-file regenerations need an entry here first.
 <!-- One line per entry: - D-001 Title (task ID) -->
 - D-001 Fuzz failure limits: peak and DC runaway (P2.6)
 - D-002 Click detector scope: smooth sources only (P2.5)
+- D-003 Parameter smoother: linear input ramp per control block before the one-pole (P3.1)
 
 ---
 
@@ -78,3 +79,26 @@ transitions (P6.4) and parameter zipper (P3.1); a sine source is enough for both
 gives a detector with large, predictable margins. The relative floor of -60 dB below
 the programme level is a masking judgement, not a hardware fact; revisit it if the P6
 audition or listening notes show audible clicks that it misses.
+
+## D-003 Parameter smoother: linear input ramp per control block before the one-pole (P3.1, 2026-12-11)
+Options considered:
+1. One-pole lag on the block-rate target (PLAN §5 Phase 3 "one-pole, per sample").
+2. One-pole lag after a linear ramp of its input to each new target over the control
+   block (`Smoother::set_ramp(block_len)`).
+3. Two cascaded one-poles (continuous slope without knowing the block length).
+Evidence (tests/python/test_p3_zipper.py, crates/dsp/examples/zipper.rs; 440 Hz sine,
+gain knob updated every 128 samples; detector tools/measure_clicks.py):
+- No smoothing: 149 detections, worst 50.4 dB over threshold.
+- Option 1, 5 ms: up to 4 detections per render at 44.1/48 kHz depending on sine
+  phase, worst +6.4 dB (stepped mode, 32 levels); an instantaneous 0.4 jump at a sine
+  peak gives +16 dB, still +6.8 dB with 20 ms. Each block update is a step in the
+  one-pole input, so the output slope has a corner at every update.
+- Option 2, 5 ms (and 2 ms): 0 detections over 3 sample rates x smooth/128/32 levels x
+  8 phases x (gesture path, instantaneous jump); worst margin -18 dB (2 ms, jump,
+  44.1 kHz) and -25 dB at 5 ms.
+Choice and reason: option 2. It keeps PLAN's per-sample one-pole and removes the slope
+corners, so the output is free of zipper with tens of dB of margin. Option 3 would
+also work but changes the step response shape (S-curve) for every parameter; the ramp
+only acts within one control block. Ramp 0 keeps option 1 behaviour available. The
+smoothing time (5 ms in the test) is a tuning value, not a hardware fact; per-parameter
+times are set when the engine uses the smoother.

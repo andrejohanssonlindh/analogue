@@ -12,3 +12,9 @@ std = []
 
 [lints]
 workspace = true
+
+[dependencies]
+libm = "0.2"
+
+[dev-dependencies]
+hound = "3.5"

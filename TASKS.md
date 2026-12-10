@@ -35,7 +35,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P2.7 Phase 2 verifier sign-off (deps: P2.1, P2.2, P2.3, P2.4, P2.5, P2.6, P2.4a, P2.4b, P2.5a, P2.5b, P2.5c) — verifier PASS logged
 
 ## Phase 3 — DSP infrastructure
-- [ ] P3.1 Parameter smoother + stepped mode (deps: P2.7) — unit tests; no zipper in click test
+- [x] P3.1 Parameter smoother + stepped mode (deps: P2.7) — unit tests; no zipper in click test
 - [ ] P3.2 Polyphase halfband oversampler 2x/4x (deps: P2.7) — stopband/ripple thresholds met; latency logged
 - [ ] P3.3 Denormal protection + benchmark (deps: P2.7) — bench result in DECISIONS
 - [ ] P3.4 Seeded PRNGs: noise, random walk, tolerance profiles (deps: P2.7) — determinism test (same seed = identical output)

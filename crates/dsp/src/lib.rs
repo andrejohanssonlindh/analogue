@@ -9,6 +9,8 @@
 /// Crate version, used by the render CLI and the WASM wrapper to report what they run.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod smooth;
+
 #[cfg(test)]
 mod tests {
     use super::*;
