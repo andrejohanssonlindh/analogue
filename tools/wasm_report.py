@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     problems += [f"missing export {n}" for n in args.require_export if n not in info["exports"]]
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    args.report.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"{args.module.name}: {info['bytes']} bytes, simd128={info['simd128']}, exports={info['exports']}")
     for p in problems:
         print(f"wasm_report: {p}", file=sys.stderr)

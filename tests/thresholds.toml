@@ -1,0 +1,49 @@
+# Numeric acceptance thresholds (PLAN.md §6). All values at 48 kHz unless noted.
+#
+# Leaves are { min = ..., max = ..., unit = ..., note = ... }.
+# Measured metrics go in reports/metrics/*.json as { "dotted.key": value };
+# tools/check.py fails if any metric breaks its bound or has no entry here.
+#
+# Changing a value needs a DECISIONS.md entry with measured values, reason and
+# what was tried first (CLAUDE.md hard rules). Never loosen to make a task pass.
+
+[osc.alias]
+saw_pulse_f0_le_1k_db = { max = -90.0, unit = "dB", note = "Saw/pulse, f0 <= 1 kHz: alias power in 20 Hz-16 kHz relative to fundamental" }
+saw_pulse_f0_le_4k_db = { max = -70.0, unit = "dB", note = "Saw/pulse, 1 kHz < f0 <= 4 kHz: alias power in 20 Hz-16 kHz relative to fundamental" }
+saw_pulse_f0_le_8k_db = { max = -50.0, unit = "dB", note = "Saw/pulse, 4 kHz < f0 <= 8 kHz: alias power in 20 Hz-16 kHz relative to fundamental" }
+
+[osc.sync_polymod]
+alias_db = { max = -60.0, unit = "dB", note = "Hard sync ratios up to 1:8 and poly-mod FM up to 50%, f0 <= 2 kHz; also the bound for audio-rate cutoff FM (P5.6)" }
+
+[oversampler]
+stopband_db = { min = 100.0, unit = "dB", note = "Polyphase halfband 2x/4x: stopband attenuation" }
+passband_ripple_db = { max = 0.01, unit = "dB", note = "Passband ripple up to 18 kHz at 48 kHz" }
+
+[filter.linear]
+max_dev_db = { max = 0.5, unit = "dB", note = "Small-signal (-60 dBFS) response vs analytic 4-pole prototype, 20 Hz-16 kHz, cutoffs 100 Hz-10 kHz, k in {0,1,2,3}; absolute deviation" }
+
+[filter.selfosc]
+pitch_error_cents = { max = 5.0, unit = "cents", note = "Self-oscillation pitch vs cutoff control law, 50 Hz-10 kHz, after calibration; absolute error" }
+
+[filter.solver]
+error_energy_db = { max = -60.0, unit = "dB", note = "Chosen solver vs reference Newton-Raphson at 8x, tight tolerance, drive and resonance sweeps" }
+
+[env]
+segment_time_error_pct = { max = 5.0, unit = "%", note = "Envelope segment times vs spec curves across the full range; absolute error" }
+
+[tuning]
+pitch_error_cents = { max = 1.0, unit = "cents", note = "Pitch accuracy with slop = 0, C0-C8; absolute error" }
+
+[stability]
+fuzz_failures = { max = 0, unit = "cases", note = "Fuzz cases producing NaN, Inf or runaway (peak/DC)" }
+
+[realtime]
+allocations_in_process = { max = 0, unit = "count", note = "Heap allocations inside process() under the allocation-guard allocator" }
+
+[parity]
+max_abs_diff = { max = 1e-5, unit = "linear", note = "Native vs WASM render, identical patch, events and seeds" }
+
+[cpu]
+native_realtime_factor = { min = 40.0, unit = "x real time", note = "5 voices, 4x filter oversampling, full modulation, one core of the dev PC" }
+wasm_desktop_realtime_factor = { min = 15.0, unit = "x real time", note = "Same patch, desktop Chromium" }
+mobile_quantum_load_pct = { max = 50.0, unit = "% of quantum", note = "Time per 128-frame quantum on the user's phone at 2x oversampling (HUMAN H3)" }

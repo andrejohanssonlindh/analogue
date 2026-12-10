@@ -1,5 +1,8 @@
 # PROGRESS
 
+<!-- Run summary (written when no runnable task remains): what is done, what is blocked,
+which HUMAN tasks are waiting. -->
+
 One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 
 2026-12-10 P0.1 PASS workspace (dsp, engine, render, wasm) builds; fmt/clippy -D warnings/test clean (3 unit tests); tools/check.py not yet present (created in P0.3)
@@ -8,3 +11,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-10 P0.4 PASS render CLI: patch+events JSON -> mono f32 WAV + metrics JSON (peak, rms, dc, non_finite); sample-accurate event split in 128-frame blocks; 4 integration tests (SR 44.1k/48k, length, bad input); soundfile reads output
 2026-12-10 P0.5 PASS web/ Vite 8.4.2 + TS 7.0.2 with COOP/COEP on dev+preview; Playwright 1.66.0, Chromium 160 + WebKit 27.2; crossOriginIsolated true on both (4 tests); check.py web-test step on; fixed check.py Windows exe lookup (npm.cmd)
 2026-12-10 P0.6 PASS wasm32-unknown-unknown build, profile wasm-release (opt s, fat LTO, panic abort), +simd128 via .cargo/config.toml; 335 bytes, simd128 in target_features; check.py wasm-build + wasm-report steps; reports/wasm-size.json; 5 new pytest
+2026-12-10 P0.7 PASS DECISIONS.md, BLOCKERS.md, PROGRESS.md templates; tests/thresholds.toml with all 17 PLAN §6 thresholds (each with conditions note), pinned by test_thresholds.py; check.py parses 17 thresholds; report writers forced to LF

@@ -245,7 +245,7 @@ def write_summary(results: list[Result]) -> None:
     for r in results:
         lines.append(f"{'PASS' if r.ok else 'FAIL'}  {r.name:<11} {r.seconds:6.1f}s  {r.detail}".rstrip())
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
-    SUMMARY.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    SUMMARY.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n" + "\n".join(lines))
 
 
