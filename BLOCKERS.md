@@ -12,3 +12,13 @@ Approaches tried:
 Diagnosis: what is known about why it fails.
 Needed to unblock: information, tool, or human decision.
 -->
+
+## P1.1 Obtain sources (2026-12-10)
+Blocked on: user approval to download. Downloading files needs explicit permission
+from the user, asked in chat on 2026-12-10, no answer yet.
+Done so far: candidate sources located by web search and logged with links and status in
+spec/sources.md (commit 0148aea). refs/ is empty. Not found online: the original CEM3320/
+CEM3310 datasheets, and full text of Välimäki & Huovilainen 2007 and D'Angelo &
+Välimäki 2013 (IEEE paywall); substitutes are named in spec/sources.md.
+Unblock: user says yes (then download the "located" items into refs/ and log them), or the
+user puts the files into refs/ themselves. Then set P1.1 back to [ ].
