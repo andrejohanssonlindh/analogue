@@ -1,0 +1,20 @@
+//! DSP core for the synthesiser.
+//!
+//! `no_std`-compatible: builds without the standard library unless the `std`
+//! feature is enabled (tests always link std). Nothing in this crate may
+//! allocate inside a `process()` path.
+
+#![cfg_attr(not(any(feature = "std", test)), no_std)]
+
+/// Crate version, used by the render CLI and the WASM wrapper to report what they run.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_is_set() {
+        assert!(!VERSION.is_empty());
+    }
+}

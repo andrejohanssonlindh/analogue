@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/dsp", "crates/engine", "crates/render", "crates/wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
+debug = 1
+
+# Size-optimised profile for the browser build (used from P0.6 / P10.1).
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+debug = 0
+panic = "abort"

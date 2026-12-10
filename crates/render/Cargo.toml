@@ -1,0 +1,13 @@
+[package]
+name = "render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Native CLI: patch JSON + event JSON -> WAV + metrics JSON."
+
+[dependencies]
+engine = { path = "../engine" }
+
+[lints]
+workspace = true

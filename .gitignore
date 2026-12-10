@@ -1,0 +1,33 @@
+# Reference material (manuals, datasheets) — never commit
+refs/
+
+# Build output
+target/
+**/node_modules/
+web/dist/
+*.wasm
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated audio: keep out of git except small golden files
+*.wav
+!tests/golden/**/*.wav
+
+# Playwright
+web/test-results/
+web/playwright-report/
+
+# Claude Code local state
+.claude/state/
+.claude/settings.local.json
+
+# Starter kit archive
+fivefold-starter-kit.zip
+
+# OS
+Thumbs.db
+.DS_Store

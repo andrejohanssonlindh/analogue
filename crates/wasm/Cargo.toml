@@ -1,0 +1,16 @@
+[package]
+name = "wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Thin WASM wrapper with raw exports (no wasm-bindgen in the audio path)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+engine = { path = "../engine" }
+
+[lints]
+workspace = true

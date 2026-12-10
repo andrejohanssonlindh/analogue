@@ -1,0 +1,137 @@
+# TASKS
+
+Format: `- [ ] ID Title (deps: ID, ID) [HUMAN]` — `[ ]` open, `[x]` done, `[!]` blocked (see BLOCKERS.md).
+Rules: PLAN.md §9. Acceptance for every task = the criterion after "—" AND `py -3 tools/check.py` passes.
+Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with new IDs (e.g. P5.2a).
+
+## Phase 0 — Bootstrap
+- [x] P0.1 Create repo layout (PLAN §2), Cargo workspace, .gitignore (refs/ ignored) — `cargo build` succeeds
+- [ ] P0.2 Python venv + requirements.txt (numpy, scipy, soundfile, matplotlib, tomli) (deps: P0.1) — `python -c "import numpy, scipy, soundfile"` works in venv
+- [ ] P0.3 tools/check.py running fmt, clippy -D warnings, cargo test, pytest, threshold checks (deps: P0.2) — check.py exits 0 on the empty project
+- [ ] P0.4 render CLI skeleton: patch JSON + events JSON -> silent WAV + metrics JSON (deps: P0.1) — integration test reads WAV, checks sample rate/length
+- [ ] P0.5 web/ with Vite serving COOP/COEP headers; Playwright + Chromium + WebKit installed (deps: P0.1) — Playwright test asserts `crossOriginIsolated === true`
+- [ ] P0.6 wasm crate builds for wasm32 with SIMD; size report in reports/ (deps: P0.1) — build command in check.py passes
+- [ ] P0.7 DECISIONS.md, BLOCKERS.md, PROGRESS.md templates; tests/thresholds.toml with PLAN §6 values (deps: P0.3) — check.py parses thresholds.toml
+- [ ] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7) — verifier PASS logged in PROGRESS.md
+
+## Phase 1 — Specification
+- [ ] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
+- [ ] P1.2 SPEC.md: per-voice signal flow and CV routing (deps: P1.1) — section complete, every claim cites a source or a DECISIONS entry
+- [ ] P1.3 SPEC.md: oscillators (CEM3340 config, sync, FM path, tracking) (deps: P1.1) — as P1.2
+- [ ] P1.4 SPEC.md: filter (CEM3320 config, feedback, cutoff range, kbd tracking) (deps: P1.1) — as P1.2
+- [ ] P1.5 SPEC.md: envelopes, VCA, mixer, noise, output stage (deps: P1.1) — as P1.2
+- [ ] P1.6 SPEC.md: digital side — knob resolution, CV mux/S&H scanning, voice assignment, unison, autotune (deps: P1.1) — as P1.2
+- [ ] P1.7 spec/controls.json: every panel control with range, taper, resolution, scope; schema + validator test (deps: P1.2, P1.3, P1.4, P1.5, P1.6) — validator passes; no UNVERIFIED without a DECISIONS entry
+- [ ] P1.8 Optional user skim of SPEC.md (deps: P1.7) [HUMAN]
+- [ ] P1.9 Phase 1 verifier sign-off (deps: P1.7) — verifier PASS logged
+
+## Phase 2 — Measurement harness
+- [ ] P2.1 measure_alias.py + tests (naive saw fails, additive saw passes) (deps: P0.8) — pytest passes
+- [ ] P2.2 measure_response.py (log-chirp deconvolution) + tests on known IIR filters (deps: P0.8) — pytest passes, error < 0.05 dB on test filters
+- [ ] P2.3 measure_selfosc.py + tests on synthetic sines (deps: P0.8) — pitch error < 0.5 cent on synthetic input
+- [ ] P2.4 measure_env.py + tests on synthetic RC curves (deps: P0.8) — time error < 1% on synthetic input
+- [ ] P2.5 measure_clicks.py + tests (deps: P0.8) — detects injected steps, no false positives on clean sines
+- [ ] P2.6 fuzz.py driver for render CLI (deps: P0.4) — runs 100 cases against the skeleton
+- [ ] P2.7 Phase 2 verifier sign-off (deps: P2.1, P2.2, P2.3, P2.4, P2.5, P2.6) — verifier PASS logged
+
+## Phase 3 — DSP infrastructure
+- [ ] P3.1 Parameter smoother + stepped mode (deps: P2.7) — unit tests; no zipper in click test
+- [ ] P3.2 Polyphase halfband oversampler 2x/4x (deps: P2.7) — stopband/ripple thresholds met; latency logged
+- [ ] P3.3 Denormal protection + benchmark (deps: P2.7) — bench result in DECISIONS
+- [ ] P3.4 Seeded PRNGs: noise, random walk, tolerance profiles (deps: P2.7) — determinism test (same seed = identical output)
+- [ ] P3.5 Allocation-guard test allocator (deps: P2.7) — test proves it catches a deliberate allocation
+- [ ] P3.6 Fast tanh/exp2/tan with measured max error (deps: P2.7) — error table in reports/
+- [ ] P3.7 Phase 3 verifier sign-off (deps: P3.1, P3.2, P3.3, P3.4, P3.5, P3.6) — verifier PASS logged
+
+## Phase 4 — Oscillators
+- [ ] P4.1 Exponential converter with tracking error model (deps: P3.7, P1.9) — tuning ±1 cent at slop 0
+- [ ] P4.2 Saw core, pulse comparator, triangle — naive reference versions (deps: P4.1) — waveform shape tests
+- [ ] P4.3 Band-limiting candidate A: 4th-order polyBLEP/BLAMP (deps: P4.2) — alias report generated
+- [ ] P4.4 Band-limiting candidate B: minBLEP tables (deps: P4.2) — alias report generated
+- [ ] P4.5 Band-limiting candidate C: 2x oversampled polyBLEP (deps: P4.2) — alias report generated
+- [ ] P4.6 Choose method on alias metrics + CPU; DECISIONS entry (deps: P4.3, P4.4, P4.5) — alias thresholds met by chosen method
+- [ ] P4.7 Hard sync with fractional-position BLEP (deps: P4.6) — sync alias threshold met
+- [ ] P4.8 FM input (poly-mod/wheel-mod path per SPEC) (deps: P4.6) — poly-mod alias threshold met
+- [ ] P4.9 Osc B Lo Freq and keyboard-off modes (deps: P4.6) — range tests per controls.json
+- [ ] P4.10 Drift, random start phase, tolerances (slop) (deps: P4.6, P3.4) — drift magnitude within spec at slop 1; zero at slop 0
+- [ ] P4.11 Phase 4 report (alias plots per PLAN §5 P4) + verifier sign-off (deps: P4.7, P4.8, P4.9, P4.10) — verifier PASS logged
+
+## Phase 5 — Filter
+- [ ] P5.1 Linear ZDF 4-pole with global feedback (deps: P3.7, P1.9) — linear response threshold met
+- [ ] P5.2 Nonlinear OTA stages + feedback saturation, NR solver (deps: P5.1) — stable under fuzz; converges within iteration cap
+- [ ] P5.3 Linearised (Mystran-style) solver (deps: P5.1) — stable under fuzz
+- [ ] P5.4 Reference NR at 8x; compare P5.2 vs P5.3 accuracy + CPU; DECISIONS entry (deps: P5.2, P5.3) — solver threshold met by chosen solver
+- [ ] P5.5 Resonance behaviour: passband loss, self-osc threshold/amplitude, noise start (deps: P5.4) — self-osc pitch threshold met
+- [ ] P5.6 Cutoff control law: CV, kbd tracking, env amount, mod inputs; per-sample coefficients (deps: P5.4) — audio-rate cutoff FM test: no instability, alias ≤ sync threshold
+- [ ] P5.7 Per-voice filter tolerances (deps: P5.5, P3.4) — spread matches slop setting
+- [ ] P5.8 SPICE cross-check attempt (ngspice behavioural OTA cascade) (deps: P5.5) — comparison report, or BLOCKERS entry if not credible
+- [ ] P5.9 Oversampling factor 2x vs 4x measurement; DECISIONS entry (deps: P5.6) — report generated
+- [ ] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
+- [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN]
+- [ ] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10) — verifier PASS logged
+- [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
+
+## Phase 6 — Envelopes and VCAs
+- [ ] P6.1 CEM3310 ADSR model with overshoot target, retrigger from current level (deps: P3.7, P1.9) — envelope threshold met
+- [ ] P6.2 Release switch behaviour (if present per SPEC) (deps: P6.1) — test per SPEC
+- [ ] P6.3 VCA curve, bleed, saturation (deps: P3.7, P1.9) — tests per SPEC values
+- [ ] P6.4 Click behaviour matches SPEC (clicks only where hardware clicks) (deps: P6.1, P6.3) — click test passes
+- [ ] P6.5 Phase 6 verifier sign-off (deps: P6.2, P6.4) — verifier PASS logged
+
+## Phase 7 — Mixer, noise, output
+- [ ] P7.1 Mixer with rev3 stage saturation (deps: P3.7, P1.9) — drive-level tests per SPEC
+- [ ] P7.2 Noise source spectrum per schematic (deps: P3.4, P1.9) — spectrum test
+- [ ] P7.3 Output AC coupling, level calibration, optional hiss (deps: P3.7, P1.9) — DC test, level test
+- [ ] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3) — verifier PASS logged
+
+## Phase 8 — Modulation and performance
+- [ ] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests
+- [ ] P8.2 Wheel-mod routing (deps: P8.1, P7.2) — routing tests per controls.json
+- [ ] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold
+- [ ] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
+- [ ] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
+- [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5) — verifier PASS logged
+
+## Phase 9 — Engine and patches
+- [ ] P9.1 Engine: N voices (default 5), full per-voice chain wired (deps: P8.6, P7.4) — full-patch renders pass fuzz (1,000 cases)
+- [ ] P9.2 Patch model generated from controls.json, versioned JSON, init patch (deps: P9.1) — round-trip test
+- [ ] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
+- [ ] P9.4 Retune action (deps: P9.1) — drift reset test
+- [ ] P9.5 Native CPU benchmark (deps: P9.1) — native CPU threshold met
+- [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5) — verifier PASS logged
+
+## Phase 10 — Web runtime
+- [ ] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
+- [ ] P10.2 AudioWorkletProcessor hosting WASM; SAB ring buffer + MessagePort fallback (deps: P10.1, P0.5) — Playwright: tone plays (non-silent output) in both modes
+- [ ] P10.3 Audio context lifecycle incl. iOS unlock, 44.1/48/96 kHz (deps: P10.2) — Playwright tests at each rate (Chromium + WebKit)
+- [ ] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
+- [ ] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
+- [ ] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
+- [ ] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6) — verifier PASS logged
+
+## Phase 11 — UI
+- [ ] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)
+- [ ] P11.2 Knob interaction: drag, fine mode, double-tap default, wheel, arrows, value readout (deps: P11.1) — Playwright interaction tests
+- [ ] P11.3 Programs list replacing bank/group/record (save, rename, duplicate, import/export, edited flag) (deps: P11.1, P9.2) — Playwright tests
+- [ ] P11.4 Settings sheet + Retune button (deps: P11.1, P9.3, P9.4) — Playwright tests
+- [ ] P11.5 Mobile layout: prototype swipe-sections vs zoom/pan, choose, DECISIONS entry (deps: P11.2) — screenshots at mobile viewports; touch targets ≥ 44 px
+- [ ] P11.6 Accessibility: focus, roles, labels, value announcements (deps: P11.2) — automated a11y check (axe) passes
+- [ ] P11.7 Control-to-engine wiring test for every control (deps: P11.2) — Playwright + debug hook: each control changes its parameter
+- [ ] P11.8 Phase 11 verifier sign-off (deps: P11.3, P11.4, P11.5, P11.6, P11.7) — verifier PASS logged
+
+## Phase 12 — Presets
+- [ ] P12.1 Write ≥ 24 original patches covering PLAN §5 P12 list (deps: P9.6) — all load; renders in reports/presets/
+- [ ] P12.2 Level consistency and clipping check (deps: P12.1) — within ±3 LU of median unless noted
+
+## Phase 13 — Hardening and performance
+- [ ] P13.1 Full fuzz: 10,000 random + 50 extreme cases (deps: P9.6) — 0 failures
+- [ ] P13.2 60-minute stability render (deps: P9.6) — no DC/level growth; drift within slop
+- [ ] P13.3 Profiling + SIMD across voices where it pays off (deps: P10.7) — before/after numbers in DECISIONS
+- [ ] P13.4 Automatic quality fallback on CPU overload (deps: P10.5) — Playwright test with simulated overload
+
+## Phase 14 — Final verification
+- [ ] P14.1 Build web/audition/index.html (all preset renders + live play) (deps: P11.8, P12.2) — page loads, all files present
+- [ ] P14.2 Verifier full pass over SPEC, thresholds, TASKS (deps: P13.1, P13.2, P13.3, P13.4, P14.1) — verifier PASS logged
+- [ ] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
+- [ ] P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (deps: P14.3) [HUMAN]
+- [ ] P14.5 User final listening session (deps: P14.3) [HUMAN]
