@@ -7,6 +7,7 @@ and golden-file regenerations need an entry here first.
 ## Index
 <!-- One line per entry: - D-001 Title (task ID) -->
 - D-001 Fuzz failure limits: peak and DC runaway (P2.6)
+- D-002 Click detector scope: smooth sources only (P2.5)
 
 ---
 
@@ -27,3 +28,29 @@ exceed full scale before the output stage is calibrated (P7.3); 2.0 still catche
 runaway. DC: |mean| <= 0.1 over the trailing 0.1 s, so a slow ramp or stuck offset at the
 end of a render fails while transients early on do not. Revisit both at P7.3 (output
 level calibration) with measured preset peaks; tightening needs no entry, loosening does.
+
+## D-002 Click detector scope: smooth sources only (P2.5, 2026-12-10)
+Options considered:
+1. Short-term linear predictor (order 32) with an absolute floor only. Clean sines
+   passed, but a 5 ms raised-cosine fade gave a -88 dBFS detection, and a band-limited
+   saw at 110 Hz gave a "click" at every reset (110 per second, about -3.5 dBFS).
+2. Short-term plus long-term (period-ago, 9 then 25 interpolation taps) predictor;
+   click = both fail. Then added: a robust refit, a "no history" flag for the first
+   period after silence, and suppression of the echo one lag after each click. Clean
+   saws passed, but a step on a saw still gave echoes up to +2.3 dB above the source,
+   two clicks one period apart brought back about 10 edge detections, and a faded-in
+   saw was flagged at its edges. Each fix exposed a new failure: too fragile to rely on.
+3. Short-term predictor only, robust refit limited to at most 2% outlier rows, relative
+   floor -60 dB re the local RMS over +/-20 ms; steep band-limited waveforms (saw,
+   pulse) are declared out of scope.
+Evidence (tools/tests/test_measure_clicks.py, 23 tests): clean sines 50 Hz-10 kHz,
+3-note chord, gated sine, sine + -60 dB noise and silence have their worst residual
+7.5 dB (noise) to 200 dB below the threshold. A step of 1e-3 (-60 dBFS) on a 0.5 sine
+or chord is 9-12.5 dB above it and is located within 1 ms. Gain jumps, phase resets,
+abrupt sine onsets and two separate clicks are all found. A band-limited saw reports
+one click per period, which a test documents.
+Choice and reason: option 3. The clicks the project needs to test are envelope and VCA
+transitions (P6.4) and parameter zipper (P3.1); a sine source is enough for both and
+gives a detector with large, predictable margins. The relative floor of -60 dB below
+the programme level is a masking judgement, not a hardware fact; revisit it if the P6
+audition or listening notes show audible clicks that it misses.
