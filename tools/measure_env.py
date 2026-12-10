@@ -19,6 +19,15 @@ is searched outward from the guard band, so noise that moves the raw maximum can
 put the switch outside the search interval. t60 = time for the release to fall 60 dB
 (tau_r * ln 1000).
 
+Curve shape: each segment reports residual_rms (RMS of data minus the fitted RC curve)
+and shape_residual (residual_rms / the segment's range). For an RC envelope
+residual_rms equals the noise (noise_rms, estimated from first differences) and
+shape_residual is that over the range; a decay or release of another shape (a linear
+ramp) gives a shape_residual of order 1e-2 regardless of noise. A linear attack is the
+RC attack's limit (target and tau going to infinity), so it fits with a small residual;
+its shape shows as attack target >> peak (the RC test envelopes in
+tools/tests/test_measure_env.py use targets of 1.2-1.5 x peak).
+
 Noise: with white noise added (re full scale 1.0, peak 1.0), the worst relative time
 error over the 5 test envelopes x 20 seeds is 0.02% at -100 dB, 0.18% at -80 dB, 0.58%
 at -70 dB and 1.8% at -60 dB (fastest attack, 0.2 ms tau); errors scale with the noise
@@ -49,6 +58,14 @@ def _noise_sigma(v: np.ndarray) -> float:
     if len(d) < 8:
         return 0.0
     return float(1.4826 * np.median(np.abs(d - np.median(d))) / math.sqrt(2))
+
+
+def _shape(v_data: np.ndarray, v_fit: np.ndarray) -> dict:
+    """Fit residual RMS, and the same normalised by the segment's range (shape_residual):
+    near the noise floor for an RC segment, large for other shapes (linear, S-curve)."""
+    rms = float(np.sqrt(np.mean((v_data - v_fit) ** 2)))
+    span = float(np.ptp(v_data))
+    return {"residual_rms": rms, "shape_residual": rms / span if span > 0 else 0.0}
 
 
 def _find_switch(f, t_lo: float, t_hi: float, t_min: float, t_max: float) -> float | None:
@@ -153,6 +170,8 @@ def measure_segments(v, sr: float, gate_on_s: float, gate_off_s: float) -> dict:
         return vt + (v0 - vt) * math.exp(-(tt - gate_on_s) / tau_a)
 
     attack = {"start_level": v0, "target": vt, "tau_s": tau_a, "time_s": None, "peak": None}
+    ta = t[i_on:att_end]
+    attack.update(_shape(v[i_on:att_end], vt + (v0 - vt) * np.exp(-(ta - gate_on_s) / tau_a)))
     decay = None
     if attack_complete:
         td0 = t[g_hi + 1]
@@ -169,6 +188,8 @@ def measure_segments(v, sr: float, gate_on_s: float, gate_off_s: float) -> dict:
             attack["time_s"] = t_switch - gate_on_s
             attack["peak"] = attack_curve(t_switch)
         decay = {"tau_s": tau_d, "sustain": s}
+        td = t[g_hi + 1 : i_off]
+        decay.update(_shape(v[g_hi + 1 : i_off], s + a * np.exp(-(td - td0) / tau_d)))
 
     if len(v) - i_off < MIN_SEGMENT_SAMPLES:
         raise ValueError("release segment too short to fit")
@@ -179,7 +200,9 @@ def measure_segments(v, sr: float, gate_on_s: float, gate_off_s: float) -> dict:
         "tau_s": tau_r,
         "t60_s": tau_r * math.log(1000.0),
     }
-    return {"attack": attack, "decay": decay, "release": release}
+    tr = t[i_off:]
+    release.update(_shape(v[i_off:], c + a_r * np.exp(-(tr - gate_off_s) / tau_r)))
+    return {"attack": attack, "decay": decay, "release": release, "noise_rms": _noise_sigma(v)}
 
 
 def main(argv: list[str] | None = None) -> int:

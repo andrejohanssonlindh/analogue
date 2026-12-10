@@ -153,3 +153,38 @@ def test_gate_off_during_attack_has_no_decay():
 def test_gate_times_must_be_inside_signal():
     with pytest.raises(ValueError):
         me.measure_segments(np.zeros(SR), SR, gate_on_s=0.5, gate_off_s=2.0)
+
+
+def linear_adsr(t_att, t_dec, sustain, t_rel, on, off, total):
+    """ADSR made of straight lines (a digital-style envelope, not RC)."""
+    t = np.arange(int(total * SR)) / SR
+    u = t - on
+    v = np.where(u < t_att, u / t_att, np.maximum(1 - (1 - sustain) * (u - t_att) / t_dec, sustain))
+    v = np.where(u < 0, 0.0, v)
+    v_off = float(np.interp(off, t, v))
+    return np.where(t < off, v, np.maximum(v_off * (1 - (t - off) / t_rel), 0.0))
+
+
+def test_rc_curves_have_shape_residual_at_noise_floor():
+    # Verifier P2 finding 2 (PLAN §5 P2 "curve shapes"): RC segments fit to the noise.
+    p = CASES[1]
+    v, _, _ = vectorised_adsr(*p)
+    clean = me.measure_segments(v, SR, gate_on_s=p[5], gate_off_s=p[6])
+    noisy = me.measure_segments(
+        v + 1e-4 * np.random.default_rng(1).standard_normal(len(v)), SR, gate_on_s=p[5], gate_off_s=p[6]
+    )
+    for seg in ("attack", "decay", "release"):
+        assert clean[seg]["shape_residual"] < 1e-6, (seg, clean[seg])
+        # Residual RMS equals the added noise RMS (1e-4) to within 20%.
+        assert noisy[seg]["residual_rms"] == pytest.approx(1e-4, rel=0.2), (seg, noisy[seg])
+    assert noisy["noise_rms"] == pytest.approx(1e-4, rel=0.2)
+
+
+def test_linear_segments_give_large_shape_residual():
+    v = linear_adsr(t_att=0.01, t_dec=0.1, sustain=0.5, t_rel=0.2, on=0.05, off=0.6, total=1.2)
+    r = me.measure_segments(v, SR, gate_on_s=0.05, gate_off_s=0.6)
+    for seg in ("decay", "release"):
+        assert r[seg]["shape_residual"] > 1e-2, (seg, r[seg])
+    # A straight attack is the RC curve's limit (target and tau -> infinity), so it
+    # fits; its shape shows as a target far above the peak (the RC CASES use 1.2-1.5).
+    assert r["attack"]["target"] > 100 * r["attack"]["peak"], r["attack"]
