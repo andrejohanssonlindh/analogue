@@ -6,7 +6,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 
 ## Phase 0 — Bootstrap
 - [x] P0.1 Create repo layout (PLAN §2), Cargo workspace, .gitignore (refs/ ignored) — `cargo build` succeeds
-- [ ] P0.2 Python venv + requirements.txt (numpy, scipy, soundfile, matplotlib, tomli) (deps: P0.1) — `python -c "import numpy, scipy, soundfile"` works in venv
+- [x] P0.2 Python venv + requirements.txt (numpy, scipy, soundfile, matplotlib, tomli) (deps: P0.1) — `python -c "import numpy, scipy, soundfile"` works in venv
 - [ ] P0.3 tools/check.py running fmt, clippy -D warnings, cargo test, pytest, threshold checks (deps: P0.2) — check.py exits 0 on the empty project
 - [ ] P0.4 render CLI skeleton: patch JSON + events JSON -> silent WAV + metrics JSON (deps: P0.1) — integration test reads WAV, checks sample rate/length
 - [ ] P0.5 web/ with Vite serving COOP/COEP headers; Playwright + Chromium + WebKit installed (deps: P0.1) — Playwright test asserts `crossOriginIsolated === true`

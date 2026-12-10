@@ -40,6 +40,7 @@ Choice and reason: ...
 
 ## Commands
 - Python: use `py -3` (the launcher; plain `py` follows `#!/usr/bin/env python3` shebangs to a broken Store alias). `python`/`python3` are not on PATH; inside an activated venv, `python` works.
+- Python env: `py -3 -m venv .venv` then `.venv/Scripts/python -m pip install -r requirements.txt`; analysis code and pytest run with `.venv/Scripts/python`.
 - All checks: `py -3 tools/check.py`
 - Render: `cargo run -p render --release -- --patch <json> --events <json> --out <wav>`
 - Web dev server: `npm --prefix web run dev`

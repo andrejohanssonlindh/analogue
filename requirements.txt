@@ -1,0 +1,7 @@
+# Analysis / measurement tooling. Install: py -3 -m venv .venv && .venv\Scripts\python -m pip install -r requirements.txt
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+matplotlib==3.11.2
+tomli==2.5.0
+pytest==9.2.0
