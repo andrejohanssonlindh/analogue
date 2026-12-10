@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 5173;
+const devPort = 5173;
+const pagesPort = 4174;
+const pagesBase = "/analogue/";
 
 export default defineConfig({
   testDir: "./tests",
@@ -8,15 +10,38 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${port}/` },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    // Dev server with COOP/COEP.
+    {
+      name: "chromium",
+      testIgnore: /pages\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${devPort}/` },
+    },
+    {
+      name: "webkit",
+      testIgnore: /pages\.spec\.ts/,
+      use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
+    },
+    // Production build as GitHub Pages serves it: base path, no isolation headers.
+    {
+      name: "pages-chromium",
+      testMatch: /pages\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${pagesPort}${pagesBase}` },
+    },
   ],
-  webServer: {
-    command: "npx vite --port 5173 --strictPort",
-    url: `http://localhost:${port}/`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `npx vite --port ${devPort} --strictPort`,
+      url: `http://localhost:${devPort}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: `npx vite build --outDir dist-pages --emptyOutDir && node tests/support/static-server.mjs dist-pages ${pagesPort} ${pagesBase}`,
+      url: `http://localhost:${pagesPort}${pagesBase}`,
+      env: { VITE_BASE: pagesBase },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });
