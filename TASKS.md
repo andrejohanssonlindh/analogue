@@ -28,7 +28,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 ## Phase 2 — Measurement harness
 - [x] P2.1 measure_alias.py + tests (naive saw fails, additive saw passes) (deps: P0.8) — pytest passes
 - [x] P2.2 measure_response.py (log-chirp deconvolution) + tests on known IIR filters (deps: P0.8) — pytest passes, error < 0.05 dB on test filters
-- [ ] P2.3 measure_selfosc.py + tests on synthetic sines (deps: P0.8) — pitch error < 0.5 cent on synthetic input
+- [x] P2.3 measure_selfosc.py + tests on synthetic sines (deps: P0.8) — pitch error < 0.5 cent on synthetic input
 - [ ] P2.4 measure_env.py + tests on synthetic RC curves (deps: P0.8) — time error < 1% on synthetic input
 - [ ] P2.5 measure_clicks.py + tests (deps: P0.8) — detects injected steps, no false positives on clean sines
 - [x] P2.6 fuzz.py driver for render CLI (deps: P0.4) — runs 100 cases against the skeleton
