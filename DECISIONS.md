@@ -9,6 +9,7 @@ and golden-file regenerations need an entry here first.
 - D-001 Fuzz failure limits: peak and DC runaway (P2.6)
 - D-002 Click detector scope: smooth sources only (P2.5)
 - D-003 Parameter smoother: linear input ramp per control block before the one-pole (P3.1)
+- D-004 Denormal protection: offset injection (P3.3)
 
 ---
 
@@ -102,3 +103,29 @@ also work but changes the step response shape (S-curve) for every parameter; the
 only acts within one control block. Ramp 0 keeps option 1 behaviour available. The
 smoothing time (5 ms in the test) is a tuning value, not a hardware fact; per-parameter
 times are set when the engine uses the smoother.
+
+## D-004 Denormal protection: offset injection (P3.3, 2026-12-11)
+Options considered:
+1. None.
+2. Flush: set recursive state with |x| < 1e-20 to 0 every sample (`dsp::denormal::flush`).
+3. Offset injection: add 1e-18 (about -360 dBFS) at the input of recursive structures
+   (`dsp::denormal::OFFSET`), so their state settles at a normal value.
+4. Hardware flush-to-zero (x86 MXCSR FTZ/DAZ): not available in WebAssembly, which
+   requires IEEE subnormals, so it cannot protect the browser build; not used.
+Evidence: crates/dsp/examples/denormal_bench.rs, output in reports/denormal-bench.json.
+Resonant 4-pole filter (k = 3.5), 8 voices, 10 s at 48 kHz, ns per voice-sample, median
+of 5 runs, native release build on an AMD Ryzen 7 5800X:
+- decay (impulse then silence; 92.6% of unprotected state values are
+  subnormal): none 1.45, flush 3.663, offset 1.204
+- signal (continuous noise, no subnormals): none 1.412, flush 3.769,
+  offset 1.412
+Repeated runs of the unprotected decay ranged 1.45-2.24 ns (1.2-1.9x the offset case);
+this CPU's subnormal penalty is mild, and other CPUs may be slower. Unit tests
+(crates/dsp/src/denormal.rs) show the unprotected decay reaching subnormals and both
+protections preventing them.
+Choice and reason: option 3. It is free when signal is present (same time as no
+protection) and the fastest on decays; flush costs about 2.6x on every sample because the
+per-sample compare-and-select slows the loop. Offset injection keeps lowpass-type
+state normal; a structure that blocks DC (a highpass) can still decay into subnormals,
+so such a stage uses `flush` on its own state. The WASM cost is not measured here; it
+is covered by the P10 CPU benchmarks.
