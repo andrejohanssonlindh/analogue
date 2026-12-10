@@ -119,7 +119,7 @@ of 5 runs, native release build on an AMD Ryzen 7 5800X:
   subnormal): none 1.45, flush 3.663, offset 1.204
 - signal (continuous noise, no subnormals): none 1.412, flush 3.769,
   offset 1.412
-Repeated runs of the unprotected decay ranged 1.45-2.24 ns (1.2-1.9x the offset case);
+Repeated runs of the unprotected decay ranged 1.40-2.24 ns (1.15-1.9x the offset case);
 this CPU's subnormal penalty is mild, and other CPUs may be slower. Unit tests
 (crates/dsp/src/denormal.rs) show the unprotected decay reaching subnormals and both
 protections preventing them.

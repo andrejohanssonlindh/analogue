@@ -35,3 +35,4 @@ Thumbs.db
 # check.py output
 reports/check-summary.txt
 reports/fuzz-summary.json
+reports/fastmath-speed.json

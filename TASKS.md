@@ -41,7 +41,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P3.4 Seeded PRNGs: noise, random walk, tolerance profiles (deps: P2.7) — determinism test (same seed = identical output)
 - [x] P3.5 Allocation-guard test allocator (deps: P2.7) — test proves it catches a deliberate allocation
 - [x] P3.6 Fast tanh/exp2/tan with measured max error (deps: P2.7) — error table in reports/
-- [ ] P3.7 Phase 3 verifier sign-off (deps: P3.1, P3.2, P3.3, P3.4, P3.5, P3.6) — verifier PASS logged
+- [x] P3.7 Phase 3 verifier sign-off (deps: P3.1, P3.2, P3.3, P3.4, P3.5, P3.6) — verifier PASS logged
 
 ## Phase 4 — Oscillators
 - [ ] P4.1 Exponential converter with tracking error model (deps: P3.7, P1.9) — tuning ±1 cent at slop 0

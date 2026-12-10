@@ -1,6 +1,7 @@
 """P3.6: dsp::fastmath error table. Runs crates/dsp/examples/fastmath_errors.rs
-(dense grids against f64 references, plus timing against libm), writes
-reports/fastmath.json, and checks each function's documented maximum error."""
+(dense grids against f64 references, plus timing against libm), writes the error
+table to reports/fastmath.json (timings to the untracked reports/fastmath-speed.json),
+and checks each function's documented maximum error."""
 
 import json
 import subprocess

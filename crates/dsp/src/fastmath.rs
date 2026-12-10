@@ -51,7 +51,7 @@ pub fn tanh(x: f32) -> f32 {
 }
 
 /// tan(x) for |x| <= 1.5 (bilinear prewarp of cutoffs up to 0.477 x sample rate):
-/// relative error below 2e-6 there (measured 1.34e-6, largest near 1.5). Padé [7/6]
+/// relative error below 2e-6 there (1.374e-6 over every f32, largest near 1.5). Padé [7/6]
 /// approximant; inputs are clamped to [-1.5, 1.5].
 #[inline]
 pub fn tan(x: f32) -> f32 {
