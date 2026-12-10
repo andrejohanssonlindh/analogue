@@ -142,4 +142,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P9.2a fuzz.py generates patches from spec/controls.json (random values within each control's range, plus extremes) (deps: P9.2, P2.6) — fuzz test asserts every generated patch validates against the patch model
 - [x] P2.4a Envelope meter: noise-robust attack/decay split (verifier P2 finding 1) (deps: P2.4) — 5 CASES x seeds 0-19 at -100/-90/-80 dB noise: no exception, time error < 1%; -70 dB meets it or has a documented bound
 - [x] P2.4b Envelope meter: curve-shape output, normalised fit residual per segment (verifier P2 finding 2; PLAN §5 P2) (deps: P2.4a) — linear-segment ADSR returns without exception with a large residual; RC curves give a residual at the noise floor
-- [ ] P2.5a Click detector scope: add band-limited triangle and low-passed saws to D-002 and the docstring, with a test pinning them (verifier P2 finding 3) (deps: P2.5) — test passes; D-002 updated
+- [x] P2.5a Click detector scope: add band-limited triangle and low-passed saws to D-002 and the docstring, with a test pinning them (verifier P2 finding 3) (deps: P2.5) — test passes; D-002 updated

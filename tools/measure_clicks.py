@@ -17,12 +17,16 @@ programme level (masked) are not flagged.
 Candidates closer than `merge_s` are one click, reported with its time and level
 (peak residual in dBFS; for a step this is the step size).
 
-Scope: click tests must use sources without steep band-limited edges. A band-limited
-saw or pulse has an edge every period that no short-term predictor can tell from a
-step, so its edges are reported as clicks. (A long-term, period-ago predictor was
-tried; it removed most edge detections but gave echoes and false detections around
-real clicks and onsets: see DECISIONS.md D-002.) Use a sine (or a filtered, sine-like
-source) to test clicks from envelopes, VCAs and parameter changes.
+Scope: click tests must use sources without steep band-limited edges or slope corners.
+These are reported as clicks (measured on 1 s at 48 kHz, see D-002):
+  band-limited saw or pulse: every edge (one per period);
+  band-limited triangle: every slope corner (220 at 110 Hz);
+  saw through a 4-pole Butterworth low-pass at 3 kHz or above: every edge (110 Hz and
+  440 Hz saws); at 2 kHz or below: none.
+(A long-term, period-ago predictor was tried; it removed most edge detections but gave
+echoes and false detections around real clicks and onsets: see DECISIONS.md D-002.) Use
+a sine, or a saw low-passed at 2 kHz or below, to test clicks from envelopes, VCAs and
+parameter changes.
 
 CLI: python tools/measure_clicks.py render.wav  -> JSON list of clicks
 """

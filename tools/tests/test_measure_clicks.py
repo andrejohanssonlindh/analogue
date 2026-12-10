@@ -123,3 +123,33 @@ def test_band_limited_saw_edges_are_out_of_scope():
     assert len(clicks) > 50
     periods = np.diff([c["time_s"] for c in clicks])
     assert np.median(periods) == pytest.approx(1 / 110.0, rel=0.05)
+
+
+def bl_triangle(f, amp=0.5):
+    x = np.zeros_like(T)
+    k = 1
+    while k * f < 0.95 * SR / 2:
+        x += (-1) ** ((k - 1) // 2) / k**2 * np.sin(2 * np.pi * k * f * T)
+        k += 2
+    return amp * 8 / np.pi**2 * x
+
+
+def lowpassed_saw(f, cutoff_hz):
+    from scipy.signal import butter, lfilter
+
+    b, a = butter(4, cutoff_hz, fs=SR)
+    return lfilter(b, a, bl_saw(f))
+
+
+def test_triangle_corners_are_out_of_scope():
+    # Verifier P2 finding 3 (D-002): a band-limited triangle's slope corners are
+    # reported, two per period at 110 Hz.
+    assert len(mc.detect(bl_triangle(110.0), SR)) == 220
+
+
+@pytest.mark.parametrize("f0", [110.0, 440.0])
+def test_lowpassed_saw_scope_boundary(f0):
+    # D-002: a saw through a 4-pole low-pass at 2 kHz or below is a valid click-test
+    # source; at 3 kHz and above its edges are reported, one per period.
+    assert mc.detect(lowpassed_saw(f0, 2000.0), SR) == []
+    assert len(mc.detect(lowpassed_saw(f0, 3000.0), SR)) == int(f0)

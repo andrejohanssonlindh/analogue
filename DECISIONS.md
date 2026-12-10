@@ -49,6 +49,12 @@ Evidence (tools/tests/test_measure_clicks.py, 23 tests): clean sines 50 Hz-10 kH
 or chord is 9-12.5 dB above it and is located within 1 ms. Gain jumps, phase resets,
 abrupt sine onsets and two separate clicks are all found. A band-limited saw reports
 one click per period, which a test documents.
+Addendum (P2.5a, verifier P2 finding 3): the out-of-scope set is wider than saw and
+pulse. Measured on 1 s at 48 kHz: a band-limited triangle at 110 Hz gives 220
+detections (both slope corners each period); 110 Hz and 440 Hz saws through a 4-pole
+Butterworth low-pass give one detection per period at 3 kHz and 6 kHz cutoff and none
+at 300 Hz, 1 kHz and 2 kHz. Valid click-test sources: sines, or a saw low-passed at
+2 kHz or below. Tests pin the triangle count and the 2 kHz / 3 kHz boundary.
 Choice and reason: option 3. The clicks the project needs to test are envelope and VCA
 transitions (P6.4) and parameter zipper (P3.1); a sine source is enough for both and
 gives a detector with large, predictable margins. The relative floor of -60 dB below
