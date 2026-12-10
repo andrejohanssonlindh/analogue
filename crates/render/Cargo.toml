@@ -8,6 +8,9 @@ description = "Native CLI: patch JSON + event JSON -> WAV + metrics JSON."
 
 [dependencies]
 engine = { path = "../engine" }
+hound = "3.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [lints]
 workspace = true

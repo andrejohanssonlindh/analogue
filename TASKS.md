@@ -8,7 +8,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P0.1 Create repo layout (PLAN §2), Cargo workspace, .gitignore (refs/ ignored) — `cargo build` succeeds
 - [x] P0.2 Python venv + requirements.txt (numpy, scipy, soundfile, matplotlib, tomli) (deps: P0.1) — `python -c "import numpy, scipy, soundfile"` works in venv
 - [x] P0.3 tools/check.py running fmt, clippy -D warnings, cargo test, pytest, threshold checks (deps: P0.2) — check.py exits 0 on the empty project
-- [ ] P0.4 render CLI skeleton: patch JSON + events JSON -> silent WAV + metrics JSON (deps: P0.1) — integration test reads WAV, checks sample rate/length
+- [x] P0.4 render CLI skeleton: patch JSON + events JSON -> silent WAV + metrics JSON (deps: P0.1) — integration test reads WAV, checks sample rate/length
 - [ ] P0.5 web/ with Vite serving COOP/COEP headers; Playwright + Chromium + WebKit installed (deps: P0.1) — Playwright test asserts `crossOriginIsolated === true`
 - [ ] P0.6 wasm crate builds for wasm32 with SIMD; size report in reports/ (deps: P0.1) — build command in check.py passes
 - [ ] P0.7 DECISIONS.md, BLOCKERS.md, PROGRESS.md templates; tests/thresholds.toml with PLAN §6 values (deps: P0.3) — check.py parses thresholds.toml
