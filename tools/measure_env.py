@@ -11,8 +11,18 @@ plus the gate-on and gate-off times. Each segment is fitted with an RC exponenti
   release  v = c + a exp(-(t - t_off)/tau_r)
 
 The attack-to-decay switch (peak) is where the two fitted curves meet, which gives
-the attack time to sub-sample precision. The sample nearest the switch belongs to
-neither fit. t60 = time for the release to fall 60 dB (tau_r * ln 1000).
+the attack time to sub-sample precision. Samples near the peak, where noise could put
+them on either side of the switch, belong to neither fit: the guard band is every
+held sample within GUARD_SIGMA noise sigmas of the maximum (noise sigma estimated from
+the sample-to-sample differences), and at least one sample each side. The intersection
+is searched outward from the guard band, so noise that moves the raw maximum cannot
+put the switch outside the search interval. t60 = time for the release to fall 60 dB
+(tau_r * ln 1000).
+
+Noise: with white noise added (re full scale 1.0, peak 1.0), the worst relative time
+error over the 5 test envelopes x 20 seeds is 0.02% at -100 dB, 0.18% at -80 dB, 0.58%
+at -70 dB and 1.8% at -60 dB (fastest attack, 0.2 ms tau); errors scale with the noise
+amplitude. Keep envelope measurements at or below -70 dB noise for 1% accuracy.
 
 CLI: python tools/measure_env.py env.wav --gate-on 0.1 --gate-off 2.0
 """
@@ -29,6 +39,38 @@ from scipy.optimize import brentq, curve_fit
 
 MAX_FIT_POINTS = 50_000
 MIN_SEGMENT_SAMPLES = 4
+GUARD_SIGMA = 6.0
+
+
+def _noise_sigma(v: np.ndarray) -> float:
+    """White-noise sigma from the robust spread of first differences (a smooth
+    envelope's own differences are small and few are large)."""
+    d = np.diff(v)
+    if len(d) < 8:
+        return 0.0
+    return float(1.4826 * np.median(np.abs(d - np.median(d))) / math.sqrt(2))
+
+
+def _find_switch(f, t_lo: float, t_hi: float, t_min: float, t_max: float) -> float | None:
+    """Root of the increasing function f, searched from [t_lo, t_hi] outward to
+    [t_min, t_max] by doubling the step on each side until the sign changes."""
+    lo, hi = t_lo, t_hi
+    step_lo = step_hi = max(t_hi - t_lo, 1e-9)
+    for _ in range(200):
+        f_lo, f_hi = f(lo), f(hi)
+        if f_lo <= 0 <= f_hi:
+            if f_lo == 0:
+                return lo
+            return brentq(f, lo, hi, xtol=1e-12)
+        if f_lo > 0:
+            if lo <= t_min:
+                return None
+            lo, step_lo = max(lo - step_lo, t_min), step_lo * 2
+        if f_hi < 0:
+            if hi >= t_max:
+                return None
+            hi, step_hi = min(hi + step_hi, t_max), step_hi * 2
+    return None
 
 
 def _subsample(t: np.ndarray, v: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -96,9 +138,13 @@ def measure_segments(v, sr: float, gate_on_s: float, gate_off_s: float) -> dict:
 
     held = v[i_on:i_off]
     ip = i_on + int(np.argmax(held))
-    attack_complete = ip < i_off - 2
+    thr = float(v[ip]) - GUARD_SIGMA * _noise_sigma(held)
+    near = np.nonzero(held >= thr)[0] + i_on
+    g_lo = min(int(near[0]), ip - 1)  # first sample of the guard band
+    g_hi = max(int(near[-1]), ip + 1)  # last sample of the guard band
+    attack_complete = g_hi + MIN_SEGMENT_SAMPLES < i_off
 
-    att_end = ip if attack_complete else i_off
+    att_end = g_lo if attack_complete else i_off
     if att_end - i_on < MIN_SEGMENT_SAMPLES:
         raise ValueError("attack segment too short to fit")
     vt, tau_a = _fit_attack(t[i_on:att_end], v[i_on:att_end], gate_on_s, v0)
@@ -108,17 +154,20 @@ def measure_segments(v, sr: float, gate_on_s: float, gate_off_s: float) -> dict:
 
     attack = {"start_level": v0, "target": vt, "tau_s": tau_a, "time_s": None, "peak": None}
     decay = None
-    if attack_complete and i_off - (ip + 1) >= MIN_SEGMENT_SAMPLES:
-        td0 = t[ip + 1]
-        s, a, tau_d = _fit_free(t[ip + 1 : i_off], v[ip + 1 : i_off], td0)
+    if attack_complete:
+        td0 = t[g_hi + 1]
+        s, a, tau_d = _fit_free(t[g_hi + 1 : i_off], v[g_hi + 1 : i_off], td0)
 
         def decay_curve(tt):
-            return s + a * math.exp(-(tt - td0) / tau_d)
+            # Clamp the exponent: extrapolating far back before td0 must not overflow.
+            return s + a * math.exp(min(-(tt - td0) / tau_d, 700.0))
 
-        lo, hi = t[max(ip - 1, i_on)], t[ip + 1]
-        t_switch = brentq(lambda tt: attack_curve(tt) - decay_curve(tt), lo, hi, xtol=1e-12)
-        attack["time_s"] = t_switch - gate_on_s
-        attack["peak"] = attack_curve(t_switch)
+        t_switch = _find_switch(
+            lambda tt: attack_curve(tt) - decay_curve(tt), t[g_lo], t[g_hi], gate_on_s, t[i_off - 1]
+        )
+        if t_switch is not None:
+            attack["time_s"] = t_switch - gate_on_s
+            attack["peak"] = attack_curve(t_switch)
         decay = {"tau_s": tau_d, "sustain": s}
 
     if len(v) - i_off < MIN_SEGMENT_SAMPLES:

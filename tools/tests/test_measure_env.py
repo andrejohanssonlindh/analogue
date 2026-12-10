@@ -110,14 +110,34 @@ def test_retrigger_from_nonzero_level():
     assert r["attack"]["tau_s"] == pytest.approx(0.01, rel=REL)
 
 
-def test_small_noise_does_not_break_fits():
-    p = CASES[2]
+NOISE_SEEDS = range(20)
+
+
+def _noisy_errors(p, level_db, seed):
+    """Relative errors of attack time and the three time constants for case p with
+    white noise at level_db (re full scale 1.0)."""
+    tau_a, target, tau_d, sustain, tau_r, on, off, total = p
     v, t_a, _ = vectorised_adsr(*p)
-    v = v + 1e-4 * np.random.default_rng(5).standard_normal(len(v))  # -80 dB
-    r = me.measure_segments(v, SR, gate_on_s=p[5], gate_off_s=p[6])
-    assert r["attack"]["tau_s"] == pytest.approx(p[0], rel=REL)
-    assert r["decay"]["tau_s"] == pytest.approx(p[2], rel=REL)
-    assert r["release"]["tau_s"] == pytest.approx(p[4], rel=REL)
+    v = v + 10 ** (level_db / 20) * np.random.default_rng(seed).standard_normal(len(v))
+    r = me.measure_segments(v, SR, gate_on_s=on, gate_off_s=off)
+    return {
+        "attack_time": r["attack"]["time_s"] / t_a - 1,
+        "tau_a": r["attack"]["tau_s"] / tau_a - 1,
+        "tau_d": r["decay"]["tau_s"] / tau_d - 1,
+        "tau_r": r["release"]["tau_s"] / tau_r - 1,
+    }
+
+
+@pytest.mark.parametrize("level_db", [-100, -90, -80, -70])
+@pytest.mark.parametrize("ci", range(len(CASES)))
+def test_noise_does_not_break_fits(ci, level_db):
+    # Verifier P2 finding 1: the meter must never raise on a valid noisy ADSR, and
+    # every time stays within 1% for each of 20 noise seeds.
+    worst = {}
+    for seed in NOISE_SEEDS:
+        for key, err in _noisy_errors(CASES[ci], level_db, seed).items():
+            worst[key] = max(worst.get(key, 0.0), abs(err))
+    assert all(e < REL for e in worst.values()), worst
 
 
 def test_gate_off_during_attack_has_no_decay():
