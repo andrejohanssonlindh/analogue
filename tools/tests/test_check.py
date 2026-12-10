@@ -1,6 +1,7 @@
 """P0.3: tests for the logic inside tools/check.py (not the full run, which would recurse)."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -86,3 +87,15 @@ def test_load_metrics_duplicate_key_is_error(tmp_path):
 
 def test_load_metrics_missing_dir_is_empty(tmp_path):
     assert check.load_metrics(tmp_path / "nope") == {}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows executable resolution")
+def test_resolve_exe_prefers_runnable_windows_file():
+    # npm ships an extensionless shell script next to npm.cmd; only the latter runs.
+    exe = check.resolve_exe("npm")
+    assert exe is not None
+    assert Path(exe).suffix.lower() in {".exe", ".cmd", ".bat", ".com"}
+
+
+def test_resolve_exe_missing_returns_none():
+    assert check.resolve_exe("definitely-not-a-real-binary-xyz") is None

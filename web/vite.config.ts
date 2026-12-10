@@ -1,0 +1,16 @@
+import { defineConfig } from "vite";
+
+// SharedArrayBuffer (parameter ring buffer) needs cross-origin isolation.
+// Dev and preview servers send the headers; GitHub Pages cannot (see task P10.8).
+const isolationHeaders = {
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+};
+
+export default defineConfig({
+  // Pages serves the site under /<repo>/; set VITE_BASE=/analogue/ for that build (P0.5a).
+  base: process.env.VITE_BASE ?? "/",
+  server: { headers: isolationHeaders, port: 5173, strictPort: true },
+  preview: { headers: isolationHeaders, port: 4173, strictPort: true },
+  build: { target: "es2022" },
+});

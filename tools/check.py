@@ -63,6 +63,20 @@ class Result:
     output: str = field(default="", repr=False)
 
 
+def resolve_exe(name: str) -> str | None:
+    """Find an executable. On Windows, prefer files Windows can launch (.exe/.cmd/...)
+    over extensionless shell scripts such as the `npm` script next to `npm.cmd`."""
+    if Path(name).is_file():
+        return name
+    if os.name == "nt" and not Path(name).suffix:
+        for ext in (".exe", ".cmd", ".bat", ".com"):
+            found = shutil.which(name + ext)
+            if found:
+                return found
+        return None
+    return shutil.which(name)
+
+
 def run_steps(steps: list[Step], cwd: Path, echo: bool = True) -> list[Result]:
     results = []
     for step in steps:
@@ -76,7 +90,7 @@ def run_steps(steps: list[Step], cwd: Path, echo: bool = True) -> list[Result]:
                 ok, detail = False, f"{type(e).__name__}: {e}"
             output = detail
         else:
-            exe = shutil.which(step.cmd[0]) or (step.cmd[0] if Path(step.cmd[0]).is_file() else None)
+            exe = resolve_exe(step.cmd[0])
             if exe is None:
                 ok, detail, output = False, f"{step.cmd[0]}: not found", ""
             else:

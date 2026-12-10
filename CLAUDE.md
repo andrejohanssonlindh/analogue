@@ -44,5 +44,5 @@ Choice and reason: ...
 - All checks: `py -3 tools/check.py`
 - Render: `cargo run -p render --release -- --patch <json> --events <json> --out <wav>`
 - Web dev server: `npm --prefix web run dev`
-- Web tests: `npm --prefix web run test`
+- Web tests: `npm --prefix web run test` (first time: `npm --prefix web ci` and `cd web; npx playwright install chromium webkit`)
 (Update this list when commands change.)

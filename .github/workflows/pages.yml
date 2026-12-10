@@ -29,6 +29,8 @@ jobs:
       # Once web/ exists (P0.5), build it. Vite must use base "/<repo>/" for Pages.
       - name: Build web app
         if: hashFiles('web/package.json') != ''
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
         run: |
           npm --prefix web ci
           npm --prefix web run build
