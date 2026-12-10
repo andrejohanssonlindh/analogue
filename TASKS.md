@@ -12,7 +12,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P0.5 web/ with Vite serving COOP/COEP headers; Playwright + Chromium + WebKit installed (deps: P0.1) — Playwright test asserts `crossOriginIsolated === true`
 - [x] P0.6 wasm crate builds for wasm32 with SIMD; size report in reports/ (deps: P0.1) — build command in check.py passes
 - [x] P0.7 DECISIONS.md, BLOCKERS.md, PROGRESS.md templates; tests/thresholds.toml with PLAN §6 values (deps: P0.3) — check.py parses thresholds.toml
-- [ ] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7, P0.5a) — verifier PASS logged in PROGRESS.md
+- [x] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7, P0.5a) — verifier PASS logged in PROGRESS.md
 
 ## Phase 1 — Specification
 - [ ] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
