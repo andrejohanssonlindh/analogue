@@ -1,0 +1,3 @@
+# Browser build: WebAssembly SIMD (128-bit) is required; all target browsers support it.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

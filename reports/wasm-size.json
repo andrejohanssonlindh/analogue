@@ -1,0 +1,30 @@
+{
+  "bytes": 335,
+  "exports": [
+    "fivefold_abi_version",
+    "memory"
+  ],
+  "module": "wasm.wasm",
+  "sections": {
+    "1": 5,
+    "10": 6,
+    "3": 2,
+    "5": 3,
+    "7": 33,
+    "custom:name": 42,
+    "custom:producers": 62,
+    "custom:target_features": 157
+  },
+  "simd128": true,
+  "target_features": [
+    "bulk-memory",
+    "bulk-memory-opt",
+    "call-indirect-overlong",
+    "multivalue",
+    "mutable-globals",
+    "nontrapping-fptoint",
+    "reference-types",
+    "sign-ext",
+    "simd128"
+  ]
+}

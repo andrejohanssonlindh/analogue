@@ -6,6 +6,9 @@ Runs, in order, and keeps going after a failure so the summary is complete:
   fmt        cargo fmt --all --check
   clippy     cargo clippy --workspace --all-targets -- -D warnings
   cargo-test cargo test --workspace
+  wasm-build cargo build -p wasm --target wasm32-unknown-unknown --profile wasm-release
+  wasm-report tools/wasm_report.py: simd128 enabled, exports present; writes
+             reports/wasm-size.json
   pytest     .venv python -m pytest tools/tests (and tests/ python tests)
   thresholds tests/thresholds.toml parses; every metric in reports/metrics/*.json
              has a threshold and meets it
@@ -44,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 THRESHOLDS = ROOT / "tests" / "thresholds.toml"
 METRICS_DIR = ROOT / "reports" / "metrics"
 SUMMARY = ROOT / "reports" / "check-summary.txt"
+WASM_MODULE = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release" / "wasm.wasm"
 
 
 @dataclass
@@ -212,6 +216,22 @@ def all_steps() -> list[Step]:
         Step("fmt", ["cargo", "fmt", "--all", "--check"]),
         Step("clippy", ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]),
         Step("cargo-test", ["cargo", "test", "--workspace"]),
+        Step(
+            "wasm-build",
+            ["cargo", "build", "-p", "wasm", "--target", "wasm32-unknown-unknown", "--profile", "wasm-release"],
+        ),
+        Step(
+            "wasm-report",
+            [
+                py,
+                "tools/wasm_report.py",
+                str(WASM_MODULE.relative_to(ROOT)),
+                "--report",
+                "reports/wasm-size.json",
+                "--require-export",
+                "fivefold_abi_version",
+            ],
+        ),
         Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),
         Step("thresholds", func=threshold_step),
     ]
