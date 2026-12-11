@@ -5,15 +5,15 @@
       "filter.linear.max_dev_db": 1.842,
       "filter.selfosc.pitch_error_cents": 4.566,
       "filter.fm.alias_db": -57.29,
-      "filter.solver.error_energy_db": -86.89,
-      "ct_error_energy_db (no threshold)": -36.52
+      "filter.solver.error_energy_db": -68.45,
+      "ct_error_energy_db (no threshold)": -36.53
     },
     "4x": {
       "filter.linear.max_dev_db": 0.373,
       "filter.selfosc.pitch_error_cents": 0.179,
       "filter.fm.alias_db": -79.44,
-      "filter.solver.error_energy_db": -84.55,
-      "ct_error_energy_db (no threshold)": -48.5
+      "filter.solver.error_energy_db": -66.16,
+      "ct_error_energy_db (no threshold)": -48.47
     }
   },
   "verdict": {
@@ -34,7 +34,7 @@
         "pass": false
       },
       "filter.solver.error_energy_db": {
-        "value": -86.89,
+        "value": -68.45,
         "limit": -60.0,
         "pass": true
       }
@@ -56,7 +56,7 @@
         "pass": true
       },
       "filter.solver.error_energy_db": {
-        "value": -84.55,
+        "value": -66.16,
         "limit": -60.0,
         "pass": true
       }

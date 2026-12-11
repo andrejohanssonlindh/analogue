@@ -159,6 +159,16 @@ fn realtime_paths_do_not_allocate() {
             block[0] = so.process(0.0);
         }
     });
+    // Four voices in lanes (P5.9a).
+    let mut v4 = dsp::filter::NlLadder4x4::new();
+    guarded("filter lanes", &mut results, || {
+        for i in 0..20_000 {
+            let fc = 200.0 + (i % 100) as f32 * 50.0;
+            v4.set([fc, fc * 1.1, fc * 1.2, fc * 1.3], 192_000.0, [3.8; 4]);
+            let x = if i % 50 < 25 { 2.0 } else { -2.0 };
+            block[0] = v4.process([x, -x, 0.5 * x, x])[0];
+        }
+    });
     let mut lnl = LinNlLadder4::new();
     guarded("filter linearised", &mut results, || {
         for i in 0..20_000 {

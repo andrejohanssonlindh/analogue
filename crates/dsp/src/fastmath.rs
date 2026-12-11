@@ -50,6 +50,19 @@ pub fn tanh(x: f32) -> f32 {
     if x < 0.0 { -r } else { r }
 }
 
+/// tanh(x) without exp or branches (P5.9a): Pade [9/8] approximant on x clamped to
+/// +-6.297 (where it reaches 1). Absolute error below 6.8e-6 everywhere and below 1e-6
+/// for |x| < 5; the odd series is exact to x^17 near 0, so small-signal gain is exact.
+/// One division; suited to SIMD.
+#[inline]
+pub fn tanh_pade(x: f32) -> f32 {
+    let x = x.clamp(-6.297, 6.297);
+    let x2 = x * x;
+    let num = x * (34_459_425.0 + x2 * (4_729_725.0 + x2 * (135_135.0 + x2 * (990.0 + x2))));
+    let den = 34_459_425.0 + x2 * (16_216_200.0 + x2 * (945_945.0 + x2 * (13_860.0 + 45.0 * x2)));
+    (num / den).clamp(-1.0, 1.0)
+}
+
 /// tan(x) for |x| <= 1.5 (bilinear prewarp of cutoffs up to 0.477 x sample rate):
 /// relative error below 2e-6 there (1.374e-6 over every f32, largest near 1.5). Padé [7/6]
 /// approximant; inputs are clamped to [-1.5, 1.5].
@@ -64,6 +77,24 @@ pub fn tan(x: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tanh_pade_accuracy() {
+        let mut worst = 0.0f64;
+        let mut worst_small = 0.0f64;
+        for i in -200_000..=200_000 {
+            let x = i as f32 * 5.0e-5;
+            let e = (super::tanh_pade(x) as f64 - (x as f64).tanh()).abs();
+            worst = worst.max(e);
+            if x.abs() < 0.01 && x != 0.0 {
+                worst_small = worst_small.max(e / (x as f64).abs());
+            }
+        }
+        assert!(worst < 7.0e-6, "{worst}");
+        assert!(worst_small < 1.0e-6, "{worst_small}");
+        assert_eq!(super::tanh_pade(1.0e9), 1.0);
+        assert_eq!(super::tanh_pade(-1.0e9), -1.0);
+    }
+
     use super::*;
 
     #[test]

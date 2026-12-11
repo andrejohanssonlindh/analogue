@@ -178,7 +178,7 @@ impl FilterTolerance {
 
 /// Newton-Raphson iteration cap and tolerance (P5.2).
 pub const NR_MAX_ITER: u32 = 16;
-pub const NR_TOL: f32 = 1.0e-6;
+pub const NR_TOL: f32 = 1.0e-5;
 
 /// Nonlinear four-pole ladder (P5.2): each section integrates a saturated difference,
 /// dy_i/dt = wc * S tanh((in_i - y_i) / S), and the resonance feedback is saturated,
@@ -205,6 +205,13 @@ pub struct NlLadder4 {
     noise_rms: f32,
     max_ratio: f32,
     soft_limit: bool,
+    /// Previous solution's operating point, for the predictor.
+    lin_a: [f32; 4],
+    lin_f: [f32; 4],
+    lin_d: [f32; 4],
+    lin_y3: f32,
+    lin_fb: f32,
+    lin_fbd: f32,
 }
 
 impl Default for NlLadder4 {
@@ -225,6 +232,12 @@ impl Default for NlLadder4 {
             noise_rms: 0.0,
             max_ratio: CUTOFF_KNEE_RATIO,
             soft_limit: true,
+            lin_a: [0.0; 4],
+            lin_f: [0.0; 4],
+            lin_d: [1.0; 4],
+            lin_y3: 0.0,
+            lin_fb: 0.0,
+            lin_fbd: 1.0,
         }
     }
 }
@@ -252,7 +265,7 @@ impl NlLadder4 {
         } else {
             r.min(self.max_ratio)
         };
-        self.g = libm::tanf(PI * ratio.min(MAX_FC_RATIO));
+        self.g = fastmath::tan(PI * ratio.min(MAX_FC_RATIO));
         self.k = k.max(0.0);
     }
 
@@ -278,6 +291,12 @@ impl NlLadder4 {
     pub fn reset(&mut self) {
         self.s = [0.0; 4];
         self.y = [0.0; 4];
+        self.lin_a = [0.0; 4];
+        self.lin_f = [0.0; 4];
+        self.lin_d = [1.0; 4];
+        self.lin_y3 = 0.0;
+        self.lin_fb = 0.0;
+        self.lin_fbd = 1.0;
     }
 
     /// Seeded internal noise added at the input (off by default; the voice uses
@@ -315,24 +334,50 @@ impl NlLadder4 {
             x
         };
         let (g, k, ss, fs, asym) = (self.g, self.k, self.stage_sat, self.fb_sat, self.stage_asym);
-        let sat = |a: f32, scale: f32| scale * fastmath::tanh(a / scale);
-        let stage = |a: f32| {
-            let t = fastmath::tanh(a / ss);
-            ss * t / (1.0 + asym * t)
+        let (inv_ss, inv_fs) = (1.0 / ss, 1.0 / fs);
+        // Predictor (P5.9a): every saturator linearised at the previous sample's solution,
+        // f(a) ~ f0 + d0 (a - a0), and the linear system solved in closed form. Close
+        // enough that most samples need one evaluation and no Newton step.
+        let mut y = {
+            let xx = x - k * (self.lin_fb - self.lin_fbd * self.lin_y3);
+            let kk = k * self.lin_fbd;
+            let mut pq = [(0.0f32, 0.0f32); 4];
+            let (mut p, mut q) = (0.0f32, 0.0f32);
+            for i in 0..4 {
+                let gi = g * self.lin_d[i];
+                let ci = self.s[i] + g * (self.lin_f[i] - self.lin_d[i] * self.lin_a[i]);
+                let inv = 1.0 / (1.0 + gi);
+                if i == 0 {
+                    p = (ci + gi * xx) * inv;
+                    q = -gi * kk * inv;
+                } else {
+                    p = (ci + gi * p) * inv;
+                    q = gi * q * inv;
+                }
+                pq[i] = (p, q);
+            }
+            let y3 = pq[3].0 / (1.0 - pq[3].1);
+            [
+                pq[0].0 + pq[0].1 * y3,
+                pq[1].0 + pq[1].1 * y3,
+                pq[2].0 + pq[2].1 * y3,
+                y3,
+            ]
         };
-        let mut y = self.y;
         let mut iters = 0;
         let mut res_max;
+        let mut f = [0.0f32; 4];
+        let mut d = [0.0f32; 4];
+        let mut a;
+        let (mut fb, mut fb_d);
         loop {
             // Section inputs and their slopes.
-            let fb_t = fastmath::tanh(y[3] / fs);
-            let fb = fs * fb_t;
-            let fb_d = 1.0 - fb_t * fb_t;
-            let a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
-            let mut f = [0.0f32; 4];
-            let mut d = [0.0f32; 4];
+            let fb_t = fastmath::tanh_pade(y[3] * inv_fs);
+            fb = fs * fb_t;
+            fb_d = 1.0 - fb_t * fb_t;
+            a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
             for i in 0..4 {
-                let t = fastmath::tanh(a[i] / ss);
+                let t = fastmath::tanh_pade(a[i] * inv_ss);
                 let den = 1.0 / (1.0 + asym * t);
                 f[i] = ss * t * den;
                 d[i] = (1.0 - t * t) * den * den;
@@ -376,12 +421,17 @@ impl NlLadder4 {
             }
             iters += 1;
         }
-        // Trapezoidal state update: s' = y + g f(y).
-        let fb = sat(y[3], fs);
-        let a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
+        // Trapezoidal state update: s' = y + g f(y). The loop exits right after evaluating
+        // f at the final y, so f is reused.
         for i in 0..4 {
-            self.s[i] = y[i] + g * stage(a[i]);
+            self.s[i] = y[i] + g * f[i];
         }
+        self.lin_a = a;
+        self.lin_f = f;
+        self.lin_d = d;
+        self.lin_y3 = y[3];
+        self.lin_fb = fb;
+        self.lin_fbd = fb_d;
         self.y = y;
         self.last_iters = iters;
         self.last_residual = res_max;
@@ -495,6 +545,215 @@ impl LinNlLadder4 {
         }
         self.y4 = u;
         u
+    }
+}
+
+/// N voices of [`NlLadder4`] in lanes (P5.9a; [`NlLadder4x4`] = 4 lanes): the same model, predictor and Newton
+/// solve, written lane-wise without branches so the compiler vectorises it (SSE on x86,
+/// SIMD128 in the browser). The lanes iterate together until every lane has converged,
+/// so a lane may take an extra (tiny) Newton step; results agree with [`NlLadder4`] to the
+/// solver tolerance, not bit for bit. Default cutoff limit (soft knee) and saturation.
+#[derive(Clone, Debug)]
+pub struct NlLadder4xN<const N: usize> {
+    s: [[f32; N]; 4],
+    y: [[f32; N]; 4],
+    g: [f32; N],
+    k: [f32; N],
+    lin_a: [[f32; N]; 4],
+    lin_f: [[f32; N]; 4],
+    lin_d: [[f32; N]; 4],
+    lin_y3: [f32; N],
+    lin_fb: [f32; N],
+    lin_fbd: [f32; N],
+    tol: f32,
+    max_iter: u32,
+    last_iters: u32,
+}
+
+impl<const N: usize> Default for NlLadder4xN<N> {
+    fn default() -> Self {
+        Self {
+            s: [[0.0; N]; 4],
+            y: [[0.0; N]; 4],
+            g: [0.0; N],
+            k: [0.0; N],
+            lin_a: [[0.0; N]; 4],
+            lin_f: [[0.0; N]; 4],
+            lin_d: [[1.0; N]; 4],
+            lin_y3: [0.0; N],
+            lin_fb: [0.0; N],
+            lin_fbd: [1.0; N],
+            tol: NR_TOL,
+            max_iter: NR_MAX_ITER,
+            last_iters: 0,
+        }
+    }
+}
+
+/// Four voices in lanes: one 128-bit vector (SSE, WASM SIMD128).
+pub type NlLadder4x4 = NlLadder4xN<4>;
+
+#[inline(always)]
+fn ln<const N: usize>(f: impl Fn(usize) -> f32) -> [f32; N] {
+    core::array::from_fn(f)
+}
+
+impl<const N: usize> NlLadder4xN<N> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Cutoff (Hz, through the soft knee) and loop gain per lane.
+    #[inline]
+    pub fn set(&mut self, fc_hz: [f32; N], fs: f32, k: [f32; N]) {
+        let inv_fs = 1.0 / fs;
+        let lim = CUTOFF_KNEE_RATIO;
+        self.g = ln::<N>(|l| {
+            let r = (fc_hz[l] * inv_fs).max(1.0e-7);
+            let q = r / lim;
+            // Both knee forms, selected without a branch (as NlLadder4::set).
+            let q2 = q * q;
+            let lo = r / libm::sqrtf(libm::sqrtf(1.0 + q2 * q2));
+            let p = 1.0 / q2.max(1.0);
+            let hi = lim / libm::sqrtf(libm::sqrtf(1.0 + p * p));
+            let ratio = if q <= 1.0 { lo } else { hi };
+            fastmath::tan(PI * ratio.min(MAX_FC_RATIO))
+        });
+        self.k = ln::<N>(|l| k[l].max(0.0));
+    }
+
+    pub fn reset(&mut self) {
+        *self = Self {
+            g: self.g,
+            k: self.k,
+            tol: self.tol,
+            max_iter: self.max_iter,
+            ..Self::default()
+        };
+    }
+
+    /// As [`NlLadder4::set_solver`].
+    pub fn set_solver(&mut self, tol: f32, max_iter: u32) {
+        self.tol = tol.max(0.0);
+        self.max_iter = max_iter.max(1);
+    }
+
+    /// Newton iterations used by the last sample (the most of any lane).
+    pub fn last_iters(&self) -> u32 {
+        self.last_iters
+    }
+
+    /// One sample per lane in, one out.
+    #[inline]
+    pub fn process(&mut self, x: [f32; N]) -> [f32; N] {
+        let (g, k) = (self.g, self.k);
+        let (ss, fs, asym) = (STAGE_SAT, FB_SAT, STAGE_ASYM);
+        let (inv_ss, inv_fs) = (1.0 / ss, 1.0 / fs);
+        let s = self.s;
+        // Predictor, as NlLadder4::process.
+        let xx = ln::<N>(|l| x[l] - k[l] * (self.lin_fb[l] - self.lin_fbd[l] * self.lin_y3[l]));
+        let kk = ln::<N>(|l| k[l] * self.lin_fbd[l]);
+        let mut pp = [[0.0f32; N]; 4];
+        let mut qq = [[0.0f32; N]; 4];
+        for i in 0..4 {
+            let gi = ln::<N>(|l| g[l] * self.lin_d[i][l]);
+            let ci = ln::<N>(|l| {
+                s[i][l] + g[l] * (self.lin_f[i][l] - self.lin_d[i][l] * self.lin_a[i][l])
+            });
+            let inv = ln::<N>(|l| 1.0 / (1.0 + gi[l]));
+            if i == 0 {
+                pp[0] = ln::<N>(|l| (ci[l] + gi[l] * xx[l]) * inv[l]);
+                qq[0] = ln::<N>(|l| -gi[l] * kk[l] * inv[l]);
+            } else {
+                let (pm, qm) = (pp[i - 1], qq[i - 1]);
+                pp[i] = ln::<N>(|l| (ci[l] + gi[l] * pm[l]) * inv[l]);
+                qq[i] = ln::<N>(|l| gi[l] * qm[l] * inv[l]);
+            }
+        }
+        let y3 = ln::<N>(|l| pp[3][l] / (1.0 - qq[3][l]));
+        let mut y = [
+            ln::<N>(|l| pp[0][l] + qq[0][l] * y3[l]),
+            ln::<N>(|l| pp[1][l] + qq[1][l] * y3[l]),
+            ln::<N>(|l| pp[2][l] + qq[2][l] * y3[l]),
+            y3,
+        ];
+        let mut iters = 0;
+        let mut f = [[0.0f32; N]; 4];
+        let mut d = [[0.0f32; N]; 4];
+        let mut a;
+        let (mut fb, mut fb_d);
+        loop {
+            let fb_t = ln::<N>(|l| fastmath::tanh_pade(y[3][l] * inv_fs));
+            fb = ln::<N>(|l| fs * fb_t[l]);
+            fb_d = ln::<N>(|l| 1.0 - fb_t[l] * fb_t[l]);
+            a = [
+                ln::<N>(|l| x[l] - k[l] * fb[l] - y[0][l]),
+                ln::<N>(|l| y[0][l] - y[1][l]),
+                ln::<N>(|l| y[1][l] - y[2][l]),
+                ln::<N>(|l| y[2][l] - y[3][l]),
+            ];
+            for i in 0..4 {
+                let t = ln::<N>(|l| fastmath::tanh_pade(a[i][l] * inv_ss));
+                let den = ln::<N>(|l| 1.0 / (1.0 + asym * t[l]));
+                f[i] = ln::<N>(|l| ss * t[l] * den[l]);
+                d[i] = ln::<N>(|l| (1.0 - t[l] * t[l]) * den[l] * den[l]);
+            }
+            let r = [
+                ln::<N>(|l| y[0][l] - s[0][l] - g[l] * f[0][l]),
+                ln::<N>(|l| y[1][l] - s[1][l] - g[l] * f[1][l]),
+                ln::<N>(|l| y[2][l] - s[2][l] - g[l] * f[2][l]),
+                ln::<N>(|l| y[3][l] - s[3][l] - g[l] * f[3][l]),
+            ];
+            let mut done = true;
+            for l in 0..N {
+                let mut scale = x[l].abs();
+                let mut rm = 0.0f32;
+                let (mut ym, mut sm) = (0.0f32, 0.0f32);
+                for i in 0..4 {
+                    ym = ym.max(y[i][l].abs());
+                    sm = sm.max(s[i][l].abs());
+                    rm = rm.max(r[i][l].abs());
+                }
+                scale = (scale + ym + sm).max(f32::MIN_POSITIVE);
+                done &= rm <= self.tol * scale;
+            }
+            if done || iters >= self.max_iter {
+                break;
+            }
+            let jd = [
+                ln::<N>(|l| 1.0 / (1.0 + g[l] * d[0][l])),
+                ln::<N>(|l| 1.0 / (1.0 + g[l] * d[1][l])),
+                ln::<N>(|l| 1.0 / (1.0 + g[l] * d[2][l])),
+                ln::<N>(|l| 1.0 / (1.0 + g[l] * d[3][l])),
+            ];
+            let c = ln::<N>(|l| g[l] * d[0][l] * k[l] * fb_d[l]);
+            let mut p = [[0.0f32; N]; 4];
+            let mut q = [[0.0f32; N]; 4];
+            p[0] = ln::<N>(|l| -r[0][l] * jd[0][l]);
+            q[0] = ln::<N>(|l| -c[l] * jd[0][l]);
+            for i in 1..4 {
+                let (pm, qm) = (p[i - 1], q[i - 1]);
+                p[i] = ln::<N>(|l| (-r[i][l] + g[l] * d[i][l] * pm[l]) * jd[i][l]);
+                q[i] = ln::<N>(|l| g[l] * d[i][l] * qm[l] * jd[i][l]);
+            }
+            let d3 = ln::<N>(|l| p[3][l] / (1.0 - q[3][l]));
+            for i in 0..4 {
+                y[i] = ln::<N>(|l| y[i][l] + p[i][l] + q[i][l] * d3[l]);
+            }
+            iters += 1;
+        }
+        for i in 0..4 {
+            self.s[i] = ln::<N>(|l| y[i][l] + g[l] * f[i][l]);
+        }
+        self.lin_a = a;
+        self.lin_f = f;
+        self.lin_d = d;
+        self.lin_y3 = y[3];
+        self.lin_fb = fb;
+        self.lin_fbd = fb_d;
+        self.y = y;
+        self.last_iters = iters;
+        y[3]
     }
 }
 
@@ -793,6 +1052,63 @@ mod tests {
                     (got - want).abs() < 0.5,
                     "voice {v} cv {cv}: {got} vs {want}"
                 );
+            }
+        }
+    }
+
+    /// P5.9a: the lane version agrees with four scalar ladders to the solver tolerance,
+    /// with each lane at its own cutoff, resonance and drive, cutoff modulated.
+    #[test]
+    fn lanes_match_scalar_ladders() {
+        let fs = 192_000.0;
+        let mut v = NlLadder4x4::new();
+        let mut sc: [NlLadder4; 4] = core::array::from_fn(|_| NlLadder4::new());
+        let ks = [0.0, 2.0, 3.5, 4.9];
+        let drive = [0.3, 1.0, 2.0, 6.0];
+        let (mut err, mut peak) = (0.0f32, 0.0f32);
+        for n in 0..96_000usize {
+            let fc: [f32; 4] = core::array::from_fn(|l| {
+                300.0
+                    * (1.0 + l as f32)
+                    * (1.0 + 0.5 * ((n as f32) * 1e-4 * (l as f32 + 1.0)).sin())
+            });
+            v.set(fc, fs, ks);
+            let saw = ((n as f32) * 0.0031).fract() * 2.0 - 1.0;
+            let x: [f32; 4] = core::array::from_fn(|l| drive[l] * saw);
+            let y = v.process(x);
+            for l in 0..4 {
+                sc[l].set(fc[l], fs, ks[l]);
+                let ys = sc[l].process(x[l]);
+                err = err.max((y[l] - ys).abs());
+                peak = peak.max(ys.abs());
+            }
+        }
+        assert!(err < 2e-4 * peak, "{err} vs peak {peak}");
+    }
+
+    /// P5.9a: seeded fuzz of the lane version: finite, bounded, converged.
+    #[test]
+    fn lanes_are_stable_under_fuzz() {
+        use crate::rng::Rng;
+        let mut rng = Rng::new(0x51d4_0004);
+        for case in 0..100 {
+            let fs = [48_000.0, 96_000.0, 192_000.0][case % 3];
+            let mut v = NlLadder4x4::new();
+            let ks: [f32; 4] = core::array::from_fn(|_| 6.0 * rng.next_f32());
+            let amp: [f32; 4] = core::array::from_fn(|_| 20.0 * rng.next_f32());
+            let base: [f32; 4] = core::array::from_fn(|_| 20.0 + 20_000.0 * rng.next_f32());
+            for n in 0..4000usize {
+                let fc: [f32; 4] = core::array::from_fn(|l| {
+                    base[l] * (1.0 + 0.9 * ((n as f32) * 0.07 * (l as f32 + 1.0)).sin())
+                });
+                v.set(fc, fs, ks);
+                let x: [f32; 4] = core::array::from_fn(|l| amp[l] * (2.0 * rng.next_f32() - 1.0));
+                let y = v.process(x);
+                assert!(
+                    y.iter().all(|t| t.is_finite() && t.abs() < 100.0),
+                    "case {case}: {y:?}"
+                );
+                assert!(v.last_iters() < NR_MAX_ITER, "case {case} n {n}");
             }
         }
     }

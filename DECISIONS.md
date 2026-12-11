@@ -34,6 +34,7 @@ and golden-file regenerations need an entry here first.
 - D-026 Per-voice filter tolerances; nominal self-oscillation threshold at 8 (P5.7)
 - D-027 Large-signal cross-check against the continuous-time model instead of ngspice (P5.8)
 - D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9)
+- D-029 Filter CPU: Padé tanh, linearised predictor, NR tolerance 1e-5, lane version; target not met (P5.9a)
 
 ---
 
@@ -760,3 +761,52 @@ solver threshold, and five voices at 4× would still only reach about 23×.
 New task P5.9a (filter CPU) comes before the native benchmark (P9.5): per-sample
 coefficient cost (tanf), cheaper saturators, and SIMD across voices (moved forward from
 P13.3 for the filter).
+
+## D-029 Filter CPU: Padé tanh, linearised predictor, NR tolerance 1e-5, lane version; target not met (P5.9a, 2026-12-11)
+Target (P5.9a): ≤ 42 ns per voice per 48 kHz output sample at 4×, i.e. 10.5 ns per
+internal sample. That is 40 % of the cpu.native_realtime_factor budget, which is itself
+an assumed share.
+Benchmark: crates/dsp/examples/filter_bench.rs, native release, one core of the dev PC,
+192 kHz, sawtooth input. Numbers are ns per voice per internal sample and are
+machine-dependent.
+Approaches, measured in order (fixed cutoff, nominal level, k 3.5 / modulated cutoff,
+driven ×4):
+- Before: 114 / 132 ns.
+1. Cheaper math: a clamped Padé [9/8] tanh (fastmath::tanh_pade: no exp, no branch;
+   absolute error < 6.8e-6, < 1e-6 below |x| = 5, exact small-signal slope); the
+   Padé tan in set(); the state update reuses the last evaluation's f (5 fewer tanh per
+   sample). Result: 88 / 100 ns.
+2. A predictor: every saturator linearised at the previous solution and the system
+   solved in closed form before the first evaluation. Then 0 Newton iterations for 50 %
+   of samples at k 3.5, and for 97 % with no resonance: 68 / 83 ns.
+   The remaining iterations were the f32 floor of a 1e-6 relative tolerance. NR_TOL
+   became 1e-5: 85–99 % of samples need no Newton step, giving 44 / 62 ns. Solver
+   error vs the tight reference, same rate (P5.4 method): worst −68.5 / −66.2 / −66.8 dB
+   at 2× / 4× / 8× (was about −85; threshold −60).
+3. Lanes: NlLadder4xN<N> (NlLadder4x4 = one 128-bit vector) runs the same model,
+   predictor and Newton solve branch-free across voices, iterating until every lane
+   has converged.
+   - 4 lanes: 13.4 / 25.3 ns per voice.
+   - 8 lanes, baseline x86-64: 11.0 / 22.0 ns.
+   - 8 lanes, AVX2 (x86-64-v3): 9.5 / 82.8 ns. The per-lane knee (two square roots)
+     and tan in set() do not vectorise well there.
+   - It agrees with four scalar ladders within 2e-4 of peak (modulated, k up to 4.9,
+     drive up to 6), and a seeded fuzz test keeps it finite, bounded and converged.
+Result: per voice per output sample at 4×, 4 lanes give 54 ns with fixed cutoff and
+101 ns with the cutoff changed every sample. Five voices in two 4-lane vectors cost
+1.6× that per voice (86 / 162 ns). The target of 42 ns is not met: 2–4× short.
+Choice and reason:
+- Keep all three changes. The scalar filter is 2× faster and the lane version 4–5×
+  more per voice, all filter thresholds are still met, and allocations stay at 0.
+- Stop here; the retry budget of three approaches is spent. The task's alternative
+  outcome (this entry) applies.
+- Remaining levers, for the voice/engine phases where the budget is measured as a
+  whole (P9.5, P13.3, P13.4):
+  - update the cutoff coefficient at the 48 kHz control rate with interpolation, not
+    every internal sample. Most of the gap between fixed and modulated (≈ 12 ns per
+    voice-sample) is in set();
+  - an 8-lane layout with a vector-friendly knee for native builds;
+  - approximate reciprocals where the target has them;
+  - the 2× fallback (D-028).
+- The 40× native budget looks at risk with this filter at 4×. P9.5 will measure it on
+  the whole voice, with these levers available.
