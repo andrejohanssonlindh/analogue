@@ -2,7 +2,7 @@
 //!   cargo run --release -p dsp --example osc_alias -- <method> <out_dir>
 //! Writes <out_dir>/<wave>_<f0>.wav (32-bit float, 48 kHz, volts / 16) for every wave in
 //! WAVES and f0 in F0S, and prints JSON {"method", "latency", "ns_per_sample"} (time to
-//! produce all three outputs for one sample, averaged over the renders).
+//! produce all three outputs for one sample, averaged over the renders, and per f0).
 
 use dsp::blep::{Bandlimiter, MinBlep, NoBlep, PolyBlep4};
 use dsp::blosc::{BlOsc, Os2Osc};
@@ -75,15 +75,18 @@ fn main() {
     };
     let mut buf = vec![OscOut::default(); N];
     let (mut ns, mut samples, mut latency) = (0.0f64, 0usize, 0);
+    let mut by_f0 = [0.0f64; F0S.len()];
     for &(name, pw, which) in &WAVES {
-        for &f0 in &F0S {
+        for (fi, &f0) in F0S.iter().enumerate() {
             let mut osc = make(method, pw);
             latency = osc.latency();
             let t = Instant::now();
             for chunk in buf.chunks_mut(128) {
                 osc.block(f0, pw, chunk);
             }
-            ns += t.elapsed().as_nanos() as f64;
+            let el = t.elapsed().as_nanos() as f64;
+            ns += el;
+            by_f0[fi] += el / (N * WAVES.len()) as f64;
             samples += N;
             let path = dir.join(format!("{name}_{f0}.wav"));
             let mut w = hound::WavWriter::create(path, spec).unwrap();
@@ -94,8 +97,14 @@ fn main() {
             w.finalize().unwrap();
         }
     }
+    let per_f0: Vec<String> = F0S
+        .iter()
+        .zip(by_f0)
+        .map(|(f, v)| format!("\"{f}\": {v:.3}"))
+        .collect();
     println!(
-        "{{\"method\": \"{method}\", \"latency\": {latency}, \"ns_per_sample\": {:.3}}}",
-        ns / samples as f64
+        "{{\"method\": \"{method}\", \"latency\": {latency}, \"ns_per_sample\": {:.3}, \"ns_per_sample_by_f0\": {{{}}}}}",
+        ns / samples as f64,
+        per_f0.join(", ")
     );
 }

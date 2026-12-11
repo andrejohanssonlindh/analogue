@@ -95,7 +95,8 @@ def report(method: str) -> dict:
     (ROOT / "reports" / f"osc-alias-{method}.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     (ROOT / "reports" / f"osc-speed-{method}.json").write_text(
-        json.dumps({"method": method, "ns_per_sample": meta["ns_per_sample"]}, indent=2) + "\n",
+        json.dumps({"method": method, "ns_per_sample": meta["ns_per_sample"],
+                    "ns_per_sample_by_f0": meta["ns_per_sample_by_f0"]}, indent=2) + "\n",
         encoding="utf-8", newline="\n")
     return result
 

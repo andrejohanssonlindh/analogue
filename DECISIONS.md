@@ -20,6 +20,7 @@ and golden-file regenerations need an entry here first.
 - D-012 Wheel-mod and master-summer circuit: follow rev 3.2 (sheet SD354) (P1.10)
 - D-013 Oscillator tracking-error model and provisional magnitudes (P4.1)
 - D-014 Oscillator core shapes: reset time, triangle phase, pulse polarity (P4.2)
+- D-015 Oscillator band-limiting method: minimum-phase BLEP/BLAMP tables (P4.6)
 
 ---
 
@@ -317,3 +318,27 @@ core and the triangle is |2·saw − 1| × 5 V, peaking at the saw reset, which 
 extra state and keeps 50 % symmetry. Pulse (a): rising edge at the saw reset. The phase
 choices only matter when waveforms are mixed or used for sync and poly-mod; revisit if a
 recording or scope capture of a rev 3 voice becomes available.
+
+## D-015 Oscillator band-limiting method: minimum-phase BLEP/BLAMP tables (P4.6, 2026-12-11)
+Options considered (PLAN §5 P4): (A) 4-point polyBLEP/BLAMP (cubic B-spline kernel) [L6];
+(B) minimum-phase BLEP/BLAMP tables (tools/design_minblep.py: Kaiser sinc, transition
+20–32 kHz, 106 dB stopband, 64 points per sample, 32 samples, cubic Hermite);
+(C) 2-point polyBLEP at 2× with the halfband decimator of P3.2.
+Evidence (reports/osc-alias-{polyblep4,minblep,os2}.json; timing from
+reports/osc-speed-*.json on the dev PC, all three outputs computed, ns per sample):
+
+| | worst saw/pulse alias ≤1k / ≤4k / ≤8k (dB) | saw 440 Hz level at 10 / 16 kHz | latency | ns at 110 / 440 / 7040 Hz |
+|---|---|---|---|---|
+| thresholds | −90 / −70 / −50 | | | |
+| A | −53.7 / −58.4 / −41.8 (fail) | −2.6 / −6.5 dB | 2 | 4.1 / 4.2 / 10.4 |
+| B | −104.9 / −120.0 / −111.9 (pass) | 0.0 / 0.0 dB | 0 | 6.1 / 12.3 / 123 |
+| C | −57.2 / −47.0 / −49.2 (fail) | −0.3 / −0.8 dB | 14 | 48 / 46 / 49 |
+| naive | −12.3 / −3.9 / +1.6 | 0.0 / 0.0 dB | 0 | 1.7 |
+
+Choice and reason: B, the only candidate that meets the alias thresholds; it also has a
+flat passband and no latency. Its cost grows with the event rate (32 taps per edge):
+cheap in the normal pitch range, about 120 ns per sample at 7 kHz with all three waves.
+Hot-path cost is to be reduced in the engine (compute only switched-on waveforms, mix
+them into one corrector per destination, SIMD over the 32 taps) and checked against the
+CPU thresholds in Phase 13; if those fail, revisit with a shorter table (fewer taps)
+before changing method. `dsp::blosc::VoiceOsc` names the choice.

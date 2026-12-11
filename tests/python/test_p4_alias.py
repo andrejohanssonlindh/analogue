@@ -39,3 +39,20 @@ def test_minblep_table_is_current():
 def test_minblep_kernel_stopband():
     import design_minblep
     assert design_minblep.stopband_db() >= 100.0
+
+
+CHOSEN = "minblep"  # D-015
+
+
+def test_chosen_method_meets_alias_thresholds():
+    """P4.6: the chosen method meets every osc.alias threshold; writes the metrics file
+    checked by tools/check.py."""
+    import json
+    r = osc_alias_report.report(CHOSEN)
+    assert r["all_pass"], r["thresholds"]
+    metrics = {k: v["worst_db"] for k, v in r["thresholds"].items()}
+    (ROOT / "reports" / "metrics" / "osc_alias.json").write_text(
+        json.dumps(metrics, indent=2) + "\n", encoding="utf-8", newline="\n")
+    src = (ROOT / "crates" / "dsp" / "src" / "blosc.rs").read_text(encoding="utf-8")
+    assert "pub type VoiceOsc = BlOsc<MinBlep>;" in src
+    assert "D-015" in (ROOT / "DECISIONS.md").read_text(encoding="utf-8")

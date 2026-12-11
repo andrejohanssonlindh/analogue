@@ -12,9 +12,13 @@
 //! here: its spectral effect is far above the audio band. Its effect on pitch is kept,
 //! because callers pass the effective frequency (`osc::effective_hz`).
 
-use crate::blep::{Bandlimiter, PolyBlep2};
+use crate::blep::{Bandlimiter, MinBlep, PolyBlep2};
 use crate::osc::{OscOut, PULSE_HIGH_V, PW_FULL_V, SAW_PEAK_V, TRI_PEAK_V};
 use crate::oversample::{Factor, Oversampler};
+
+/// The voice oscillator's band-limiting method, chosen in D-015 (P4.6): minimum-phase
+/// BLEP/BLAMP tables. The other candidates stay for comparison reports.
+pub type VoiceOsc = BlOsc<MinBlep>;
 
 /// Highest phase increment per sample (keeps every interval to at most one reset).
 pub const MAX_DP: f32 = 0.45;
