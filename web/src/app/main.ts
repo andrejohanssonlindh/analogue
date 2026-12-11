@@ -1,10 +1,11 @@
-// App entry. The panel UI (P11) mounts here; for now: start audio, status, a test tone.
+// App entry: the panel (P11), audio start and status, note inputs.
 
 import { AudioRuntime, type RuntimeState } from "../audio/runtime";
 import { ensureIsolation } from "./coi";
 import { ComputerKeyboard, onScreenKeyboard } from "../input/keyboard";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
+import { Panel } from "../ui/panel";
 
 ensureIsolation();
 
@@ -69,9 +70,19 @@ const midiStatus = document.createElement("p");
 midiStatus.id = "midi-status";
 midiStatus.textContent = "MIDI: not started";
 
+// The panel (P11.1): every change goes to the engine; Retune is an action.
+const panel = new Panel({
+  onChange: (id, v) => router.control(id, v),
+  onAction: (id) => {
+    if (id === "retune") runtime.synth?.retune();
+  },
+});
+
 start.addEventListener("click", async () => {
   await runtime.start();
   router.attach(runtime.synth);
+  // The engine starts from the init patch; bring it to what the panel shows.
+  for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
   const m = await midi.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
@@ -94,15 +105,17 @@ style.textContent = `
 `;
 document.head.append(style);
 
-app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, help, osk);
+app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, panel.root, help, osk);
 
 declare global {
   interface Window {
     fivefoldRuntime: AudioRuntime;
     fivefoldInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput };
+    fivefoldPanel: Panel;
   }
 }
 window.fivefoldRuntime = runtime;
 window.fivefoldInput = { router, keyboard, midi };
+window.fivefoldPanel = panel;
 
 export {};

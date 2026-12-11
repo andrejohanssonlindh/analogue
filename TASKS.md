@@ -123,7 +123,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6, P10.8) — verifier PASS logged
 
 ## Phase 11 — UI
-- [ ] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)
+- [x] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)
 - [ ] P11.2 Knob interaction: drag, fine mode, double-tap default, wheel, arrows, value readout (deps: P11.1) — Playwright interaction tests
 - [ ] P11.3 Programs list replacing bank/group/record (save, rename, duplicate, import/export, edited flag) (deps: P11.1, P9.2) — Playwright tests
 - [ ] P11.4 Settings sheet + Retune button (deps: P11.1, P9.3, P9.4) — Playwright tests

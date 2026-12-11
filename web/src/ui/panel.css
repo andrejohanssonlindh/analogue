@@ -1,0 +1,159 @@
+/* P11.1 panel styling: our own (slate panel, cream legends, amber accents). */
+.panel {
+  --panel-bg: #1d2a33;
+  --panel-edge: #2c3e4a;
+  --legend: #efe6d2;
+  --legend-dim: #a9b4b9;
+  --accent: #e0a23a;
+  --knob: #10171c;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  background: linear-gradient(180deg, #22323c, var(--panel-bg));
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  color: var(--legend);
+  font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none;
+}
+
+.panel-section {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px 10px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.02);
+}
+
+.panel-section h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--legend-dim);
+  border-bottom: 1px solid var(--panel-edge);
+  padding-bottom: 4px;
+}
+
+.panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  touch-action: none;
+}
+
+.ctl:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 6px;
+}
+
+.ctl-label {
+  margin-top: 2px;
+  font-size: 11px;
+  text-align: center;
+  max-width: 72px;
+}
+
+.ctl-value {
+  font-size: 10px;
+  color: var(--legend-dim);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+
+/* Knobs */
+.knob svg {
+  width: 48px;
+  height: 48px;
+  cursor: ns-resize;
+}
+.knob-body {
+  fill: var(--knob);
+  stroke: #33444f;
+  stroke-width: 1.5;
+}
+.knob-track,
+.knob-arc {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.knob-track {
+  stroke: #33444f;
+}
+.knob-arc {
+  stroke: var(--accent);
+}
+.knob-pointer {
+  stroke: var(--legend);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* Latching buttons */
+.toggle,
+.action {
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  cursor: pointer;
+}
+.toggle .led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3b2b14;
+  box-shadow: inset 0 0 2px #000;
+}
+.toggle[aria-pressed="true"] .led {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+.action {
+  font-weight: 600;
+  min-width: 64px;
+}
+.action:active,
+.toggle.pedal[aria-pressed="true"] {
+  background: #263844;
+}
+
+/* Wheels */
+.wheel {
+  cursor: ns-resize;
+}
+.wheel-slot {
+  position: relative;
+  width: 26px;
+  height: 84px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #0c1216, #1b262d, #0c1216);
+  border: 1px solid #33444f;
+}
+.wheel-thumb {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 6px;
+  margin-bottom: -3px;
+  border-radius: 2px;
+  background: var(--accent);
+}

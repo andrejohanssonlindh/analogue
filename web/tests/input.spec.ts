@@ -65,6 +65,7 @@ test("computer keyboard plays notes and shifts octaves", async ({ page }) => {
 test("on-screen keyboard plays while pressed and glides across keys", async ({ page }) => {
   await start(page);
   const c4 = page.locator('.osk-key[data-note="60"]');
+  await c4.scrollIntoViewIfNeeded(); // below the panel (P11.1)
   const box = (await c4.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.85);
   await page.mouse.down();
