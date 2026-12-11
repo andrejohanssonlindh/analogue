@@ -257,6 +257,10 @@ def all_steps() -> list[Step]:
                 "--require-export",
                 "fivefold_set_settings",
                 "--require-export",
+                "fivefold_get",
+                "--require-export",
+                "fivefold_setting",
+                "--require-export",
                 "fivefold_out_ptr",
                 "--require-export",
                 "fivefold_process",
@@ -264,6 +268,8 @@ def all_steps() -> list[Step]:
                 "memory",
             ],
         ),
+        # Preset renders for the listening page (P14.1), into web/public/audition/presets/.
+        Step("audition-build", [py, "tools/build_audition.py"]),
         Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),
         Step("thresholds", func=threshold_step),
     ]

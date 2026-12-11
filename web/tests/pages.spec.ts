@@ -114,3 +114,17 @@ test("engine plays on the Pages build through the message-port fallback", async 
   expect(r.rms).toBeGreaterThan(0.01);
   expect(errors).toEqual([]);
 });
+
+// P14.1: the listening page in the Pages build: every preset render is served.
+test("listening page under /analogue/audition/ serves every render", async ({ page, request }) => {
+  const res = await page.goto("./audition/");
+  expect(res?.status()).toBe(200);
+  const rows = page.locator(".aud-preset");
+  await expect(rows.first()).toBeVisible();
+  const srcs = await page.locator(".aud-preset audio").evaluateAll((els) => els.map((a) => (a as HTMLAudioElement).src));
+  expect(srcs.length).toBeGreaterThanOrEqual(24);
+  for (const src of srcs) {
+    expect(new URL(src).pathname.startsWith("/analogue/audition/presets/")).toBe(true);
+    expect((await request.get(src)).status(), src).toBe(200);
+  }
+});

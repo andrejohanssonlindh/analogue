@@ -144,7 +144,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P13.4 Automatic quality fallback on CPU overload (deps: P10.5) — Playwright test with simulated overload
 
 ## Phase 14 — Final verification
-- [ ] P14.1 Build web/audition/index.html (all preset renders + live play) (deps: P11.8, P12.2) — page loads, all files present
+- [x] P14.1 Build web/audition/index.html (all preset renders + live play) (deps: P11.8, P12.2) — page loads, all files present
 - [ ] P14.2 Verifier full pass over SPEC, thresholds, TASKS (deps: P13.1, P13.2, P13.3, P13.4, P14.1) — verifier PASS logged
 - [ ] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
 - [ ] P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (deps: P14.3) [HUMAN]

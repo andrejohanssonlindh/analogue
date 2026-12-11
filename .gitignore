@@ -50,3 +50,4 @@ reports/presets/
 
 # WASM module copied into the web app by tools/build_wasm.py (P10.2)
 web/public/wasm/
+web/public/audition/presets/

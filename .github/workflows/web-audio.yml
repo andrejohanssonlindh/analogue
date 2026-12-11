@@ -29,6 +29,16 @@ jobs:
       - name: Build WASM module
         run: python3 tools/build_wasm.py
 
+      # The listening page's renders and manifest (P14.1; its live-play test runs here).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build listening page renders
+        run: |
+          python -m pip install $(grep -E '^(numpy|scipy|soundfile)==' requirements.txt)
+          python tools/build_audition.py
+
       - name: Install web dependencies
         run: |
           npm --prefix web ci

@@ -38,6 +38,20 @@ jobs:
         if: hashFiles('crates/wasm/Cargo.toml') != ''
         run: python3 tools/build_wasm.py
 
+      # The listening page's preset renders (P14.1): the render CLI (Rust, native) and
+      # tools/build_audition.py into web/public/audition/presets/.
+      - name: Set up Python
+        if: hashFiles('tools/build_audition.py') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build listening page renders
+        if: hashFiles('tools/build_audition.py') != ''
+        run: |
+          python -m pip install $(grep -E '^(numpy|scipy|soundfile)==' requirements.txt)
+          python tools/build_audition.py
+
       # Once web/ exists (P0.5), build it. Vite must use base "/<repo>/" for Pages.
       - name: Build web app
         if: hashFiles('web/package.json') != ''
