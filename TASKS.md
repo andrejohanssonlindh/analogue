@@ -114,12 +114,12 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
 ## Phase 10 — Web runtime
-- [ ] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
-- [ ] P10.2 AudioWorkletProcessor hosting WASM; SAB ring buffer + MessagePort fallback (deps: P10.1, P0.5) — Playwright: tone plays (non-silent output) in both modes
+- [x] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
+- [x] P10.2 AudioWorkletProcessor hosting WASM; SAB ring buffer + MessagePort fallback (deps: P10.1, P0.5) — Playwright: tone plays (non-silent output) in both modes
 - [ ] P10.3 Audio context lifecycle incl. iOS unlock, 44.1/48/96 kHz (deps: P10.2) — Playwright tests at each rate (Chromium + WebKit)
-- [ ] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
-- [ ] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
-- [ ] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
+- [x] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
+- [x] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
+- [x] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
 - [ ] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6, P10.8) — verifier PASS logged
 
 ## Phase 11 — UI

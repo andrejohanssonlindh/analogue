@@ -115,3 +115,8 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P12.1 27 original presets (presets/factory, index with category/demo): bells 4, sync leads 3, resonant basses 4, pads 4, unison 3, percussion 4, LO FREQ mod 3, brass, keys; all validate and render (reports/presets/, reports/presets.json), 0 non-finite
 2026-12-11 P12.2 levels tuned: 25/27 within ±3 LU of median -30.25 LUFS (BS.1770 meter, checked against the -3.01 LKFS reference); 2 noted exceptions (Squelch -5.3, Closed Hat -11.6 LU); max peak 0.19
 2026-12-11 P13.2 60-min held chord, slow modulation, slop 1: level worst minute 0.18 dB, last vs first 10 min -0.03 dB, DC 2.2e-5, drift RMS 1.59 cents (peak 5.84); thresholds D-047
+2026-12-11 P10.1 WASM ABI 2, simd128, no imports; 201,368 bytes at opt-level 3 (187,299 at "s", D-046)
+2026-12-11 P10.2 AudioWorklet host, SAB ring + MessagePort fallback; Playwright tone in both modes (rms > 0.01), modes bit-identical, Pages build plays via fallback (D-045)
+2026-12-11 P10.4 Web MIDI (software input in tests; notes, bend, mod, pedal, channel), computer + on-screen keyboard, one router; 4 Playwright tests
+2026-12-11 P10.5 CPU meter (load, worst quantum) from the worklet; WASM 3.90x real time in desktop Chromium (>= 3.0)
+2026-12-11 P10.6 native/WASM parity max abs diff 0.0 (bit-exact) in 3 cases: 48k/4x live sets, 44.1k/2x/8 voices/slop 2 patch load, 96k unison
