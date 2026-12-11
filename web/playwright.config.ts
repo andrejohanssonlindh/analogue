@@ -18,13 +18,24 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${devPort}/` },
     },
     // Playwright's WebKit on Windows has no Web Audio (no AudioContext or
-    // OfflineAudioContext), so the audio tests run in Chromium only; Safari is checked on
-    // the user's devices (H3). D-045.
+    // OfflineAudioContext), so locally the audio tests run in Chromium. The webkit-audio
+    // project runs them in WebKit on Linux, in CI (.github/workflows/web-audio.yml).
+    // D-045.
     {
       name: "webkit",
-      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/],
+      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/, /cpu\.spec\.ts/],
       use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
     },
+    // Audio tests in WebKit: Linux only (CI). The CPU threshold is for desktop Chromium.
+    ...(process.platform === "linux"
+      ? [
+          {
+            name: "webkit-audio",
+            testMatch: [/engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/],
+            use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
+          },
+        ]
+      : []),
     // Production build as GitHub Pages serves it: base path, no isolation headers.
     {
       name: "pages-chromium",

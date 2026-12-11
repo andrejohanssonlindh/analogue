@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""P10.6: native/WASM parity. Renders the same patch, events, seed and settings with the
+native render CLI and with the WASM module (tools/node/wasm_render.mjs, in Node's V8)
+and reports the largest sample difference per case. Threshold: parity.max_abs_diff
+(tests/thresholds.toml).
+
+Usage: tools/parity_report.py [--write]   (--write updates reports/parity.json and
+reports/metrics/parity.json)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+ROOT = Path(__file__).resolve().parents[1]
+WASM = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release" / "wasm.wasm"
+
+# A busy patch: every waveform, sync, poly-mod and wheel-mod to every destination,
+# resonance, noise, envelopes moving.
+BUSY = {
+    "osc_a_saw": True, "osc_a_pulse": True, "osc_a_sync": True, "osc_b_saw": True,
+    "osc_b_tri": True, "osc_b_pulse": True, "mix_osc_b": 7.0, "mix_noise": 3.0,
+    "filter_cutoff": 5.0, "filter_resonance": 7.0, "filter_env_amount": 5.0,
+    "filter_kbd": True, "filter_attack": 3.0, "filter_decay": 6.0, "filter_sustain": 4.0,
+    "pmod_osc_b": 4.0, "pmod_filt_env": 4.0, "pmod_freq_a": True, "pmod_pw_a": True,
+    "pmod_filter": True, "wmod_freq_a": True, "wmod_freq_b": True, "wmod_pw_a": True,
+    "wmod_pw_b": True, "wmod_filter": True, "wmod_source_mix": 3.0, "lfo_freq": 6.0,
+    "lfo_tri": True, "lfo_saw": True,
+}
+
+
+def _events_live() -> dict:
+    """Init patch; the busy patch arrives as `set` events (smoothed knobs), then chords,
+    wheels, a knob move mid-note, note-offs at odd frames and a retune."""
+    ev = [{"t": 0.0, "type": "set", "id": k, "value": v} for k, v in BUSY.items()]
+    ev += [{"t": 0.01, "type": "note_on", "note": n, "velocity": 90} for n in (48, 55, 60, 64, 67)]
+    ev += [
+        {"t": 0.4, "type": "set", "id": "mod_wheel", "value": 0.6},
+        {"t": 0.55, "type": "set", "id": "pitch_wheel", "value": -0.4},
+        {"t": 0.7, "type": "set", "id": "filter_cutoff", "value": 2.5},
+        {"t": 0.90137, "type": "note_off", "note": 60},
+        {"t": 0.95, "type": "note_on", "note": 72},
+        {"t": 1.20011, "type": "note_off", "note": 48},
+        {"t": 1.3, "type": "retune"},
+        {"t": 1.35, "type": "note_on", "note": 57, "velocity": 30},
+        {"t": 1.7, "type": "note_off", "note": 57},
+    ]
+    return {"duration_s": 2.0, "events": ev}
+
+
+def _events_program() -> dict:
+    ev = [{"t": 0.0, "type": "note_on", "note": n} for n in (36, 43, 52, 59, 62, 66, 69, 74)]
+    ev += [{"t": 0.8, "type": "note_off", "note": n} for n in (36, 52, 69)]
+    ev += [{"t": 1.0, "type": "note_on", "note": 40}]
+    return {"duration_s": 1.5, "events": ev}
+
+
+CASES = [
+    # name, params loaded as the patch, events, render options
+    ("live-sets-48k-4x", {}, _events_live(),
+     {"rate": 48000, "seed": 7, "settle": 0.5, "quality": 4, "voices": 5, "slop": 1.0}),
+    ("program-44k1-2x-8v-slop2", dict(BUSY), _events_program(),
+     {"rate": 44100, "seed": 1234567890123, "settle": 1.0, "quality": 2, "voices": 8, "slop": 2.0}),
+    ("unison-96k-4x", {**BUSY, "unison": True, "glide": 3.0}, _events_live(),
+     {"rate": 96000, "seed": 3, "settle": 0.3, "quality": 4, "voices": 5, "slop": 0.5}),
+]
+
+
+def build() -> Path:
+    subprocess.run(["cargo", "build", "-q", "--release", "-p", "render"], cwd=ROOT, check=True)
+    subprocess.run(["cargo", "build", "-q", "-p", "wasm", "--target", "wasm32-unknown-unknown",
+                    "--profile", "wasm-release"], cwd=ROOT, check=True)
+    exe = ROOT / "target" / "release" / "render.exe"
+    return exe if exe.exists() else exe.with_suffix("")
+
+
+def known_ids() -> set[str]:
+    return set(json.loads((ROOT / "spec" / "init_patch.json").read_text(encoding="utf-8"))["params"])
+
+
+def run_case(exe: Path, tmp: Path, name: str, params: dict, events: dict, o: dict) -> dict:
+    ids = known_ids()
+    patch = {"format": "fivefold-patch", "version": 1, "name": name,
+             "params": {k: v for k, v in params.items() if k in ids}}
+    pp, ep = tmp / f"{name}.patch.json", tmp / f"{name}.events.json"
+    pp.write_text(json.dumps(patch), encoding="utf-8")
+    ep.write_text(json.dumps(events), encoding="utf-8")
+    wav, raw = tmp / f"{name}.wav", tmp / f"{name}.f32"
+    subprocess.run([str(exe), "--patch", str(pp), "--events", str(ep), "--out", str(wav),
+                    "--sample-rate", str(o["rate"]), "--seed", str(o["seed"]),
+                    "--settle-s", str(o["settle"]), "--quality", str(o["quality"]),
+                    "--voices", str(o["voices"]), "--slop", str(o["slop"])],
+                   cwd=ROOT, check=True, capture_output=True)
+    subprocess.run(["node", str(ROOT / "tools" / "node" / "wasm_render.mjs"), str(WASM), str(pp),
+                    str(ep), str(raw)] + [a for k in ("rate", "seed", "settle", "quality", "voices", "slop")
+                                         for a in (f"--{k}", str(o[k]))],
+                   cwd=ROOT, check=True, capture_output=True)
+    native, _ = sf.read(wav, dtype="float32")
+    web = np.fromfile(raw, dtype="<f4")
+    if native.shape != web.shape:
+        raise AssertionError(f"{name}: lengths {native.shape} vs {web.shape}")
+    d = np.abs(native.astype(np.float64) - web.astype(np.float64))
+    return {"case": name, "frames": int(native.size), "rms": float(np.sqrt(np.mean(native.astype(np.float64) ** 2))),
+            "max_abs_diff": float(d.max()), "first_diff_frame": int(np.argmax(d > 0)) if d.max() > 0 else None}
+
+
+def report() -> dict:
+    exe = build()
+    with tempfile.TemporaryDirectory() as t:
+        cases = [run_case(exe, Path(t), *c) for c in CASES]
+    return {"cases": cases, "max_abs_diff": max(c["max_abs_diff"] for c in cases)}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--write", action="store_true")
+    a = ap.parse_args()
+    r = report()
+    print(json.dumps(r, indent=2))
+    if a.write:
+        (ROOT / "reports" / "parity.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8", newline="\n")
+        (ROOT / "reports" / "metrics" / "parity.json").write_text(
+            json.dumps({"parity.max_abs_diff": r["max_abs_diff"]}) + "\n", encoding="utf-8", newline="\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

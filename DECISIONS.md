@@ -50,7 +50,8 @@ and golden-file regenerations need an entry here first.
 - D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
 - D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5)
 - D-044 Filter listening notes answered; listening guide added (P5.13)
-- D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium only (P10.1, P10.2)
+- D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium locally, WebKit in CI (P10.1–P10.3)
+- D-046 WASM built for speed (opt-level 3); CPU meter and browser benchmark (P10.1, P10.5)
 
 ---
 
@@ -1400,7 +1401,7 @@ Notes and answers:
      stepped gain instead, the classic case.
 Thresholds: no DSP change, so the Phase 5 metrics are unchanged; check.py re-run green.
 
-## D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium only (P10.1, P10.2, 2026-12-11)
+## D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium locally, WebKit in CI (P10.1–P10.3, 2026-12-11)
 Options considered:
 - Interface: (a) wasm-bindgen; (b) raw `extern "C"` exports over static buffers.
 - Delivery: (a) commit the built .wasm under web/public; (b) build it in check.py and
@@ -1429,8 +1430,35 @@ Choice and reason:
   - So `process()` is identical in both modes and allocates nothing.
   - Program change and settings go over the port (not real-time).
   - Test: both modes render bit-identical audio (web/tests/engine.spec.ts).
-- Audio tests (engine.spec.ts) run in Chromium, plus the Pages build
-  (pages-chromium, the message-port path without COOP/COEP). They are excluded from the
-  WebKit project in playwright.config.ts; this is a scope limit, not a skipped check.
-  Safari's Web Audio is checked on the user's Mac and phone (H3). Every non-audio test
-  still runs in WebKit.
+- Audio tests (engine, lifecycle, input specs) run locally in Chromium, plus the Pages
+  build (pages-chromium, the message-port path without COOP/COEP). WSL is not
+  installed on the dev PC, so WebKit with Web Audio (Linux builds) runs in CI: project
+  `webkit-audio` (Linux only) in .github/workflows/web-audio.yml on every push. No test
+  is skipped; the local WebKit project runs every non-audio test. Real Safari on the
+  user's Mac and phone remains H3.
+
+## D-046 WASM built for speed (opt-level 3); CPU meter and browser benchmark (P10.1, P10.5, 2026-12-11)
+Options considered:
+- P10.1's line says "size-optimised" (`opt-level = "s"` in profile wasm-release).
+- Alternative: optimise the WASM build for speed (`opt-level = 3`), as the native
+  build is.
+Evidence (same work as engine_bench: 5 voices, 4x filter, full modulation, 48 kHz,
+best of 3; dev PC):
+- opt-level "s": 187,299 bytes. 1.75x real time in Chromium through the worklet
+  (OfflineAudioContext) and 1.77x in Node (V8, no worklet), so the worklet adds
+  nothing measurable. Below cpu.wasm_desktop_realtime_factor min 3.0 (D-043).
+- opt-level 3: 201,368 bytes (+14 KB, +7.5 %). 3.94x in Node, 3.90x in Chromium
+  through the worklet (runs within 2 %). reports/metrics/cpu_wasm.json.
+- Native is 7.38x (D-043), so WASM is about 1.9x slower than native, a usual WASM
+  SIMD ratio.
+Choice and reason: opt-level 3. No threshold limits the module size; a 14 KB
+difference is negligible next to the page, while "s" fails the CPU threshold.
+- CPU meter (web/src/worklet/processor.ts): time in `process()` as a fraction of
+  the audio time it produced, mean and worst quantum. Posted every 0.5 s from
+  preallocated state, so nothing is allocated per quantum.
+- The worklet timer is `performance.now()` where the scope has it, else `Date.now()`
+  (1 ms, averaged over a window).
+- Browser benchmark: web/src/dev/synth-harness.ts `bench()`, test
+  web/tests/cpu.spec.ts. Its patch (web/src/dev/bench-patch.ts) is checked equal to
+  engine_bench's by tests/python/test_p10_bench_patch.py.
+- Node diagnostic: tools/node/wasm_bench.mjs.

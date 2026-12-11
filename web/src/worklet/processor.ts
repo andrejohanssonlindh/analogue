@@ -24,9 +24,24 @@ export type PortCommand =
   | { type: "settings"; voices: number; slop: number; quality: number; stepped: boolean; a4Hz: number; velocity: boolean; midiChannel: number };
 
 export type PortReply =
-  | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number }
+  | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
   | { type: "ack"; what: string }
   | { type: "error"; message: string };
+
+/** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
+ * fraction of the audio time it produced (mean and worst quantum of the window). */
+export interface MeterReport {
+  type: "meter";
+  load: number;
+  peak: number;
+  quanta: number;
+}
+
+// `performance` is not in every AudioWorkletGlobalScope; Date.now() is coarse (1 ms)
+// but its rounding averages out over a window of many quanta.
+const perf = (globalThis as { performance?: { now(): number } }).performance;
+const now: () => number = perf ? () => perf.now() : () => Date.now();
+const METER_SECONDS = 0.5;
 
 interface Exports {
   memory: WebAssembly.Memory;
@@ -55,6 +70,11 @@ class FivefoldProcessor extends AudioWorkletProcessor {
   private readonly ring: EventRing;
   private readonly apply: (kind: number, a: number, b: number) => void;
   private out: Float32Array;
+  private meterMs = 0;
+  private meterPeak = 0;
+  private meterQuanta = 0;
+  private meterFrames = 0;
+  private readonly meter: MeterReport = { type: "meter", load: 0, peak: 0, quanta: 0 };
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -91,7 +111,14 @@ class FivefoldProcessor extends AudioWorkletProcessor {
       const bytes = new Uint8Array(x.memory.buffer, x.fivefold_param_id_ptr(i), x.fivefold_param_id_len(i));
       params.push(String.fromCharCode(...bytes));
     }
-    const ready: PortReply = { type: "ready", mode, params, patchCount: x.fivefold_patch_count(), abi: ABI };
+    const ready: PortReply = {
+      type: "ready",
+      mode,
+      params,
+      patchCount: x.fivefold_patch_count(),
+      abi: ABI,
+      timer: perf ? "performance" : "date",
+    };
     this.port.postMessage(ready);
   }
 
@@ -130,6 +157,7 @@ class FivefoldProcessor extends AudioWorkletProcessor {
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    const t0 = now();
     this.ring.drain(this.apply);
     const out = outputs[0];
     if (!out || out.length === 0) return true;
@@ -138,6 +166,19 @@ class FivefoldProcessor extends AudioWorkletProcessor {
     if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
     for (const ch of out) {
       for (let i = 0; i < frames; i++) ch[i] = this.out[i];
+    }
+    const ms = now() - t0;
+    this.meterMs += ms;
+    this.meterQuanta++;
+    this.meterFrames += frames;
+    if (ms > this.meterPeak) this.meterPeak = ms;
+    if (this.meterFrames >= sampleRate * METER_SECONDS) {
+      const quantumMs = (frames * 1000) / sampleRate;
+      this.meter.load = this.meterMs / ((this.meterFrames * 1000) / sampleRate);
+      this.meter.peak = this.meterPeak / quantumMs;
+      this.meter.quanta = this.meterQuanta;
+      this.port.postMessage(this.meter);
+      this.meterMs = this.meterPeak = this.meterQuanta = this.meterFrames = 0;
     }
     return true;
   }

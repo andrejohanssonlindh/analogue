@@ -47,6 +47,9 @@ const router = new NoteRouter();
 const keyboard = new ComputerKeyboard(router);
 keyboard.attach();
 const midi = new MidiInput(router);
+const cpu = document.createElement("p");
+cpu.id = "cpu-meter";
+cpu.textContent = "CPU: –";
 const midiStatus = document.createElement("p");
 midiStatus.id = "midi-status";
 midiStatus.textContent = "MIDI: not started";
@@ -54,6 +57,12 @@ midiStatus.textContent = "MIDI: not started";
 start.addEventListener("click", async () => {
   await runtime.start();
   router.attach(runtime.synth);
+  if (runtime.synth) {
+    runtime.synth.onMeter = (m) => {
+      cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
+      cpu.dataset.load = String(m.load);
+    };
+  }
   const m = await midi.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
@@ -76,7 +85,7 @@ style.textContent = `
 `;
 document.head.append(style);
 
-app.append(heading, statusLine, start, audioStatus, midiStatus, help, osk);
+app.append(heading, statusLine, start, audioStatus, cpu, midiStatus, help, osk);
 
 declare global {
   interface Window {

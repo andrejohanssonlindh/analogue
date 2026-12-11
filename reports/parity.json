@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "case": "live-sets-48k-4x",
+      "frames": 96000,
+      "rms": 0.07963369781224704,
+      "max_abs_diff": 0.0,
+      "first_diff_frame": null
+    },
+    {
+      "case": "program-44k1-2x-8v-slop2",
+      "frames": 66150,
+      "rms": 0.07130046382524093,
+      "max_abs_diff": 0.0,
+      "first_diff_frame": null
+    },
+    {
+      "case": "unison-96k-4x",
+      "frames": 192000,
+      "rms": 0.053366935713142674,
+      "max_abs_diff": 0.0,
+      "first_diff_frame": null
+    }
+  ],
+  "max_abs_diff": 0.0
+}

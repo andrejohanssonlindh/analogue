@@ -6,7 +6,7 @@
 
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { EventKind, EventRing, ringBytes } from "./ring";
-import type { PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
+import type { MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
 
 export type Mode = "sab" | "message";
 
@@ -37,6 +37,9 @@ export class Synth {
   private readonly index: Map<string, number>;
   private readonly ring?: EventRing;
   private pendingAcks: ((r: PortReply) => void)[] = [];
+  /** Latest CPU meter report from the worklet (P10.5). */
+  meter?: MeterReport;
+  onMeter?: (m: MeterReport) => void;
 
   private constructor(
     readonly node: AudioWorkletNode,
@@ -47,8 +50,13 @@ export class Synth {
   ) {
     this.index = new Map(params.map((id, i) => [id, i]));
     if (ring) this.ring = new EventRing(ring);
-    node.port.onmessage = (e: MessageEvent<PortReply>) => {
+    node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
       const r = e.data;
+      if (r.type === "meter") {
+        this.meter = r;
+        this.onMeter?.(r);
+        return;
+      }
       if (r.type === "error") console.error(`fivefold worklet: ${r.message}`);
       this.pendingAcks.shift()?.(r);
     };
@@ -83,7 +91,9 @@ export class Synth {
     });
     const ready = await new Promise<PortReply>((resolve, reject) => {
       node.onprocessorerror = () => reject(new Error("worklet failed to start"));
-      node.port.onmessage = (e: MessageEvent<PortReply>) => resolve(e.data);
+      node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
+        if (e.data.type !== "meter") resolve(e.data);
+      };
     });
     if (ready.type !== "ready") throw new Error(`worklet: ${ready.type === "error" ? ready.message : ready.type}`);
     return new Synth(node, ready.mode, ready.params, ready.patchCount, ring);

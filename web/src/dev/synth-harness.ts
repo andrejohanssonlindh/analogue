@@ -2,6 +2,7 @@
 // AudioWorklet and returns level statistics, for the Playwright tests.
 
 import { Synth, type Mode } from "../audio/synth";
+import { BENCH_NOTES, BENCH_PATCH } from "./bench-patch";
 
 export interface RenderResult {
   mode: Mode;
@@ -53,11 +54,45 @@ async function render(req: RenderRequest): Promise<RenderResult> {
   };
 }
 
+export interface BenchResult {
+  seconds: number;
+  wallSeconds: number[];
+  realtimeFactor: number;
+  rms: number;
+}
+
+/** P10.5: the native benchmark's work (5 voices, 4x, full modulation) through the real
+ * worklet in an OfflineAudioContext, which renders as fast as it can. Best of `runs`. */
+async function bench(seconds = 5, runs = 3): Promise<BenchResult> {
+  const rate = 48_000;
+  const wasm = await (await fetch(`${import.meta.env.BASE_URL}wasm/fivefold.wasm`)).arrayBuffer();
+  const walls: number[] = [];
+  let rms = 0;
+  for (let r = 0; r <= runs; r++) {
+    const secs = r === 0 ? 1 : seconds; // first run warms up the JIT
+    const ctx = new OfflineAudioContext(1, Math.round(secs * rate), rate);
+    const synth = await Synth.create(ctx, { mode: "auto", wasmBytes: wasm, settleSeconds: 0.2 });
+    synth.node.connect(ctx.destination);
+    for (const [id, v] of BENCH_PATCH) synth.set(id, v);
+    for (const n of BENCH_NOTES) synth.noteOn(n, 100);
+    await synth.flush();
+    const t0 = performance.now();
+    const buf = await ctx.startRendering();
+    const wall = (performance.now() - t0) / 1000;
+    if (r > 0) walls.push(wall);
+    const y = buf.getChannelData(0);
+    let s = 0;
+    for (const v of y) s += v * v;
+    rms = Math.sqrt(s / y.length);
+  }
+  return { seconds, wallSeconds: walls, realtimeFactor: seconds / Math.min(...walls), rms };
+}
+
 declare global {
   interface Window {
-    fivefold: { render: typeof render; isolated: boolean };
+    fivefold: { render: typeof render; bench: typeof bench; isolated: boolean };
   }
 }
 
-window.fivefold = { render, isolated: globalThis.crossOriginIsolated === true };
+window.fivefold = { render, bench, isolated: globalThis.crossOriginIsolated === true };
 document.getElementById("status")!.textContent = "Ready.";

@@ -1,0 +1,40 @@
+name: Web audio tests (WebKit on Linux)
+
+# P10.3: Playwright's WebKit on Windows (the dev PC) has no Web Audio, so the audio tests
+# (engine, lifecycle at 44.1/48/96 kHz, input) run in WebKit here. D-045.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - name: Build WASM module
+        run: python3 tools/build_wasm.py
+
+      - name: Install web dependencies
+        run: |
+          npm --prefix web ci
+          cd web && npx playwright install --with-deps webkit
+
+      - name: Audio tests in WebKit
+        env:
+          CI: "1"
+        run: cd web && npx playwright test --project=webkit-audio
