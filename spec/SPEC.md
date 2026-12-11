@@ -276,6 +276,13 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Pass-band level loss with rising resonance ("frequencies lower than cutoff become
   decreasingly audible") [S3 2-7].
 
+- V3320 distortion: pass band 0.1 % typ / 0.3 % max at 3 dB below clipping, predominantly
+  second harmonic; band reject 0.3 % / 1 % at 6 dB below clipping; self-oscillation sine
+  0.5 % / 1.5 % [S10 p4]. Section buffers source up to 10 mA but sink about 500 µA
+  [S10 p6].
+- Nonlinearity model (tanh per section input and in the resonance feedback) and its
+  scales are UNVERIFIED [D-020].
+
 ### 4.4 Keyboard tracking and envelope amount
 - FILT KBD is an on/off switch (no half setting); on = the keyboard CV is applied exactly as
   to OSC A (100 %, 1 V/oct) [S3 2-7; S2 2-9].
@@ -450,6 +457,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |
 | OSC B LO FREQ knob step size; keyboard-off reference | 3.3 | [D-017] |
 | Oscillator drift magnitude and time scale | 3.6 | [D-018] |
+| Filter nonlinearity structure and saturation scales | 4.3 | [D-020] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

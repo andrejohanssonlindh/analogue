@@ -74,3 +74,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.13 D-016 FM threshold scope: saw/pulse only because OSC A has no triangle output [S3 2-4]
 2026-12-11 P5.1 linear TPT 4-pole ladder, zero-delay feedback in closed form, + 3-tap warp-correction EQ (D-019): max dev 0.373 dB at 4x (thr 0.5); 1.84 dB at 2x (P5.9 must weigh)
 2026-12-11 P4.11 Phase 4 report (reports/phase4.md: alias vs f0 per wave/method, saw spectra, sync ratios 1.5-7.9, poly-mod 0-100 %) + verifier PASS on re-check after P4.12/P4.13
+2026-12-11 P5.2 nonlinear ladder (tanh per section + feedback, provisional scales D-020), trapezoidal + NR warm-started, bidiagonal+corner Jacobian: 400 fuzz cases/1.6 M samples finite, all converged, worst 4 iterations (cap 16); small signals = linear core

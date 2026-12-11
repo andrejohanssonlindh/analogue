@@ -25,6 +25,7 @@ and golden-file regenerations need an entry here first.
 - D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9)
 - D-018 Oscillator drift model and start phase (P4.10)
 - D-019 Linear filter discretisation, warp correction and the rate it needs (P5.1)
+- D-020 Filter nonlinearity: structure, provisional scales, Newton-Raphson solver (P5.2)
 
 ---
 
@@ -459,3 +460,32 @@ filter.linear.max_dev_db (0.5 dB), which is recorded at 4×. At 2× the linear t
 met (1.84 dB, 16 kHz region, cutoffs 3–5 kHz). P5.9 (2× vs 4×) must weigh this: either the
 filter runs at 4× inside a 2× voice, or 2× is accepted with a DECISIONS entry that changes
 how this threshold is measured. No threshold was changed here.
+
+## D-020 Filter nonlinearity: structure, provisional scales, Newton-Raphson solver (P5.2, 2026-12-11)
+Options considered: (a) a tanh on each section's input difference plus a tanh in the
+resonance feedback (OTA-C ladder form, PLAN §5 P5 stage 2); (b) linear sections with
+output-buffer clipping only; (c) (a) plus an asymmetric buffer term.
+Evidence: the CEM3320 datasheet is not available; its equivalent V3320 [S10]: pass-band
+THD 0.1 % typ / 0.3 % max with the output 3 dB below clipping, "predominantly second
+harmonic"; band-reject THD 0.3 % / 1 % at 6 dB below clipping; self-oscillation sine THD
+0.5 % / 1.5 % [S10 p4]. The resonance amplifier is an OTA whose current output feeds
+stage one [S10 p6]. Each section buffer sources up to 10 mA but sinks about 500 µA [S10 p6],
+an asymmetry that would explain the second harmonic. Signal levels inside the chip for
+the rev3 voice are not documented.
+Choice and reason: (a) for P5.2, so the solver is built and tested on the full nonlinear
+structure: dy_i/dt = ωc·S·tanh((in_i − y_i)/S), in_1 = x − k·F·tanh(y_4/F). Scales
+S = 1.2 and F = 0.8 in voice units (nominal oscillator peak 1.0) are provisional and
+UNVERIFIED: chosen so a nominal signal is mildly saturating and the feedback limits
+self-oscillation near unit level. The tanh is symmetric (odd harmonics), which the
+datasheet contradicts (second harmonic dominates); P5.5 sets the scales from the
+self-oscillation amplitude and passband loss, and adds the asymmetric term (option c) if
+needed to meet the THD character. Small signals reduce exactly to the linear core
+(P5.1). Solver: trapezoidal rule, cutoff prewarped, Newton-Raphson warm-started from the
+previous sample; the Jacobian is lower-bidiagonal plus the feedback corner, so one
+iteration is a scalar solve and a substitution. Tolerance 1e-6 relative to 1 + the largest
+signal magnitude (an absolute 1e-6 is below f32 resolution at large levels: the first
+fuzz run hit the cap at 16 iterations for that reason alone). Fuzz (400 seeded cases,
+1.6 M samples: fs 44.1–192 kHz, k 0–5, inputs silence to 20× nominal, cutoffs
+20 Hz–22 kHz fixed or modulated at audio rate): every sample finite and bounded, every
+solve converged; iterations 0: 33 %, 1: 58 %, 2: 8.5 %, 3: 0.19 %, 4: 0.003 %, worst 4
+of the cap 16.

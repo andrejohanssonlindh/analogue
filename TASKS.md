@@ -60,7 +60,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 
 ## Phase 5 — Filter
 - [x] P5.1 Linear ZDF 4-pole with global feedback (deps: P3.7, P1.9) — linear response threshold met
-- [ ] P5.2 Nonlinear OTA stages + feedback saturation, NR solver (deps: P5.1) — stable under fuzz; converges within iteration cap
+- [x] P5.2 Nonlinear OTA stages + feedback saturation, NR solver (deps: P5.1) — stable under fuzz; converges within iteration cap
 - [ ] P5.3 Linearised (Mystran-style) solver (deps: P5.1) — stable under fuzz
 - [ ] P5.4 Reference NR at 8x; compare P5.2 vs P5.3 accuracy + CPU; DECISIONS entry (deps: P5.2, P5.3) — solver threshold met by chosen solver
 - [ ] P5.5 Resonance behaviour: passband loss, self-osc threshold/amplitude, noise start (deps: P5.4) — self-osc pitch threshold met

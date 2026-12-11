@@ -13,6 +13,8 @@
 
 use core::f32::consts::PI;
 
+use crate::fastmath;
+
 /// Highest cutoff as a fraction of the sample rate (keeps tan() finite and the
 /// trapezoidal map well-conditioned).
 pub const MAX_FC_RATIO: f32 = 0.45;
@@ -60,6 +62,154 @@ impl Ladder4 {
             u = y;
         }
         u
+    }
+}
+
+/// Saturation scale of each section's input (P5.2), in the normalised signal units of the
+/// voice (nominal oscillator peak 1.0). Provisional (D-020).
+pub const STAGE_SAT: f32 = 1.2;
+/// Saturation scale of the resonance feedback OTA (P5.2). Provisional (D-020).
+pub const FB_SAT: f32 = 0.8;
+/// Newton-Raphson iteration cap and tolerance (P5.2).
+pub const NR_MAX_ITER: u32 = 16;
+pub const NR_TOL: f32 = 1.0e-6;
+
+/// Nonlinear four-pole ladder (P5.2): each section integrates a saturated difference,
+/// dy_i/dt = wc * S tanh((in_i - y_i) / S), and the resonance feedback is saturated,
+/// in_1 = x - k * F tanh(y_4 / F). Small signals reduce exactly to [`Ladder4`].
+/// Discretised with the trapezoidal rule (cutoff prewarped, as the linear core) and
+/// solved per sample by Newton-Raphson, warm-started from the previous sample. The
+/// Jacobian is lower-bidiagonal plus the feedback corner, so each iteration is one scalar
+/// solve and a substitution.
+#[derive(Clone, Debug)]
+pub struct NlLadder4 {
+    /// Trapezoidal states: y_i = s_i + g f_i at the solution.
+    s: [f32; 4],
+    y: [f32; 4],
+    g: f32,
+    k: f32,
+    stage_sat: f32,
+    fb_sat: f32,
+    last_iters: u32,
+    last_residual: f32,
+}
+
+impl Default for NlLadder4 {
+    fn default() -> Self {
+        Self {
+            s: [0.0; 4],
+            y: [0.0; 4],
+            g: 0.0,
+            k: 0.0,
+            stage_sat: STAGE_SAT,
+            fb_sat: FB_SAT,
+            last_iters: 0,
+            last_residual: 0.0,
+        }
+    }
+}
+
+impl NlLadder4 {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// As [`Ladder4::set`].
+    #[inline]
+    pub fn set(&mut self, fc_hz: f32, fs: f32, k: f32) {
+        let ratio = (fc_hz / fs).clamp(1.0e-7, MAX_FC_RATIO);
+        self.g = libm::tanf(PI * ratio);
+        self.k = k.max(0.0);
+    }
+
+    /// Saturation scales (for tests and tolerance models).
+    pub fn set_saturation(&mut self, stage: f32, fb: f32) {
+        self.stage_sat = stage.max(1.0e-3);
+        self.fb_sat = fb.max(1.0e-3);
+    }
+
+    pub fn reset(&mut self) {
+        self.s = [0.0; 4];
+        self.y = [0.0; 4];
+    }
+
+    /// Iterations used by the last sample, and its final max |residual| relative to
+    /// 1 + the largest signal magnitude.
+    pub fn last_solve(&self) -> (u32, f32) {
+        (self.last_iters, self.last_residual)
+    }
+
+    /// Section outputs after the last sample.
+    pub fn outputs(&self) -> [f32; 4] {
+        self.y
+    }
+
+    /// One sample in, one sample out (fourth section).
+    #[inline]
+    pub fn process(&mut self, x: f32) -> f32 {
+        let (g, k, ss, fs) = (self.g, self.k, self.stage_sat, self.fb_sat);
+        let sat = |a: f32, scale: f32| scale * fastmath::tanh(a / scale);
+        let mut y = self.y;
+        let mut iters = 0;
+        let mut res_max;
+        loop {
+            // Section inputs and their slopes.
+            let fb_t = fastmath::tanh(y[3] / fs);
+            let fb = fs * fb_t;
+            let fb_d = 1.0 - fb_t * fb_t;
+            let a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
+            let mut f = [0.0f32; 4];
+            let mut d = [0.0f32; 4];
+            for i in 0..4 {
+                let t = fastmath::tanh(a[i] / ss);
+                f[i] = ss * t;
+                d[i] = 1.0 - t * t;
+            }
+            let r = [
+                y[0] - self.s[0] - g * f[0],
+                y[1] - self.s[1] - g * f[1],
+                y[2] - self.s[2] - g * f[2],
+                y[3] - self.s[3] - g * f[3],
+            ];
+            // Relative tolerance: f32 resolves about 1e-7 of the largest value in play.
+            let scale = 1.0 + x.abs() + y.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            res_max = r.iter().fold(0.0f32, |m, v| m.max(v.abs())) / scale;
+            if res_max <= NR_TOL || iters >= NR_MAX_ITER {
+                break;
+            }
+            // J: diag j_i = 1 + g d_i; sub-diagonal -g d_i; corner J[0][3] = g d_0 k fb_d.
+            let jd = [
+                1.0 + g * d[0],
+                1.0 + g * d[1],
+                1.0 + g * d[2],
+                1.0 + g * d[3],
+            ];
+            let c = g * d[0] * k * fb_d;
+            // Express each delta as p + q * delta_3, then close the loop on delta_3.
+            let (mut p, mut q) = ((-r[0]) / jd[0], -c / jd[0]);
+            let mut pq = [(p, q); 4];
+            for i in 1..4 {
+                let l = g * d[i];
+                p = (-r[i] + l * p) / jd[i];
+                q = l * q / jd[i];
+                pq[i] = (p, q);
+            }
+            let d3 = pq[3].0 / (1.0 - pq[3].1);
+            for i in 0..4 {
+                y[i] += pq[i].0 + pq[i].1 * d3;
+            }
+            iters += 1;
+        }
+        // Trapezoidal state update: s' = y + g f(y).
+        let fb = sat(y[3], fs);
+        let a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
+        for i in 0..4 {
+            self.s[i] = y[i] + g * sat(a[i], ss);
+        }
+        self.y = y;
+        self.last_iters = iters;
+        self.last_residual = res_max;
+        y[3]
     }
 }
 
@@ -158,5 +308,104 @@ mod tests {
             y = e.process(if n % 2 == 0 { 1.0 } else { -1.0 });
         }
         assert!((y.abs() - (1.0 + 4.0 * WARP_EQ_POWER / 12.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn small_signals_match_the_linear_ladder() {
+        for (fc, k) in [(200.0, 0.0), (2000.0, 2.0), (8000.0, 3.5)] {
+            let mut lin = Ladder4::new();
+            let mut nl = NlLadder4::new();
+            lin.set(fc, FS, k);
+            nl.set(fc, FS, k);
+            let mut err = 0.0f32;
+            let mut peak = 0.0f32;
+            for n in 0..20_000 {
+                let x = 1.0e-3 * if n % 101 < 50 { 1.0 } else { -1.0 };
+                let (a, b) = (lin.process(x), nl.process(x));
+                err = err.max((a - b).abs());
+                peak = peak.max(a.abs());
+            }
+            assert!(err < 1e-3 * peak, "fc {fc} k {k}: {err} vs {peak}");
+        }
+    }
+
+    #[test]
+    fn large_signals_saturate() {
+        let mut nl = NlLadder4::new();
+        nl.set(20_000.0, FS, 0.0);
+        let mut peak = 0.0f32;
+        for n in 0..20_000 {
+            let x = 20.0 * if n % 200 < 100 { 1.0 } else { -1.0 };
+            peak = peak.max(nl.process(x).abs());
+        }
+        // Still follows a slow square to its level, but slews: output bounded by input.
+        assert!(peak <= 20.0 + 1e-3, "{peak}");
+    }
+
+    /// Seeded fuzz (P5.2): random cutoffs (fixed and audio-rate modulated), resonance up to
+    /// and past self-oscillation, inputs from silence to 20x nominal. Every sample must be
+    /// finite and bounded, and every Newton solve must converge within the cap.
+    #[test]
+    fn nr_solver_is_stable_and_converges_under_fuzz() {
+        use crate::rng::Rng;
+        let mut rng = Rng::new(0xf11e_5202);
+        let (mut worst_iters, mut worst_res, mut total) = (0u32, 0.0f32, 0usize);
+        let mut hist = [0usize; 17];
+        for case in 0..400 {
+            let fs = [44_100.0, 48_000.0, 96_000.0, 192_000.0][case % 4];
+            let mut f = NlLadder4::new();
+            let k = 5.0 * rng.next_f32();
+            let amp = [0.0, 1.0e-3, 0.3, 1.0, 3.0, 20.0][(rng.next_u32() % 6) as usize];
+            let lfc = 3.0 + 4.0 * rng.next_f32(); // ln Hz: 20 Hz .. 22 kHz
+            let fm = rng.next_f32() < 0.3;
+            let kind = rng.next_u32() % 4;
+            let mut phase = 0.0f32;
+            let df = (50.0 + 2000.0 * rng.next_f32()) / fs;
+            for n in 0..4000 {
+                let fc = libm::expf(
+                    lfc + if fm {
+                        2.0 * libm::sinf(n as f32 * 0.05)
+                    } else {
+                        0.0
+                    },
+                );
+                f.set(fc, fs, k);
+                phase += df;
+                phase -= libm::floorf(phase);
+                let x = amp
+                    * match kind {
+                        0 => rng.next_bipolar(),
+                        1 => 2.0 * phase - 1.0,
+                        2 => {
+                            if phase < 0.5 {
+                                1.0
+                            } else {
+                                -1.0
+                            }
+                        }
+                        _ => {
+                            if n == 7 {
+                                1.0
+                            } else {
+                                0.0
+                            }
+                        }
+                    };
+                let y = f.process(x);
+                assert!(y.is_finite() && y.abs() < 100.0, "case {case} n {n}: {y}");
+                let (it, res) = f.last_solve();
+                worst_iters = worst_iters.max(it);
+                hist[it.min(16) as usize] += 1;
+                worst_res = worst_res.max(res);
+                total += 1;
+            }
+        }
+        eprintln!(
+            "fuzz iterations: worst {worst_iters}, histogram {hist:?}, worst residual {worst_res:e}"
+        );
+        // Every solve met the tolerance before the cap.
+        assert!(worst_res <= NR_TOL, "unconverged: residual {worst_res}");
+        assert!(worst_iters < NR_MAX_ITER, "hit the cap: {worst_iters}");
+        assert!(total == 1_600_000);
     }
 }
