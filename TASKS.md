@@ -51,7 +51,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P4.5 Band-limiting candidate C: 2x oversampled polyBLEP (deps: P4.2) — alias report generated
 - [x] P4.6 Choose method on alias metrics + CPU; DECISIONS entry (deps: P4.3, P4.4, P4.5) — alias thresholds met by chosen method
 - [x] P4.7 Hard sync with fractional-position BLEP (deps: P4.6) — sync alias threshold met
-- [ ] P4.8 FM input (poly-mod/wheel-mod path per SPEC) (deps: P4.6) — poly-mod alias threshold met
+- [x] P4.8 FM input (poly-mod/wheel-mod path per SPEC) (deps: P4.6) — poly-mod alias threshold met
 - [ ] P4.9 Osc B Lo Freq and keyboard-off modes (deps: P4.6) — range tests per controls.json
 - [ ] P4.10 Drift, random start phase, tolerances (slop) (deps: P4.6, P3.4) — drift magnitude within spec at slop 1; zero at slop 0
 - [ ] P4.11 Phase 4 report (alias plots per PLAN §5 P4) + verifier sign-off (deps: P4.7, P4.8, P4.9, P4.10) — verifier PASS logged

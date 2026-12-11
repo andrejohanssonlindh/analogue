@@ -21,6 +21,7 @@ and golden-file regenerations need an entry here first.
 - D-013 Oscillator tracking-error model and provisional magnitudes (P4.1)
 - D-014 Oscillator core shapes: reset time, triangle phase, pulse polarity (P4.2)
 - D-015 Oscillator band-limiting method: minimum-phase BLEP/BLAMP tables (P4.6)
+- D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8)
 
 ---
 
@@ -347,3 +348,28 @@ reaches −1.8 V at 440 Hz against 9 % for a linear-phase kernel) and rings near
 because the kernel passes up to about 26 kHz (folding to 22–24 kHz). Inaudible and outside
 the alias band, but it raises peak levels into the mixer; revisit with a lower cutoff if a
 later stage (filter drive, P5) shows it.
+
+## D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8, 2026-12-11)
+Options considered (frequency model, in order tried; retry budget of CLAUDE.md):
+1. Frequency held per sample, modulator = band-limited OSC B output. Alias (saw/pulse
+   carrier, depth ≤ 50 %): −16 to −63 dB; the triangle carrier down to −0.8 dB. Each
+   held step puts a slope corner into every waveform at every sample, uncorrected.
+2. Frequency linear between samples (phase quadratic, events by quadratic root).
+   Triangle-modulated FM −74 to −104 dB, but saw-modulated −46 to −59 dB: the OSC B saw
+   reset makes the frequency jump, a slope corner the samples cannot place.
+3. As 2, with OSC B's naive (analog) value as the modulator and its discontinuities and
+   corners passed to the carrier as exact-time breakpoints (frequency before and after):
+   a jump gets a BLAMP corner correction at its time (`BlOsc::step_full`, `FmBreak`).
+   Worst saw/pulse alias −73.1 dB at ≤ 50 %, −67.8 at 100 % (reports/osc-polymod.json).
+Measurement: an FM'd carrier tuned to average exactly 2 f0 repeats at the modulator
+frequency f0, but its line at f0 can be weak or absent (at depth 0 it is absent, and the
+meter read +46 dB). Alias is therefore taken relative to the total power of the harmonic
+lines k·f0 in 20 Hz–16 kHz instead of the f0 line (tools/osc_mod_report.py,
+`alias_rel_harmonics_db`); the threshold osc.sync_polymod.alias_db (−60 dB) is unchanged.
+The carrier's base frequency is calibrated by measuring its phase advance over whole
+modulator periods (48000 samples = whole periods of 110, 440 and 1760 Hz).
+Choice and reason: option 3. The analog modulator has no band limit, so the naive value
+with exact breakpoints is the faithful model; the band limit applies to the carrier's
+waveform, where BLEP/BLAMP put it. The engine must pass OSC B's breakpoints (saw reset,
+pulse edges, triangle corners, scaled by the poly-mod depth) to OSC A (P8/P9); the
+wheel-mod LFO's edges can use the same path.

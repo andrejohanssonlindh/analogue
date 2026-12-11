@@ -35,6 +35,8 @@ pub struct BlOsc<B: Bandlimiter> {
     w: f32,
     high: bool,
     reset_at: Option<f32>,
+    /// Phase increment at the previous sample (NaN before the first step).
+    dp_prev: f32,
     saw: B,
     tri: B,
     pulse: B,
@@ -51,6 +53,7 @@ impl<B: Bandlimiter + Default> BlOsc<B> {
             w,
             high: phase < w,
             reset_at: None,
+            dp_prev: f32::NAN,
             saw: B::default(),
             tri: B::default(),
             pulse: B::default(),
@@ -83,23 +86,67 @@ impl<B: Bandlimiter> BlOsc<B> {
     /// for the jumps it causes.
     #[inline]
     pub fn step_sync(&mut self, f_hz: f32, pw_v: f32, sync: Option<f32>) -> OscOut {
-        let dp = (f_hz * self.inv_fs).clamp(0.0, MAX_DP);
-        let w1 = pw_v / PW_FULL_V;
-        let iv = Interval {
-            dp,
-            w0: self.w,
-            dw: w1 - self.w,
+        self.step_full(f_hz, pw_v, sync, &[])
+    }
+
+    /// The general step (P4.8). The frequency is piecewise linear in time: from the
+    /// previous sample's value, through the breakpoints in `breaks` (sorted by time; each
+    /// gives the frequency just before and just after it), to `f_hz` at this sample. A
+    /// breakpoint with a jump (an FM source with a discontinuity: OSC B saw reset or
+    /// pulse edge through poly-mod) puts a slope corner into the waveforms, corrected
+    /// with BLAMP at its exact time; one without a jump (an FM source's own corner) only
+    /// places the change of slope exactly. `sync` as in `step_sync`.
+    #[inline]
+    pub fn step_full(
+        &mut self,
+        f_hz: f32,
+        pw_v: f32,
+        sync: Option<f32>,
+        breaks: &[FmBreak],
+    ) -> OscOut {
+        let inv_fs = self.inv_fs;
+        let rate = |f: f32| (f * inv_fs).clamp(0.0, MAX_DP);
+        let dp = rate(f_hz);
+        let mut r = if self.dp_prev.is_nan() {
+            dp
+        } else {
+            self.dp_prev
         };
+        let w0 = self.w;
+        let w1 = pw_v / PW_FULL_V;
+        let dw = w1 - w0;
+        self.dp_prev = dp;
         self.reset_at = None;
-        match sync {
-            Some(xs) => {
-                let xs = xs.clamp(0.0, 1.0);
-                self.advance(&iv, 0.0, xs);
-                self.hard_reset(&iv, xs);
-                self.advance(&iv, xs, 1.0);
+
+        let mut x = 0.0f32;
+        let mut sync = sync.map(|s| s.clamp(0.0, 1.0));
+        for k in 0..=breaks.len() {
+            let (xe, re, next) = match breaks.get(k) {
+                Some(b) => (b.x.clamp(x, 1.0), rate(b.before_hz), rate(b.after_hz)),
+                None => (1.0, dp, dp),
+            };
+            let iv = Interval::linear(x, r, xe, re, w0, dw);
+            match sync {
+                Some(xs) if xs <= xe => {
+                    let xs = xs.max(x);
+                    self.advance(&iv, x, xs);
+                    self.hard_reset(&iv, xs);
+                    self.advance(&iv, xs, xe);
+                    sync = None;
+                }
+                _ => self.advance(&iv, x, xe),
             }
-            None => self.advance(&iv, 0.0, 1.0),
+            let jd = next - re;
+            if k < breaks.len() && jd != 0.0 {
+                let d = 1.0 - xe;
+                self.saw.add_corner(d, SAW_PEAK_V * jd);
+                let dir = if self.phase < 0.5 { -1.0 } else { 1.0 };
+                self.tri.add_corner(d, dir * 2.0 * TRI_PEAK_V * jd);
+            }
+            x = xe;
+            r = next;
         }
+
         self.w = w1;
         let s = self.phase;
         OscOut {
@@ -114,38 +161,31 @@ impl<B: Bandlimiter> BlOsc<B> {
     /// Runs the phase from interval fraction `x0` to `x1`, registering every event.
     #[inline]
     fn advance(&mut self, iv: &Interval, x0: f32, x1: f32) {
-        let dp = iv.dp;
         let ps = self.phase;
-        let pe = ps + (x1 - x0) * dp;
-        // Slope change of the triangle at its corners, volts per sample.
-        let tri_ds = 4.0 * TRI_PEAK_V * dp;
-        // Time x at which p(x) = w(x), for p(x) = p_at_x0 + (x - x0) dp.
-        let cross = |p_at_x0: f32| {
-            let den = dp - iv.dw;
-            if den.abs() > 1e-12 {
-                (iv.w0 - p_at_x0 + x0 * dp) / den
-            } else {
-                x1
-            }
-        };
+        let base = iv.phi(x0);
+        let pe = (ps + iv.phi(x1) - base).max(0.0);
+        // Time in [lo, hi] at which the phase (counted from `p_ref` at x0) reaches w(x).
+        let pulse_x =
+            |p_ref: f32, lo: f32, hi: f32| iv.root(iv.a - iv.dw, iv.w0 - p_ref + base, lo, hi);
 
         // Triangle corner at p = 1/2 (cannot share a segment with a reset: dp < 1/2).
         if ps < 0.5 && pe >= 0.5 {
-            let x = x0 + (0.5 - ps) / dp;
-            self.tri.add_corner(1.0 - x, tri_ds);
+            let x = iv.root(iv.a, 0.5 - ps + base, x0, x1);
+            self.tri.add_corner(1.0 - x, 4.0 * TRI_PEAK_V * iv.rate(x));
         }
         if pe >= 1.0 {
-            let xw = x0 + (1.0 - ps) / dp;
+            let xw = iv.root(iv.a, 1.0 - ps + base, x0, x1);
             let w_at = iv.w0 + xw * iv.dw;
             // Before the reset, then the reset, then after it.
-            let x = cross(ps).clamp(x0, xw);
+            let x = pulse_x(ps, x0, xw);
             edge(&mut self.pulse, &mut self.high, x, w_at > 1.0);
             self.saw.add_step(1.0 - xw, -SAW_PEAK_V);
-            self.tri.add_corner(1.0 - xw, -tri_ds);
+            self.tri
+                .add_corner(1.0 - xw, -4.0 * TRI_PEAK_V * iv.rate(xw));
             edge(&mut self.pulse, &mut self.high, xw, w_at > 0.0);
             self.reset_at = Some(xw);
             let p_end = pe - 1.0;
-            let x = cross(ps - 1.0).clamp(xw, x1);
+            let x = pulse_x(ps - 1.0, xw, x1);
             edge(
                 &mut self.pulse,
                 &mut self.high,
@@ -154,7 +194,7 @@ impl<B: Bandlimiter> BlOsc<B> {
             );
             self.phase = p_end;
         } else {
-            let x = cross(ps).clamp(x0, x1);
+            let x = pulse_x(ps, x0, x1);
             edge(&mut self.pulse, &mut self.high, x, pe < iv.w0 + x1 * iv.dw);
             self.phase = pe;
         }
@@ -169,7 +209,7 @@ impl<B: Bandlimiter> BlOsc<B> {
         // Triangle: value jumps to its peak and the slope turns downward.
         let tri_now = (2.0 * p - 1.0).abs() * TRI_PEAK_V;
         self.tri.add_step(d, TRI_PEAK_V - tri_now);
-        let slope = 2.0 * TRI_PEAK_V * iv.dp;
+        let slope = 2.0 * TRI_PEAK_V * iv.rate(xs);
         let before = if p < 0.5 { -slope } else { slope };
         self.tri.add_corner(d, -slope - before);
         edge(
@@ -182,11 +222,78 @@ impl<B: Bandlimiter> BlOsc<B> {
     }
 }
 
-/// One sample interval's frequency and pulse-width motion.
+/// A breakpoint of the frequency trajectory at interval fraction `x` (P4.8): frequency
+/// just before and just after it, Hz (equal for a corner, different for a jump).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FmBreak {
+    pub x: f32,
+    pub before_hz: f32,
+    pub after_hz: f32,
+}
+
+/// A piece of a sample interval: phase increment linear in the interval fraction x
+/// (rate(x) = a + 2 b x, first-order hold between samples and breakpoints), so the phase
+/// is quadratic in x and its slope continuous across samples under FM (P4.8, D-016).
 struct Interval {
-    dp: f32,
+    a: f32,
+    b: f32,
     w0: f32,
     dw: f32,
+}
+
+impl Interval {
+    /// The interval piece from `x0` to `x1` with phase increment moving linearly from
+    /// `r0` to `r1` (absolute coordinates: rate(x) = a + 2 b x).
+    #[inline]
+    fn linear(x0: f32, r0: f32, x1: f32, r1: f32, w0: f32, dw: f32) -> Self {
+        let span = x1 - x0;
+        let b = if span > 1e-6 {
+            0.5 * (r1 - r0) / span
+        } else {
+            0.0
+        };
+        Self {
+            a: r0 - 2.0 * b * x0,
+            b,
+            w0,
+            dw,
+        }
+    }
+
+    /// Phase advance from the start of the interval to fraction `x`.
+    #[inline]
+    fn phi(&self, x: f32) -> f32 {
+        (self.a + self.b * x) * x
+    }
+
+    /// Phase increment per sample at fraction `x`.
+    #[inline]
+    fn rate(&self, x: f32) -> f32 {
+        self.a + 2.0 * self.b * x
+    }
+
+    /// Smallest root in [lo, hi] of b x^2 + c x - k = 0 (clamped into the range).
+    #[inline]
+    fn root(&self, c: f32, k: f32, lo: f32, hi: f32) -> f32 {
+        let b = self.b;
+        let x = if b.abs() < 1e-9 {
+            if c.abs() > 1e-12 { k / c } else { hi }
+        } else {
+            let disc = c * c + 4.0 * b * k;
+            if disc < 0.0 {
+                hi
+            } else {
+                // Stable pair: q = -(c + sign(c) sqrt) / 2, roots q / b and -k / q.
+                let sq = libm::sqrtf(disc);
+                let q = -0.5 * (c + if c >= 0.0 { sq } else { -sq });
+                let r1 = q / b;
+                let r2 = if q != 0.0 { -k / q } else { r1 };
+                let (r_lo, r_hi) = if r1 < r2 { (r1, r2) } else { (r2, r1) };
+                if r_lo >= lo - 1e-6 { r_lo } else { r_hi }
+            }
+        };
+        x.clamp(lo, hi)
+    }
 }
 
 /// Candidate C (P4.5): the oscillator at twice the sample rate with 2-point polyBLEP
@@ -394,5 +501,53 @@ mod tests {
                 assert!(o.pulse > -7.0 && o.pulse < 20.0, "{ratio}: {}", o.pulse);
             }
         }
+    }
+
+    #[test]
+    fn exponential_fm_sets_the_average_frequency() {
+        // Carrier 2^(d * m) with m a +-1 square at 100 Hz: half the time f*2^d, half f/2^d.
+        let (f, d) = (1000.0f32, 0.5f32);
+        let mut c: VoiceOsc = BlOsc::new(FS, 0.0, 2.5);
+        let mut resets = 0usize;
+        for n in 0..48_000 {
+            let m = if (n / 240) % 2 == 0 { 1.0 } else { -1.0 };
+            c.step(f * libm::exp2f(d * m), 2.5);
+            resets += c.last_reset().is_some() as usize;
+        }
+        let expect = 0.5 * f * (libm::exp2f(d) + libm::exp2f(-d));
+        assert!(
+            (resets as f32 - expect).abs() <= 1.0,
+            "{resets} vs {expect}"
+        );
+    }
+
+    #[test]
+    fn frequency_ramp_counts_the_integral() {
+        // dp ramps linearly; resets = integral of the frequency.
+        let mut c: VoiceOsc = BlOsc::new(FS, 0.0, 2.5);
+        let mut resets = 0usize;
+        let n = 48_000;
+        for i in 0..n {
+            let f = 200.0 + 1800.0 * i as f32 / n as f32;
+            c.step(f, 2.5);
+            resets += c.last_reset().is_some() as usize;
+        }
+        assert!((resets as f32 - 1100.0).abs() <= 1.0, "{resets}");
+    }
+
+    #[test]
+    fn breakpoint_jump_advances_the_exact_phase() {
+        // Previous rate 1000 Hz; in this sample a jump at x = 0.3 to 3000 Hz.
+        let mut c: BlOsc<crate::blep::NoBlep> = BlOsc::new(FS, 0.0, 2.5);
+        c.step(1000.0, 2.5);
+        let p0 = c.phase();
+        let brk = [FmBreak {
+            x: 0.3,
+            before_hz: 1000.0,
+            after_hz: 3000.0,
+        }];
+        c.step_full(3000.0, 2.5, None, &brk);
+        let expect = (0.3 * 1000.0 + 0.7 * 3000.0) / FS;
+        assert!((c.phase() - p0 - expect).abs() < 1e-6, "{}", c.phase() - p0);
     }
 }

@@ -140,6 +140,9 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Frequency = 3·I_EG / (2·Vcc·C_F) with Vcc = 15 V [S5 p3].
 - Frequency summing node (pin 15): 100 kΩ 1 % matched inputs for S/H and SUM CVs, 357 kΩ to
   +15 V offset, 470 Ω + 0.01 µF compensation [SD431].
+- Frequency modulation is exponential: P-MOD FREQ A (301 kΩ) and the A/B SUM CVs that carry
+  wheel-mod FREQ enter this same summing node ahead of the exponential converter; there
+  is no linear-FM input in use [SD431; SD354; S5 p3].
 - Scale 1 V/octave (1/12 V = 83.3 mV per semitone) [S2 2-8].
 - Each VCO has a SCALE trimmer (5 kΩ) in the temperature-compensation network; the TUNE
   system corrects residual scale error [S2 4-12; SD431].
