@@ -1,0 +1,72 @@
+{
+  "a_key0_knob0": {
+    "cv": 0.0,
+    "hz": 16.351599,
+    "measured_hz": 16.351598
+  },
+  "a_key5_knob10": {
+    "cv": 9.0,
+    "hz": 8372.018555,
+    "measured_hz": 8372.018336
+  },
+  "b_key0_knob0": {
+    "cv": 0.0,
+    "hz": 16.351599,
+    "measured_hz": 16.351598
+  },
+  "b_key5_knob10": {
+    "cv": 9.0,
+    "hz": 8372.018555,
+    "measured_hz": 8372.018336
+  },
+  "b_key0_knob0_fine10": {
+    "cv": 0.083333,
+    "hz": 17.323914,
+    "measured_hz": 17.323913
+  },
+  "b_kbdoff_key0_knob0": {
+    "cv": 0.0,
+    "hz": 16.351599,
+    "measured_hz": 16.351598
+  },
+  "b_kbdoff_key5_knob0": {
+    "cv": 0.0,
+    "hz": 16.351599,
+    "measured_hz": 16.351598
+  },
+  "b_kbdoff_key0_knob10": {
+    "cv": 4.0,
+    "hz": 261.62558,
+    "measured_hz": 261.625573
+  },
+  "b_kbdoff_key5_knob10": {
+    "cv": 4.0,
+    "hz": 261.62558,
+    "measured_hz": 261.625573
+  },
+  "b_lo_kbdoff_key0_knob0": {
+    "cv": -7.5,
+    "hz": 0.090331,
+    "measured_hz": 0.090331
+  },
+  "b_lo_kbdoff_key5_knob0": {
+    "cv": -7.5,
+    "hz": 0.090331,
+    "measured_hz": 0.090331
+  },
+  "b_lo_kbdoff_key0_knob10": {
+    "cv": 1.5,
+    "hz": 46.249302,
+    "measured_hz": 46.249302
+  },
+  "b_lo_kbdon_key3_knob0": {
+    "cv": -4.5,
+    "hz": 0.722645,
+    "measured_hz": 0.722645
+  },
+  "b_lo_kbdon_key5_knob10": {
+    "cv": 6.5,
+    "hz": 1479.977661,
+    "measured_hz": 1479.977667
+  }
+}

@@ -809,9 +809,21 @@
         "S3 2-5",
         "S2 2-8",
         "S2 4-4",
-        "S2 9-5"
+        "S2 9-5",
+        "D-017"
       ],
-      "unverified": false
+      "unverified": false,
+      "effect": {
+        "offset_v": -7.5,
+        "knob_range_v": 9.0,
+        "knob_curve": "linear in code",
+        "range_hz_stated": [
+          0.1,
+          40.0
+        ],
+        "note": "B SUM CV offset; OSC B FREQ knob 0-9 V instead of 0-48 semitones (D-017)"
+      },
+      "decision": "D-017"
     },
     {
       "id": "osc_b_kbd",
@@ -833,9 +845,15 @@
       "sources": [
         "S3 2-5",
         "S2 2-7",
-        "S2 9-5"
+        "S2 9-5",
+        "D-017"
       ],
-      "unverified": false
+      "unverified": false,
+      "effect": {
+        "off": "keyboard CV removed from OSC B (S/H and unison B SUM); knob sets the pitch from C0",
+        "note": "D-017"
+      },
+      "decision": "D-017"
     },
     {
       "id": "mix_osc_a",

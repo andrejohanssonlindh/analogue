@@ -178,6 +178,9 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   frequency and 2–40 Hz under keyboard control (highest keys) [S2 4-4].
 - With the −7.5 V offset and 0–9 V knob, D-005 gives 0.09–46 Hz, consistent with the
   service manual range [S2 2-8; S2 4-4; D-005].
+- With LO FREQ on, the knob maps its stored code linearly over 0–9 V (no semitone steps);
+  OSC B KEYBOARD off removes the keyboard CV (OSC S/H and unison B SUM) so the knob alone
+  sets the pitch from C0. Step size and the keyboard-off reference are UNVERIFIED [D-017].
 
 ### 3.4 Sync
 - OSC A SYNC: hard-syncs OSC A to OSC B; OSC A then tunes to harmonics of OSC B; works
@@ -440,6 +443,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Which revision of the wheel-mod and master-summer circuit | 1, 2.5 | [D-012] |
 | Oscillator tracking-error magnitudes (offset, scale, bulk resistance, leakage) | 3.6 | [D-013] |
 | Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |
+| OSC B LO FREQ knob step size; keyboard-off reference | 3.3 | [D-017] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

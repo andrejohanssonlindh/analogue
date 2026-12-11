@@ -68,3 +68,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.6 chose minBLEP (D-015): osc.alias <=1k -104.9, <=4k -120.0, <=8k -111.9 dB (all pass); 12 ns/sample at 440 Hz, 123 at 7 kHz (3 outputs); dsp::blosc::VoiceOsc
 2026-12-11 P4.7 hard sync via step_sync/last_reset (D-011) with BLEP+BLAMP at the reset: worst saw/pulse alias -72.8 dB (thr -60) over f0 110/440/1760 x ratios 1.5-7.9; tri <= -77.3; reports/osc-sync.json
 2026-12-11 P4.8 exponential FM (SPEC 3.1) with piecewise-linear frequency + exact-time FmBreak jumps/corners (BLAMP) (D-016, 3rd approach): poly-mod worst saw/pulse alias -73.1 dB at <=50 % (thr -60), -67.8 at 100 %; osc.sync_polymod.alias_db -72.75
+2026-12-11 P4.9 OSC B LO FREQ (-7.5 V, knob 0-9 V linear) and KEYBOARD off (keyboard CV removed) in dsp::pitch (D-017); BlOsc TwoSum phase accumulation: rendered frequency within 3e-8 at 0.090-8372 Hz; LO FREQ 0.090-46.2 Hz (stated 0.1-40)

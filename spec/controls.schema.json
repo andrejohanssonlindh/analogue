@@ -53,6 +53,20 @@
           }
         },
         "default_on": {"type": "boolean"},
+        "effect": {
+          "description": "What a switch does to the signal path, where DSP needs numbers (D-017).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "offset_v": {"type": "number"},
+            "knob_range_v": {"type": "number"},
+            "knob_curve": {"type": "string"},
+            "range_hz_stated": {"type": "array", "items": {"type": "number"},
+                                "minItems": 2, "maxItems": 2},
+            "off": {"type": "string"},
+            "note": {"type": "string"}
+          }
+        },
         "value": {
           "type": "object",
           "required": ["unit", "curve", "at_min", "at_max"],

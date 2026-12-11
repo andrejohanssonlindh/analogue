@@ -37,6 +37,9 @@ pub struct BlOsc<B: Bandlimiter> {
     reset_at: Option<f32>,
     /// Phase increment at the previous sample (NaN before the first step).
     dp_prev: f32,
+    /// Rounding error of the phase accumulator, carried into the next advance (TwoSum):
+    /// keeps LFO-rate pitch exact in f32 (P4.9).
+    comp: f32,
     saw: B,
     tri: B,
     pulse: B,
@@ -54,6 +57,7 @@ impl<B: Bandlimiter + Default> BlOsc<B> {
             high: phase < w,
             reset_at: None,
             dp_prev: f32::NAN,
+            comp: 0.0,
             saw: B::default(),
             tri: B::default(),
             pulse: B::default(),
@@ -163,7 +167,12 @@ impl<B: Bandlimiter> BlOsc<B> {
     fn advance(&mut self, iv: &Interval, x0: f32, x1: f32) {
         let ps = self.phase;
         let base = iv.phi(x0);
-        let pe = (ps + iv.phi(x1) - base).max(0.0);
+        let delta = iv.phi(x1) - base + self.comp;
+        let sum = ps + delta;
+        // TwoSum: the part of `delta` the f32 sum dropped.
+        let bb = sum - ps;
+        self.comp = (ps - (sum - bb)) + (delta - bb);
+        let pe = sum.max(0.0);
         // Time in [lo, hi] at which the phase (counted from `p_ref` at x0) reaches w(x).
         let pulse_x =
             |p_ref: f32, lo: f32, hi: f32| iv.root(iv.a - iv.dw, iv.w0 - p_ref + base, lo, hi);
@@ -219,6 +228,7 @@ impl<B: Bandlimiter> BlOsc<B> {
             iv.w0 + xs * iv.dw > 0.0,
         );
         self.phase = 0.0;
+        self.comp = 0.0;
     }
 }
 

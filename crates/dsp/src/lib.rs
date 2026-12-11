@@ -20,6 +20,7 @@ pub mod fastmath;
 mod minblep_table;
 pub mod osc;
 pub mod oversample;
+pub mod pitch;
 pub mod rng;
 pub mod smooth;
 

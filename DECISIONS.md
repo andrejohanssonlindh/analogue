@@ -22,6 +22,7 @@ and golden-file regenerations need an entry here first.
 - D-014 Oscillator core shapes: reset time, triangle phase, pulse polarity (P4.2)
 - D-015 Oscillator band-limiting method: minimum-phase BLEP/BLAMP tables (P4.6)
 - D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8)
+- D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9)
 
 ---
 
@@ -373,3 +374,22 @@ with exact breakpoints is the faithful model; the band limit applies to the carr
 waveform, where BLEP/BLAMP put it. The engine must pass OSC B's breakpoints (saw reset,
 pulse edges, triangle corners, scaled by the poly-mod depth) to OSC A (P8/P9); the
 wheel-mod LFO's edges can use the same path.
+
+## D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9, 2026-12-11)
+Options considered: with LO FREQ on, the OSC B FREQ knob (a) keeps its 48 semitone steps
+stretched over 9 V (0.1875 V a step); (b) maps the stored code linearly, code·9/120 V
+(75 mV a step, 0.9 semitone); (c) keeps semitone steps and only extends the count.
+Keyboard off: (a) OSC B's keyboard CV replaced by 0 V (the knob alone sets the pitch from
+C0); (b) replaced by a fixed reference key.
+Evidence: LO FREQ adds −7.5 V through B SUM CV and the INIT FREQ control "doubles its range
+(to 9V)" [S2 2-8]; no step size is stated. Semitone steps are a tuning aid with no
+musical meaning at 0.1–40 Hz. Ranges stated: about 0.4–30 Hz [S3 2-5]; 0.1–40 Hz fixed,
+2–40 Hz under the highest keys [S2 4-4]. With D-005, option (b) gives 0.090 Hz (knob 0)
+to 46.2 Hz (knob 10) with keyboard off, 0.75–370 Hz with keyboard on at C0–C5 and knob
+0–10. Keyboard off: the owner's manual says to set the drone pitch with the FREQ knob
+after switching keyboard off [S3 2-5], which implies the pitch jumps, i.e. the keyboard
+CV is removed rather than held. The unison keyboard CV in B SUM follows the same switch
+[SD354; SPEC §2.4].
+Choice and reason: (b) and (a), the simplest readings that meet the stated ranges. FINE
+adds 0–1 semitone in both modes. Implemented in crates/dsp/src/pitch.rs; the ranges are
+checked by tests/python/test_p4_osc_b_modes.py against spec/controls.json.
