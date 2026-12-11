@@ -339,6 +339,15 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   thumps [S2 2-9; S2 4-6].
 - Final VCA input: filter output via 20 kΩ with 20 kΩ to ground; Iabc from the amp envelope
   via 3.3 kΩ/2N4250 (gain linear in envelope voltage) [SD431].
+- Final VCA details [SD431]: input from the TL082 (gain 3.4) through R4548 20 kΩ to the
+  + input, − input to ground through R4547 20 kΩ with BALANCE through 200 kΩ; Id from
+  +15 V through R4546 68 kΩ; Q410 (2N4250) has its base grounded, the AMP ENV GEN output
+  into its emitter through R4496 3.3 kΩ and its collector into Iabc through R4533 3.3 kΩ,
+  so no control current flows until the envelope exceeds Q410's emitter-base voltage;
+  output loaded by the VOICE VOLUME trimmer R4529 25 kΩ.
+- The CA3280 data sheet (S2's Section 7 appendix) is not in either scan, so the
+  envelope peak voltage, the headroom in voice units, the knee shape and the closed-VCA
+  bleed are UNVERIFIED [D-031].
 
 ### 5.3 Mixer
 - Knobs OSC A, OSC B, NOISE set levels into the filter; also used to balance program
@@ -471,6 +480,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Resonance knob law, self-oscillation level, internal noise level | 4.3 | [D-022] |
 | Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
+| Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

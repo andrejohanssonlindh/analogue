@@ -36,6 +36,7 @@ and golden-file regenerations need an entry here first.
 - D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9)
 - D-029 Filter CPU: Padé tanh, linearised predictor, NR tolerance 1e-5, lane version; target not met (P5.9a)
 - D-030 Audio-rate cutoff FM test: resonance cases relative to the self-oscillation threshold (P5.12a)
+- D-031 Final VCA model: control dead zone, diode-linearised limit, provisional headroom and bleed (P6.3)
 
 ---
 
@@ -835,4 +836,40 @@ Choice and reason:
 - The margin is thin, so P8.3 (poly-mod at audio rate in the full voice) must re-measure at
   95 % of the threshold. If it breaches −60 dB there, lower the knee towards 0.2 fs and
   measure the cost to the cutoff law.
+
+## D-031 Final VCA model: control dead zone, diode-linearised limit, provisional headroom and bleed (P6.3, 2026-12-11)
+Sources: SD431 (final VCA circuit, read for this entry; values in SPEC §5.2), S2 2-5 (the
+3280's Id sets its transfer characteristic; diodes active at the final VCA). The CA3280
+data sheet that S2 refers to is in its Section 7 appendix, which neither scan (S1, S2)
+contains; S8 is still not found.
+Options considered:
+- control law: (a) gain linear in the envelope from 0; (b) gain linear in
+  (V_env − V_EB) with a dead zone below V_EB, as Q410's grounded base implies;
+- signal path: (c) linear; (d) a limit at the diode bias current Id, as for any OTA with
+  linearising diodes (I_out = Iabc·I_in/Id for |I_in| < Id);
+- bleed: (e) none; (f) a small fixed feedthrough, as PLAN asks.
+Evidence (circuit values, schematic arithmetic):
+- Id = (15 V − about 1.2 V) / 68 kΩ ≈ 0.20 mA.
+- The input current reaches Id at 20 kΩ × 0.20 mA ≈ 4.1 V at the TL082 output, i.e.
+  1.19 V at the filter output (TL082 gain 3.4).
+Choice and reason: (b), (d), (f).
+Provisional values (UNVERIFIED, SPEC §7):
+- ENV_PEAK_V = 5 V: the envelope's full level is taken equal to the full-scale SUSTAIN CV
+  at the chip (0–10 V halved to 0–5 V [S2 2-9; SD430]). The CEM3310 data sheet (S7) is
+  not found. With V_EB 0.6 V the VCA is closed below 12 % of the envelope (−18 dB). The
+  gain is continuous there, so a release ends without a step.
+- V_EB = 0.6 V, toe width V_T (26 mV): textbook silicon values, not measured.
+- VOLTS_PER_VU = 6 V / STAGE_SAT (0.857 V per voice unit). The V3320 clips at 12 V pp
+  [S10 p4], and this takes that clip level at the filter model's section saturation
+  scale. That gives HEADROOM_VU = 1.39: a nominal oscillator peak (1 voice unit)
+  compresses by 0.5 dB at the VCA, and resonant peaks are limited. This matches PLAN's
+  "mild saturation at high levels", but the level mapping is the weakest link. P5.11 and
+  P6 listening may move it.
+- Knee: u/(1+u⁴)^(1/4), symmetric. The real knee of the diode limit is not known
+  without the data sheet.
+- BLEED_DB = −80 dB re full gain: a placeholder for the data sheet's off-attenuation.
+  BALANCE nulls the DC offset, not the feedthrough.
+Tests: crates/dsp/src/vca.rs (gain linear in envelope voltage within 1e-3; closed below
+turn-on apart from the bleed, no step at turn-on; small signals within 0.01 dB of
+linear; output bounded; odd symmetry). Revisit if S8 or S7 is found.
 

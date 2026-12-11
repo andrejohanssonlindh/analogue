@@ -159,6 +159,14 @@ fn realtime_paths_do_not_allocate() {
             block[0] = so.process(0.0);
         }
     });
+    // Final VCA (P6.3).
+    let vca = dsp::vca::FinalVca::new();
+    guarded("final vca", &mut results, || {
+        for i in 0..20_000 {
+            let x = if i % 50 < 25 { 3.0 } else { -3.0 };
+            block[0] = vca.process(x, (i % 100) as f32 / 100.0);
+        }
+    });
     // ADSR (P6.1): gates, retriggers and knob changes.
     let mut env = dsp::env::Adsr::new(48_000.0);
     guarded("adsr", &mut results, || {

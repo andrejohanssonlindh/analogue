@@ -27,6 +27,7 @@ pub mod oversample;
 pub mod pitch;
 pub mod rng;
 pub mod smooth;
+pub mod vca;
 
 #[cfg(test)]
 mod tests {
