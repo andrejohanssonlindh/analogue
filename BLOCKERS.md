@@ -30,7 +30,7 @@ the user's approval (asked in chat 2026-12-11, no answer yet). D-027 explains wh
 behavioural netlist would mostly re-encode the same equations.
 Needed to unblock: user says yes to installing ngspice, or no (close this entry).
 
-## P9.5 Native CPU threshold not met (2026-12-11) — needs a user decision
+## P9.5 Native CPU threshold not met (2026-12-11) — RESOLVED: user chose (a), thresholds re-based (D-043)
 Threshold: cpu.native_realtime_factor ≥ 40× (5 voices, 4x filter, full modulation, one
 core). Measured with crates/engine/examples/engine_bench.rs (reports/cpu-bench.json):
 - before P9.5: 5.00× (4,167 ns per output sample);

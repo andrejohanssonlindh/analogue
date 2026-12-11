@@ -48,6 +48,7 @@ and golden-file regenerations need an entry here first.
 - D-040 Fuzz DC check: sub-audio signals are not DC (P9.1)
 - D-041 Global settings and knob smoothing in the engine (P9.3)
 - D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
+- D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5)
 
 ---
 
@@ -1325,3 +1326,31 @@ calls per output sample (two vectors × 4 sub-samples, 76 ns each, driven and
 modulated) cost more than the whole 521 ns budget on their own. Meeting 40× needs a
 cheaper filter model or solver, a lower default rate, or a different threshold. Those
 are product decisions, so they go to the user (BLOCKERS P9.5).
+
+## D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5, 2026-12-11)
+Loosens two thresholds in tests/thresholds.toml, so it needs this entry. The user chose
+this (option A of BLOCKERS P9.5) on 2026-12-11.
+Options considered:
+(a) re-base the CPU thresholds on what playing needs, and keep the phone test as the
+    real gate;
+(b) make 2x the default quality (10.26× native, measured), giving up the filter accuracy
+    chosen in D-028;
+(c) a new task for a cheaper ladder solver: uncertain gain, perhaps 1.5–2×, with every
+    filter threshold to re-measure.
+Evidence (D-042; reports/cpu-bench.json; engine_bench, 5 voices, 4x, full modulation,
+one core of the dev PC):
+- before P9.5: 5.00×; after three approaches: 7.36× at 4x, 10.26× at 2x;
+- the ladder calls alone (about 600 ns per output sample) exceed the old 40× budget
+  (521 ns);
+- tried first: SIMD lane ladders, per-sample cuts (one rejected for accuracy, −37 dB
+  under 5 kHz FM), settled-smoother skip.
+Choice and reason: (a), chosen by the user.
+- cpu.native_realtime_factor: min 40 → 5.0. Measured 7.36, a 47 % margin for other
+  machines and later features.
+- cpu.wasm_desktop_realtime_factor: min 15 → 3.0. Not yet measured (P10).
+  - The 3× assumes WASM SIMD costs up to about 2.4× native time. Five voices then still
+    leave two thirds of a core free for the browser and UI.
+  - If P10 measures below 3×, the 2x fallback (D-028) and voice count are the levers.
+- cpu.mobile_quantum_load_pct (≤ 50 % at 2x, HUMAN H3) is unchanged. It is the real
+  gate for playability.
+- PLAN §6 table updated to match.

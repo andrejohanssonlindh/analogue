@@ -26,8 +26,9 @@ EXPECTED = {
     "stability.fuzz_failures": ("max", 0),
     "realtime.allocations_in_process": ("max", 0),
     "parity.max_abs_diff": ("max", 1e-5),
-    "cpu.native_realtime_factor": ("min", 40.0),
-    "cpu.wasm_desktop_realtime_factor": ("min", 15.0),
+    # Re-based from 40 and 15 by the user's choice (D-043).
+    "cpu.native_realtime_factor": ("min", 5.0),
+    "cpu.wasm_desktop_realtime_factor": ("min", 3.0),
     "cpu.mobile_quantum_load_pct": ("max", 50.0),
 }
 

@@ -11,7 +11,7 @@
       "knob": 0,
       "peak": 0.4712,
       "finite": true,
-      "alias_db": -124.67
+      "alias_db": -124.19
     },
     "tri190_a5_r7.6": {
       "wave": "tri",
@@ -20,7 +20,7 @@
       "knob": 7.6,
       "peak": 0.349,
       "finite": true,
-      "alias_db": -103.9
+      "alias_db": -104.16
     },
     "tri190_a10_r0": {
       "wave": "tri",
@@ -29,7 +29,7 @@
       "knob": 0,
       "peak": 0.4448,
       "finite": true,
-      "alias_db": -128.65
+      "alias_db": -126.17
     },
     "tri190_a10_r7.6": {
       "wave": "tri",
@@ -38,7 +38,7 @@
       "knob": 7.6,
       "peak": 0.2839,
       "finite": true,
-      "alias_db": -90.93
+      "alias_db": -90.6
     },
     "tri770_a5_r0": {
       "wave": "tri",
@@ -47,7 +47,7 @@
       "knob": 0,
       "peak": 0.8285,
       "finite": true,
-      "alias_db": -134.08
+      "alias_db": -131.73
     },
     "tri770_a5_r7.6": {
       "wave": "tri",
@@ -56,7 +56,7 @@
       "knob": 7.6,
       "peak": 0.509,
       "finite": true,
-      "alias_db": -92.05
+      "alias_db": -92.18
     },
     "tri770_a10_r0": {
       "wave": "tri",
@@ -65,7 +65,7 @@
       "knob": 0,
       "peak": 0.8477,
       "finite": true,
-      "alias_db": -133.11
+      "alias_db": -134.19
     },
     "tri770_a10_r7.6": {
       "wave": "tri",
@@ -74,7 +74,7 @@
       "knob": 7.6,
       "peak": 0.4836,
       "finite": true,
-      "alias_db": -67.58
+      "alias_db": -67.57
     },
     "tri1920_a5_r0": {
       "wave": "tri",
@@ -83,7 +83,7 @@
       "knob": 0,
       "peak": 0.9263,
       "finite": true,
-      "alias_db": -135.54
+      "alias_db": -136.09
     },
     "tri1920_a5_r7.6": {
       "wave": "tri",
@@ -92,7 +92,7 @@
       "knob": 7.6,
       "peak": 0.4969,
       "finite": true,
-      "alias_db": -96.67
+      "alias_db": -96.7
     },
     "tri1920_a10_r0": {
       "wave": "tri",
@@ -101,7 +101,7 @@
       "knob": 0,
       "peak": 0.9586,
       "finite": true,
-      "alias_db": -129.64
+      "alias_db": -129.38
     },
     "tri1920_a10_r7.6": {
       "wave": "tri",
@@ -119,7 +119,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -138.34
+      "alias_db": -137.83
     },
     "saw190_a5_r7.6": {
       "wave": "saw",
@@ -128,7 +128,7 @@
       "knob": 7.6,
       "peak": 0.2527,
       "finite": true,
-      "alias_db": -111.15
+      "alias_db": -111.53
     },
     "saw190_a10_r0": {
       "wave": "saw",
@@ -137,7 +137,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -144.98
+      "alias_db": -144.44
     },
     "saw190_a10_r7.6": {
       "wave": "saw",
@@ -146,7 +146,7 @@
       "knob": 7.6,
       "peak": 0.2527,
       "finite": true,
-      "alias_db": -116.54
+      "alias_db": -116.82
     },
     "saw770_a5_r0": {
       "wave": "saw",
@@ -155,7 +155,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -138.42
+      "alias_db": -142.39
     },
     "saw770_a5_r7.6": {
       "wave": "saw",
@@ -164,7 +164,7 @@
       "knob": 7.6,
       "peak": 0.2528,
       "finite": true,
-      "alias_db": -113.16
+      "alias_db": -112.68
     },
     "saw770_a10_r0": {
       "wave": "saw",
@@ -173,7 +173,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -147.68
+      "alias_db": -148.12
     },
     "saw770_a10_r7.6": {
       "wave": "saw",
@@ -182,7 +182,7 @@
       "knob": 7.6,
       "peak": 0.2527,
       "finite": true,
-      "alias_db": -119.21
+      "alias_db": -119.12
     },
     "saw1920_a5_r0": {
       "wave": "saw",
@@ -191,7 +191,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -145.27
+      "alias_db": -145.99
     },
     "saw1920_a5_r7.6": {
       "wave": "saw",
@@ -200,7 +200,7 @@
       "knob": 7.6,
       "peak": 0.2523,
       "finite": true,
-      "alias_db": -108.04
+      "alias_db": -108.12
     },
     "saw1920_a10_r0": {
       "wave": "saw",
@@ -209,7 +209,7 @@
       "knob": 0,
       "peak": 1.1478,
       "finite": true,
-      "alias_db": -148.54
+      "alias_db": -148.75
     },
     "saw1920_a10_r7.6": {
       "wave": "saw",
@@ -218,7 +218,7 @@
       "knob": 7.6,
       "peak": 0.2527,
       "finite": true,
-      "alias_db": -134.0
+      "alias_db": -133.94
     }
   }
 }

@@ -8,11 +8,8 @@ which HUMAN tasks are waiting. -->
   engine, P9.2 patch model, P9.2a fuzz patches, P9.3 global settings, P9.4 Retune;
   P5.8a ngspice cross-check. check.py green on bb36082 (17 of 21 thresholds measured).
   Fuzz: 1,000 random patches with random settings, 0 failures.
-- Blocked: P9.5 native CPU benchmark. The engine runs at 7.36x real time at 4x (10.3x at
-  2x) against a 40x threshold. The ladder calls alone exceed the budget (BLOCKERS.md,
-  D-042). The user must choose: re-base the CPU thresholds, make 2x the default, or
-  start a cheaper-solver task. P9.6 and every later phase depend on it, so no runnable
-  non-HUMAN task remains.
+- P9.5 was blocked on the 40x CPU threshold; the user chose to re-base it (D-043:
+  native >= 5x, measured 7.38x). Work continues with P9.6.
 - HUMAN tasks waiting: P5.11 filter audition listening (Pages audition page; the user
   will reply per clip), then P5.13 follows; P1.8 optional SPEC skim.
 2026-12-10 P0.1 PASS workspace (dsp, engine, render, wasm) builds; fmt/clippy -D warnings/test clean (3 unit tests); tools/check.py not yet present (created in P0.3)
@@ -111,3 +108,4 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P9.4 Retune: drift to 0, TUNE, assignment restart; after 8 s of slop-2 drift C4 back within 1 cent
 2026-12-11 P5.8a ngspice 47 behavioural ladder: SPICE vs DOP853 worst -68.8 dB (median -94); NR 4x vs SPICE worst -48.46 dB (D-027 -48.5 confirmed); reports/filter-spice.json
 2026-12-11 P9.5 BLOCKED: engine 5.00x -> 7.36x at 4x (10.26x at 2x) after 3 approaches (SIMD lane ladders, per-sample cuts, smoother skip; D-042); threshold 40x unreachable, ladder alone > budget; options in BLOCKERS.md
+2026-12-11 P9.5 PASS after re-base (user chose option A, D-043): cpu.native_realtime_factor 7.38 >= 5 (was 40); wasm desktop threshold 15 -> 3; mobile H3 gate unchanged; tests/python/test_p9_cpu.py

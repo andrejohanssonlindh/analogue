@@ -296,8 +296,8 @@ All values are at 48 kHz unless stated.
 | Stability | Fuzz cases with NaN/Inf/runaway | 0 |
 | Real-time safety | Allocations inside `process()` | 0 |
 | Parity | Native vs WASM max abs difference | ≤ 1e-5 |
-| CPU (native) | 5 voices, 4× filter OS, full modulation, one core of the dev PC | ≥ 40× real time |
-| CPU (WASM, desktop Chromium) | Same patch | ≥ 15× real time |
+| CPU (native) | 5 voices, 4× filter OS, full modulation, one core of the dev PC | ≥ 5× real time (re-based from 40×, D-043) |
+| CPU (WASM, desktop Chromium) | Same patch | ≥ 3× real time (re-based from 15×, D-043) |
 | CPU (mobile) | Time per 128-frame quantum on the user's phone at 2× OS | ≤ 50% of the quantum (HUMAN H3) |
 
 ---

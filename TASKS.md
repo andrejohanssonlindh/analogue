@@ -110,7 +110,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P9.2 Patch model generated from controls.json, versioned JSON, init patch (deps: P9.1) — round-trip test
 - [x] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
 - [x] P9.4 Retune action (deps: P9.1) — drift reset test
-- [!] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
+- [x] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
 - [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
 ## Phase 10 — Web runtime

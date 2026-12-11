@@ -250,6 +250,10 @@ def write_summary(results: list[Result]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A failing step's output may hold characters the console code page cannot print
+    # (cp1252 when redirected); replace them rather than crash before the summary.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only", nargs="+", metavar="NAME", help="run only these steps")
     ap.add_argument("--list", action="store_true", help="list steps and exit")
