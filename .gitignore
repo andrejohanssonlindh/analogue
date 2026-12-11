@@ -44,3 +44,6 @@ reports/filter-oversampling-speed.json
 
 # Local tool installs (ngspice, P5.8a)
 .tools/
+
+# Per-render metrics written beside preset renders (P12)
+reports/presets/

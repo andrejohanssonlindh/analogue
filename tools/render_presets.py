@@ -127,7 +127,7 @@ def main() -> int:
         r["lu_from_median"] = round(r["lufs"] - med, 2)
     if not a.only:
         rep = {"sample_rate": RATE, "seed": SEED, "median_lufs": round(med, 2), "presets": rows}
-        (ROOT / "reports" / "presets.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+        (ROOT / "reports" / "presets.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"median {med:.2f} LUFS")
     return 0
 

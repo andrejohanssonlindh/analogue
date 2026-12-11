@@ -92,12 +92,12 @@ def main() -> int:
     s["problems"] = problems(s)
     print(json.dumps({k: v for k, v in s.items() if k != "minute_rms"}, indent=2))
     if a.write:
-        (ROOT / "reports" / "stability-longrun.json").write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8")
+        (ROOT / "reports" / "stability-longrun.json").write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
         (ROOT / "reports" / "metrics" / "stability_longrun.json").write_text(json.dumps({
             "stability.longrun_level_db": max(s["level_db_worst_minute"], abs(s["level_db_last_vs_first"])),
             "stability.longrun_dc": s["dc_worst_minute"],
             "stability.longrun_drift_peak_cents": s["drift_peak_cents"],
-        }) + "\n", encoding="utf-8")
+        }) + "\n", encoding="utf-8", newline="\n")
     return 1 if s["problems"] else 0
 
 
