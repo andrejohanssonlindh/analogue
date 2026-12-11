@@ -1,0 +1,119 @@
+// P10.3: audio context lifecycle around the engine.
+//
+// - Start only from a user gesture (autoplay policy): `start()` must be called from a
+//   click/touch/key handler. It creates the context, unlocks iOS (a one-sample silent
+//   buffer played inside the gesture, then resume), loads the worklet and the engine.
+// - Resume after the page was hidden or the context was interrupted (iOS calls,
+//   Bluetooth changes): on `visibilitychange` to visible, on `pageshow`, and on the
+//   next user gesture if the browser refused to resume without one.
+// - Any rate the device gives works (44.1, 48 and 96 kHz tested); a rate can be forced
+//   for tests. If the device's rate changes, the browser makes a new context, which
+//   needs a new `start()`; the state is reported as "closed".
+
+import { Synth, type Mode } from "./synth";
+
+export type RuntimeState = "idle" | "starting" | "running" | "suspended" | "interrupted" | "closed" | "error";
+
+export interface RuntimeOptions {
+  sampleRate?: number;
+  mode?: Mode | "auto";
+  onState?: (s: RuntimeState, detail?: string) => void;
+}
+
+export class AudioRuntime {
+  ctx?: AudioContext;
+  synth?: Synth;
+  /** Gain after the engine (also the meter tap for tests). */
+  output?: GainNode;
+  analyser?: AnalyserNode;
+  private state: RuntimeState = "idle";
+  private readonly onVisible = () => {
+    if (document.visibilityState === "visible") void this.resume();
+  };
+  private readonly onGesture = () => void this.resume();
+
+  constructor(private readonly opts: RuntimeOptions = {}) {}
+
+  get current(): RuntimeState {
+    return this.state;
+  }
+
+  /** Call from a user-gesture handler. Safe to call again (resumes). */
+  async start(): Promise<void> {
+    if (this.ctx && this.state !== "closed") return this.resume();
+    this.set("starting");
+    try {
+      const ctx = new AudioContext({ latencyHint: "interactive", sampleRate: this.opts.sampleRate });
+      this.ctx = ctx;
+      // iOS unlock: start a silent one-sample buffer inside the gesture.
+      const unlock = ctx.createBufferSource();
+      unlock.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      unlock.connect(ctx.destination);
+      unlock.start();
+      const resumed = ctx.resume();
+      ctx.onstatechange = () => this.fromContext();
+      this.synth = await Synth.create(ctx, { mode: this.opts.mode });
+      this.output = ctx.createGain();
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.synth.node.connect(this.output);
+      this.output.connect(ctx.destination);
+      this.output.connect(this.analyser);
+      await resumed;
+      document.addEventListener("visibilitychange", this.onVisible);
+      window.addEventListener("pageshow", this.onVisible);
+      for (const ev of ["pointerdown", "keydown", "touchend"]) document.addEventListener(ev, this.onGesture, true);
+      this.fromContext();
+    } catch (err) {
+      this.set("error", String(err));
+      throw err;
+    }
+  }
+
+  async resume(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === "closed" || ctx.state === "running") return;
+    try {
+      await ctx.resume();
+    } catch {
+      // Needs a gesture: the capture listeners retry on the next one.
+    }
+    this.fromContext();
+  }
+
+  async suspend(): Promise<void> {
+    await this.ctx?.suspend();
+    this.fromContext();
+  }
+
+  async close(): Promise<void> {
+    document.removeEventListener("visibilitychange", this.onVisible);
+    window.removeEventListener("pageshow", this.onVisible);
+    for (const ev of ["pointerdown", "keydown", "touchend"]) document.removeEventListener(ev, this.onGesture, true);
+    await this.ctx?.close();
+    this.set("closed");
+  }
+
+  /** RMS of the last analyser frame (for tests and a level meter). */
+  level(): number {
+    const a = this.analyser;
+    if (!a) return 0;
+    const buf = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (const v of buf) s += v * v;
+    return Math.sqrt(s / buf.length);
+  }
+
+  private fromContext(): void {
+    // While starting, the context may run before the engine is loaded: report once ready.
+    if (this.state === "starting" && !this.output) return;
+    const s = this.ctx?.state as string | undefined;
+    if (s === "running" || s === "suspended" || s === "interrupted" || s === "closed") this.set(s);
+  }
+
+  private set(s: RuntimeState, detail?: string): void {
+    this.state = s;
+    this.opts.onState?.(s, detail);
+  }
+}

@@ -6,7 +6,8 @@ Runs, in order, and keeps going after a failure so the summary is complete:
   fmt        cargo fmt --all --check
   clippy     cargo clippy --workspace --all-targets -- -D warnings
   cargo-test cargo test --workspace
-  wasm-build cargo build -p wasm --target wasm32-unknown-unknown --profile wasm-release
+  wasm-build tools/build_wasm.py: cargo build -p wasm (wasm32, wasm-release), copied to
+             web/public/wasm/fivefold.wasm
   wasm-report tools/wasm_report.py: simd128 enabled, exports present; writes
              reports/wasm-size.json
   pytest     .venv python -m pytest tools/tests (and tests/ python tests)
@@ -216,10 +217,8 @@ def all_steps() -> list[Step]:
         Step("fmt", ["cargo", "fmt", "--all", "--check"]),
         Step("clippy", ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]),
         Step("cargo-test", ["cargo", "test", "--workspace"]),
-        Step(
-            "wasm-build",
-            ["cargo", "build", "-p", "wasm", "--target", "wasm32-unknown-unknown", "--profile", "wasm-release"],
-        ),
+        # Builds the module and copies it to web/public/wasm/ for the web tests (P10.2).
+        Step("wasm-build", [sys.executable, "tools/build_wasm.py"]),
         Step(
             "wasm-report",
             [
@@ -228,8 +227,41 @@ def all_steps() -> list[Step]:
                 str(WASM_MODULE.relative_to(ROOT)),
                 "--report",
                 "reports/wasm-size.json",
+                "--no-imports",
                 "--require-export",
                 "fivefold_abi_version",
+                "--require-export",
+                "fivefold_init",
+                "--require-export",
+                "fivefold_settle",
+                "--require-export",
+                "fivefold_param_count",
+                "--require-export",
+                "fivefold_patch_count",
+                "--require-export",
+                "fivefold_param_id_ptr",
+                "--require-export",
+                "fivefold_param_id_len",
+                "--require-export",
+                "fivefold_set",
+                "--require-export",
+                "fivefold_patch_in_ptr",
+                "--require-export",
+                "fivefold_load_patch",
+                "--require-export",
+                "fivefold_note_on",
+                "--require-export",
+                "fivefold_note_off",
+                "--require-export",
+                "fivefold_retune",
+                "--require-export",
+                "fivefold_set_settings",
+                "--require-export",
+                "fivefold_out_ptr",
+                "--require-export",
+                "fivefold_process",
+                "--require-export",
+                "memory",
             ],
         ),
         Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),

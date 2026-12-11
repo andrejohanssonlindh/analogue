@@ -47,3 +47,6 @@ reports/filter-oversampling-speed.json
 
 # Per-render metrics written beside preset renders (P12)
 reports/presets/
+
+# WASM module copied into the web app by tools/build_wasm.py (P10.2)
+web/public/wasm/

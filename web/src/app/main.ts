@@ -1,4 +1,9 @@
-// App entry. The panel UI (P11) and audio runtime (P10) mount here.
+// App entry. The panel UI (P11) mounts here; for now: start audio, status, a test tone.
+
+import { AudioRuntime, type RuntimeState } from "../audio/runtime";
+import { ComputerKeyboard, onScreenKeyboard } from "../input/keyboard";
+import { MidiInput } from "../input/midi";
+import { NoteRouter } from "../input/notes";
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("#app missing");
@@ -9,6 +14,86 @@ const statusLine = document.createElement("p");
 statusLine.textContent = globalThis.crossOriginIsolated
   ? "Cross-origin isolated: shared-memory audio path available."
   : "Not cross-origin isolated: message-port audio path will be used.";
-app.append(heading, statusLine);
+
+const start = document.createElement("button");
+start.type = "button";
+start.textContent = "Start audio";
+const audioStatus = document.createElement("p");
+audioStatus.id = "audio-status";
+audioStatus.textContent = "Audio: off";
+
+// Tests may force a rate: ?rate=44100 (P10.3).
+const forced = Number(new URLSearchParams(location.search).get("rate")) || undefined;
+const labels: Record<RuntimeState, string> = {
+  idle: "off",
+  starting: "starting…",
+  running: "running",
+  suspended: "suspended (tap to resume)",
+  interrupted: "interrupted (tap to resume)",
+  closed: "stopped",
+  error: "error",
+};
+const runtime = new AudioRuntime({
+  sampleRate: forced,
+  onState: (s, detail) => {
+    const ctx = runtime.ctx;
+    const extra = ctx && s === "running" ? ` · ${ctx.sampleRate / 1000} kHz · ${runtime.synth?.mode ?? ""}` : "";
+    audioStatus.textContent = `Audio: ${labels[s]}${extra}${detail ? ` (${detail})` : ""}`;
+    audioStatus.dataset.state = s;
+  },
+});
+// Note input (P10.4): every source goes through one router to the engine.
+const router = new NoteRouter();
+const keyboard = new ComputerKeyboard(router);
+keyboard.attach();
+const midi = new MidiInput(router);
+const cpu = document.createElement("p");
+cpu.id = "cpu-meter";
+cpu.textContent = "CPU: –";
+const midiStatus = document.createElement("p");
+midiStatus.id = "midi-status";
+midiStatus.textContent = "MIDI: not started";
+
+start.addEventListener("click", async () => {
+  await runtime.start();
+  router.attach(runtime.synth);
+  if (runtime.synth) {
+    runtime.synth.onMeter = (m) => {
+      cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
+      cpu.dataset.load = String(m.load);
+    };
+  }
+  const m = await midi.start();
+  midiStatus.textContent = !m.supported
+    ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
+    : m.error
+      ? `MIDI: not available (${m.error})`
+      : `MIDI: ${m.inputs.length ? m.inputs.join(", ") : "no inputs connected"}`;
+});
+
+const help = document.createElement("p");
+help.textContent = "Computer keyboard: A W S E D F T G Y H U J K … play, Z / X octave down / up.";
+const osk = onScreenKeyboard(router);
+const style = document.createElement("style");
+style.textContent = `
+  .osk { display: flex; position: relative; height: 7rem; user-select: none; margin-top: 1rem; }
+  .osk-key { border: 1px solid #555; border-radius: 0 0 4px 4px; padding: 0; cursor: pointer; }
+  .osk-key.white { flex: 1 0 0; background: #f4f4f4; height: 100%; }
+  .osk-key.black { flex: 0 0 0; width: 0; position: relative; z-index: 1; margin: 0 -1.1%; min-width: 2.2%;
+    background: #222; height: 60%; }
+  .osk-key.down { background: #c9a227; }
+`;
+document.head.append(style);
+
+app.append(heading, statusLine, start, audioStatus, cpu, midiStatus, help, osk);
+
+declare global {
+  interface Window {
+    fivefoldRuntime: AudioRuntime;
+    fivefoldInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput };
+  }
+}
+window.fivefoldRuntime = runtime;
+window.fivefoldInput = { router, keyboard, midi };
 
 export {};
