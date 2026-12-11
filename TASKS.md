@@ -15,7 +15,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P0.8 Phase 0 verifier sign-off (deps: P0.1, P0.2, P0.3, P0.4, P0.5, P0.6, P0.7, P0.5a) — verifier PASS logged in PROGRESS.md
 
 ## Phase 1 — Specification
-- [!] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
+- [x] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
 - [ ] P1.2 SPEC.md: per-voice signal flow and CV routing (deps: P1.1) — section complete, every claim cites a source or a DECISIONS entry
 - [ ] P1.3 SPEC.md: oscillators (CEM3340 config, sync, FM path, tracking) (deps: P1.1) — as P1.2
 - [ ] P1.4 SPEC.md: filter (CEM3320 config, feedback, cutoff range, kbd tracking) (deps: P1.1) — as P1.2

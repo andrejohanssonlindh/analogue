@@ -13,7 +13,7 @@ Diagnosis: what is known about why it fails.
 Needed to unblock: information, tool, or human decision.
 -->
 
-## P1.1 Obtain sources (2026-12-10)
+## P1.1 Obtain sources (2026-12-10) — RESOLVED 2026-12-11 (user approved downloads; see spec/sources.md)
 Blocked on: user approval to download. Downloading files needs explicit permission
 from the user, asked in chat on 2026-12-10, no answer yet.
 Done so far: candidate sources located by web search and logged with links and status in
