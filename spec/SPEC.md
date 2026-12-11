@@ -364,10 +364,15 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 ### 5.4 Noise
 - Audio noise: a "5837" digital noise IC (U427), AC-coupled through 200 kΩ into the common
   NOISE VCA, then buffered and sent to all five filters [SD430].
+- Coupling: C458 0.1 µF (revision block: "C458 .1 WAS 2.2") into R4131 200 kΩ + R4152
+  10 kΩ: one-pole high-pass at 7.58 Hz; NOISE VCA (Id off) loaded by R4129 10 kΩ,
+  buffer U474, to each voice's filter input through 100 kΩ [SD430].
 - The same noise signal reaches all five voices (fully correlated) [SD430; S2 2-9].
 - Noise is described as white [S3 2-6; SD430].
 - Wheel-mod noise: a second "5837" (U375) through a one-pole low-pass (47 kΩ in, 100 kΩ ∥
-  0.01 µF feedback → corner 159 Hz), labelled pink [SD354].
+  0.01 µF feedback → corner 159 Hz), labelled pink [SD354]. The stage is inverting
+  (gain 100/47) and DC-coupled; R394 300 kΩ from +15 V into its summing node offsets the
+  chip's DC output level [SD354].
 - The noise IC's sequence length and clock are UNVERIFIED; model as seeded white noise
   [D-008].
 
