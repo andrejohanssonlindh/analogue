@@ -21,7 +21,9 @@ export interface ProcessorOptions {
 export type PortCommand =
   | { type: "events"; records: Float32Array; count: number }
   | { type: "patch"; values: Float32Array }
-  | { type: "settings"; voices: number; slop: number; quality: number; stepped: boolean; a4Hz: number; velocity: boolean; midiChannel: number };
+  | { type: "settings"; voices: number; slop: number; quality: number; stepped: boolean; a4Hz: number; velocity: boolean; midiChannel: number }
+  /** Test aid (P13.4): spin for `ms` in every quantum to simulate a slow device. */
+  | { type: "burn"; ms: number };
 
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
@@ -73,6 +75,7 @@ class FivefoldProcessor extends AudioWorkletProcessor {
   private meterMs = 0;
   private meterPeak = 0;
   private meterQuanta = 0;
+  private burnMs = 0;
   private meterFrames = 0;
   private readonly meter: MeterReport = { type: "meter", load: 0, peak: 0, quanta: 0 };
 
@@ -147,6 +150,9 @@ class FivefoldProcessor extends AudioWorkletProcessor {
         case "settings":
           x.fivefold_set_settings(c.voices, c.slop, c.quality, c.stepped ? 1 : 0, c.a4Hz, c.velocity ? 1 : 0, c.midiChannel);
           break;
+        case "burn":
+          this.burnMs = Math.max(0, c.ms);
+          break;
       }
       const ack: PortReply = { type: "ack", what: c.type };
       this.port.postMessage(ack);
@@ -166,6 +172,9 @@ class FivefoldProcessor extends AudioWorkletProcessor {
     if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
     for (const ch of out) {
       for (let i = 0; i < frames; i++) ch[i] = this.out[i];
+    }
+    if (this.burnMs > 0) while (now() - t0 < this.burnMs) {
+      // simulated load (test aid)
     }
     const ms = now() - t0;
     this.meterMs += ms;

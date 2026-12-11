@@ -10,7 +10,20 @@
 //   for tests. If the device's rate changes, the browser makes a new context, which
 //   needs a new `start()`; the state is reported as "closed".
 
-import { Synth, type Mode } from "./synth";
+import type { MeterReport } from "../worklet/processor";
+import { QualityGovernor } from "./fallback";
+import { Synth, type Mode, type Settings } from "./synth";
+
+/** Engine defaults (crates/engine/src/settings.rs). */
+export const DEFAULT_SETTINGS: Settings = {
+  voices: 5,
+  slop: 1,
+  quality: 4,
+  stepped: false,
+  a4Hz: 440,
+  velocity: false,
+  midiChannel: 0,
+};
 
 export type RuntimeState = "idle" | "starting" | "running" | "suspended" | "interrupted" | "closed" | "error";
 
@@ -18,6 +31,9 @@ export interface RuntimeOptions {
   sampleRate?: number;
   mode?: Mode | "auto";
   onState?: (s: RuntimeState, detail?: string) => void;
+  onMeter?: (m: MeterReport) => void;
+  /** Called when the CPU governor lowers the quality (P13.4). */
+  onFallback?: (m: MeterReport) => void;
 }
 
 export class AudioRuntime {
@@ -26,6 +42,13 @@ export class AudioRuntime {
   /** Gain after the engine (also the meter tap for tests). */
   output?: GainNode;
   analyser?: AnalyserNode;
+  /** Current global settings, as last sent to the engine. */
+  settings: Settings = { ...DEFAULT_SETTINGS };
+  private readonly governor = new QualityGovernor(
+    () => this.settings,
+    (s) => this.setSettings(s),
+    { onFallback: (m) => this.opts.onFallback?.(m) },
+  );
   private state: RuntimeState = "idle";
   private readonly onVisible = () => {
     if (document.visibilityState === "visible") void this.resume();
@@ -53,6 +76,10 @@ export class AudioRuntime {
       const resumed = ctx.resume();
       ctx.onstatechange = () => this.fromContext();
       this.synth = await Synth.create(ctx, { mode: this.opts.mode });
+      this.synth.onMeter = (m) => {
+        this.governor.observe(m);
+        this.opts.onMeter?.(m);
+      };
       this.output = ctx.createGain();
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;
@@ -68,6 +95,12 @@ export class AudioRuntime {
       this.set("error", String(err));
       throw err;
     }
+  }
+
+  /** Send global settings to the engine (P9.3). */
+  async setSettings(s: Settings): Promise<void> {
+    this.settings = { ...s };
+    await this.synth?.setSettings(this.settings);
   }
 
   async resume(): Promise<void> {
