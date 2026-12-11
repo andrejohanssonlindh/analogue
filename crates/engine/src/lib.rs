@@ -14,6 +14,7 @@ pub mod settings;
 pub mod voice;
 
 use dsp::blosc::VoiceOsc;
+use dsp::filter::NlLadder4x4;
 use dsp::lfo::{self, Lfo};
 use dsp::noise::{AudioNoise, WheelNoise, wheel_rms};
 use dsp::osc::{PULSE_HIGH_V, PW_FULL_V};
@@ -27,7 +28,7 @@ use alloc::{Action, Allocator, MAX_VOICES};
 pub use params::{Live, Patch, SetResult};
 use params::{PATCH_CONTROLS, PATCH_KNOBS};
 pub use settings::{Quality, Settings};
-use voice::{Shared, Voice};
+use voice::{FilterIn, Shared, Voice};
 
 /// Version of the DSP core this engine is built against.
 pub const DSP_VERSION: &str = dsp::VERSION;
@@ -133,7 +134,16 @@ pub struct Engine {
     /// Programmable knobs, in `PATCH_KNOBS` order.
     knobs: [Smoother; NK],
     live_smooth: LiveSmooth,
+    /// The voices' ladders, four voices per SIMD vector (D-042).
+    lanes: [NlLadder4x4; LANE_GROUPS],
+    /// Tests: run each voice's scalar ladder instead of the lanes (reference for D-042).
+    #[cfg(test)]
+    scalar_ladders: bool,
 }
+
+/// Voices per ladder vector, and vectors for `MAX_VOICES`.
+const LANES: usize = 4;
+const LANE_GROUPS: usize = MAX_VOICES.div_ceil(LANES);
 
 fn smoother(fs: f32, v: f32) -> Smoother {
     let mut s = Smoother::new(v);
@@ -180,6 +190,10 @@ impl Engine {
             output: OutputStage::new(fs),
             ctl_left: 0,
             knobs: core::array::from_fn(|i| smoother(fs, knobs[i])),
+            lanes: core::array::from_fn(|_| NlLadder4x4::new()),
+            #[cfg(test)]
+            scalar_ladders: false,
+
             live_smooth: LiveSmooth {
                 master_tune: smoother(fs, live.master_tune),
                 volume: smoother(fs, live.volume),
@@ -214,6 +228,9 @@ impl Engine {
             self.alloc.set_unison(self.unison);
             for v in &mut self.voices {
                 v.gate(false);
+            }
+            for l in &mut self.lanes {
+                l.reset();
             }
         }
         self.apply_quality_and_steps();
@@ -379,9 +396,12 @@ impl Engine {
             filter: p.wmod_filter,
         };
         let tuning_v = self.settings.tuning_v();
+        let ratio = self.settings.quality.factor().ratio();
+        let rate = self.sample_rate as f32 * ratio as f32;
         // Switches act at once; knobs go through their smoothers.
         let mut ps = p;
         let mut kv = [0.0f32; NK];
+        let mut knobs_moving = true;
         for o in out.iter_mut() {
             if self.ctl_left == 0 {
                 self.ctl_left = BLOCK_FRAMES;
@@ -398,15 +418,20 @@ impl Engine {
                     *x = k.value();
                 }
                 params::set_patch_knobs(&mut ps, &kv);
+                // Settled smoothers return their target every sample: skip them for
+                // this block (P9.5).
+                knobs_moving = !self.knobs.iter().all(Smoother::settled);
                 for v in &mut self.voices[..self.n] {
                     v.control(&ps, live.release_pedal);
                 }
             }
             self.ctl_left -= 1;
-            for (x, k) in kv.iter_mut().zip(self.knobs.iter_mut()) {
-                *x = k.next_value();
+            if knobs_moving {
+                for (x, k) in kv.iter_mut().zip(self.knobs.iter_mut()) {
+                    *x = k.next_value();
+                }
+                params::set_patch_knobs(&mut ps, &kv);
             }
-            params::set_patch_knobs(&mut ps, &kv);
             let ls = &mut self.live_smooth;
             let pitch_v = (master_tune_semis(ls.master_tune.next_value())
                 + pitch_bend_semis(ls.pitch_wheel.next_value()))
@@ -428,9 +453,49 @@ impl Engine {
                 noise: self.audio_noise.process(),
                 unison_v,
             };
+            let n = self.n;
+            #[cfg(test)]
+            if self.scalar_ladders {
+                let mut sum = 0.0;
+                for v in &mut self.voices[..n] {
+                    sum += v.process(&ps, &shared);
+                }
+                let ref_tone = self.a440.step(A440_HZ, 0.5 * PW_FULL_V);
+                if live.a440 {
+                    sum += A440_LEVEL_VU * (2.0 * ref_tone.pulse / PULSE_HIGH_V - 1.0);
+                }
+                *o = self.output.process(sum, volume);
+                continue;
+            }
+            let mut fin = [FilterIn::default(); MAX_VOICES];
+            for (f, v) in fin.iter_mut().zip(self.voices[..n].iter_mut()) {
+                *f = v.filter_in(&ps, &shared);
+            }
+            for (g, lane) in self.lanes[..n.div_ceil(LANES)].iter_mut().enumerate() {
+                let base = g * LANES;
+                let live = (n - base).min(LANES);
+                let k: [f32; LANES] =
+                    core::array::from_fn(|l| if l < live { fin[base + l].k } else { 0.0 });
+                for j in 0..ratio {
+                    let fc: [f32; LANES] = core::array::from_fn(|l| {
+                        if l < live {
+                            fin[base + l].fc_hz[j]
+                        } else {
+                            1000.0
+                        }
+                    });
+                    let x: [f32; LANES] =
+                        core::array::from_fn(|l| if l < live { fin[base + l].x[j] } else { 0.0 });
+                    lane.set(fc, rate, k);
+                    let y = lane.process(x);
+                    for l in 0..live {
+                        fin[base + l].x[j] = y[l];
+                    }
+                }
+            }
             let mut sum = 0.0;
-            for v in &mut self.voices[..self.n] {
-                sum += v.process(&ps, &shared);
+            for (f, v) in fin.iter().zip(self.voices[..n].iter_mut()) {
+                sum += v.filter_out(&f.x[..ratio], f.amp);
             }
             let ref_tone = self.a440.step(A440_HZ, 0.5 * PW_FULL_V);
             if live.a440 {

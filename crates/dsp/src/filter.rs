@@ -606,9 +606,16 @@ impl<const N: usize> NlLadder4xN<N> {
     /// Cutoff (Hz, through the soft knee) and loop gain per lane.
     #[inline]
     pub fn set(&mut self, fc_hz: [f32; N], fs: f32, k: [f32; N]) {
+        self.set_g(Self::coef(fc_hz, fs), k);
+    }
+
+    /// Integrator coefficient per lane (prewarped, through the soft knee) for a cutoff;
+    /// with [`Self::set_g`], lets a caller compute it at a lower rate and interpolate.
+    #[inline]
+    pub fn coef(fc_hz: [f32; N], fs: f32) -> [f32; N] {
         let inv_fs = 1.0 / fs;
         let lim = CUTOFF_KNEE_RATIO;
-        self.g = ln::<N>(|l| {
+        ln::<N>(|l| {
             let r = (fc_hz[l] * inv_fs).max(1.0e-7);
             let q = r / lim;
             // Both knee forms, selected without a branch (as NlLadder4::set).
@@ -618,7 +625,13 @@ impl<const N: usize> NlLadder4xN<N> {
             let hi = lim / libm::sqrtf(libm::sqrtf(1.0 + p * p));
             let ratio = if q <= 1.0 { lo } else { hi };
             fastmath::tan(PI * ratio.min(MAX_FC_RATIO))
-        });
+        })
+    }
+
+    /// Coefficients from [`Self::coef`] and loop gain per lane.
+    #[inline]
+    pub fn set_g(&mut self, g: [f32; N], k: [f32; N]) {
+        self.g = g;
         self.k = ln::<N>(|l| k[l].max(0.0));
     }
 
