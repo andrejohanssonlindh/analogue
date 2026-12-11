@@ -170,6 +170,12 @@ impl Smoother {
         }
     }
 
+    /// At its target with no ramp left: `next_value` returns the target unchanged.
+    #[inline]
+    pub fn settled(&self) -> bool {
+        self.ramp_left == 0 && self.y == self.x && self.x == self.target
+    }
+
     pub fn value(&self) -> f32 {
         self.y
     }

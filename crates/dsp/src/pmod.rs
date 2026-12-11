@@ -36,6 +36,11 @@ pub const ENV_ID_A: f32 = (15.0 - 1.2) / 120.0e3;
 pub const PMOD_FREQ_A_GAIN: f32 = 100_000.0 / 301_000.0;
 pub const PMOD_PW_A_GAIN: f32 = 52_300.0 / 30_100.0;
 
+/// tanh(OSCB_REF_V / 2V_T) and sat(env_full_u()): the normalising denominators of
+/// `bus_v`, as literals because libm is not `const` (test `denominators_match`).
+const OSCB_TANH_REF: f32 = 0.208_773_91;
+const ENV_SAT_FULL: f32 = 0.984_251_5;
+
 /// OSC B waveform switches (the OSC B mixer switches also gate the poly-mod source).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OscBWaves {
@@ -72,9 +77,8 @@ pub fn bus_v(
     if w.tri {
         vin += tri_shift(tri_v) * DIV_150K;
     }
-    let osc = libm::tanhf(vin / (2.0 * V_T)) / libm::tanhf(OSCB_REF_V / (2.0 * V_T));
-    let u = env_full_u();
-    let e = sat(env * u) / sat(u);
+    let osc = libm::tanhf(vin * (0.5 / V_T)) * (1.0 / OSCB_TANH_REF);
+    let e = sat(env * env_full_u()) * (1.0 / ENV_SAT_FULL);
     let v = PMOD_BUS_MAX_V
         * (osc_b_amt.clamp(0.0, 10.0) / 10.0 * osc + env_amt.clamp(0.0, 10.0) / 10.0 * e);
     BUS_LIMIT_V * limit(v / BUS_LIMIT_V)
@@ -86,7 +90,7 @@ pub fn bus_v(
 fn limit(u: f32) -> f32 {
     let u2 = u * u;
     let u8 = (u2 * u2) * (u2 * u2);
-    u / libm::powf(1.0 + u8, 0.125)
+    u / libm::sqrtf(libm::sqrtf(libm::sqrtf(1.0 + u8)))
 }
 
 /// Destination switches.
@@ -120,6 +124,18 @@ pub fn route(v: f32, d: Dest) -> Routed {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn denominators_match() {
+        let r = libm::tanhf(OSCB_REF_V / (2.0 * V_T));
+        assert!((OSCB_TANH_REF / r - 1.0).abs() < 1e-6, "{r}");
+        let e = sat(env_full_u());
+        assert!((ENV_SAT_FULL / e - 1.0).abs() < 1e-6, "{e}");
+        for u in [0.0f32, 0.3, 0.5, 0.9, 1.0, 1.5, 4.0] {
+            let want = u / libm::powf(1.0 + u.powi(8), 0.125);
+            assert!((limit(u) - want).abs() <= 1e-6 * want.max(1e-3), "{u}");
+        }
+    }
     use crate::filter_cv::{FilterCvIn, PMOD_FILTER_GAIN, filter_cv};
     use crate::osc::{PULSE_HIGH_V, SAW_PEAK_V, TRI_PEAK_V};
 

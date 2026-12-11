@@ -14,7 +14,7 @@ use dsp::osc::{self, PW_FULL_V};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv_knobs};
 use dsp::pmod::{self, OscBWaves};
-use dsp::rng::ToleranceProfile;
+use dsp::rng::{ToleranceProfile, WhiteNoise};
 use dsp::vca::FinalVca;
 use dsp::wmod;
 
@@ -25,6 +25,20 @@ pub const FILTER_FACTOR: Factor = Factor::X4;
 /// Filter output coupling into the final VCA: OUT D through C4164 2.2 µF (tantalum) into
 /// R4460 68 kΩ to ground at the TL082 + input [SD431], Hz.
 pub const VCA_COUPLING_HZ: f64 = 1.0 / (2.0 * core::f64::consts::PI * 68.0e3 * 2.2e-6);
+
+/// Largest oversampling ratio (4x).
+pub const MAX_RATIO: usize = 4;
+
+/// The voice's filter input for one output sample: `ratio` sub-samples (upsampled mixer
+/// output plus the ladder's input noise), the smoothed cutoff for each, the loop gain,
+/// and the amp envelope for the back half.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FilterIn {
+    pub x: [f32; MAX_RATIO],
+    pub fc_hz: [f32; MAX_RATIO],
+    pub k: f32,
+    pub amp: f32,
+}
 
 /// Per-sample inputs shared by all voices.
 #[derive(Clone, Copy, Debug, Default)]
@@ -97,13 +111,19 @@ pub struct Voice {
     b: Osc,
     fenv: Adsr,
     aenv: Adsr,
+    /// Scalar ladder for [`Voice::process`]; the engine runs the voices' ladders in
+    /// SIMD lanes instead (same model, D-042).
     filt: NlLadder4,
+    /// Ladder input noise (SELF_NOISE_RMS, per-voice seed), added in `filter_in` so the
+    /// scalar and lane ladders get the same input.
+    fnoise: WhiteNoise,
     ftol: FilterTolerance,
     smooth: CutoffSmoother,
     up: Oversampler,
     down: Oversampler,
     factor: Factor,
     prev_cv: f32,
+    prev_hz: f32,
     /// Cutoff last given to the ladder, Hz (after the smoother).
     fc_hz: f32,
     hp_g: f64,
@@ -119,8 +139,7 @@ pub struct Voice {
 impl Voice {
     pub fn new(fs: f32, seed: u64, voice: u32, slop: f32) -> Self {
         let profile = ToleranceProfile::generate(seed, voice);
-        let mut filt = NlLadder4::new();
-        filt.set_noise(seed ^ 0xf11e_0000 ^ u64::from(voice), SELF_NOISE_RMS);
+        let filt = NlLadder4::new();
         let rate = fs * FILTER_FACTOR.ratio() as f32;
         let g = libm::tan(core::f64::consts::PI * VCA_COUPLING_HZ / f64::from(fs));
         Self {
@@ -129,12 +148,14 @@ impl Voice {
             fenv: Adsr::new(fs),
             aenv: Adsr::new(fs),
             filt,
+            fnoise: WhiteNoise::new(seed ^ 0xf11e_0000 ^ u64::from(voice)),
             ftol: FilterTolerance::new(&profile, slop),
             smooth: CutoffSmoother::new(rate, 1000.0),
             up: Oversampler::new(FILTER_FACTOR),
             down: Oversampler::new(FILTER_FACTOR),
             factor: FILTER_FACTOR,
             prev_cv: f32::NAN,
+            prev_hz: f32::NAN,
             fc_hz: 0.0,
             hp_g: g / (1.0 + g),
             hp_s: 0.0,
@@ -201,9 +222,23 @@ impl Voice {
         self.aenv.stage() == dsp::env::Stage::Idle
     }
 
-    /// One output sample of this voice, voice units after the final VCA.
+    /// One output sample of this voice, voice units after the final VCA (scalar ladder).
     #[inline]
     pub fn process(&mut self, p: &Patch, s: &Shared) -> f32 {
+        let mut f = self.filter_in(p, s);
+        let r = self.factor.ratio();
+        let rate = self.fs * r as f32;
+        for j in 0..r {
+            self.filt.set(f.fc_hz[j], rate, f.k);
+            f.x[j] = self.filt.process(f.x[j]);
+        }
+        self.filter_out(&f.x[..r], f.amp)
+    }
+
+    /// Front half of one output sample: oscillators, poly-mod, mixer, upsampling and the
+    /// cutoff CV (interpolated across the sub-samples, then smoothed, D-038).
+    #[inline]
+    pub fn filter_in(&mut self, p: &Patch, s: &Shared) -> FilterIn {
         let fe = self.fenv.process();
         let ae = self.aenv.process();
         // Keyboard CV: per voice through the S/Hs (biased), or the unison CV in the master
@@ -292,26 +327,48 @@ impl Voice {
             self.prev_cv = cv;
         }
         let r = self.factor.ratio();
-        let rate = self.fs * r as f32;
-        let k = self.ftol.resonance_k(p.filter_resonance);
-        let mut up = [0.0f32; 4];
-        self.up.upsample(&[x], &mut up[..r]);
-        for (j, u) in up[..r].iter_mut().enumerate() {
-            let c = self.prev_cv + (cv - self.prev_cv) * (j + 1) as f32 / r as f32;
-            // D-038: the cutoff smoother sits between the CV and the ladder.
-            self.fc_hz = self.smooth.process(self.ftol.cutoff_hz(c));
-            self.filt.set(self.fc_hz, rate, k);
-            *u = self.filt.process(*u);
+        let mut f = FilterIn {
+            k: self.ftol.resonance_k(p.filter_resonance),
+            amp: ae,
+            ..FilterIn::default()
+        };
+        self.up.upsample(&[x], &mut f.x[..r]);
+        // The CV is linear across the sub-samples, so the cutoff in Hz is geometric: one
+        // exp per output sample, then a constant ratio per sub-sample.
+        let hz_end = self.ftol.cutoff_hz(cv);
+        if self.prev_hz.is_nan() {
+            self.prev_hz = hz_end;
+        }
+        let ratio = hz_end / self.prev_hz;
+        let q = match r {
+            4 => libm::sqrtf(libm::sqrtf(ratio)),
+            2 => libm::sqrtf(ratio),
+            _ => ratio,
+        };
+        let mut hz = self.prev_hz;
+        for j in 0..r {
+            hz = if j + 1 == r { hz_end } else { hz * q };
+            self.fc_hz = self.smooth.process(hz);
+            f.fc_hz[j] = self.fc_hz;
+            // Uniform noise scaled to the RMS (uniform [-1, 1) has RMS 1/sqrt(3)).
+            f.x[j] += SELF_NOISE_RMS * 1.732_050_8 * self.fnoise.uniform();
         }
         self.prev_cv = cv;
+        self.prev_hz = hz_end;
+        f
+    }
+
+    /// Back half: downsampling, the coupling high-pass and the final VCA.
+    #[inline]
+    pub fn filter_out(&mut self, filtered: &[f32], amp: f32) -> f32 {
         let mut y = [0.0f32; 1];
-        self.down.downsample(&up[..r], &mut y);
+        self.down.downsample(filtered, &mut y);
         // Coupling into the final VCA (one-pole high-pass, f64 state as in output.rs).
         let x = f64::from(y[0]);
         let v = (x - self.hp_s) * self.hp_g;
         let lp = v + self.hp_s;
         self.hp_s = lp + v;
-        self.vca.process((x - lp) as f32, ae) * self.vel_gain
+        self.vca.process((x - lp) as f32, amp) * self.vel_gain
     }
 }
 

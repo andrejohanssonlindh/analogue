@@ -47,6 +47,7 @@ and golden-file regenerations need an entry here first.
 - D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1)
 - D-040 Fuzz DC check: sub-audio signals are not DC (P9.1)
 - D-041 Global settings and knob smoothing in the engine (P9.3)
+- D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
 
 ---
 
@@ -1275,3 +1276,44 @@ Options considered and choices:
   - In unison, a retriggering key sets all voices; legato keys keep the level.
 Evidence: full-engine fuzz with random settings per case (tools/fuzz.py `make_settings`):
 1,000 cases, see PROGRESS (P9.3).
+
+## D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5, 2026-12-11)
+Benchmark: crates/engine/examples/engine_bench.rs. It measures the whole engine at
+48 kHz, 5 voices, filter at 4x, full modulation, five held notes, on one core of the
+dev PC (best of 3 × 10 s, release). Diagnostic: crates/engine/examples/part_bench.rs
+gives ns per call of each part. The numbers depend on the machine.
+Threshold: cpu.native_realtime_factor ≥ 40, i.e. ≤ 521 ns per output sample for five
+voices.
+Before: 5.00× real time (4,167 ns per output sample; 2x quality 7.40×). One voice
+costs 632 ns per output sample at 4x. Of that, the ladder takes 4 × 56 ns and the
+4x resamplers 51 ns; the front half (oscillators, poly-mod, mixer, CV) the rest.
+Approaches, in order:
+1. Ladders in SIMD lanes. The voice is split into `filter_in` (oscillators, poly-mod,
+   mixer, upsampling, cutoff CV through the D-038 smoother, the ladder's input
+   noise) and `filter_out` (downsampling, coupling HP, VCA). The engine runs the
+   ladders four voices per NlLadder4x4 (P5.9a, D-029). Against the same engine with
+   scalar ladders (test `lane_ladders_match_scalar_ladders`): −97.4 dB re peak at 4x,
+   −95.9 dB at 2x. Result: 6.54× (3,187 ns).
+2. Per-sample math:
+   - poly-mod's two constant tanh/sat denominators as literals, its powf limit as
+     three square roots (test `denominators_match`, within 1e-6): 60 → 19 ns;
+   - the cutoff in Hz interpolated geometrically across the sub-samples (the CV is
+     linear there, so this equals one exp per sub-sample up to rounding): one exp per
+     output sample;
+   - tried and rejected: ladder coefficients once per output sample, linear in
+     between. Against a coefficient per sub-sample under cutoff FM through the
+     smoother, 2 octaves: 1 kHz FM −49 to −51 dB, 5 kHz FM −37.3 / −39.9 dB re peak.
+     That is worse than the −60 dB solver-error threshold, so it was reverted. With it
+     the engine reached 7.69× (2,707 ns); without it, the kept changes give 7.36×.
+3. Skipping work that does not change: knob smoothers that have settled are not
+   stepped or copied into the patch per sample (`Smoother::settled`). Result: 7.36×
+   (2,829 ns; 2x quality 10.26×, 2,030 ns), no measurable change from 2. In this
+   benchmark the oscillators, poly-mod and cutoff all move every sample. The skip helps
+   static patches, not this one. Run-to-run spread is under 1 %
+   (reports/cpu-bench.json).
+Choice and reason: keep 1–3. All tests and the alloc guard pass, and the output stays
+within −95 dB of the scalar engine. The target is not met: the eight 4-lane ladder
+calls per output sample (two vectors × 4 sub-samples, 76 ns each, driven and
+modulated) cost more than the whole 521 ns budget on their own. Meeting 40× needs a
+cheaper filter model or solver, a lower default rate, or a different threshold. Those
+are product decisions, so they go to the user (BLOCKERS P9.5).

@@ -605,3 +605,62 @@ fn retune_resets_drift() {
     let c = cents(pitch(&y[(0.05 * FS) as usize..], FS), expected_hz(60));
     assert!(c.abs() < 1.0, "after retune {c:.3} cents");
 }
+
+// ---------------------------------------------------------------- P9.5 lane ladders
+
+/// D-042: the engine runs the voices' ladders four to a SIMD vector. Against the same
+/// engine with each voice's scalar ladder, a full-modulation patch with five notes and
+/// resonance near self-oscillation, at both qualities, differs by less than -60 dB re peak.
+#[test]
+fn lane_ladders_match_scalar_ladders() {
+    for q in [Quality::High, Quality::Standard] {
+        let mk = |scalar: bool| {
+            let mut e = with(Settings {
+                quality: q,
+                voices: 5,
+                ..Settings::default()
+            });
+            e.scalar_ladders = scalar;
+            for (id, v) in [
+                ("osc_a_saw", 1.0),
+                ("osc_a_pulse", 1.0),
+                ("osc_a_sync", 1.0),
+                ("osc_b_saw", 1.0),
+                ("osc_b_tri", 1.0),
+                ("mix_osc_b", 7.0),
+                ("mix_noise", 3.0),
+                ("filter_cutoff", 5.0),
+                ("filter_resonance", 7.5),
+                ("filter_env_amount", 5.0),
+                ("pmod_osc_b", 4.0),
+                ("pmod_filt_env", 4.0),
+                ("pmod_freq_a", 1.0),
+                ("pmod_filter", 1.0),
+                ("wmod_filter", 1.0),
+                ("lfo_freq", 6.0),
+                ("mod_wheel", 0.4),
+            ] {
+                e.set(id, v);
+            }
+            e.settle(0.2);
+            for k in [48u8, 55, 60, 64, 67] {
+                e.handle(Event::NoteOn {
+                    note: k,
+                    velocity: 100,
+                });
+            }
+            render(&mut e, 1.0)
+        };
+        let (a, b) = (mk(false), mk(true));
+        let peak = b.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let err = a
+            .iter()
+            .zip(&b)
+            .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
+        let db = 20.0 * (err / peak).log10();
+        assert!(
+            peak > 0.05 && db < -60.0,
+            "{q:?}: peak {peak} diff {db:.1} dB"
+        );
+    }
+}
