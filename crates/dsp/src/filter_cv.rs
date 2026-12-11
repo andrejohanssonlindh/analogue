@@ -30,17 +30,24 @@ pub fn cutoff_knob_v(code: u8) -> f32 {
     f32::from(code.min(MAX_CODE)) / 12.0
 }
 
+/// Stored code as a panel value (0..10), for `FilterCvIn`.
+#[inline]
+pub fn code_knob(code: u8) -> f32 {
+    cutoff_knob_v(code)
+}
+
 /// One voice's filter CV inputs, sampled per audio sample.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FilterCvIn {
-    /// CUTOFF knob code 0..=120.
-    pub cutoff_code: u8,
+    /// CUTOFF knob, panel units 0..10 (= volts). A stored code c is c / 12 (`code_knob`);
+    /// smooth knob mode passes the continuous value (P9.3).
+    pub cutoff_knob: f32,
     /// FILT KBD switch.
     pub kbd: bool,
     /// Keyboard CV of the voice, volts (C0 = 0 V).
     pub key_v: f32,
-    /// ENV AMOUNT knob code 0..=120.
-    pub env_amount_code: u8,
+    /// ENV AMOUNT knob, panel units 0..10.
+    pub env_amount: f32,
     /// Filter envelope output, 0..1.
     pub env: f32,
     /// Poly-mod bus as a fraction of its full level (-1..1: OSC B is bipolar, the filter
@@ -55,8 +62,8 @@ pub struct FilterCvIn {
 #[inline]
 pub fn filter_cv(i: &FilterCvIn) -> f32 {
     let key = if i.kbd { i.key_v } else { 0.0 };
-    let env_amt = f32::from(i.env_amount_code.min(MAX_CODE)) / f32::from(MAX_CODE);
-    cutoff_knob_v(i.cutoff_code)
+    let env_amt = i.env_amount.clamp(0.0, 10.0) / 10.0;
+    i.cutoff_knob.clamp(0.0, 10.0)
         + key
         + env_amt * i.env.max(0.0) * ENV_AMOUNT_FULL_OCT
         + i.pmod * PMOD_BUS_MAX_V * PMOD_FILTER_GAIN
@@ -77,10 +84,10 @@ mod tests {
         let mut i = FilterCvIn::default();
         // CUTOFF 0-10 with KBD off: 8.18 Hz - 8.37 kHz (C-1 to C9) [S2 4-14; controls.json].
         assert!((hz_untrimmed(filter_cv(&i)) - 8.175_799).abs() < 1e-3);
-        i.cutoff_code = 120;
+        i.cutoff_knob = code_knob(120);
         assert!((hz_untrimmed(filter_cv(&i)) - 8372.018).abs() < 0.05);
         // Calibration point: CUTOFF CV 2.000 V (code 24), KBD on, A3 (3.75 V) = 5.75 V.
-        i.cutoff_code = 24;
+        i.cutoff_knob = code_knob(24);
         i.kbd = true;
         i.key_v = 3.75;
         assert!((filter_cv(&i) - CAL_CV_V).abs() < 1e-6);
@@ -96,7 +103,7 @@ mod tests {
         let base = FilterCvIn::default();
         let d = |i: FilterCvIn| filter_cv(&i) - filter_cv(&base);
         let full_env = FilterCvIn {
-            env_amount_code: 120,
+            env_amount: 10.0,
             env: 1.0,
             ..base
         };

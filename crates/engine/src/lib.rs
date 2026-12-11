@@ -3,11 +3,14 @@
 //! P9.1: N voices (default 5) with the full per-voice chain (`voice`), the global LFO,
 //! wheel-mod, noise, glide/unison, pitch wheel, master tune, A-440 and the output stage.
 //! Keys map to the keyboard CV as MIDI note n → (n − 36)/12 V (D-039).
+//! P9.3: global settings (`settings`) and per-sample knob smoothing with the optional
+//! rev3 stepped mode (D-003, D-041).
 
 #![cfg_attr(not(test), no_std)]
 
 pub mod alloc;
 pub mod params;
+pub mod settings;
 pub mod voice;
 
 use dsp::blosc::VoiceOsc;
@@ -17,10 +20,13 @@ use dsp::osc::{PULSE_HIGH_V, PW_FULL_V};
 use dsp::output::OutputStage;
 use dsp::perf::{Glide, pitch_bend_semis};
 use dsp::rng::Rng;
+use dsp::smooth::{Smoother, Steps};
 use dsp::wmod::{self, WheelMod};
 
 use alloc::{Action, Allocator, MAX_VOICES};
 pub use params::{Live, Patch, SetResult};
+use params::{PATCH_CONTROLS, PATCH_KNOBS};
+pub use settings::{Quality, Settings};
 use voice::{Shared, Voice};
 
 /// Version of the DSP core this engine is built against.
@@ -38,8 +44,10 @@ pub const DEFAULT_VOICES: usize = 5;
 pub const DEFAULT_SEED: u64 = 0x5eed_f1e5;
 /// Warm-up the render CLI runs after loading a patch, seconds (`Engine::settle`).
 pub const SETTLE_S: f64 = 1.0;
-/// Default slop (1 = typical instrument).
-pub const DEFAULT_SLOP: f32 = 1.0;
+/// Knob smoothing time constant, seconds (D-003: a tuning value, 5 ms).
+pub const KNOB_SMOOTH_S: f32 = 0.005;
+/// Number of programmable knobs (smoothed).
+const NK: usize = PATCH_KNOBS.len();
 /// A-440 reference: 2.5 MHz / 5682 [S2 2-20].
 pub const A440_HZ: f32 = 2.5e6 / 5682.0;
 /// A-440 square level into the voice summer, voice units peak (UNVERIFIED, D-039).
@@ -75,27 +83,36 @@ pub enum Event {
     Retune,
 }
 
-/// Construction options.
+/// Construction options: the seed of every random element and the initial settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Options {
-    pub voices: usize,
     pub seed: u64,
-    pub slop: f32,
+    pub settings: Settings,
 }
 
 impl Default for Options {
     fn default() -> Self {
         Self {
-            voices: DEFAULT_VOICES,
             seed: DEFAULT_SEED,
-            slop: DEFAULT_SLOP,
+            settings: Settings::default(),
         }
     }
+}
+
+/// Live controls that are smoothed (never stepped: analog, not read by the computer).
+#[derive(Clone, Debug)]
+struct LiveSmooth {
+    master_tune: Smoother,
+    volume: Smoother,
+    pitch_wheel: Smoother,
+    mod_wheel: Smoother,
 }
 
 /// The synthesiser engine. All memory is owned at construction; `process` never allocates.
 pub struct Engine {
     sample_rate: f64,
+    seed: u64,
+    settings: Settings,
     n: usize,
     voices: [Voice; MAX_VOICES],
     alloc: Allocator,
@@ -113,6 +130,16 @@ pub struct Engine {
     output: OutputStage,
     /// Samples until the next control-rate step.
     ctl_left: usize,
+    /// Programmable knobs, in `PATCH_KNOBS` order.
+    knobs: [Smoother; NK],
+    live_smooth: LiveSmooth,
+}
+
+fn smoother(fs: f32, v: f32) -> Smoother {
+    let mut s = Smoother::new(v);
+    s.set_time(fs, KNOB_SMOOTH_S);
+    s.set_ramp(BLOCK_FRAMES as u32);
+    s
 }
 
 impl Engine {
@@ -123,19 +150,25 @@ impl Engine {
 
     pub fn with_options(sample_rate: f64, o: Options) -> Self {
         let fs = sample_rate as f32;
-        let n = o.voices.clamp(1, MAX_VOICES);
-        let slop = o.slop.max(0.0);
+        let settings = o.settings.clamped();
+        let n = settings.voices;
+        let slop = settings.slop;
         let mut rng = Rng::new(o.seed ^ 0x1f0_0000);
         let lfo_phase = if slop > 0.0 { rng.next_f32() } else { 0.0 };
         // One noise source feeds the audio mixer and the wheel-mod filter (SPEC §2.5).
         let noise_seed = o.seed ^ 0x0e15_e000;
-        Self {
+        let patch = Patch::default();
+        let knobs = params::patch_knobs(&patch);
+        let live = Live::default();
+        let mut e = Self {
             sample_rate,
+            seed: o.seed,
+            settings,
             n,
             voices: core::array::from_fn(|i| Voice::new(fs, o.seed, i as u32, slop)),
             alloc: Allocator::new(n),
-            patch: Patch::default(),
-            live: Live::default(),
+            patch,
+            live,
             lfo: Lfo::new(fs, lfo_phase),
             audio_noise: AudioNoise::new(noise_seed, fs),
             wheel_noise: WheelNoise::new(noise_seed, fs),
@@ -146,7 +179,64 @@ impl Engine {
             a440: VoiceOsc::new(fs, 0.0, 0.5 * PW_FULL_V),
             output: OutputStage::new(fs),
             ctl_left: 0,
+            knobs: core::array::from_fn(|i| smoother(fs, knobs[i])),
+            live_smooth: LiveSmooth {
+                master_tune: smoother(fs, live.master_tune),
+                volume: smoother(fs, live.volume),
+                pitch_wheel: smoother(fs, live.pitch_wheel),
+                mod_wheel: smoother(fs, live.mod_wheel),
+            },
+        };
+        e.apply_quality_and_steps();
+        e
+    }
+
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    /// Apply global settings. A slop change rebuilds the voices (new tolerances, TUNE),
+    /// and a voice-count or slop change releases every voice and restarts assignment.
+    /// Allocation-free, but a slop change costs a TUNE per voice: not per sample.
+    pub fn set_settings(&mut self, s: &Settings) {
+        let s = s.clamped();
+        let old = self.settings;
+        self.settings = s;
+        let fs = self.sample_rate as f32;
+        if s.slop != old.slop {
+            for (i, v) in self.voices.iter_mut().enumerate() {
+                *v = Voice::new(fs, self.seed, i as u32, s.slop);
+            }
         }
+        if s.slop != old.slop || s.voices != old.voices {
+            self.n = s.voices;
+            self.alloc = Allocator::new(self.n);
+            self.alloc.set_unison(self.unison);
+            for v in &mut self.voices {
+                v.gate(false);
+            }
+        }
+        self.apply_quality_and_steps();
+    }
+
+    fn apply_quality_and_steps(&mut self) {
+        let f = self.settings.quality.factor();
+        for v in &mut self.voices {
+            v.set_factor(f);
+        }
+        for (k, &ci) in self.knobs.iter_mut().zip(PATCH_KNOBS.iter()) {
+            let c = &PATCH_CONTROLS[ci];
+            k.set_steps((self.settings.stepped && c.levels > 1).then_some(Steps {
+                min: c.min,
+                max: c.max,
+                levels: u32::from(c.levels),
+            }));
+        }
+    }
+
+    /// Cutoff the ladder of voice `i` last used, Hz (for tests and meters).
+    pub fn voice_cutoff_hz(&self, i: usize) -> f32 {
+        self.voices[i].cutoff_hz()
     }
 
     pub fn sample_rate(&self) -> f64 {
@@ -165,9 +255,14 @@ impl Engine {
         &self.live
     }
 
-    /// Replace the whole patch (program change).
+    /// Replace the whole patch (program change). Knob values jump (no smoothing).
     pub fn set_patch(&mut self, p: &Patch) {
         self.patch = *p;
+        let v = params::patch_knobs(p);
+        for (k, &x) in self.knobs.iter_mut().zip(v.iter()) {
+            k.set_target(x);
+            k.reset(k.target());
+        }
         self.sync_unison();
     }
 
@@ -208,12 +303,14 @@ impl Engine {
     /// Applies an event. Call between `process` calls at the event's sample position.
     pub fn handle(&mut self, event: Event) {
         match event {
-            Event::NoteOn { note, .. } => {
+            Event::NoteOn { note, velocity } => {
                 let note = note.min(127);
+                let vel = self.settings.velocity_gain(velocity);
                 match self.alloc.note_on(note) {
                     Action::Assign { voice, key, .. } => {
                         let v = &mut self.voices[voice];
                         v.key_v = key_v(key);
+                        v.vel_gain = vel;
                         // A new gate edge also for a stolen voice: attack from its level.
                         v.gate(false);
                         v.gate(true);
@@ -222,6 +319,7 @@ impl Engine {
                         self.unison_target = key_v(key);
                         if retrigger {
                             for v in &mut self.voices[..self.n] {
+                                v.vel_gain = vel;
                                 v.gate(false);
                                 v.gate(true);
                             }
@@ -275,23 +373,47 @@ impl Engine {
             pw_b: p.wmod_pw_b,
             filter: p.wmod_filter,
         };
-        let pitch_v =
-            (master_tune_semis(live.master_tune) + pitch_bend_semis(live.pitch_wheel)) / 12.0;
+        let tuning_v = self.settings.tuning_v();
+        // Switches act at once; knobs go through their smoothers.
+        let mut ps = p;
+        let mut kv = [0.0f32; NK];
         for o in out.iter_mut() {
             if self.ctl_left == 0 {
                 self.ctl_left = BLOCK_FRAMES;
+                let targets = params::patch_knobs(&p);
+                for (k, &t) in self.knobs.iter_mut().zip(targets.iter()) {
+                    k.set_target(t);
+                }
+                let ls = &mut self.live_smooth;
+                ls.master_tune.set_target(live.master_tune);
+                ls.volume.set_target(live.volume);
+                ls.pitch_wheel.set_target(live.pitch_wheel);
+                ls.mod_wheel.set_target(live.mod_wheel);
+                for (x, k) in kv.iter_mut().zip(self.knobs.iter()) {
+                    *x = k.value();
+                }
+                params::set_patch_knobs(&mut ps, &kv);
                 for v in &mut self.voices[..self.n] {
-                    v.control(&p, live.release_pedal);
+                    v.control(&ps, live.release_pedal);
                 }
             }
             self.ctl_left -= 1;
-            let l = self.lfo.process(p.lfo_freq, shapes);
+            for (x, k) in kv.iter_mut().zip(self.knobs.iter_mut()) {
+                *x = k.next_value();
+            }
+            params::set_patch_knobs(&mut ps, &kv);
+            let ls = &mut self.live_smooth;
+            let pitch_v = (master_tune_semis(ls.master_tune.next_value())
+                + pitch_bend_semis(ls.pitch_wheel.next_value()))
+                / 12.0
+                + tuning_v;
+            let wheel = ls.mod_wheel.next_value();
+            let volume = ls.volume.next_value();
+            let l = self.lfo.process(ps.lfo_freq, shapes);
             let wn = self.wheel_noise.process();
-            let bus = self
-                .wheel_mod
-                .process(l, wn, p.wmod_source_mix, live.mod_wheel);
+            let bus = self.wheel_mod.process(l, wn, ps.wmod_source_mix, wheel);
             let unison_v = if self.unison {
-                Some(self.glide.process(self.unison_target, p.glide))
+                Some(self.glide.process(self.unison_target, ps.glide))
             } else {
                 None
             };
@@ -303,13 +425,13 @@ impl Engine {
             };
             let mut sum = 0.0;
             for v in &mut self.voices[..self.n] {
-                sum += v.process(&p, &shared);
+                sum += v.process(&ps, &shared);
             }
             let ref_tone = self.a440.step(A440_HZ, 0.5 * PW_FULL_V);
             if live.a440 {
                 sum += A440_LEVEL_VU * (2.0 * ref_tone.pulse / PULSE_HIGH_V - 1.0);
             }
-            *o = self.output.process(sum, live.volume);
+            *o = self.output.process(sum, volume);
         }
     }
 }

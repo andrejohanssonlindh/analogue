@@ -24,7 +24,8 @@ use serde::{Deserialize, Serialize};
 
 const USAGE: &str = "usage: render --patch <json> --events <json> --out <wav> \
 [--sample-rate <hz>] [--metrics <json>] [--voices <n>] [--seed <u64>] [--slop <x>] \
-[--settle-s <s>] [--dump-patch <json>]";
+[--settle-s <s>] [--dump-patch <json>] [--quality 2|4] [--stepped] [--velocity] \
+[--a4 <hz>]";
 
 /// Longest render accepted, to catch unit mistakes (ms instead of s).
 const MAX_DURATION_S: f64 = 4.0 * 3600.0;
@@ -149,8 +150,8 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "--voices" => {
                 let v = value()?;
-                options.voices = v.parse().map_err(|_| format!("bad --voices {v}"))?;
-                if !(1..=engine::alloc::MAX_VOICES).contains(&options.voices) {
+                options.settings.voices = v.parse().map_err(|_| format!("bad --voices {v}"))?;
+                if !(1..=engine::alloc::MAX_VOICES).contains(&options.settings.voices) {
                     return Err(format!("--voices {v} out of range 1..=10"));
                 }
             }
@@ -160,10 +161,27 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "--slop" => {
                 let v = value()?;
-                options.slop = v.parse().map_err(|_| format!("bad --slop {v}"))?;
-                if !(0.0..=4.0).contains(&options.slop) {
-                    return Err(format!("--slop {v} out of range 0..=4"));
+                options.settings.slop = v.parse().map_err(|_| format!("bad --slop {v}"))?;
+                if !(0.0..=engine::settings::SLOP_MAX).contains(&options.settings.slop) {
+                    return Err(format!("--slop {v} out of range 0..=2"));
                 }
+            }
+            "--quality" => {
+                options.settings.quality = match value()?.as_str() {
+                    "2" | "standard" => engine::Quality::Standard,
+                    "4" | "high" => engine::Quality::High,
+                    v => return Err(format!("bad --quality {v} (2|4)")),
+                };
+            }
+            "--stepped" => options.settings.stepped = true,
+            "--velocity" => options.settings.velocity = true,
+            "--a4" => {
+                let v = value()?;
+                let hz: f32 = v.parse().map_err(|_| format!("bad --a4 {v}"))?;
+                if !(engine::settings::A4_MIN_HZ..=engine::settings::A4_MAX_HZ).contains(&hz) {
+                    return Err(format!("--a4 {v} out of range 415..=466"));
+                }
+                options.settings.a4_hz = hz;
             }
             "--settle-s" => {
                 let v = value()?;

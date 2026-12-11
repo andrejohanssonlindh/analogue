@@ -168,13 +168,14 @@ fn patch_params_and_set_events_apply() {
     )
     .unwrap();
     assert!(shut < 0.1 * open, "cutoff 0 rms {shut} vs 10 {open}");
-    // The same change as a timed event at t = 0.
+    // The same change as a timed event at t = 0 (knobs are smoothed, D-003, so the note
+    // starts 50 ms later).
     let set = render_rms(
         "set",
         &patch(&[]),
         r#"{ "duration_s": 0.5, "events": [
             { "t": 0.0, "type": "set", "id": "filter_cutoff", "value": 0 },
-            { "t": 0.0, "type": "note_on", "note": 60 },
+            { "t": 0.05, "type": "note_on", "note": 60 },
             { "t": 0.25, "type": "retune" } ] }"#,
     )
     .unwrap();

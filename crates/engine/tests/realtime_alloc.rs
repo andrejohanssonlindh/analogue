@@ -15,7 +15,7 @@ use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
 use dsp::rng::ToleranceProfile;
 use dsp::rng::{RandomWalk, WhiteNoise};
 use dsp::smooth::{Smoother, Steps};
-use engine::{BLOCK_FRAMES, Engine, Event, Options};
+use engine::{BLOCK_FRAMES, Engine, Event, Options, Quality, Settings};
 
 #[global_allocator]
 static ALLOC: GuardAlloc = GuardAlloc;
@@ -53,7 +53,12 @@ fn realtime_paths_do_not_allocate() {
     let mut engine = Engine::with_options(
         96_000.0,
         Options {
-            voices: 10,
+            settings: Settings {
+                voices: 10,
+                stepped: true,
+                velocity: true,
+                ..Settings::default()
+            },
             ..Options::default()
         },
     );
@@ -112,6 +117,21 @@ fn realtime_paths_do_not_allocate() {
         engine.handle(Event::NoteOff { note: 30 });
         engine.handle(Event::Retune);
         engine.set("retune", 1.0);
+        engine.process(&mut block);
+        // Global settings (P9.3): quality, voices, slop (rebuilds voices), tuning.
+        let s = *engine.settings();
+        engine.set_settings(&Settings {
+            quality: Quality::Standard,
+            voices: 6,
+            slop: 1.5,
+            a4_hz: 442.0,
+            stepped: false,
+            ..s
+        });
+        engine.handle(Event::NoteOn {
+            note: 60,
+            velocity: 30,
+        });
         engine.process(&mut block);
     });
 
@@ -214,10 +234,10 @@ fn realtime_paths_do_not_allocate() {
     guarded("filter self-osc", &mut results, || {
         for i in 0..20_000 {
             let cv = dsp::filter_cv::filter_cv(&dsp::filter_cv::FilterCvIn {
-                cutoff_code: 40,
+                cutoff_knob: 40.0 / 12.0,
                 kbd: true,
                 key_v: (i % 64) as f32 * 0.05,
-                env_amount_code: 60,
+                env_amount: 5.0,
                 env: (i % 100) as f32 / 100.0,
                 pmod: if i % 7 < 3 { 0.5 } else { -0.5 },
                 wmod: 0.1,

@@ -12,7 +12,7 @@ use dsp::filter_cv::{CutoffSmoother, FilterCvIn, filter_cv};
 use dsp::mixer::{self, Waves};
 use dsp::osc::{self, PW_FULL_V};
 use dsp::oversample::{Factor, Oversampler};
-use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
+use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv_knobs};
 use dsp::pmod::{self, OscBWaves};
 use dsp::rng::ToleranceProfile;
 use dsp::vca::FinalVca;
@@ -20,7 +20,7 @@ use dsp::wmod;
 
 use crate::params::{Patch, code};
 
-/// Filter oversampling (D-021, D-029).
+/// Filter oversampling by default: 4x (D-021, D-029); 2x is the low-CPU setting (D-028).
 pub const FILTER_FACTOR: Factor = Factor::X4;
 /// Filter output coupling into the final VCA: OUT D through C4164 2.2 µF (tantalum) into
 /// R4460 68 kΩ to ground at the TL082 + input [SD431], Hz.
@@ -102,6 +102,7 @@ pub struct Voice {
     smooth: CutoffSmoother,
     up: Oversampler,
     down: Oversampler,
+    factor: Factor,
     prev_cv: f32,
     /// Cutoff last given to the ladder, Hz (after the smoother).
     fc_hz: f32,
@@ -111,6 +112,8 @@ pub struct Voice {
     fs: f32,
     /// Keyboard CV of the note this voice plays, volts (C0 = 0 V).
     pub key_v: f32,
+    /// Amp envelope scale from key velocity (1 with velocity off, D-041).
+    pub vel_gain: f32,
 }
 
 impl Voice {
@@ -130,6 +133,7 @@ impl Voice {
             smooth: CutoffSmoother::new(rate, 1000.0),
             up: Oversampler::new(FILTER_FACTOR),
             down: Oversampler::new(FILTER_FACTOR),
+            factor: FILTER_FACTOR,
             prev_cv: f32::NAN,
             fc_hz: 0.0,
             hp_g: g / (1.0 + g),
@@ -137,7 +141,25 @@ impl Voice {
             vca: FinalVca::new(),
             fs,
             key_v: 0.0,
+            vel_gain: 1.0,
         }
+    }
+
+    /// Filter oversampling factor (quality setting). A change resets the resampling
+    /// filters; the ladder state and cutoff carry over. Does not allocate.
+    pub fn set_factor(&mut self, f: Factor) {
+        if f == self.factor || f == Factor::X1 {
+            return;
+        }
+        self.factor = f;
+        self.up = Oversampler::new(f);
+        self.down = Oversampler::new(f);
+        let start = if self.fc_hz > 0.0 { self.fc_hz } else { 1000.0 };
+        self.smooth = CutoffSmoother::new(self.fs * f.ratio() as f32, start);
+    }
+
+    pub fn factor(&self) -> Factor {
+        self.factor
     }
 
     /// TUNE / Retune for both oscillators.
@@ -191,7 +213,7 @@ impl Voice {
             keyboard: p.osc_b_kbd,
             lo_freq: p.osc_b_lo_freq,
         };
-        let b_cv = osc_b_cv(key, code(p.osc_b_freq), code(p.osc_b_fine), b_mode);
+        let b_cv = osc_b_cv_knobs(key, p.osc_b_freq, p.osc_b_fine, b_mode);
         let b_hz = self.b.hz(b_cv, s.pitch_v + uni_b + s.wmod.freq_b_oct);
         let b_pw = (pw_knob_v(p.osc_b_pw) + s.wmod.pw_b_v).clamp(0.0, PW_FULL_V);
         let ob = self.b.osc.step(b_hz, b_pw);
@@ -253,10 +275,10 @@ impl Voice {
         ) + mixer::noise(s.noise, p.mix_noise);
         // Filter at 4x; CV interpolated linearly across the sub-samples, then smoothed.
         let cv = filter_cv(&FilterCvIn {
-            cutoff_code: code(p.filter_cutoff),
+            cutoff_knob: p.filter_cutoff,
             kbd: p.filter_kbd,
             key_v: key + uni,
-            env_amount_code: code(p.filter_env_amount),
+            env_amount: p.filter_env_amount,
             env: fe,
             pmod: pr.filter_bus,
             wmod: s.wmod.filter_bus,
@@ -264,7 +286,7 @@ impl Voice {
         if self.prev_cv.is_nan() {
             self.prev_cv = cv;
         }
-        let r = FILTER_FACTOR.ratio();
+        let r = self.factor.ratio();
         let rate = self.fs * r as f32;
         let k = self.ftol.resonance_k(p.filter_resonance);
         let mut up = [0.0f32; 4];
@@ -284,7 +306,7 @@ impl Voice {
         let v = (x - self.hp_s) * self.hp_g;
         let lp = v + self.hp_s;
         self.hp_s = lp + v;
-        self.vca.process((x - lp) as f32, ae)
+        self.vca.process((x - lp) as f32, ae) * self.vel_gain
     }
 }
 
@@ -315,10 +337,10 @@ mod tests {
         }
         let hi = v.cutoff_hz();
         let target = v.ftol.cutoff_hz(filter_cv(&FilterCvIn {
-            cutoff_code: 120,
+            cutoff_knob: 10.0,
             kbd: false,
             key_v: 0.0,
-            env_amount_code: 0,
+            env_amount: 0.0,
             env: 0.0,
             pmod: 0.0,
             wmod: 0.0,

@@ -658,6 +658,69 @@ pub fn quantise(info: &ControlInfo, v: f32) -> f32 {
     info.min + c * (info.max - info.min) / steps
 }
 
+/// Indices into `PATCH_CONTROLS` of the knobs (continuous controls), in order.
+pub const PATCH_KNOBS: [usize; 24] = [
+    0, 1, 5, 9, 15, 19, 20, 21, 25, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+];
+
+/// The patch's knob values, in `PATCH_KNOBS` order.
+pub fn patch_knobs(p: &Patch) -> [f32; 24] {
+    [
+        p.pmod_filt_env,
+        p.pmod_osc_b,
+        p.lfo_freq,
+        p.wmod_source_mix,
+        p.osc_a_freq,
+        p.osc_a_pw,
+        p.osc_b_freq,
+        p.osc_b_fine,
+        p.osc_b_pw,
+        p.mix_osc_a,
+        p.mix_osc_b,
+        p.mix_noise,
+        p.filter_cutoff,
+        p.filter_resonance,
+        p.filter_env_amount,
+        p.filter_attack,
+        p.filter_decay,
+        p.filter_sustain,
+        p.filter_release,
+        p.amp_attack,
+        p.amp_decay,
+        p.amp_sustain,
+        p.amp_release,
+        p.glide,
+    ]
+}
+
+/// Write knob values in `PATCH_KNOBS` order (e.g. smoothed values).
+pub fn set_patch_knobs(p: &mut Patch, v: &[f32; 24]) {
+    p.pmod_filt_env = v[0];
+    p.pmod_osc_b = v[1];
+    p.lfo_freq = v[2];
+    p.wmod_source_mix = v[3];
+    p.osc_a_freq = v[4];
+    p.osc_a_pw = v[5];
+    p.osc_b_freq = v[6];
+    p.osc_b_fine = v[7];
+    p.osc_b_pw = v[8];
+    p.mix_osc_a = v[9];
+    p.mix_osc_b = v[10];
+    p.mix_noise = v[11];
+    p.filter_cutoff = v[12];
+    p.filter_resonance = v[13];
+    p.filter_env_amount = v[14];
+    p.filter_attack = v[15];
+    p.filter_decay = v[16];
+    p.filter_sustain = v[17];
+    p.filter_release = v[18];
+    p.amp_attack = v[19];
+    p.amp_decay = v[20];
+    p.amp_sustain = v[21];
+    p.amp_release = v[22];
+    p.glide = v[23];
+}
+
 /// Info for a control id (patch or live).
 pub fn info(id: &str) -> Option<&'static ControlInfo> {
     PATCH_CONTROLS

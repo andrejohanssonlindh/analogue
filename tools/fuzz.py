@@ -140,6 +140,19 @@ def live_events(rng: random.Random) -> list[dict]:
             for c in SETTABLE if c["scope"] in ("global", "performance")]
 
 
+def make_settings(rng: random.Random) -> list[str]:
+    """Random global settings (P9.3) as render CLI flags."""
+    flags = ["--voices", str(rng.choice((1, 2, 5, 5, 5, 8, 10))),
+             "--slop", str(rng.choice((0.0, 1.0, 1.0, 2.0, round(rng.uniform(0, 2), 3)))),
+             "--quality", rng.choice(("2", "4", "4")),
+             "--a4", str(rng.choice((440.0, 440.0, 415.0, 466.0, round(rng.uniform(415, 466), 2))))]
+    if rng.random() < 0.5:
+        flags.append("--stepped")
+    if rng.random() < 0.5:
+        flags.append("--velocity")
+    return flags
+
+
 def make_case(rng: random.Random, index: int, duration: float) -> dict:
     kind = KIND_CYCLE[index % len(KIND_CYCLE)]
     return {
@@ -147,6 +160,7 @@ def make_case(rng: random.Random, index: int, duration: float) -> dict:
         "kind": kind,
         "sample_rate": rng.choice(SAMPLE_RATES),
         "patch": make_patch(rng),
+        "settings": make_settings(rng),
         "events": {"duration_s": duration,
                    "events": live_events(rng) + make_events(rng, kind, duration)},
     }
@@ -188,7 +202,7 @@ def run_case(case: dict, render_cmd: list[str], work: Path) -> list[str]:
     events.write_text(json.dumps(case["events"]), encoding="utf-8")
     sr = case["sample_rate"]
     cmd = [*render_cmd, "--patch", str(patch), "--events", str(events), "--out", str(out),
-           "--sample-rate", str(sr)]
+           "--sample-rate", str(sr), *case.get("settings", [])]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:

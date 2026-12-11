@@ -46,6 +46,7 @@ and golden-file regenerations need an entry here first.
 - D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3)
 - D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1)
 - D-040 Fuzz DC check: sub-audio signals are not DC (P9.1)
+- D-041 Global settings and knob smoothing in the engine (P9.3)
 
 ---
 
@@ -1221,3 +1222,42 @@ Choice and reason: option 3.
   1–5 Hz squares at any phase (tools/tests/test_fuzz.py).
 - Remaining blind spot: a runaway that also swings through zero. The peak and NaN checks
   cover a growing oscillation.
+
+## D-041 Global settings and knob smoothing in the engine (P9.3, 2026-12-11)
+PLAN §5 Phase 9 lists the settings: slop, stepped-knob mode, oversampling quality, voice
+count, tuning reference, MIDI channel, velocity. None are rev3 hardware facts; these are
+product choices. `engine::settings`, tests `setting_*` in crates/engine/src/tests.rs.
+Options considered and choices:
+- Knob smoothing: (a) none, knob values jump per block; (b) the P3.1 smoother (D-003) on
+  every programmable knob and on MASTER TUNE, VOLUME and the wheels.
+  - Choice (b): 5 ms one-pole after a one-block (128-sample) input ramp.
+  - A knob change starts at the next control block, so the latency is at most 128 samples
+    (2.7 ms at 48 kHz). Switches act at once.
+  - Program changes (`set_patch`) jump without smoothing.
+- Stepped mode: snaps each programmable knob to its stored codes (121 levels, D-007)
+  before the smoother. Default smooth (PLAN §7).
+  - Analog controls are never stepped: master tune, volume and wheels [S2 2-16].
+  - OSC A/B FREQ are semitone-stepped in both modes [S3 2-4].
+  - With knob = code/12 both modes give the same CVs (pitch::osc_b_cv_knobs test). For this,
+    `FilterCvIn` now takes panel values instead of codes; code c gives the identical
+    float c/12.
+- Quality: Standard = 2x, High = 4x filter oversampling. Default High: 4x is the rate that
+  meets the filter thresholds (D-029); 2x is the low-CPU mode and overload fallback
+  (D-028). A switch resets the resampling filters only.
+- Voice count 1–10, default 5 [S2 2-4]. A change releases all voices and restarts
+  assignment at voice 1.
+- Slop 0–2 (PLAN §7: 0 ideal, 1 typical, 2 worn), default 1. A change rebuilds the voices
+  from the same seed (new tolerance scale, then TUNE). It gives the same output as building
+  the engine with that slop (test).
+- Tuning reference: A4 415–466 Hz (about ±1 semitone), default 440. Added as a CV offset
+  log2(A4/440) to every oscillator, as if TUNE had calibrated to that reference. The
+  A-440 reference tone stays 439.99 Hz (it is the crystal divider).
+- MIDI channel: 0 = omni (default), or 1–16. `Settings::accepts_channel` is for the MIDI
+  input layer (P10.4); the engine itself takes notes without channels.
+- Velocity: off by default (rev3 has none [S2 2-15]). When on, the voice output after the
+  final VCA is scaled by v/127, i.e. level only, not brightness.
+  - Scaling the envelope instead was rejected: the VCA's dead zone below V_EB (D-031)
+    would silence soft notes.
+  - In unison, a retriggering key sets all voices; legato keys keep the level.
+Evidence: full-engine fuzz with random settings per case (tools/fuzz.py `make_settings`):
+1,000 cases, see PROGRESS (P9.3).

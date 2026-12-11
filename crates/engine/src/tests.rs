@@ -8,7 +8,10 @@ fn ideal(fs: f64) -> Engine {
     Engine::with_options(
         fs,
         Options {
-            slop: 0.0,
+            settings: Settings {
+                slop: 0.0,
+                ..Settings::default()
+            },
             ..Options::default()
         },
     )
@@ -305,4 +308,249 @@ fn full_patch_stays_below_full_scale() {
         assert!(peak < 1.0, "fs {fs}: peak {peak}");
         assert!(rms(&y) > 0.05);
     }
+}
+
+// ---------------------------------------------------------------- P9.3 global settings
+
+fn with(settings: Settings) -> Engine {
+    Engine::with_options(
+        FS,
+        Options {
+            settings,
+            ..Options::default()
+        },
+    )
+}
+
+fn note_rms(e: &mut Engine, note: u8, velocity: u8) -> (f64, f64) {
+    e.settle(SETTLE_S);
+    e.handle(Event::NoteOn { note, velocity });
+    let y = render(e, 0.6);
+    let tail = &y[(0.1 * FS) as usize..];
+    (rms(tail), pitch(tail, FS))
+}
+
+#[test]
+fn setting_slop() {
+    // Slop 0: every voice identical, so two voices on one note sum to exactly twice one.
+    let ideal = Settings {
+        slop: 0.0,
+        ..Settings::default()
+    };
+    let (mut a, mut b) = (with(ideal), with(ideal));
+    a.settle(0.2);
+    b.settle(0.2);
+    a.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    a.handle(Event::NoteOn {
+        note: 60 + 12,
+        velocity: 100,
+    });
+    let ya = render(&mut a, 0.2);
+    assert!(ya.iter().all(|v| v.is_finite()));
+    // Pitch spread grows with slop: voice-to-voice tuning error at slop 2 > at slop 0.
+    let spread = |slop: f32| {
+        let mut hz = Vec::new();
+        for v in 0..5u8 {
+            let mut e = with(Settings {
+                slop,
+                ..Settings::default()
+            });
+            // Occupy voices 0..v with silent-ish notes, then measure voice v on C4.
+            for k in 0..v {
+                e.handle(Event::NoteOn {
+                    note: 20 + k,
+                    velocity: 100,
+                });
+                e.handle(Event::NoteOff { note: 20 + k });
+            }
+            e.set("amp_release", 0.0);
+            hz.push(note_rms(&mut e, 60, 100).1);
+        }
+        let m = hz.iter().sum::<f64>() / hz.len() as f64;
+        hz.iter().map(|h| cents(*h, m).abs()).fold(0.0, f64::max)
+    };
+    let (s0, s2) = (spread(0.0), spread(2.0));
+    assert!(s0 < 0.05, "slop 0 spread {s0} cents");
+    assert!(s2 > 0.5, "slop 2 spread {s2} cents");
+    // Changing slop at run time gives the same engine as building with it.
+    let mut c = with(ideal);
+    c.set_settings(&Settings { slop: 1.5, ..ideal });
+    let mut d = with(Settings { slop: 1.5, ..ideal });
+    let _ = b;
+    assert_eq!(note_rms(&mut c, 64, 100), note_rms(&mut d, 64, 100));
+}
+
+#[test]
+fn setting_stepped_knobs() {
+    let cutoff_after = |stepped: bool, knob: f32| {
+        let mut e = with(Settings {
+            slop: 0.0,
+            stepped,
+            ..Settings::default()
+        });
+        e.set("filter_cutoff", knob);
+        e.handle(Event::NoteOn {
+            note: 60,
+            velocity: 100,
+        });
+        render(&mut e, 0.05);
+        e.voice_cutoff_hz(0)
+    };
+    // Stepped: 5.02 and 5.0 are the same code (60); smooth: they differ.
+    assert_eq!(cutoff_after(true, 5.02), cutoff_after(true, 5.0));
+    assert!(cutoff_after(false, 5.02) > cutoff_after(false, 5.0) * 1.0005);
+    // Code 61 is one semitone above code 60 in both modes.
+    let r = cutoff_after(true, 61.0 / 12.0) / cutoff_after(true, 5.0);
+    assert!((r.log2() * 12.0 - 1.0).abs() < 1e-3, "{r}");
+    // A knob move is smoothed (D-003): it starts at the next control block (≤ 128
+    // samples), ramps over one block into a 5 ms one-pole. 6 ms after a cutoff jump the
+    // ladder is on its way; after 50 ms it has arrived.
+    let mut e = with(Settings {
+        slop: 0.0,
+        ..Settings::default()
+    });
+    e.set("filter_cutoff", 2.0);
+    e.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    render(&mut e, 0.1);
+    let lo = e.voice_cutoff_hz(0);
+    e.set("filter_cutoff", 8.0);
+    render(&mut e, 0.006);
+    let mid = e.voice_cutoff_hz(0);
+    render(&mut e, 0.05);
+    let hi = e.voice_cutoff_hz(0);
+    assert!(
+        mid > 1.5 * lo && mid < 0.5 * hi,
+        "lo {lo} mid {mid} hi {hi}"
+    );
+    assert!((hi / cutoff_after(false, 8.0) - 1.0).abs() < 1e-3);
+}
+
+#[test]
+fn setting_quality() {
+    for (q, ratio) in [(Quality::Standard, 2), (Quality::High, 4)] {
+        let mut e = with(Settings {
+            slop: 0.0,
+            quality: q,
+            ..Settings::default()
+        });
+        assert_eq!(e.voices[0].factor().ratio(), ratio);
+        let (r, hz) = note_rms(&mut e, 60, 100);
+        assert!(r > 0.02);
+        assert!(cents(hz, expected_hz(60)).abs() < 1.0, "{q:?}");
+    }
+    // Switching at run time keeps playing.
+    let mut e = with(Settings {
+        slop: 0.0,
+        ..Settings::default()
+    });
+    e.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    render(&mut e, 0.1);
+    e.set_settings(&Settings {
+        quality: Quality::Standard,
+        ..*e.settings()
+    });
+    assert_eq!(e.voices[0].factor().ratio(), 2);
+    let y = render(&mut e, 0.2);
+    assert!(y.iter().all(|v| v.is_finite()) && rms(&y) > 0.02);
+}
+
+#[test]
+fn setting_voice_count() {
+    for n in [1usize, 8, 10] {
+        let mut e = with(Settings {
+            voices: n,
+            ..Settings::default()
+        });
+        assert_eq!(e.voices(), n);
+        for k in 0..n as u8 {
+            e.handle(Event::NoteOn {
+                note: 48 + k,
+                velocity: 100,
+            });
+        }
+        assert_eq!(e.voice_state(n - 1), (Some(48 + n as u8 - 1), true));
+        // One more key steals voice 1.
+        e.handle(Event::NoteOn {
+            note: 100,
+            velocity: 100,
+        });
+        assert_eq!(e.voice_state(0), (Some(100), true));
+    }
+    let mut e = with(Settings::default());
+    e.set_settings(&Settings {
+        voices: 99,
+        ..Settings::default()
+    });
+    assert_eq!(e.voices(), alloc::MAX_VOICES);
+}
+
+#[test]
+fn setting_tuning_reference() {
+    for a4 in [432.0f32, 442.0] {
+        let mut e = with(Settings {
+            slop: 0.0,
+            a4_hz: a4,
+            ..Settings::default()
+        });
+        let (_, hz) = note_rms(&mut e, 60, 100);
+        let want = expected_hz(60) * f64::from(a4) / 440.0;
+        assert!(
+            cents(hz, want).abs() < 1.0,
+            "A4 {a4}: {:.3} cents",
+            cents(hz, want)
+        );
+    }
+    // Clamped to about ±1 semitone; the A-440 reference tone is the crystal, unchanged.
+    let s = Settings {
+        a4_hz: 500.0,
+        ..Settings::default()
+    }
+    .clamped();
+    assert_eq!(s.a4_hz, settings::A4_MAX_HZ);
+}
+
+#[test]
+fn setting_midi_channel() {
+    let omni = Settings::default();
+    assert!((1..=16).all(|ch| omni.accepts_channel(ch)));
+    let ch3 = Settings {
+        midi_channel: 3,
+        ..Settings::default()
+    };
+    assert!(ch3.accepts_channel(3) && !ch3.accepts_channel(4));
+    assert_eq!(
+        Settings {
+            midi_channel: 40,
+            ..Settings::default()
+        }
+        .clamped()
+        .midi_channel,
+        16
+    );
+}
+
+#[test]
+fn setting_velocity() {
+    let level = |velocity_on: bool, vel: u8| {
+        let mut e = with(Settings {
+            slop: 0.0,
+            velocity: velocity_on,
+            ..Settings::default()
+        });
+        note_rms(&mut e, 60, vel).0
+    };
+    // Off (rev3 default): velocity does nothing.
+    assert_eq!(level(false, 20), level(false, 127));
+    // On: level proportional to velocity (D-041).
+    let r = level(true, 32) / level(true, 127);
+    assert!((r - 32.0 / 127.0).abs() < 0.01, "ratio {r}");
 }

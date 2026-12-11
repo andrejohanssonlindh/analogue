@@ -56,7 +56,7 @@ fn main() {
                         * (2.0 / core::f64::consts::PI);
                     let m = ph(nm).sin() as f32;
                     let cv = filter_cv(&FilterCvIn {
-                        cutoff_code: code,
+                        cutoff_knob: dsp::filter_cv::code_knob(code),
                         pmod: m * depth_oct / full_oct,
                         ..Default::default()
                     });

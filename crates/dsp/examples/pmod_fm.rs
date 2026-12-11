@@ -73,7 +73,7 @@ fn main() {
                                     .sum::<f64>();
                         let v = bus_v(saw_v as f32, 0.0, tri_v as f32, w, amt, 0.0, 0.0);
                         let cv = filter_cv(&FilterCvIn {
-                            cutoff_code: code,
+                            cutoff_knob: dsp::filter_cv::code_knob(code),
                             pmod: route(v, dest).filter_bus,
                             ..Default::default()
                         });
