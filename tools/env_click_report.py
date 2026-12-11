@@ -29,23 +29,39 @@ CASES = ("moderate", "retrigger_in_release", "retrigger_in_attack", "release_swi
 PEAK_DBFS = 20 * np.log10(0.5)
 
 
+PHASES = 4  # events shifted by 0, 1/8, 1/4, 3/8 cycle (P6.4a)
+
+
 def report() -> dict:
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["cargo", "run", "-q", "--release", "-p", "dsp", "--example", "env_clicks", "--", tmp],
-                       cwd=ROOT, check=True)
+        out = subprocess.run(["cargo", "run", "-q", "--release", "-p", "dsp", "--example", "env_clicks", "--", tmp],
+                             cwd=ROOT, check=True, capture_output=True, text=True).stdout
+        bounds = json.loads(out)
         cases = {}
         for name in CASES:
             for f0 in F0S:
-                y = np.fromfile(Path(tmp) / f"{name}_{f0:g}.f32", "<f4")
-                clicks = measure_clicks.detect(y, FS)
+                per_phase = []
+                for k in range(PHASES):
+                    rid = f"{name}_{f0:g}_p{k}"
+                    y = np.fromfile(Path(tmp) / f"{rid}.f32", "<f4")
+                    clicks = measure_clicks.detect(y, FS)
+                    b = np.asarray(bounds[rid], dtype=float)
+                    rows = []
+                    for c in clicks:
+                        t = float(c["peak_time_s"])
+                        rows.append({"time_s": round(float(c["time_s"]), 4), "peak_time_s": round(t, 4),
+                                     "re_programme_db": round(float(c["level_db"]) - PEAK_DBFS, 1),
+                                     "from_boundary_ms": round(float(np.min(np.abs(b - t))) * 1e3, 2)
+                                     if len(b) else None})
+                    per_phase.append({"phase_eighths": k, "clicks": rows,
+                                      "worst_re_programme_db": max((r["re_programme_db"] for r in rows),
+                                                                   default=-200.0)})
                 cases[f"{name}_{f0:g}"] = {
-                    "count": len(clicks),
-                    "clicks": [{"time_s": round(float(c["time_s"]), 4),
-                                "re_programme_db": round(float(c["level_db"]) - PEAK_DBFS, 1)} for c in clicks],
-                    "worst_re_programme_db": round(max((float(c["level_db"]) for c in clicks),
-                                                       default=-200.0) - PEAK_DBFS, 1),
+                    "worst_re_programme_db": max(p["worst_re_programme_db"] for p in per_phase),
+                    "phases": per_phase,
                 }
-    return {"task": "P6.4", "fs": FS, "source": "sine, 0.5 peak", "cases": cases}
+    return {"task": "P6.4", "fs": FS, "source": "sine, 0.5 peak",
+            "phases": "events shifted by 0, 1/8, 1/4, 3/8 cycle", "cases": cases}
 
 
 def main() -> int:
@@ -53,7 +69,9 @@ def main() -> int:
     (ROOT / "reports" / "env-clicks.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8",
                                                       newline="\n")
     for k, v in r["cases"].items():
-        print(f"{k:28s} {v['count']:2d}  worst {v['worst_re_programme_db']:7.1f} dB re programme")
+        per = " ".join(f"{p['worst_re_programme_db']:7.1f}" for p in v["phases"])
+        far = max((c["from_boundary_ms"] or 0 for p in v["phases"] for c in p["clicks"]), default=0)
+        print(f"{k:28s} worst {v['worst_re_programme_db']:7.1f}  per phase {per}  max from boundary {far} ms")
     return 0
 
 

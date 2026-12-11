@@ -112,7 +112,7 @@ def detect(
     rel_floor_db: float = REL_FLOOR_DB,
     merge_s: float = MERGE_S,
 ) -> list[dict]:
-    """Clicks as dicts {time_s, level_db, score}, in time order."""
+    """Clicks as dicts {time_s, peak_time_s, level_db, score}, in time order."""
     x = np.asarray(x, dtype=np.float64)
     res, sigma = residual(x)
     threshold = np.maximum.reduce(
@@ -138,10 +138,14 @@ def detect(
 
 
 def _report(res: np.ndarray, sigma: np.ndarray, first: int, last: int, sr: float) -> dict:
-    peak = float(np.max(np.abs(res[first : last + 1])))
+    seg = np.abs(res[first : last + 1])
+    peak = float(np.max(seg))
     s = float(sigma[first])
     return {
         "time_s": first / sr,
+        # Where the largest residual of the merged group is (a group can start well
+        # before its loudest sample when weak hits chain within MERGE_S of each other).
+        "peak_time_s": (first + int(np.argmax(seg))) / sr,
         "level_db": 20 * math.log10(peak),
         "score": peak / s if s > 0 else math.inf,
     }

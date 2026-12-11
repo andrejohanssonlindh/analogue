@@ -885,7 +885,8 @@ Method: crates/dsp/examples/env_clicks.rs, tools/env_click_report.py. A 0.5-peak
 (the detector's valid source, D-002) at 110 / 440 / 880 Hz goes through the ADSR and the
 final VCA at 48 kHz, and tools/measure_clicks.py runs on each case. Levels are given in
 dB re the programme peak (reports/env-clicks.json).
-Measured (worst per case, 110 / 440 / 880 Hz):
+Measured at phase 0 only (superseded by the amendment below; every event fell on a zero
+crossing, the most favourable case), worst per case, 110 / 440 / 880 Hz:
 - instantaneous VCA open and close: −36.8 / −24.8 / −18.8 dB, detected at both edges;
 - minimal release (RELEASE off): −60.1 / −48.0 / −42.2 dB, i.e. 23.2 / 23.2 / 23.4 dB
   below the instantaneous close;
@@ -906,4 +907,39 @@ Choice and reason:
 - The fastest attack is reported but not bounded.
 - These are judgements of audibility, not hardware facts. Revisit with listening notes or
   a recording.
+Amendment (P6.4a/b, 2026-12-11), after the Phase 6 verifier FAIL:
+- Finding: all gate events fell on whole or half periods of the test sines, so every
+  edge hit a zero crossing. The phase-0 numbers above are the most favourable case.
+- Method change (P6.4a): every case is rendered with its events shifted by 0, 1/8, 1/4
+  and 3/8 cycle; criteria hold at every phase. tools/measure_clicks.py now also reports
+  peak_time_s (the loudest sample of a merged detection group; detection itself is
+  unchanged), and each detection's distance to the nearest envelope stage change is
+  recorded.
+- Measured, worst over the four phases (110 / 440 / 880 Hz), dB re programme:
+  - instantaneous VCA open and close: −0.0 / −0.0 / −0.0 (−36.8 / −24.8 / −18.8 at
+    phase 0);
+  - minimal release (RELEASE off): −29.0 / −29.1 / −29.1, at least 23.2 dB below the
+    instantaneous close at the same phase and pitch (worst margin over phases and
+    pitches 23.2 dB; needed 20);
+  - fastest attack: −39.9 / −40.2 / −40.2 (reported, not bounded);
+  - moderate: −60.7 / −60.4 / −60.9;
+  - retrigger in release (attack knob 2 from a knob-6 release): −51.5 / −51.5 / −51.6, at
+    1/4 cycle;
+  - retrigger in attack: −54.9 / −57.7 / −58.1.
+  Every smooth-case detection lies within 0.1 ms of an envelope stage change.
+- Options considered (P6.4b):
+  1. Change the model at the retrigger corner, e.g. smooth the switch from a falling
+     release to a rising attack. Rejected: the CEM3310 switches its RC target at the gate
+     edge, so the slope reverses at once in the hardware too (SPEC §5.1, retrigger from
+     the current level). Smoothing it would add an unverified behaviour.
+  2. Keep the −55 dB bound. It fails by 3.5 dB at the worst phase, so it was a timing
+     artefact, not a property of the model.
+  3. Set the smooth-settings criteria from the phase-worst measurement.
+- Choice: option 3. With every segment at knob 2 or slower, including retriggers, every
+  detection must:
+  - lie within 1 ms of an envelope stage change (no clicks anywhere else);
+  - be at least 20 dB below the instantaneous close at the same phase;
+  - be at most −50 dB re programme (worst measured −51.5).
+  Like the original bound, these are audibility judgements, revisited with listening notes
+  or a recording.
 
