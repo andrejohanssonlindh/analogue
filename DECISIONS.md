@@ -26,6 +26,7 @@ and golden-file regenerations need an entry here first.
 - D-018 Oscillator drift model and start phase (P4.10)
 - D-019 Linear filter discretisation, warp correction and the rate it needs (P5.1)
 - D-020 Filter nonlinearity: structure, provisional scales, Newton-Raphson solver (P5.2)
+- D-021 Filter solver choice: Newton-Raphson; how solver error is measured (P5.4)
 
 ---
 
@@ -489,3 +490,28 @@ fuzz run hit the cap at 16 iterations for that reason alone). Fuzz (400 seeded c
 20 Hz–22 kHz fixed or modulated at audio rate): every sample finite and bounded, every
 solve converged; iterations 0: 33 %, 1: 58 %, 2: 8.5 %, 3: 0.19 %, 4: 0.003 %, worst 4
 of the cap 16.
+
+## D-021 Filter solver choice: Newton-Raphson; how solver error is measured (P5.4, 2026-12-11)
+Options considered: (a) Newton-Raphson (P5.2); (b) linearised secant-gain solver (P5.3).
+Measurement: reference = the same model solved by Newton-Raphson with tolerance 1e-7 and
+cap 64. Sweeps: saw 110 / 440 Hz, drive 0.1–4× nominal, cutoff 300 / 1500 / 6000 Hz,
+k 0 / 2 / 3.5 / 3.9 (120 cases). Error energy = Σ|Y − Y_ref|² / Σ|Y_ref|² over 20 Hz–16 kHz,
+0.5 s window after 0.1 s settling, compared bin by bin at each rate (no resampler)
+(tools/filter_solver_report.py, reports/filter-solver.json). The PLAN wording ("reference
+NR at 8×") can be read two ways, so both are reported:
+- solver error, candidate vs the reference at the same rate (2×, 4×, 8×). The threshold
+  filter.solver.error_energy_db (−60 dB) is applied to the worst of the three for the
+  chosen solver. NR: worst -65.33 / -65.4 / -68.62 dB
+  (2× / 4× / 8×), medians −105 to −111 dB. Linearised: worst -2.15 / -3.46 / -7.28 dB, medians
+  -38.61 / -45.46 / -51.48 dB; worst at 440_1_6000_3.9 (f0_drive_fc_k); the likely cause
+  (not isolated) is the one-sample lag of the operating point at high resonance.
+- total error, candidate at 2× / 4× vs the reference at 8×: NR worst -23.26 / -37.69 dB
+  (median -58.45 / -73.53). This is dominated by rate, not solver: the worst cases are at
+  6 kHz cutoff and k 3.9 even at drive 0.1 (nearly linear), where a small shift of the
+  resonant peak between rates is a large relative error. It is input to P5.9, together
+  with D-019.
+CPU (native, release, 96 kHz, driven and modulated): NR 170.9 ns/sample, linearised
+45.2 ns/sample (reports/filter-solver-speed.json, not committed: machine-dependent).
+Choice and reason: (a) Newton-Raphson. It meets the solver threshold at every rate with
+5 dB to spare; the linearised solver is 3.8× cheaper but fails it by up to 58 dB at high
+resonance. Revisit only if the CPU budget (PLAN §6) cannot be met.

@@ -90,6 +90,8 @@ pub struct NlLadder4 {
     k: f32,
     stage_sat: f32,
     fb_sat: f32,
+    tol: f32,
+    max_iter: u32,
     last_iters: u32,
     last_residual: f32,
 }
@@ -103,6 +105,8 @@ impl Default for NlLadder4 {
             k: 0.0,
             stage_sat: STAGE_SAT,
             fb_sat: FB_SAT,
+            tol: NR_TOL,
+            max_iter: NR_MAX_ITER,
             last_iters: 0,
             last_residual: 0.0,
         }
@@ -131,6 +135,13 @@ impl NlLadder4 {
     pub fn reset(&mut self) {
         self.s = [0.0; 4];
         self.y = [0.0; 4];
+    }
+
+    /// Solver tolerance (relative, see `process`) and iteration cap; the defaults are
+    /// `NR_TOL` and `NR_MAX_ITER`. The P5.4 reference uses a tighter setting.
+    pub fn set_solver(&mut self, tol: f32, max_iter: u32) {
+        self.tol = tol.max(0.0);
+        self.max_iter = max_iter.max(1);
     }
 
     /// Iterations used by the last sample, and its final max |residual| relative to
@@ -174,7 +185,7 @@ impl NlLadder4 {
             // Relative tolerance: f32 resolves about 1e-7 of the largest value in play.
             let scale = 1.0 + x.abs() + y.iter().fold(0.0f32, |m, v| m.max(v.abs()));
             res_max = r.iter().fold(0.0f32, |m, v| m.max(v.abs())) / scale;
-            if res_max <= NR_TOL || iters >= NR_MAX_ITER {
+            if res_max <= self.tol || iters >= self.max_iter {
                 break;
             }
             // J: diag j_i = 1 + g d_i; sub-diagonal -g d_i; corner J[0][3] = g d_0 k fb_d.

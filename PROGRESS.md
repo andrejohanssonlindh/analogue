@@ -76,3 +76,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.11 Phase 4 report (reports/phase4.md: alias vs f0 per wave/method, saw spectra, sync ratios 1.5-7.9, poly-mod 0-100 %) + verifier PASS on re-check after P4.12/P4.13
 2026-12-11 P5.2 nonlinear ladder (tanh per section + feedback, provisional scales D-020), trapezoidal + NR warm-started, bidiagonal+corner Jacobian: 400 fuzz cases/1.6 M samples finite, all converged, worst 4 iterations (cap 16); small signals = linear core
 2026-12-11 P5.3 linearised (Mystran-style secant-gain) nonlinear ladder, one closed-form solve per sample: same 400-case fuzz finite/bounded; small signals = linear core
+2026-12-11 P5.4 solver comparison vs tight NR reference (120 drive/resonance cases): NR worst same-rate error -65.3 dB (thr -60), linearised -2.2 dB; NR 171 ns/sample vs 45 at 96 kHz; chose NR (D-021); cross-rate NR 4x vs 8x ref worst -37.7 dB (input to P5.9)

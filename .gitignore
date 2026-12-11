@@ -37,3 +37,4 @@ reports/check-summary.txt
 reports/fuzz-summary.json
 reports/fastmath-speed.json
 reports/osc-speed-*.json
+reports/filter-solver-speed.json
