@@ -95,14 +95,14 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P7.3b DC test over rates and levels; D-033 evidence amended (deps: P7.3a) — dc_is_blocked sweep
 - [x] P7.2a AudioNoise rate-independence test; mixer/D-034 noise-level wording (deps: P7.2) — band power within 2 % at 44.1/96 vs 48 kHz
 - [x] P7.1a Mixer saw-peak value 1.884 in test and D-034 (deps: P7.1) — test centred on 1.8842
-- [ ] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3, P7.3b, P7.2a, P7.1a) — verifier PASS logged
+- [x] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3, P7.3b, P7.2a, P7.1a) — verifier PASS logged
 
 ## Phase 8 — Modulation and performance
 - [x] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests
-- [ ] P8.2 Wheel-mod routing (deps: P8.1, P7.2) — routing tests per controls.json
-- [ ] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold (re-measure cutoff FM at 95 % of the self-oscillation threshold; margin 0.4 dB, D-030)
+- [x] P8.2 Wheel-mod routing (deps: P8.1, P7.2) — routing tests per controls.json
+- [x] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold (re-measure cutoff FM at 95 % of the self-oscillation threshold; margin 0.4 dB, D-030)
 - [x] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
-- [ ] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
+- [x] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
 - [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5) — verifier PASS logged
 
 ## Phase 9 — Engine and patches

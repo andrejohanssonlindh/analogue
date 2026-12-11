@@ -4,7 +4,7 @@
 |---|---|---|---|
 | filter.linear.max_dev_db | 0.5 | 1.842 ✗ | 0.373 ✓ |
 | filter.selfosc.pitch_error_cents | 5.0 | 4.564 ✓ | 0.179 ✓ |
-| filter.fm.alias_db | -60.0 | -57.08 ✗ | -60.46 ✓ |
+| filter.fm.alias_db | -60.0 | -50.84 ✗ | -61.88 ✓ |
 | filter.solver.error_energy_db | -60.0 | -68.45 ✓ | -66.16 ✓ |
 | ct_error_energy_db (no threshold) | — | -36.53 | -48.47 |
 

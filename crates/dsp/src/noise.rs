@@ -69,7 +69,8 @@ impl OnePole {
     }
 }
 
-/// Common audio noise: white with the 7.58 Hz coupling high-pass, unit RMS before it.
+/// Common audio noise: white with the 7.58 Hz coupling high-pass; before it, unit RMS at
+/// 48 kHz (constant PSD at any rate).
 #[derive(Clone, Debug)]
 pub struct AudioNoise {
     src: WhiteNoise,

@@ -42,6 +42,8 @@ and golden-file regenerations need an entry here first.
 - D-034 Mixer: OTA without linearising diodes, triangle shifter gain 2, voice-unit scale (P7.1)
 - D-035 LFO shapes and levels from SD354; triangle (not saw) is level-shifted (P8.1)
 - D-036 Glide integration and the pitch-wheel dead-zone knee (P8.4)
+- D-037 Wheel-mod source mix from SD354; noise input level placeholder (P8.2)
+- D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3)
 
 ---
 
@@ -1071,3 +1073,79 @@ Choice and reason:
 - Knee: hyperbolic soft-ReLU with half-width 0.05 of half travel. This is a placeholder
   for the 1N914 curvature: with the inferred ±2.9 V wiper swing (D-008), a diode's
   0.5–0.7 V knee spans about ±0.05 of half travel. UNVERIFIED.
+
+## D-037 Wheel-mod source mix from SD354; noise input level placeholder (P8.2, 2026-12-11)
+Sources: SD354 (S2 PDF p.108), W-MOD section, read for this entry.
+Findings: see SPEC §2.5.
+- The source-mix CV drives two PNP current sources in opposite directions: Q307 for
+  noise and Q308 for the LFO. The resulting crossfade is complementary and close to
+  linear.
+- spec/controls.json gives the source mix as a linear 0–1 noise fraction, which
+  agrees.
+- There are dead zones of 0.6 V at the noise end (CV < 0.6) and the LFO end (CV > 9.4).
+- At mix 5 both sources are at 0.468 of their maximum.
+- The maximum currents differ: LFO 1.41 mA, noise 1.15 mA.
+Options considered:
+(a) ideal linear crossfade;
+(b) the circuit's currents, with V_EB 0.6 V smoothed over V_T as in D-031.
+Each source OTA (Id off) and the wheel VCA apply tanh.
+Choice and reason:
+- (b): the circuit is legible. The bus is normalised so that the LFO triangle peak at
+  mix 0 and full wheel is 1.0 (= 0.55 V, D-008).
+- Measured in tests (crates/dsp/src/wmod.rs): a saw or square at 2 LFO units reaches
+  1.838, because both OTAs compress (source 0.963 of linear, wheel VCA 0.955).
+- Wheel VCA linear in the wheel (D-012).
+- Depths from routing.json: freq 0.302 oct, filter 4.135 oct, PW 38.35 % at bus 1.
+Provisional (UNVERIFIED): the noise level at its OTA input. The 5837's output amplitude
+is not in the scans. Placeholder: noise RMS at its OTA input equals the LFO triangle's
+RMS at its OTA input (5.94 mV). At full SOURCE MIX the wheel-mod noise therefore has
+RMS 0.577 × 1.146/1.41 = 0.469 bus units. Revisit with recordings or listening.
+
+## D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3, 2026-12-11)
+Sources: SD431 (S1 PDF p.50), P-MOD section, read for this entry.
+Findings (SPEC §2.5):
+- OSC B source: the switched OSC B waveforms all enter the + input of OTA U428 (Id
+  off): saw through R4243 150 kΩ, pulse through R4251 200 kΩ, and the shifted triangle
+  through R4280 150 kΩ, into R4105 330 Ω.
+  - So, unlike the mixer, the pulse is not inverted. Saw and pulse are unipolar and
+    push FREQ A, PW A and the cutoff one way only.
+  - routing.json's note ("OSC B is bipolar") was corrected.
+- Filter-envelope source: R445 22 kΩ into OTA U422 with Id active (R446 120 kΩ from
+  +15 V, Id = 0.115 mA).
+  - With D-031's provisional 5 V envelope peak, the input current at peak is 1.98·Id,
+    so the path limits: half the envelope already gives 85 % of the full bus.
+  - The main ENV AMOUNT OTA uses R452 47.5 kΩ with Id from R451 121 kΩ, reaching
+    0.92·Id at 5 V. These ratios suggest the envelope peak may be lower than 5 V. It
+    stays UNVERIFIED (D-031).
+- Bus: R4108 30 kΩ load, LM348 follower U431. Swing limit modelled at ±13 V
+  (UNVERIFIED).
+Alias (P8.3 re-measure, tools/pmod_fm_report.py, 4x):
+- Through the real P-MOD path, with no smoothing:
+  - OSC B saw reached −35.3 dB (amount 10) and −43.6 dB (amount 5, 95 % resonance).
+  - Triangle at 1920 Hz, amount 10, 95 % resonance: −57.0 dB.
+  - Bound: −60 dB (filter.fm.alias_db).
+- Alias fell with the filter rate (saw 190 Hz, amount 10: −28.8 / −35.5 / −65.5 / −89.8 dB
+  at 2x / 4x / 8x / 16x), so it is folding. The saw reset, through the exponential law,
+  moves the cutoff by tens of kHz within a sample.
+- Tried:
+  1. one-pole low-pass on the CV in octaves: −41.7 dB at 20 kHz, −50.5 dB at 10 kHz;
+  2. two-pole low-pass on the cutoff in Hz: −56.2 dB at 20 kHz, −61.17 dB at 10 kHz.
+- Higher oversampling was not tried, because the 4x ladder already misses its CPU
+  target (D-029).
+Choice and reason:
+- Two one-pole low-passes in series on the cutoff in Hz, at 10 kHz, at the filter rate
+  (filter_cv::CutoffSmoother).
+- DC gain 1, so static cutoffs and the linear-response tests are unchanged. A 1.92 kHz
+  modulation loses 0.31 dB and a 10 kHz one 6 dB.
+- Re-measured with the smoother:
+  - P-MOD path worst −61.17 dB (tri 1920 Hz, amount 10, 95 % resonance); every saw case
+    ≤ −62 dB.
+  - Sine FM (filter.fm) worst −61.88 dB at 4x (was −60.46, D-030), all depths.
+  - At 2x the same sine-FM measurement got worse, −50.84 dB (was −57.08;
+    reports/filter-oversampling.md). 2x already failed the bound and is only the comparison
+    behind the 4x choice (D-029), so the rate choice is unchanged.
+- The CEM3320's control-input bandwidth is not in the scans, so this is a model choice
+  for alias control, not a hardware fact. Revisit if recordings show sharper cutoff
+  modulation.
+- The voice (P9) must use the smoother between filter_cv and the ladder, as both
+  measurements do.

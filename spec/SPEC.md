@@ -516,7 +516,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Absolute pitch reference (0 V = C0) | 3.3 | [D-005] |
 | Envelope time law, attack target, retrigger level | 5.1 | [D-006] |
 | Knob code range and semitone/fine mappings | 6.2 | [D-007] |
-| Wheel-mod and poly-mod source levels (depths in spec/routing.json), filter env depth, LFO shape levels, pitch wheel range and deadband, noise IC details, output level | 2.5, 3.5, 4.4, 5.4, 5.5 | [D-008] |
+| Wheel-mod and poly-mod source levels (depths in spec/routing.json), filter env depth, pitch wheel range and deadband, noise IC details | 2.5, 4.4, 5.4 | [D-008] |
 | Which revision of the wheel-mod and master-summer circuit | 1, 2.5 | [D-012] |
 | Oscillator tracking-error magnitudes (offset, scale, bulk resistance, leakage) | 3.6 | [D-013] |
 | Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |

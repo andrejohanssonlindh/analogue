@@ -4,14 +4,14 @@
     "2x": {
       "filter.linear.max_dev_db": 1.842,
       "filter.selfosc.pitch_error_cents": 4.564,
-      "filter.fm.alias_db": -57.08,
+      "filter.fm.alias_db": -50.84,
       "filter.solver.error_energy_db": -68.45,
       "ct_error_energy_db (no threshold)": -36.53
     },
     "4x": {
       "filter.linear.max_dev_db": 0.373,
       "filter.selfosc.pitch_error_cents": 0.179,
-      "filter.fm.alias_db": -60.46,
+      "filter.fm.alias_db": -61.88,
       "filter.solver.error_energy_db": -66.16,
       "ct_error_energy_db (no threshold)": -48.47
     }
@@ -29,7 +29,7 @@
         "pass": true
       },
       "filter.fm.alias_db": {
-        "value": -57.08,
+        "value": -50.84,
         "limit": -60.0,
         "pass": false
       },
@@ -51,7 +51,7 @@
         "pass": true
       },
       "filter.fm.alias_db": {
-        "value": -60.46,
+        "value": -61.88,
         "limit": -60.0,
         "pass": true
       },
