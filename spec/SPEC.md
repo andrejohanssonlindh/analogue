@@ -88,6 +88,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 ### 2.5 Modulation routing
 - **WHEEL-MOD:** sources LFO and pink noise, crossfaded by SOURCE MIX (0 = all LFO, 10 = all
   noise) with one CV driving the two VCAs in opposite directions [S3 2-9; S2 2-7; SD354].
+- Source mix circuit: the LFO and the wheel noise (R3119 20 kΩ into R3120 330 Ω) each
+  drive a 3280 with Id off (U378). The W MOD SRC MIX CV sets the noise OTA's current
+  through PNP Q307 (base grounded, R3116 8.2 kΩ from the CV: 0 below 0.6 V, 1.15 mA at
+  10 V), and the LFO OTA's through PNP Q308 (base at the CV, emitter from R3128 10 kΩ /
+  R3130 20 kΩ: 1.41 mA at 0 V, 0 from 9.4 V). The currents sum into R3113 10 kΩ, then
+  R3172 75 kΩ into R3173 330 Ω at the wheel VCA [SD354; D-037].
+- The noise level at its OTA input relative to the LFO is UNVERIFIED (5837 output level
+  not in the scans) [D-037].
 - The mixed WHEEL-MOD signal is scaled by a VCA (3280, U381) whose control current follows
   the MOD wheel (pot from +15 V, summed by U374, Q310), then buffered; rev 3.0 used a passive
   pot instead [SD354; SD334; S2 8-4; D-012].
@@ -109,6 +117,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   modulation [SD431; S3 2-5].
 - P-MOD FILT is described as a redundant path for the filter envelope; it exists so OSC B
   can modulate the filter [S2 2-9].
+- P-MOD circuit: OSC B saw (R4243 150 kΩ), pulse (R4251 200 kΩ) and shifted triangle
+  (R4280 150 kΩ) all enter the + input of the OSC B P-MOD OTA U428 (Id off) into R4105
+  330 Ω, so the pulse is not inverted and saw and pulse modulate one way only. The filter
+  envelope enters its P-MOD OTA (U422, Id active through R446 120 kΩ) through R445 22 kΩ;
+  that OTA limits once the input current reaches Id. Both OTAs drive the bus load R4108
+  30 kΩ and the LM348 buffer U431 [SD431; D-038].
+- The envelope peak voltage (D-031) decides where the P-MOD envelope path limits; the bus
+  swing limit (±13 V) is UNVERIFIED [D-038].
 - **Pitch wheel:** adds to A SUM and B SUM (all voices), range about ±a fifth, centre detent;
   disabled during TUNE [S3 1-3; S2 2-7; S2 4-5].
 - **Pitch wheel deadband:** two antiparallel 1N914 diodes in series with the wheel wiper
@@ -304,6 +320,9 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   summer; positive only (no inversion) [S3 2-7; S2 2-9; SD431].
 - Maximum envelope depth (octaves at amount 10, sustain at peak) is UNVERIFIED [D-008].
 - Implemented control law and the scope of its audio-rate FM test: [D-024, D-025, D-030].
+- The model smooths the cutoff (two 10 kHz poles, in Hz, at the filter rate) to bound
+  alias from audio-rate poly-mod with corners; this is a model choice, the CEM3320's
+  control bandwidth is UNVERIFIED [D-038].
 
 ## 5. Envelopes, VCAs, mixer, noise and output
 

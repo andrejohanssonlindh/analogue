@@ -1,0 +1,224 @@
+{
+  "task": "P8.3",
+  "rate": 192000,
+  "worst_alias_db": -61.17,
+  "finite_and_bounded": true,
+  "cases": {
+    "tri190_a5_r0": {
+      "wave": "tri",
+      "fm_hz": 191.904,
+      "amount": 5,
+      "knob": 0,
+      "peak": 0.4712,
+      "finite": true,
+      "alias_db": -124.67
+    },
+    "tri190_a5_r7.6": {
+      "wave": "tri",
+      "fm_hz": 191.904,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.349,
+      "finite": true,
+      "alias_db": -103.9
+    },
+    "tri190_a10_r0": {
+      "wave": "tri",
+      "fm_hz": 191.904,
+      "amount": 10,
+      "knob": 0,
+      "peak": 0.4448,
+      "finite": true,
+      "alias_db": -128.65
+    },
+    "tri190_a10_r7.6": {
+      "wave": "tri",
+      "fm_hz": 191.904,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.2839,
+      "finite": true,
+      "alias_db": -90.93
+    },
+    "tri770_a5_r0": {
+      "wave": "tri",
+      "fm_hz": 767.616,
+      "amount": 5,
+      "knob": 0,
+      "peak": 0.8285,
+      "finite": true,
+      "alias_db": -134.08
+    },
+    "tri770_a5_r7.6": {
+      "wave": "tri",
+      "fm_hz": 767.616,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.509,
+      "finite": true,
+      "alias_db": -92.05
+    },
+    "tri770_a10_r0": {
+      "wave": "tri",
+      "fm_hz": 767.616,
+      "amount": 10,
+      "knob": 0,
+      "peak": 0.8477,
+      "finite": true,
+      "alias_db": -133.11
+    },
+    "tri770_a10_r7.6": {
+      "wave": "tri",
+      "fm_hz": 767.616,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.4836,
+      "finite": true,
+      "alias_db": -67.58
+    },
+    "tri1920_a5_r0": {
+      "wave": "tri",
+      "fm_hz": 1919.04,
+      "amount": 5,
+      "knob": 0,
+      "peak": 0.9263,
+      "finite": true,
+      "alias_db": -135.54
+    },
+    "tri1920_a5_r7.6": {
+      "wave": "tri",
+      "fm_hz": 1919.04,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.4969,
+      "finite": true,
+      "alias_db": -96.67
+    },
+    "tri1920_a10_r0": {
+      "wave": "tri",
+      "fm_hz": 1919.04,
+      "amount": 10,
+      "knob": 0,
+      "peak": 0.9586,
+      "finite": true,
+      "alias_db": -129.64
+    },
+    "tri1920_a10_r7.6": {
+      "wave": "tri",
+      "fm_hz": 1919.04,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.4914,
+      "finite": true,
+      "alias_db": -61.17
+    },
+    "saw190_a5_r0": {
+      "wave": "saw",
+      "fm_hz": 191.904,
+      "amount": 5,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -138.34
+    },
+    "saw190_a5_r7.6": {
+      "wave": "saw",
+      "fm_hz": 191.904,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.2527,
+      "finite": true,
+      "alias_db": -111.15
+    },
+    "saw190_a10_r0": {
+      "wave": "saw",
+      "fm_hz": 191.904,
+      "amount": 10,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -144.98
+    },
+    "saw190_a10_r7.6": {
+      "wave": "saw",
+      "fm_hz": 191.904,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.2527,
+      "finite": true,
+      "alias_db": -116.54
+    },
+    "saw770_a5_r0": {
+      "wave": "saw",
+      "fm_hz": 767.616,
+      "amount": 5,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -138.42
+    },
+    "saw770_a5_r7.6": {
+      "wave": "saw",
+      "fm_hz": 767.616,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.2528,
+      "finite": true,
+      "alias_db": -113.16
+    },
+    "saw770_a10_r0": {
+      "wave": "saw",
+      "fm_hz": 767.616,
+      "amount": 10,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -147.68
+    },
+    "saw770_a10_r7.6": {
+      "wave": "saw",
+      "fm_hz": 767.616,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.2527,
+      "finite": true,
+      "alias_db": -119.21
+    },
+    "saw1920_a5_r0": {
+      "wave": "saw",
+      "fm_hz": 1919.04,
+      "amount": 5,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -145.27
+    },
+    "saw1920_a5_r7.6": {
+      "wave": "saw",
+      "fm_hz": 1919.04,
+      "amount": 5,
+      "knob": 7.6,
+      "peak": 0.2523,
+      "finite": true,
+      "alias_db": -108.04
+    },
+    "saw1920_a10_r0": {
+      "wave": "saw",
+      "fm_hz": 1919.04,
+      "amount": 10,
+      "knob": 0,
+      "peak": 1.1478,
+      "finite": true,
+      "alias_db": -148.54
+    },
+    "saw1920_a10_r7.6": {
+      "wave": "saw",
+      "fm_hz": 1919.04,
+      "amount": 10,
+      "knob": 7.6,
+      "peak": 0.2527,
+      "finite": true,
+      "alias_db": -134.0
+    }
+  }
+}

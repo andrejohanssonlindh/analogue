@@ -186,6 +186,56 @@ fn realtime_paths_do_not_allocate() {
                 + dsp::perf::pitch_bend_semis((i % 201) as f32 / 100.0 - 1.0);
         }
     });
+    // Voice assignment and unison (P8.5).
+    let mut va = engine::alloc::Allocator::new(5);
+    guarded("voice assignment", &mut results, || {
+        for i in 0..20_000u32 {
+            let k = (i * 7 % 61) as u8 + 30;
+            if i % 1000 == 0 {
+                va.set_unison(i % 2000 == 0);
+            }
+            if i % 3 == 0 {
+                va.note_off(k);
+            } else {
+                va.note_on(k);
+            }
+        }
+    });
+    // Poly-mod bus, routing and the cutoff smoother (P8.3).
+    let mut sm = dsp::filter_cv::CutoffSmoother::new(192_000.0, 1000.0);
+    let pw = dsp::pmod::OscBWaves {
+        saw: true,
+        pulse: false,
+        tri: true,
+    };
+    let pd = dsp::pmod::Dest {
+        freq_a: true,
+        pw_a: true,
+        filter: true,
+    };
+    guarded("poly-mod", &mut results, || {
+        for i in 0..20_000 {
+            let v = dsp::pmod::bus_v((i % 10) as f32, 0.0, (i % 5) as f32, pw, 7.0, 0.5, 3.0);
+            let r = dsp::pmod::route(v, pd);
+            block[0] = sm.process(1000.0 * (1.0 + r.filter_bus)) + r.freq_a_oct + r.pw_a_v;
+        }
+    });
+    // Wheel-mod source mix, wheel VCA and routing (P8.2).
+    let wm = dsp::wmod::WheelMod::new(dsp::noise::wheel_rms());
+    let mut wnoise = dsp::noise::WheelNoise::new(9, 48_000.0);
+    let dest = dsp::wmod::Dest {
+        freq_a: true,
+        freq_b: true,
+        pw_a: true,
+        pw_b: true,
+        filter: true,
+    };
+    guarded("wheel-mod", &mut results, || {
+        for i in 0..20_000 {
+            let bus = wm.process((i % 3) as f32 - 1.0, wnoise.process(), (i % 11) as f32, 0.7);
+            block[0] = dsp::wmod::route(bus, dest).freq_a_oct;
+        }
+    });
     // LFO (P8.1).
     let mut lfo = dsp::lfo::Lfo::new(48_000.0, 0.1);
     let all = dsp::lfo::Shapes {

@@ -114,3 +114,66 @@ mod tests {
         assert!((d(FilterCvIn { wmod: -1.0, ..base }) + 4.135).abs() < 5e-3);
     }
 }
+
+/// Cutoff smoother (P8.3, D-038): two one-pole low-passes in series on the cutoff in Hz,
+/// at `CUTOFF_SMOOTH_HZ`, run at the filter's own rate. Audio-rate poly-mod with corners
+/// (OSC B saw resets, triangle peaks) through the exponential law moves the cutoff over
+/// tens of kHz within a sample, and the ladder folds what it makes of that around its
+/// Nyquist. Smoothing the cutoff in Hz bounds that; DC gain 1, so static cutoffs are
+/// unchanged.
+pub const CUTOFF_SMOOTH_HZ: f32 = 10_000.0;
+
+#[derive(Clone, Debug)]
+pub struct CutoffSmoother {
+    a: f32,
+    s1: f32,
+    s2: f32,
+}
+
+impl CutoffSmoother {
+    /// `rate`: the filter's sample rate; `initial_hz`: starting cutoff.
+    pub fn new(rate: f32, initial_hz: f32) -> Self {
+        let a = 1.0 - libm::expf(-2.0 * core::f32::consts::PI * CUTOFF_SMOOTH_HZ / rate);
+        Self {
+            a,
+            s1: initial_hz,
+            s2: initial_hz,
+        }
+    }
+
+    #[inline]
+    pub fn process(&mut self, hz: f32) -> f32 {
+        self.s1 += self.a * (hz - self.s1);
+        self.s2 += self.a * (self.s1 - self.s2);
+        self.s2
+    }
+}
+
+#[cfg(test)]
+mod smoother_tests {
+    use super::*;
+
+    /// Static cutoff passes exactly; a 2 kHz modulation loses about 0.3 dB, a 10 kHz one
+    /// 6 dB (two poles at 10 kHz).
+    #[test]
+    fn smoother_response() {
+        let mut s = CutoffSmoother::new(192_000.0, 1000.0);
+        for _ in 0..1000 {
+            assert!((s.process(1000.0) - 1000.0).abs() < 1e-3);
+        }
+        for (f, db) in [(1920.0f32, -0.31), (10_000.0, -6.0)] {
+            let mut s = CutoffSmoother::new(192_000.0, 0.0);
+            let mut peak: f32 = 0.0;
+            for n in 0..192_000 {
+                let y = s.process(libm::sinf(
+                    2.0 * core::f32::consts::PI * f * n as f32 / 192_000.0,
+                ));
+                if n > 96_000 {
+                    peak = peak.max(y.abs());
+                }
+            }
+            let got = 20.0 * peak.log10();
+            assert!((got - db).abs() < 0.15, "{f} {got}");
+        }
+    }
+}

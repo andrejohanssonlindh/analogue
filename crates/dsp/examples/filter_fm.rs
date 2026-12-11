@@ -1,6 +1,7 @@
 //! P5.6 audio-rate cutoff FM: a band-limited saw (harmonics below 20 kHz) through the
 //! nonlinear ladder while the filter CV is modulated by a sine through the poly-mod path,
-//! with coefficients recomputed every sample from `filter_cv` + `cutoff_hz`.
+//! with coefficients recomputed every sample from `filter_cv` + `cutoff_hz`, through the
+//! cutoff smoother as in the voice (P8.3, D-038).
 //!
 //! Every input frequency is a multiple of g = fs / 1000.5, so the output is periodic in
 //! 2001 samples: correct components lie on multiples of g, and anything folded once
@@ -10,7 +11,7 @@
 //! and prints JSON per case: peak |y|, worst Newton iterations, all finite.
 
 use dsp::filter::{NR_MAX_ITER, NlLadder4, RES_KNOB_SELF_OSC, cutoff_hz, resonance_k};
-use dsp::filter_cv::{FilterCvIn, PMOD_BUS_MAX_V, PMOD_FILTER_GAIN, filter_cv};
+use dsp::filter_cv::{CutoffSmoother, FilterCvIn, PMOD_BUS_MAX_V, PMOD_FILTER_GAIN, filter_cv};
 use std::io::Write;
 
 const PERIOD: usize = 2001;
@@ -37,6 +38,7 @@ fn main() {
                 let knob = frac * RES_KNOB_SELF_OSC;
                 let name = format!("fm{fm_target}_d{depth_oct:.2}_r{knob}");
                 let mut f = NlLadder4::new();
+                let mut sm = CutoffSmoother::new(rate as f32, cutoff_hz(0.0));
                 if let Some((r, soft)) = limit {
                     f.set_cutoff_limit(r, soft);
                 }
@@ -58,7 +60,7 @@ fn main() {
                         pmod: m * depth_oct / full_oct,
                         ..Default::default()
                     });
-                    f.set(cutoff_hz(cv), rate as f32, resonance_k(knob));
+                    f.set(sm.process(cutoff_hz(cv)), rate as f32, resonance_k(knob));
                     let y = f.process(x as f32);
                     finite &= y.is_finite();
                     worst_it = worst_it.max(f.last_solve().0);

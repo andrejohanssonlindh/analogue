@@ -6,7 +6,7 @@
       "osc_b": 6.0,
       "filt_env": 6.0
     },
-    "source_note": "P-MOD buffer voltage at amount 10 with the source at full level. The bus load R4108 30 kOhm is on SD431; only the OTA bias current (via R4107 3.32 kOhm, R448 4.75 kOhm) is uncertain. Provisional, D-008. OSC B is bipolar (+-), the filter envelope unipolar (+).",
+    "source_note": "P-MOD buffer voltage at amount 10 with the source at full level. The bus load R4108 30 kOhm is on SD431; only the OTA bias current (via R4107 3.32 kOhm, R448 4.75 kOhm) is uncertain. Provisional, D-008. Reference level: OSC B triangle peak (+-11 mV at the OTA) or the envelope at peak. OSC B triangle is bipolar; saw and pulse are unipolar (+, up to about 2x the reference before compression), the filter envelope unipolar (+) (D-038).",
     "dest": {
       "freq_a": {
         "r_in": 301000.0,
