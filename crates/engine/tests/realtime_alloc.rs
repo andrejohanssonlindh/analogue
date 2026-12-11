@@ -146,11 +146,16 @@ fn realtime_paths_do_not_allocate() {
     so.set_noise(3, dsp::filter::SELF_NOISE_RMS);
     guarded("filter self-osc", &mut results, || {
         for i in 0..20_000 {
-            so.set(
-                cutoff_hz(4.0 + (i % 64) as f32 * 0.05),
-                96_000.0,
-                resonance_k(10.0),
-            );
+            let cv = dsp::filter_cv::filter_cv(&dsp::filter_cv::FilterCvIn {
+                cutoff_code: 40,
+                kbd: true,
+                key_v: (i % 64) as f32 * 0.05,
+                env_amount_code: 60,
+                env: (i % 100) as f32 / 100.0,
+                pmod: if i % 7 < 3 { 0.5 } else { -0.5 },
+                wmod: 0.1,
+            });
+            so.set(cutoff_hz(cv), 96_000.0, resonance_k(10.0));
             block[0] = so.process(0.0);
         }
     });

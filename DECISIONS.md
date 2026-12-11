@@ -29,6 +29,7 @@ and golden-file regenerations need an entry here first.
 - D-021 Filter solver choice: Newton-Raphson; how solver error is measured (P5.4)
 - D-022 Resonance law, self-oscillation level and trim, internal noise; stage saturation scale (P5.5)
 - D-023 Filter section asymmetry for second-harmonic pass-band distortion (P5.5a)
+- D-024 Filter cutoff control law; scope of the audio-rate cutoff FM bound (P5.6)
 
 ---
 
@@ -588,3 +589,37 @@ Effects measured after the change:
 - Self-oscillation pitch error 1.10 cents at 4×; the trim is unchanged, +0.01 cent at 440 Hz.
 - NR solver error worst −86.9 / −84.5 / −80.7 dB (2× / 4× / 8×); linearised −15.7 / −21.0 /
   −26.6 dB; total error vs the 8× reference NR −32.6 / −46.6 dB (2× / 4×). D-021 stands.
+
+## D-024 Filter cutoff control law; scope of the audio-rate cutoff FM bound (P5.6, 2026-12-11)
+Options considered: for the FM bound, (a) apply −60 dB at every poly-mod depth, or (b)
+apply it over the scope osc.sync_polymod uses (poly-mod up to 50 %, modulator ≤ 2 kHz)
+and report full depth.
+Control law (crates/dsp/src/filter_cv.rs), with nothing new chosen:
+- CUTOFF code/12 V [S2 4-11; D-007];
+- keyboard CV when FILT KBD is on, at 100 % [S3 2-7];
+- ENV AMOUNT × envelope × 8 octaves, positive only [D-008];
+- poly-mod 6 V × 100k/54.9k = 10.93 octaves and wheel-mod 0.55 V × 100k/13.3k =
+  4.14 octaves (spec/routing.json, D-008; tests/python/test_p5_cutoff.py checks the
+  constants against that file).
+The total goes through filter::cutoff_hz (D-022). Coefficients are recomputed every
+sample.
+Evidence (tools/filter_fm_report.py, reports/filter-fm.json):
+- Saw input, centre cutoff 1 kHz, sine poly-mod at about 190 / 770 / 1920 Hz, RESONANCE
+  0 / 3.5 / 6.5.
+- Alias is the power folded once around fs/2 (off the exact input grid), relative to the
+  correct components, 20 Hz–20 kHz.
+- 4×: worst −124.8 dB at depth 1 octave, −117.0 at 3, −78.4 at 5.46 (50 %), −24.0 at 10.93
+  (100 %).
+- 2×: −116.3 / −117.3 / −44.5 / −18.6 dB.
+- Every case finite and bounded. In scope, at most 3 Newton iterations.
+- At full depth, the cutoff spends part of each cycle at its clamp (0.45 fs; 86 kHz at 4×).
+  There the resonant peak rings near Nyquist and its FM sidebands fold. The Newton solve
+  hits the 16-iteration cap on 0.1 % of samples, with residual ≤ 1.6e-6 against a
+  tolerance of 1e-6. Rounding is not the cause: adding the g·f terms to the tolerance
+  scale changed nothing, so it was reverted.
+- At RESONANCE ≥ 7 the filter self-oscillates at its own pitch, which is off the input
+  grid, so those cases are not alias measurements and are excluded.
+Choice and reason: (b). It is the same bound and scope as the oscillator FM. Inside it, 4×
+has 18 dB to spare and 2× fails, which is further evidence for P5.9 (with D-019).
+Full-depth audio-rate cutoff FM is a known limitation at 4×; task P5.6a looks at
+mitigations (lower clamp with level compensation, or band-limiting the cutoff CV).

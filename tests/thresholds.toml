@@ -25,6 +25,9 @@ max_dev_db = { max = 0.5, unit = "dB", note = "Small-signal (-60 dBFS) response 
 [filter.selfosc]
 pitch_error_cents = { max = 5.0, unit = "cents", note = "Self-oscillation pitch vs cutoff control law, 50 Hz-10 kHz, after calibration; absolute error" }
 
+[filter.fm]
+alias_db = { max = -60.0, unit = "dB", note = "Audio-rate cutoff FM via poly-mod up to 50 % (5.46 oct), modulator <= 2 kHz, resonance below self-oscillation, saw input, 4x; same bound as osc.sync_polymod.alias_db (D-024)" }
+
 [filter.solver]
 error_energy_db = { max = -60.0, unit = "dB", note = "Chosen solver vs reference Newton-Raphson at 8x, tight tolerance, drive and resonance sweeps" }
 

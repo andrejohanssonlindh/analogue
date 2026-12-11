@@ -1,0 +1,758 @@
+{
+  "summary": {
+    "4x": {
+      "in_scope": {
+        "worst_alias_db": -78.35,
+        "finite_and_bounded": true,
+        "worst_iters": 3,
+        "cap_hit": false
+      },
+      "all_depths": {
+        "worst_alias_db": -24.0,
+        "finite_and_bounded": true,
+        "worst_iters": 16,
+        "cap_hit": true
+      }
+    },
+    "2x": {
+      "in_scope": {
+        "worst_alias_db": -44.47,
+        "finite_and_bounded": true,
+        "worst_iters": 16,
+        "cap_hit": true
+      },
+      "all_depths": {
+        "worst_alias_db": -18.57,
+        "finite_and_bounded": true,
+        "worst_iters": 16,
+        "cap_hit": true
+      }
+    }
+  },
+  "cases": {
+    "4x": {
+      "fm190_d1.00_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.7323,
+        "worst_iters": 1,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -135.14
+      },
+      "fm190_d1.00_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.6127,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -134.22
+      },
+      "fm190_d1.00_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5264,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -122.09
+      },
+      "fm190_d3.00_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.8,
+        "worst_iters": 1,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -138.32
+      },
+      "fm190_d3.00_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.643,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.03
+      },
+      "fm190_d3.00_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.5757,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -120.4
+      },
+      "fm190_d5.46_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 0.8456,
+        "worst_iters": 1,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -139.18
+      },
+      "fm190_d5.46_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.5883,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -129.91
+      },
+      "fm190_d5.46_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.5609,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -121.62
+      },
+      "fm190_d10.93_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 0.8955,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -117.92
+      },
+      "fm190_d10.93_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.517,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -129.15
+      },
+      "fm190_d10.93_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.4467,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -78.19
+      },
+      "fm770_d1.00_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.7731,
+        "worst_iters": 1,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.8
+      },
+      "fm770_d1.00_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.615,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -126.94
+      },
+      "fm770_d1.00_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5404,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -129.54
+      },
+      "fm770_d3.00_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.8858,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -135.21
+      },
+      "fm770_d3.00_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.6081,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -130.58
+      },
+      "fm770_d3.00_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.5076,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -118.56
+      },
+      "fm770_d5.46_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 0.9291,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -138.41
+      },
+      "fm770_d5.46_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.6077,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -134.44
+      },
+      "fm770_d5.46_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.521,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -92.88
+      },
+      "fm770_d10.93_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 0.9899,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -96.25
+      },
+      "fm770_d10.93_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.6121,
+        "worst_iters": 4,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -81.86
+      },
+      "fm770_d10.93_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.491,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -44.3
+      },
+      "fm1920_d1.00_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.7897,
+        "worst_iters": 1,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -134.22
+      },
+      "fm1920_d1.00_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.6171,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.25
+      },
+      "fm1920_d1.00_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5305,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -124.21
+      },
+      "fm1920_d3.00_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.8947,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -138.1
+      },
+      "fm1920_d3.00_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.6281,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.95
+      },
+      "fm1920_d3.00_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.5151,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -115.9
+      },
+      "fm1920_d5.46_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 0.9824,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -139.43
+      },
+      "fm1920_d5.46_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.6345,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.38
+      },
+      "fm1920_d5.46_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.519,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -78.35
+      },
+      "fm1920_d10.93_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 1.0415,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -80.4
+      },
+      "fm1920_d10.93_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.5653,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -66.47
+      },
+      "fm1920_d10.93_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.4616,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -24.0
+      }
+    },
+    "2x": {
+      "fm190_d1.00_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.8514,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -137.34
+      },
+      "fm190_d1.00_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.6421,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -132.64
+      },
+      "fm190_d1.00_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5153,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -124.31
+      },
+      "fm190_d3.00_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.8901,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -134.12
+      },
+      "fm190_d3.00_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.6559,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -131.82
+      },
+      "fm190_d3.00_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.593,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -126.23
+      },
+      "fm190_d5.46_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 0.9167,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -127.99
+      },
+      "fm190_d5.46_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.6238,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -130.35
+      },
+      "fm190_d5.46_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.5646,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -69.93
+      },
+      "fm190_d10.93_r0": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 0.9444,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -102.15
+      },
+      "fm190_d10.93_r3.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.5865,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -100.66
+      },
+      "fm190_d10.93_r6.5": {
+        "fm_hz": 191.904,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.5094,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -56.98
+      },
+      "fm770_d1.00_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.8653,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -136.64
+      },
+      "fm770_d1.00_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.6428,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -129.87
+      },
+      "fm770_d1.00_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5196,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -119.9
+      },
+      "fm770_d3.00_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.9395,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -134.6
+      },
+      "fm770_d3.00_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.6382,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -133.4
+      },
+      "fm770_d3.00_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.5572,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -116.65
+      },
+      "fm770_d5.46_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 0.9682,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -108.97
+      },
+      "fm770_d5.46_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.6299,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -104.17
+      },
+      "fm770_d5.46_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.5333,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -44.89
+      },
+      "fm770_d10.93_r0": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 1.0229,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -80.51
+      },
+      "fm770_d10.93_r3.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.5831,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -58.91
+      },
+      "fm770_d10.93_r6.5": {
+        "fm_hz": 767.616,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.4731,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -33.55
+      },
+      "fm1920_d1.00_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 0,
+        "peak": 0.8917,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -135.58
+      },
+      "fm1920_d1.00_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 3.5,
+        "peak": 0.644,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -130.99
+      },
+      "fm1920_d1.00_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 1,
+        "knob": 6.5,
+        "peak": 0.5174,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -120.54
+      },
+      "fm1920_d3.00_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 0,
+        "peak": 0.9349,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -137.36
+      },
+      "fm1920_d3.00_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 3.5,
+        "peak": 0.6494,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -131.58
+      },
+      "fm1920_d3.00_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 3,
+        "knob": 6.5,
+        "peak": 0.559,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -121.68
+      },
+      "fm1920_d5.46_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 0,
+        "peak": 1.021,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -91.39
+      },
+      "fm1920_d5.46_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 3.5,
+        "peak": 0.6096,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -63.03
+      },
+      "fm1920_d5.46_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 5.464481,
+        "knob": 6.5,
+        "peak": 0.476,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -44.47
+      },
+      "fm1920_d10.93_r0": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 0,
+        "peak": 1.1099,
+        "worst_iters": 2,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -51.07
+      },
+      "fm1920_d10.93_r3.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 3.5,
+        "peak": 0.445,
+        "worst_iters": 3,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -39.98
+      },
+      "fm1920_d10.93_r6.5": {
+        "fm_hz": 1919.04,
+        "depth_oct": 10.928962,
+        "knob": 6.5,
+        "peak": 0.5114,
+        "worst_iters": 16,
+        "cap": 16,
+        "finite": true,
+        "alias_db": -18.57
+      }
+    }
+  }
+}

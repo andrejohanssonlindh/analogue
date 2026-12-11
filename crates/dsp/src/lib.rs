@@ -18,6 +18,7 @@ pub mod drift;
 pub mod expconv;
 pub mod fastmath;
 pub mod filter;
+pub mod filter_cv;
 #[rustfmt::skip]
 mod minblep_table;
 pub mod osc;

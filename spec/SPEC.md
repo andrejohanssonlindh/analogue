@@ -296,6 +296,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - ENVELOPE AMOUNT: a VCA (3280, U422 half) scaling the filter envelope into the filter
   summer; positive only (no inversion) [S3 2-7; S2 2-9; SD431].
 - Maximum envelope depth (octaves at amount 10, sustain at peak) is UNVERIFIED [D-008].
+- Implemented control law and the scope of its audio-rate FM test: [D-024].
 
 ## 5. Envelopes, VCAs, mixer, noise and output
 
