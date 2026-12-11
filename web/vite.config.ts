@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 // SharedArrayBuffer (parameter ring buffer) needs cross-origin isolation.
@@ -12,5 +13,14 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? "/",
   server: { headers: isolationHeaders, port: 5173, strictPort: true },
   preview: { headers: isolationHeaders, port: 4173, strictPort: true },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    // Multi-page: the app and the audition pages (P5.10).
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
+      },
+    },
+  },
 });

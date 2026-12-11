@@ -71,8 +71,8 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.8 SPICE cross-check attempt (ngspice behavioural OTA cascade) (deps: P5.5) — comparison report, or BLOCKERS entry if not credible
 - [x] P5.9 Oversampling factor 2x vs 4x measurement; DECISIONS entry (deps: P5.6) — report generated
 - [x] P5.9a Filter CPU: NR ladder at 4x is 648 ns per voice per 48 kHz output sample (D-028); cut per-sample coefficient cost, saturator cost, SIMD across voices (deps: P5.9) — 4x filter <= 42 ns per voice per output sample in a native benchmark (40 % of the cpu.native_realtime_factor budget) with all filter thresholds still met, or DECISIONS entry with measured trade-offs
-- [ ] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
-- [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN]
+- [x] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
+- [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN] — open https://andrejohanssonlindh.github.io/analogue/audition/filter.html (or `npm --prefix web run dev`, then http://localhost:5173/audition/filter.html); 13 clips with spectrograms and what to listen for; write notes under one heading per clip id.
 - [ ] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10) — verifier PASS logged
 - [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
 

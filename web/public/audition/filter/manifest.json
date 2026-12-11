@@ -1,0 +1,138 @@
+{
+  "task": "P5.10",
+  "renderer": "crates/dsp/examples/filter_audition.rs via tools/filter_audition.py",
+  "sample_rate": 48000,
+  "normalisation": "peak -3.0 dBFS per group (clips in a group share one gain)",
+  "clips": [
+    {
+      "id": "sweep_res0",
+      "group": "sweep",
+      "title": "Cutoff sweep, RESONANCE 0",
+      "listen": "Saw 110 Hz, cutoff swept 0.5 \u2192 9.5 V (about 20 Hz \u2192 10 kHz) over 6 s. Smooth 24 dB/oct opening, no zipper or steps.",
+      "audio": "sweep_res0.wav",
+      "image": "sweep_res0.png",
+      "seconds": 6.5,
+      "gain_db": -22.94
+    },
+    {
+      "id": "sweep_res5",
+      "group": "sweep",
+      "title": "Cutoff sweep, RESONANCE 5",
+      "listen": "Same sweep. A clear resonant peak follows the cutoff; the bass thins as resonance rises (passband loss).",
+      "audio": "sweep_res5.wav",
+      "image": "sweep_res5.png",
+      "seconds": 6.5,
+      "gain_db": -22.94
+    },
+    {
+      "id": "sweep_res7_5",
+      "group": "sweep",
+      "title": "Cutoff sweep, RESONANCE 7.5",
+      "listen": "Just below self-oscillation. Strong whistling peak; check for harshness or ringing that sounds digital.",
+      "audio": "sweep_res7_5.wav",
+      "image": "sweep_res7_5.png",
+      "seconds": 6.5,
+      "gain_db": -22.94
+    },
+    {
+      "id": "sweep_res7_5_2x",
+      "group": "sweep",
+      "title": "Cutoff sweep, RESONANCE 7.5, 2\u00d7 oversampling",
+      "listen": "The same at 2\u00d7 (the overload fallback, D-028). Compare the top of the sweep with the 4\u00d7 clip.",
+      "audio": "sweep_res7_5_2x.wav",
+      "image": "sweep_res7_5_2x.png",
+      "seconds": 6.5,
+      "gain_db": -22.94
+    },
+    {
+      "id": "selfosc_glide",
+      "group": "selfosc",
+      "title": "Self-oscillation, glide",
+      "listen": "No input, RESONANCE 10. Holds 440 Hz (5.75 V, the calibration point), glides up two octaves, down three, back. Near-sine with slight even harmonics.",
+      "audio": "selfosc_glide.wav",
+      "image": "selfosc_glide.png",
+      "seconds": 7.0,
+      "gain_db": -2.98
+    },
+    {
+      "id": "selfosc_keyboard",
+      "group": "selfosc",
+      "title": "Self-oscillation played from the keyboard",
+      "listen": "CUTOFF 2.000 V, KBD on, RESONANCE 10, keys A3 C#4 E4 A4 E4 C#4 A3 E3. The pitch should follow in tuned semitone steps (key A3 sounds at 440 Hz with this CUTOFF).",
+      "audio": "selfosc_keyboard.wav",
+      "image": "selfosc_keyboard.png",
+      "seconds": 4.2,
+      "gain_db": -2.98
+    },
+    {
+      "id": "drive_0_25",
+      "group": null,
+      "title": "Drive \u00d70.25",
+      "listen": "Saw 110 Hz at a quarter of nominal level, cutoff 800 Hz, RESONANCE 5. Nearly linear.",
+      "audio": "drive_0_25.wav",
+      "image": "drive_0_25.png",
+      "seconds": 3.0,
+      "gain_db": -1.09
+    },
+    {
+      "id": "drive_1",
+      "group": null,
+      "title": "Drive \u00d71 (nominal)",
+      "listen": "Nominal level: slight thickening, resonance a little tamed.",
+      "audio": "drive_1.wav",
+      "image": "drive_1.png",
+      "seconds": 3.0,
+      "gain_db": -20.11
+    },
+    {
+      "id": "drive_4",
+      "group": null,
+      "title": "Drive \u00d74",
+      "listen": "Four times nominal: audible saturation, resonance pushed down, more even harmonics. Each drive clip is normalised separately.",
+      "audio": "drive_4.wav",
+      "image": "drive_4.png",
+      "seconds": 3.0,
+      "gain_db": -33.96
+    },
+    {
+      "id": "bass_line",
+      "group": "bass",
+      "title": "Resonant bass line",
+      "listen": "120 BPM eighths, saw, CUTOFF code 30, KBD on, RESONANCE 7, fast filter envelope at 5 octaves. Gate envelope only (the ADSR is Phase 6).",
+      "audio": "bass_line.wav",
+      "image": "bass_line.png",
+      "seconds": 8.4,
+      "gain_db": -19.87
+    },
+    {
+      "id": "cutoff_fm",
+      "group": "fm",
+      "title": "Audio-rate cutoff FM",
+      "listen": "Saw 110 Hz into the filter at 1 kHz, RESONANCE 5; poly-mod from a 330 Hz sine, amount 0 \u2192 5 over 4 s. Growls and sidebands; no aliasing hiss.",
+      "audio": "cutoff_fm.wav",
+      "image": "cutoff_fm.png",
+      "seconds": 4.5,
+      "gain_db": -20.84
+    },
+    {
+      "id": "unison_slop0",
+      "group": "unison",
+      "title": "Five voices, identical filters",
+      "listen": "Five voices on A2, slightly detuned, cutoff 600 Hz, RESONANCE 7.8, all filters nominal (slop 0).",
+      "audio": "unison_slop0.wav",
+      "image": "unison_slop0.png",
+      "seconds": 4.0,
+      "gain_db": -15.42
+    },
+    {
+      "id": "unison_slop1",
+      "group": "unison",
+      "title": "Five voices, per-voice tolerances",
+      "listen": "The same with each voice's filter offset, CV scale and resonance scale drawn from its tolerance profile (slop 1, D-026). Resonance differs voice to voice.",
+      "audio": "unison_slop1.wav",
+      "image": "unison_slop1.png",
+      "seconds": 4.0,
+      "gain_db": -15.42
+    }
+  ]
+}

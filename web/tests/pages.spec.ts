@@ -38,3 +38,22 @@ test("without COOP/COEP the app reports the message-port fallback", async ({ pag
   expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false);
   await expect(page.getByText("message-port audio path")).toBeVisible();
 });
+
+test("filter audition page and its clips load under /analogue/ (P5.10)", async ({ page, request }) => {
+  const failed: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("pageerror", (e) => failed.push(e.message));
+  const response = await page.goto("./audition/filter.html");
+  expect(response?.status()).toBe(200);
+  const players = page.locator("audio[data-clip]");
+  await expect(players.first()).toBeVisible();
+  const srcs = await players.evaluateAll((els) => els.map((e) => (e as HTMLAudioElement).src));
+  expect(srcs.length).toBeGreaterThanOrEqual(10);
+  for (const src of srcs) {
+    expect(new URL(src).pathname.startsWith("/analogue/audition/filter/")).toBe(true);
+    expect((await request.get(src)).status(), src).toBe(200);
+  }
+  expect(failed).toEqual([]);
+});
