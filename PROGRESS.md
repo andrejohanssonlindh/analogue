@@ -66,3 +66,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.4 minBLEP/minBLAMP tables (Kaiser sinc 20-32 kHz transition, 106 dB stop, min phase, OS 64, L 32, Hermite): worst saw/pulse alias <=1k -104.9, <=4k -120.0, <=8k -111.9 dB (all pass); no droop; 47.8 ns/sample (3 outputs)
 2026-12-11 P4.5 2x-oversampled polyBLEP2 + halfband decimation: saw alias 440 -64.9, pulse10 3520 -47.0 dB (fails -90/-70); saw 16 kHz -0.8 dB; 48.9 ns/sample; latency 14 samples
 2026-12-11 P4.6 chose minBLEP (D-015): osc.alias <=1k -104.9, <=4k -120.0, <=8k -111.9 dB (all pass); 12 ns/sample at 440 Hz, 123 at 7 kHz (3 outputs); dsp::blosc::VoiceOsc
+2026-12-11 P4.7 hard sync via step_sync/last_reset (D-011) with BLEP+BLAMP at the reset: worst saw/pulse alias -72.8 dB (thr -60) over f0 110/440/1760 x ratios 1.5-7.9; tri <= -77.3; reports/osc-sync.json

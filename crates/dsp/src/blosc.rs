@@ -8,6 +8,10 @@
 //! - pulse falling edge where p crosses the PW threshold w (both may move within the
 //!   sample: linear in time).
 //!
+//! Hard sync (P4.7, D-011): `step_sync` resets the phase at a fractional time given by
+//! the master's `last_reset`; the saw, triangle (value and slope) and pulse jumps get
+//! BLEP/BLAMP corrections at that time.
+//!
 //! The finite reset of D-014 (well under a microsecond) is treated as an instant step
 //! here: its spectral effect is far above the audio band. Its effect on pitch is kept,
 //! because callers pass the effective frequency (`osc::effective_hz`).
@@ -30,6 +34,7 @@ pub struct BlOsc<B: Bandlimiter> {
     phase: f32,
     w: f32,
     high: bool,
+    reset_at: Option<f32>,
     saw: B,
     tri: B,
     pulse: B,
@@ -45,6 +50,7 @@ impl<B: Bandlimiter + Default> BlOsc<B> {
             phase,
             w,
             high: phase < w,
+            reset_at: None,
             saw: B::default(),
             tri: B::default(),
             pulse: B::default(),
@@ -59,74 +65,128 @@ impl<B: Bandlimiter> BlOsc<B> {
         self.phase
     }
 
+    /// Fraction (0, 1] of the last sample interval at which the saw reset, if it did:
+    /// the sync source for another oscillator (D-011).
+    pub fn last_reset(&self) -> Option<f32> {
+        self.reset_at
+    }
+
     /// Advances one sample at frequency `f_hz` (effective, Hz) and PWM voltage `pw_v`,
     /// and returns the band-limited outputs `LATENCY` samples late.
     #[inline]
     pub fn step(&mut self, f_hz: f32, pw_v: f32) -> OscOut {
+        self.step_sync(f_hz, pw_v, None)
+    }
+
+    /// As [`step`](Self::step), with hard sync: `Some(x)` forces the phase to 0 at
+    /// fraction `x` of this sample interval (P4.7, D-011), with BLEP/BLAMP corrections
+    /// for the jumps it causes.
+    #[inline]
+    pub fn step_sync(&mut self, f_hz: f32, pw_v: f32, sync: Option<f32>) -> OscOut {
         let dp = (f_hz * self.inv_fs).clamp(0.0, MAX_DP);
-        let p0 = self.phase;
-        let w0 = self.w;
         let w1 = pw_v / PW_FULL_V;
-        let dw = w1 - w0;
-        let mut p1 = p0 + dp;
-        let tri_ds = 2.0 * 2.0 * TRI_PEAK_V * dp; // slope change, volts per sample
-
-        // Triangle corner at p = 1/2 (cannot coincide with a reset when dp < 1/2).
-        if p0 < 0.5 && p1 >= 0.5 {
-            let x = (0.5 - p0) / dp;
-            self.tri.add_corner(1.0 - x, tri_ds);
-        }
-
-        // Pulse: state s(x) = p(x) < w(x) on each side of a possible reset.
-        let cross = |p_start: f32| {
-            let den = dp - dw;
-            if den.abs() > 1e-12 {
-                (w0 - p_start) / den
-            } else {
-                1.0
-            }
+        let iv = Interval {
+            dp,
+            w0: self.w,
+            dw: w1 - self.w,
         };
-        let mut high = self.high;
-
-        if p1 >= 1.0 {
-            let xw = (1.0 - p0) / dp;
-            let w_at = w0 + xw * dw;
-            // Before the reset.
-            let pre_end = w_at > 1.0;
-            edge(
-                &mut self.pulse,
-                &mut high,
-                cross(p0).clamp(0.0, xw),
-                pre_end,
-            );
-            // The reset itself.
-            self.saw.add_step(1.0 - xw, -SAW_PEAK_V);
-            self.tri.add_corner(1.0 - xw, -tri_ds);
-            edge(&mut self.pulse, &mut high, xw, w_at > 0.0);
-            // After the reset.
-            p1 -= 1.0;
-            let end = p1 < w1;
-            edge(
-                &mut self.pulse,
-                &mut high,
-                cross(p0 - 1.0).clamp(xw, 1.0),
-                end,
-            );
-        } else {
-            let end = p1 < w1;
-            edge(&mut self.pulse, &mut high, cross(p0), end);
+        self.reset_at = None;
+        match sync {
+            Some(xs) => {
+                let xs = xs.clamp(0.0, 1.0);
+                self.advance(&iv, 0.0, xs);
+                self.hard_reset(&iv, xs);
+                self.advance(&iv, xs, 1.0);
+            }
+            None => self.advance(&iv, 0.0, 1.0),
         }
-
-        self.phase = p1;
         self.w = w1;
-        self.high = high;
-        let s = p1;
+        let s = self.phase;
         OscOut {
             saw: self.saw.process(s * SAW_PEAK_V),
             tri: self.tri.process((2.0 * s - 1.0).abs() * TRI_PEAK_V),
-            pulse: self.pulse.process(if high { PULSE_HIGH_V } else { 0.0 }),
+            pulse: self
+                .pulse
+                .process(if self.high { PULSE_HIGH_V } else { 0.0 }),
         }
     }
+
+    /// Runs the phase from interval fraction `x0` to `x1`, registering every event.
+    #[inline]
+    fn advance(&mut self, iv: &Interval, x0: f32, x1: f32) {
+        let dp = iv.dp;
+        let ps = self.phase;
+        let pe = ps + (x1 - x0) * dp;
+        // Slope change of the triangle at its corners, volts per sample.
+        let tri_ds = 4.0 * TRI_PEAK_V * dp;
+        // Time x at which p(x) = w(x), for p(x) = p_at_x0 + (x - x0) dp.
+        let cross = |p_at_x0: f32| {
+            let den = dp - iv.dw;
+            if den.abs() > 1e-12 {
+                (iv.w0 - p_at_x0 + x0 * dp) / den
+            } else {
+                x1
+            }
+        };
+
+        // Triangle corner at p = 1/2 (cannot share a segment with a reset: dp < 1/2).
+        if ps < 0.5 && pe >= 0.5 {
+            let x = x0 + (0.5 - ps) / dp;
+            self.tri.add_corner(1.0 - x, tri_ds);
+        }
+        if pe >= 1.0 {
+            let xw = x0 + (1.0 - ps) / dp;
+            let w_at = iv.w0 + xw * iv.dw;
+            // Before the reset, then the reset, then after it.
+            let x = cross(ps).clamp(x0, xw);
+            edge(&mut self.pulse, &mut self.high, x, w_at > 1.0);
+            self.saw.add_step(1.0 - xw, -SAW_PEAK_V);
+            self.tri.add_corner(1.0 - xw, -tri_ds);
+            edge(&mut self.pulse, &mut self.high, xw, w_at > 0.0);
+            self.reset_at = Some(xw);
+            let p_end = pe - 1.0;
+            let x = cross(ps - 1.0).clamp(xw, x1);
+            edge(
+                &mut self.pulse,
+                &mut self.high,
+                x,
+                p_end < iv.w0 + x1 * iv.dw,
+            );
+            self.phase = p_end;
+        } else {
+            let x = cross(ps).clamp(x0, x1);
+            edge(&mut self.pulse, &mut self.high, x, pe < iv.w0 + x1 * iv.dw);
+            self.phase = pe;
+        }
+    }
+
+    /// Hard sync at interval fraction `xs`: phase to 0 with the jumps it causes.
+    #[inline]
+    fn hard_reset(&mut self, iv: &Interval, xs: f32) {
+        let p = self.phase;
+        let d = 1.0 - xs;
+        self.saw.add_step(d, -SAW_PEAK_V * p);
+        // Triangle: value jumps to its peak and the slope turns downward.
+        let tri_now = (2.0 * p - 1.0).abs() * TRI_PEAK_V;
+        self.tri.add_step(d, TRI_PEAK_V - tri_now);
+        let slope = 2.0 * TRI_PEAK_V * iv.dp;
+        let before = if p < 0.5 { -slope } else { slope };
+        self.tri.add_corner(d, -slope - before);
+        edge(
+            &mut self.pulse,
+            &mut self.high,
+            xs,
+            iv.w0 + xs * iv.dw > 0.0,
+        );
+        self.phase = 0.0;
+    }
+}
+
+/// One sample interval's frequency and pulse-width motion.
+struct Interval {
+    dp: f32,
+    w0: f32,
+    dw: f32,
 }
 
 /// Candidate C (P4.5): the oscillator at twice the sample rate with 2-point polyBLEP
@@ -285,5 +345,54 @@ mod tests {
             saw += o.step(441.0, 2.5).saw as f64;
         }
         assert!((saw / n as f64 - 5.0).abs() < 0.02);
+    }
+
+    fn synced(ratio: f32, f: f32, n: usize) -> Vec<OscOut> {
+        let mut m: VoiceOsc = BlOsc::new(FS, 0.0, 2.5);
+        let mut s: VoiceOsc = BlOsc::new(FS, 0.0, 2.5);
+        (0..n)
+            .map(|_| {
+                m.step(f, 2.5);
+                s.step_sync(ratio * f, 2.5, m.last_reset())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn sync_at_integer_ratio_equals_free_running() {
+        let a = synced(2.0, 441.0, 600);
+        let mut free: VoiceOsc = BlOsc::new(FS, 0.0, 2.5);
+        for (n, o) in a.iter().enumerate() {
+            let b = free.step(882.0, 2.5);
+            // The free-running reference drifts against the master by f32 rounding.
+            assert!((o.saw - b.saw).abs() < 1e-2, "{n}: {} {}", o.saw, b.saw);
+            assert!((o.tri - b.tri).abs() < 1e-2, "{n}");
+            assert!((o.pulse - b.pulse).abs() < 2e-2, "{n}");
+        }
+    }
+
+    #[test]
+    fn synced_output_repeats_with_the_master_period() {
+        // Master 480 Hz = 100 samples; slave 1.7x. After settling, x[n] = x[n + 100].
+        let v = synced(1.7, 480.0, 2000);
+        for n in 1000..1800 {
+            assert!((v[n].saw - v[n + 100].saw).abs() < 1e-3, "{n}");
+            assert!((v[n].tri - v[n + 100].tri).abs() < 1e-3, "{n}");
+            assert!((v[n].pulse - v[n + 100].pulse).abs() < 1e-3, "{n}");
+        }
+    }
+
+    /// No runaway. Wide bounds: the minimum-phase kernel overshoots each jump by about
+    /// 18 % (D-015), and at high slave rates the ringing of successive jumps overlaps
+    /// (spectrally clean: reports/osc-sync.json).
+    #[test]
+    fn synced_levels_stay_in_range() {
+        for ratio in [1.5f32, 3.7, 7.9] {
+            for o in synced(ratio, 1000.0, 20_000).iter().skip(100) {
+                assert!(o.saw > -5.0 && o.saw < 15.0, "{ratio}: {}", o.saw);
+                assert!(o.tri > -5.0 && o.tri < 10.0, "{ratio}: {}", o.tri);
+                assert!(o.pulse > -7.0 && o.pulse < 20.0, "{ratio}: {}", o.pulse);
+            }
+        }
     }
 }

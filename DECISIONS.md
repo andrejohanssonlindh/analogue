@@ -342,3 +342,8 @@ Hot-path cost is to be reduced in the engine (compute only switched-on waveforms
 them into one corrector per destination, SIMD over the 32 taps) and checked against the
 CPU thresholds in Phase 13; if those fail, revisit with a shorter table (fewer taps)
 before changing method. `dsp::blosc::VoiceOsc` names the choice.
+Note (P4.7): the minimum-phase kernel overshoots a step by about 18 % (a free-running saw
+reaches −1.8 V at 440 Hz against 9 % for a linear-phase kernel) and rings near Nyquist,
+because the kernel passes up to about 26 kHz (folding to 22–24 kHz). Inaudible and outside
+the alias band, but it raises peak levels into the mixer; revisit with a lower cutoff if a
+later stage (filter drive, P5) shows it.
