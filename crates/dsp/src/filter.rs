@@ -63,6 +63,37 @@ impl Ladder4 {
     }
 }
 
+/// Fixed correction for the trapezoidal frequency warp, applied after the ladder (P5.1,
+/// D-019). The trapezoidal map makes a one-pole's stopband fall faster than the analog
+/// one by r(f) = tan(pi f / fs) / (pi f / fs); a symmetric 3-tap FIR
+/// [-c, 1 + 2c, -c] has gain 1 + 2c (1 - cos w) ~ 1 + 4c x^2 (x = pi f / fs), and
+/// r^p ~ 1 + p x^2 / 3, so c = p / 12 restores r^p. `WARP_EQ_POWER` = 2 (two stages' worth)
+/// balances the stopband against the passband near cutoff. Latency one sample, linear
+/// phase, outside the feedback loop.
+pub const WARP_EQ_POWER: f32 = 2.0;
+
+#[derive(Clone, Debug, Default)]
+pub struct WarpEq {
+    x1: f32,
+    x2: f32,
+}
+
+impl WarpEq {
+    const C: f32 = WARP_EQ_POWER / 12.0;
+
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32) -> f32 {
+        let y = (1.0 + 2.0 * Self::C) * self.x1 - Self::C * (x + self.x2);
+        self.x2 = self.x1;
+        self.x1 = x;
+        y
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,5 +141,22 @@ mod tests {
             peak = peak.max(f.process(x).abs());
         }
         assert!(peak.is_finite() && peak < 20.0, "{peak}");
+    }
+
+    #[test]
+    fn warp_eq_has_unit_dc_gain_and_lifts_the_top() {
+        let mut e = WarpEq::new();
+        let mut y = 0.0;
+        for _ in 0..10 {
+            y = e.process(1.0);
+        }
+        assert!((y - 1.0).abs() < 1e-6);
+        // Alternating input (Nyquist): gain 1 + 4c.
+        let mut e = WarpEq::new();
+        let mut y = 0.0;
+        for n in 0..10 {
+            y = e.process(if n % 2 == 0 { 1.0 } else { -1.0 });
+        }
+        assert!((y.abs() - (1.0 + 4.0 * WARP_EQ_POWER / 12.0)).abs() < 1e-6);
     }
 }

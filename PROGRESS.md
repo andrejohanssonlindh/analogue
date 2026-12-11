@@ -72,3 +72,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.10 per-oscillator drift walk (1.5 c RMS x slop, tau 60 s, retune zeroes) + seeded start phase (0 at slop 0) (D-018): drift RMS 1.449 c at slop 1, 0 at slop 0, max 6.1 c/1 h; rendered pitch tracks drift within 0.001 c
 2026-12-11 P4.12 alloc guard extended to oscillator steps (step/step_sync/step_full, PolyBlep4, Os2Osc), pitch path (pitch, drift, expconv+bias), filter ladder: realtime.allocations_in_process 0
 2026-12-11 P4.13 D-016 FM threshold scope: saw/pulse only because OSC A has no triangle output [S3 2-4]
+2026-12-11 P5.1 linear TPT 4-pole ladder, zero-delay feedback in closed form, + 3-tap warp-correction EQ (D-019): max dev 0.373 dB at 4x (thr 0.5); 1.84 dB at 2x (P5.9 must weigh)

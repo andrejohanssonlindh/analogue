@@ -4,8 +4,8 @@ Renders impulse responses with crates/dsp/examples/filter_response.rs and compar
 magnitude over 20 Hz-16 kHz, cutoffs 100 Hz-10 kHz, k in {0, 1, 2, 3}, at the 2x and 4x
 internal rates. Points where the prototype is more than FLOOR_DB below its DC gain are not
 compared (they sit below the -60 dBFS excitation's own range; D-019).
-Writes reports/filter-linear.json; with --metric also reports/metrics/filter_linear.json
-for the rate given (default 2x).
+Writes reports/filter-linear.json and reports/metrics/filter_linear.json
+(filter.linear.max_dev_db at the 4x internal rate, D-019).
 """
 
 from __future__ import annotations
@@ -58,6 +58,9 @@ def report() -> dict:
     r = {"floor_db": FLOOR_DB, "band_hz": [20, 16000], "max_dev_db": out}
     (ROOT / "reports" / "filter-linear.json").write_text(json.dumps(r, indent=2) + "\n",
                                                         encoding="utf-8", newline="\n")
+    (ROOT / "reports" / "metrics" / "filter_linear.json").write_text(
+        json.dumps({"filter.linear.max_dev_db": out["4x_worst_db"]}, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
     return r
 
 

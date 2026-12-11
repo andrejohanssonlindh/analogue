@@ -59,7 +59,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P4.13 Verifier fix: D-016 FM threshold scope states the hardware reason (OSC A has no triangle) (deps: P4.8) — D-016 and osc-polymod.json updated
 
 ## Phase 5 — Filter
-- [ ] P5.1 Linear ZDF 4-pole with global feedback (deps: P3.7, P1.9) — linear response threshold met
+- [x] P5.1 Linear ZDF 4-pole with global feedback (deps: P3.7, P1.9) — linear response threshold met
 - [ ] P5.2 Nonlinear OTA stages + feedback saturation, NR solver (deps: P5.1) — stable under fuzz; converges within iteration cap
 - [ ] P5.3 Linearised (Mystran-style) solver (deps: P5.1) — stable under fuzz
 - [ ] P5.4 Reference NR at 8x; compare P5.2 vs P5.3 accuracy + CPU; DECISIONS entry (deps: P5.2, P5.3) — solver threshold met by chosen solver

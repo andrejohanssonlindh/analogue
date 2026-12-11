@@ -24,6 +24,7 @@ and golden-file regenerations need an entry here first.
 - D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8)
 - D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9)
 - D-018 Oscillator drift model and start phase (P4.10)
+- D-019 Linear filter discretisation, warp correction and the rate it needs (P5.1)
 
 ---
 
@@ -434,3 +435,27 @@ instrument, so its oscillators start at phase 0. Retune zeroes the walk. New thr
 drift.rms_cents_slop1 (0.5–3 cents), drift.rms_cents_slop0 (0) and
 drift.tracking_error_cents (0.05) encode the PLAN target; they are additions, not
 loosened values. All provisional: refine against recordings (Phase 13).
+
+## D-019 Linear filter discretisation, warp correction and the rate it needs (P5.1, 2026-12-11)
+Options considered (worst |deviation| from H(s) = 1/((1 + s/wc)^4 + k), 20 Hz–16 kHz,
+cutoffs 100 Hz–10 kHz, k 0–3; points more than 60 dB below the DC gain not compared,
+since they lie below a −60 dBFS excitation's range):
+1. TPT (trapezoidal, zero-delay feedback solved in closed form), cutoff prewarped:
+   measured 3.18 dB at 2× (96 kHz), 0.75 dB at 4× (192 kHz).
+2. TPT with the prewarp point optimised per cutoff and k (analysis,
+   scratch): 2.1 dB at 2×, 0.46–0.52 dB at 4×.
+3. Per-stage discretisations matched in magnitude (impulse-invariant pole with a zero
+   matching the analog gain at Nyquist; or bilinear pole with that zero): 2.3–12 dB at 2×,
+   1.2–8 dB at 4× (analysis); their extra phase lag moves the resonance.
+4. TPT plus a fixed 3-tap linear-phase EQ after the loop that undoes the trapezoidal
+   warp's extra stopband slope (gain r(f)^2, r = tan(πf/fs)/(πf/fs)): measured 1.84 dB
+   at 2× (worst at 3 kHz cutoff, at 16 kHz, 58 dB down), 0.373 dB at 4×
+   (reports/filter-linear.json). Even the best correction per cutoff fails at 2× (0.54 dB at
+   10 kHz, analysis).
+Evidence: all of the error comes from the top of the band, where the trapezoidal map
+compresses frequency; TPT keeps the phase exact at cutoff, which the matched variants lose.
+Choice and reason: option 4, with the filter core at 4× (192 kHz): it meets
+filter.linear.max_dev_db (0.5 dB), which is recorded at 4×. At 2× the linear threshold is not
+met (1.84 dB, 16 kHz region, cutoffs 3–5 kHz). P5.9 (2× vs 4×) must weigh this: either the
+filter runs at 4× inside a 2× voice, or 2× is accepted with a DECISIONS entry that changes
+how this threshold is measured. No threshold was changed here.
