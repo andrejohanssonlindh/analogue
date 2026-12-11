@@ -106,3 +106,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P8.3 poly-mod (D-038): SD431 sources (saw/pulse/tri all on +, unipolar saw/pulse; env OTA limits at Id), routing per routing.json; P-MOD cutoff FM alias was -35.3 dB (saw) -> cutoff smoother 2x10 kHz in Hz: worst -61.17 dB; filter.fm re-measured -61.88 dB at 4x (was -60.46)
 2026-12-11 P8.5 voice assignment (D-009) + unison: scripted sequences (rotation, repeat key, steal oldest, free before steal, reset to voice 1, 1/10 voices, unison low-note priority with retrigger rules)
 2026-12-11 P8.6 Phase 8 verifier FAIL (documentation only; all numbers reproduced): fix tasks P8.6a-c added and done (D-038 knee fallback -42.82 dB and 2x effect recorded, SPEC 7 rows)
+2026-12-11 P8.6 Phase 8 verifier PASS (second run): P8.1-P8.5 and fixes P8.6a-c; knee fallback -42.82 dB, 2x P-MOD -27.31 -> -51.76 dB re-measured; check.py exit 0
