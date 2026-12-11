@@ -50,6 +50,7 @@ and golden-file regenerations need an entry here first.
 - D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
 - D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5)
 - D-044 Filter listening notes answered; listening guide added (P5.13)
+- D-047 Long-run stability criteria (P13.2)
 
 ---
 
@@ -1398,3 +1399,30 @@ Notes and answers:
      smoothed the steps (HF energy no higher than the clean clip), so the pair uses
      stepped gain instead, the classic case.
 Thresholds: no DSP change, so the Phase 5 metrics are unchanged; check.py re-run green.
+
+## D-047 Long-run stability criteria (P13.2, 2026-12-11)
+Options considered:
+- PLAN §5 P13 asks for "no drift beyond the slop setting, and no growth in DC or
+  level" over 60 minutes, without numbers. New thresholds are needed; this is not a
+  loosening of an existing one.
+- Drift could be judged against (a) the drift model's own RMS band, or (b) a fixed
+  cent limit.
+Choice and reason:
+- Drift: both.
+  - The pooled RMS of the held voices' oscillators must stay within the existing
+    drift.rms_cents_slop1 (0.5–3.0 cents; D-018 stationary RMS 1.5 cents at slop 1).
+  - No oscillator may exceed 7.5 cents (5x the stationary RMS) at any second.
+  - A Gaussian walk with τ = 60 s gives about 60 independent values per oscillator
+    per hour, so values beyond 4σ (6 cents) are already rare. 5σ is a runaway
+    guard, not a tuning spec.
+- Level: every minute's RMS within 0.5 dB of the median minute, and the last 10
+  minutes within 0.5 dB of the first 10.
+  - Minute 1 is excluded while envelopes and the 1.06 Hz coupling settle.
+  - The patch's modulation (LFO near 0.1 Hz) averages out over a minute.
+- DC: every minute's |mean| below 1e-3 (−60 dBFS). That is 100x tighter than the fuzz
+  runaway bound (0.1), because a steady held chord after the output coupling should
+  carry essentially no DC.
+- The 9-minute run is not repeated in check.py. The committed
+  reports/stability-longrun.json must pass the current thresholds, and a 2-minute run
+  checks that the tool still works (tests/python/test_p13_stability.py).
+Evidence: reports/stability-longrun.json.

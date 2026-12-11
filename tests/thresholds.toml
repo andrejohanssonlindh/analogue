@@ -44,6 +44,9 @@ tracking_error_cents = { max = 0.05, unit = "cents", note = "Rendered pitch per 
 
 [stability]
 fuzz_failures = { max = 0, unit = "cases", note = "Fuzz cases producing NaN, Inf or runaway (peak/DC)" }
+longrun_level_db = { max = 0.5, unit = "dB", note = "60-min held chord: worst minute RMS vs median, and last 10 vs first 10 min (P13.2, D-047)" }
+longrun_dc = { max = 1e-3, unit = "linear", note = "60-min held chord: worst per-minute |mean| (P13.2, D-047)" }
+longrun_drift_peak_cents = { max = 7.5, unit = "cents", note = "60-min held chord, slop 1: largest oscillator drift, 5x the 1.5-cent stationary RMS (P13.2, D-047)" }
 
 [realtime]
 allocations_in_process = { max = 0, unit = "count", note = "Heap allocations inside process() under the allocation-guard allocator" }
