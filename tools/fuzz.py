@@ -10,10 +10,11 @@ Usage:
 Exit 0 when every case passes, 1 otherwise. Failing cases keep their inputs in
 --work-dir so they can be re-rendered by hand.
 
-Patches set every control in spec/controls.json (P9.1): knobs and wheels uniform in their
-panel range or at an end, switches on or off. Some cases also change controls during the
-render with "set" events, and some retune. Validation against the versioned patch model
-is P9.2a.
+Every control in spec/controls.json gets a value: knobs and wheels uniform in their panel
+range or at an end, switches on or off. Programmable controls go into a versioned patch
+(tools/patch_model.py, validated before use: P9.2a); global and performance controls are
+"set" events at t = 0. Some cases also change controls during the render with "set"
+events, and some retune.
 """
 
 from __future__ import annotations
@@ -30,11 +31,15 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import patch_model  # noqa: E402
 
-# What counts as a failure (see DECISIONS.md D-001).
+# What counts as a failure (see DECISIONS.md D-001, D-040).
 PEAK_MAX = 2.0  # linear full scale; +6 dBFS headroom over nominal output
 DC_WINDOW_S = 0.1  # trailing window for the DC check
 DC_MAX = 0.1  # |mean| over the trailing window
+DC_SMOOTH_S = 0.01  # moving average that removes audio-rate content (D-040)
+DC_SWING = 0.5  # ... and only if the smoothed render never reached -DC_SWING x the offset
 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
 KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty",
@@ -121,7 +126,18 @@ def control_value(rng: random.Random, c: dict) -> float | bool:
 
 
 def make_patch(rng: random.Random) -> dict:
-    return {"version": 1, "params": {c["id"]: control_value(rng, c) for c in SETTABLE}}
+    """A versioned patch with every programmable control set; raises if it does not
+    validate against the patch model."""
+    params = {c["id"]: control_value(rng, c) for c in patch_model.PATCH_CONTROLS}
+    p = patch_model.to_dict(patch_model.Patch(f"fuzz {rng.getrandbits(32):08x}", params))
+    patch_model.from_dict(p)
+    return p
+
+
+def live_events(rng: random.Random) -> list[dict]:
+    """Global and performance controls as set events at t = 0."""
+    return [{"t": 0.0, "type": "set", "id": c["id"], "value": control_value(rng, c)}
+            for c in SETTABLE if c["scope"] in ("global", "performance")]
 
 
 def make_case(rng: random.Random, index: int, duration: float) -> dict:
@@ -131,7 +147,8 @@ def make_case(rng: random.Random, index: int, duration: float) -> dict:
         "kind": kind,
         "sample_rate": rng.choice(SAMPLE_RATES),
         "patch": make_patch(rng),
-        "events": {"duration_s": duration, "events": make_events(rng, kind, duration)},
+        "events": {"duration_s": duration,
+                   "events": live_events(rng) + make_events(rng, kind, duration)},
     }
 
 
@@ -152,7 +169,15 @@ def check_audio(x: np.ndarray, sr: int) -> list[str]:
         tail = x[-max(1, int(DC_WINDOW_S * sr)) :]
         dc = float(np.mean(tail))
         if abs(dc) > DC_MAX:
-            problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX}")
+            # D-040: sub-audio signals (OSC B LO FREQ, slow FM) move the trailing mean too.
+            # A stuck offset or a runaway ramp stays on one side of zero; a sub-audio wave
+            # swings to the other side somewhere in the render.
+            n = max(1, int(DC_SMOOTH_S * sr))
+            smooth = np.convolve(x, np.ones(n) / n, mode="valid") if len(x) > n else x
+            swing = float(-np.min(smooth) if dc > 0 else np.max(smooth))
+            if swing < DC_SWING * abs(dc):
+                problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX} "
+                                f"(opposite swing {swing:.3f})")
     return problems
 
 

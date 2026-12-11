@@ -51,22 +51,23 @@ def test_generator_covers_edge_cases():
     assert {"random", "chord_overflow", "burst", "edges", "empty", "sweep"} <= kinds
 
 
-def test_patches_set_every_control_within_range():
+def test_patches_validate_and_set_every_control():
     rng = random.Random(5)
-    ids = {c["id"] for c in fuzz.CONTROLS if c["kind"] != "button"}
+    patch_ids = {c["id"] for c in fuzz.patch_model.PATCH_CONTROLS}
+    live_ids = {c["id"] for c in fuzz.SETTABLE} - patch_ids
     ends = set()
     for i in range(50):
-        params = fuzz.make_case(rng, i, 1.0)["patch"]["params"]
-        assert set(params) == ids
-        for c in fuzz.SETTABLE:
-            v = params[c["id"]]
-            if c["kind"] in ("switch", "pedal"):
-                assert isinstance(v, bool)
-            else:
-                assert c["panel"]["min"] <= v <= c["panel"]["max"]
-                if v in (c["panel"]["min"], c["panel"]["max"]):
-                    ends.add(c["id"])
-    assert len(ends) > len(ids) // 2  # extremes are exercised
+        case = fuzz.make_case(rng, i, 1.0)
+        p = fuzz.patch_model.from_dict(case["patch"])  # P9.2a: validates
+        assert p.missing == []
+        assert set(p.params) == patch_ids
+        sets = {e["id"] for e in case["events"]["events"] if e["type"] == "set" and e["t"] == 0.0}
+        assert live_ids <= sets
+        for c in fuzz.patch_model.PATCH_CONTROLS:
+            v = p.params[c["id"]]
+            if not fuzz.patch_model.is_switch(c) and v in (c["panel"]["min"], c["panel"]["max"]):
+                ends.add(c["id"])
+    assert len(ends) > len(patch_ids) // 2  # extremes are exercised
 
 
 # ------------------------------------------------------------- checks
@@ -86,6 +87,19 @@ def test_check_audio_flags_nan_inf_peak_and_dc():
     assert any("peak" in p for p in fuzz.check_audio(y, SR))
     z = np.linspace(0.0, 0.9, SR)  # slow ramp = DC runaway, peak still < limit
     assert any("dc" in p for p in fuzz.check_audio(z, SR))
+    # Stuck offset with audio on top: DC.
+    t = np.arange(SR) / SR
+    w = 0.3 + 0.2 * np.sin(2 * np.pi * 220 * t)
+    assert any("dc" in p for p in fuzz.check_audio(w, SR))
+
+
+def test_check_audio_passes_sub_audio_signals():
+    # D-040: a 2.3 Hz square at full level (OSC B LO FREQ in the mix) is signal, not DC,
+    # whichever part of its cycle the render ends in.
+    t = np.arange(SR) / SR
+    for f, phase in [(2.3, 0.0), (2.3, 0.3), (5.0, 0.1), (1.0, 0.7)]:
+        sq = 0.45 * np.sign(np.sin(2 * np.pi * (f * t + phase))) * np.exp(-((t % (1 / f)) * 3))
+        assert fuzz.check_audio(sq, SR) == [], (f, phase)
 
 
 # ------------------------------------------------------------- end to end

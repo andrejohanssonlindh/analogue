@@ -8,10 +8,13 @@
 //!               { "t": 0.9, "type": "retune" },
 //!               { "t": 1.0, "type": "note_off", "note": 60 } ] }
 //! ```
-//! Patch file: `{ "version": 1, "params": { "<controls.json id>": value, ... } }`; switches
-//! take true/false or a number (> 0.5 = on). Unknown ids are an error. After loading the
-//! patch the engine warms up for `--settle-s` seconds (default `engine::SETTLE_S`) before
-//! t = 0. The versioned patch model replaces this format check in P9.2.
+//! Patch file: the versioned patch format (P9.2, tools/patch_model.py, `patch.rs`), e.g.
+//! spec/init_patch.json. Global and performance controls (volume, wheels, ...) are not
+//! part of a patch: set them with `set` events. `--dump-patch <json>` writes the loaded
+//! patch back in canonical form. After loading, the engine warms up for `--settle-s`
+//! seconds (default `engine::SETTLE_S`) before t = 0.
+
+mod patch;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -21,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 const USAGE: &str = "usage: render --patch <json> --events <json> --out <wav> \
 [--sample-rate <hz>] [--metrics <json>] [--voices <n>] [--seed <u64>] [--slop <x>] \
-[--settle-s <s>]";
+[--settle-s <s>] [--dump-patch <json>]";
 
 /// Longest render accepted, to catch unit mistakes (ms instead of s).
 const MAX_DURATION_S: f64 = 4.0 * 3600.0;
@@ -119,6 +122,7 @@ struct Args {
     sample_rate: u32,
     options: Options,
     settle_s: f64,
+    dump_patch: Option<PathBuf>,
 }
 
 fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -126,6 +130,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut sample_rate = 48_000u32;
     let mut options = Options::default();
     let mut settle_s = SETTLE_S;
+    let mut dump_patch = None;
     while let Some(flag) = it.next() {
         let mut value = || it.next().ok_or_else(|| format!("{flag} needs a value"));
         match flag.as_str() {
@@ -167,6 +172,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                     return Err(format!("--settle-s {v} out of range 0..=60"));
                 }
             }
+            "--dump-patch" => dump_patch = Some(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(String::new()),
             other => return Err(format!("unknown argument {other}")),
         }
@@ -180,6 +186,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
         sample_rate,
         options,
         settle_s,
+        dump_patch,
     })
 }
 
@@ -232,31 +239,14 @@ fn check_param(id: &str, value: f64) -> Result<(), String> {
     }
 }
 
-/// Patch params as (id, value) pairs, checked.
-fn load_patch(path: &Path) -> Result<Vec<(String, f64)>, String> {
-    let patch: serde_json::Value = read_json(path)?;
-    let err = |m: String| format!("{}: {m}", path.display());
-    let obj = patch
-        .as_object()
-        .ok_or_else(|| err("patch must be a JSON object".into()))?;
-    let mut out = Vec::new();
-    if let Some(params) = obj.get("params") {
-        let params = params
-            .as_object()
-            .ok_or_else(|| err("params must be an object".into()))?;
-        for (id, v) in params {
-            let value = serde_json::from_value::<ParamValue>(v.clone())
-                .map_err(|_| err(format!("{id}: value must be a number or boolean")))?
-                .get();
-            check_param(id, value).map_err(err)?;
-            out.push((id.clone(), value));
-        }
-    }
-    Ok(out)
-}
-
 fn render(args: &Args) -> Result<Metrics, String> {
-    let params = load_patch(&args.patch)?;
+    let loaded = patch::from_value(&read_json::<serde_json::Value>(&args.patch)?)
+        .map_err(|e| format!("{}: {e}", args.patch.display()))?;
+    if let Some(path) = &args.dump_patch {
+        let text = serde_json::to_string_pretty(&patch::to_value(&loaded.name, &loaded.patch))
+            .expect("patch serialises");
+        std::fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
+    }
     let events = load_events(&args.events)?;
 
     let sr = args.sample_rate;
@@ -271,9 +261,7 @@ fn render(args: &Args) -> Result<Metrics, String> {
         .map_err(|e| format!("{}: {e}", args.out.display()))?;
 
     let mut engine = Engine::with_options(f64::from(sr), args.options);
-    for (id, v) in &params {
-        engine.set(id, *v as f32);
-    }
+    engine.set_patch(&loaded.patch);
     engine.settle(args.settle_s);
     let mut buf = [0.0f32; BLOCK_FRAMES];
     let mut next_event = 0;

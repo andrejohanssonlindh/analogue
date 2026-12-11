@@ -15,6 +15,17 @@ fn write(name: &str, body: &str) -> PathBuf {
     p
 }
 
+/// The init patch with some params changed (JSON fragments).
+fn patch(changes: &[(&str, &str)]) -> String {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/init_patch.json");
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for (id, x) in changes {
+        v["params"][*id] = serde_json::from_str(x).unwrap();
+    }
+    v.to_string()
+}
+
 fn run(args: &[&std::ffi::OsStr]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_render"))
         .args(args)
@@ -24,7 +35,7 @@ fn run(args: &[&std::ffi::OsStr]) -> std::process::Output {
 
 #[test]
 fn renders_wav_with_correct_header_and_length() {
-    let patch = write("patch.json", r#"{ "version": 1 }"#);
+    let patch = write("patch.json", &patch(&[]));
     let events = write(
         "events.json",
         r#"{ "duration_s": 1.5, "events": [
@@ -76,7 +87,7 @@ fn renders_wav_with_correct_header_and_length() {
 
 #[test]
 fn default_sample_rate_is_48k() {
-    let patch = write("p48.json", "{}");
+    let patch = write("p48.json", &patch(&[]));
     let events = write("e48.json", r#"{ "duration_s": 0.25, "events": [] }"#);
     let out = scratch("out48.wav");
     let o = run(&[
@@ -99,7 +110,7 @@ fn default_sample_rate_is_48k() {
 
 #[test]
 fn rejects_bad_events_with_nonzero_exit() {
-    let patch = write("pbad.json", "{}");
+    let patch = write("pbad.json", &patch(&[]));
     let events = write("ebad.json", r#"{ "duration_s": -1, "events": [] }"#);
     let out = scratch("bad.wav");
     let o = run(&[
@@ -149,15 +160,10 @@ const NOTE: &str = r#"{ "duration_s": 0.5, "events": [
 
 #[test]
 fn patch_params_and_set_events_apply() {
-    let open = render_rms(
-        "open",
-        r#"{ "version": 1, "params": { "filter_cutoff": 10 } }"#,
-        NOTE,
-    )
-    .unwrap();
+    let open = render_rms("open", &patch(&[("filter_cutoff", "10")]), NOTE).unwrap();
     let shut = render_rms(
         "shut",
-        r#"{ "version": 1, "params": { "filter_cutoff": 0, "osc_a_saw": true } }"#,
+        &patch(&[("filter_cutoff", "0"), ("osc_a_saw", "true")]),
         NOTE,
     )
     .unwrap();
@@ -165,7 +171,7 @@ fn patch_params_and_set_events_apply() {
     // The same change as a timed event at t = 0.
     let set = render_rms(
         "set",
-        r#"{ "version": 1 }"#,
+        &patch(&[]),
         r#"{ "duration_s": 0.5, "events": [
             { "t": 0.0, "type": "set", "id": "filter_cutoff", "value": 0 },
             { "t": 0.0, "type": "note_on", "note": 60 },
@@ -177,13 +183,45 @@ fn patch_params_and_set_events_apply() {
 
 #[test]
 fn rejects_unknown_controls() {
-    let e = render_rms("unk", r#"{ "version": 1, "params": { "cutof": 3 } }"#, NOTE).unwrap_err();
+    let e = render_rms("unk", &patch(&[("cutof", "3")]), NOTE).unwrap_err();
     assert!(e.contains("unknown control id"), "{e}");
+    // A file that is not a versioned patch.
+    let e = render_rms("old", r#"{ "version": 1 }"#, NOTE).unwrap_err();
+    assert!(e.contains("format"), "{e}");
     let e = render_rms(
         "unkev",
-        "{}",
+        &patch(&[]),
         r#"{ "duration_s": 0.1, "events": [ { "t": 0.0, "type": "set", "id": "nope", "value": 1 } ] }"#,
     )
     .unwrap_err();
     assert!(e.contains("unknown control id"), "{e}");
+}
+
+#[test]
+fn dump_patch_writes_canonical_form() {
+    let p = write(
+        "dump_in.json",
+        &patch(&[("filter_cutoff", "3.3"), ("unison", "true")]),
+    );
+    let events = write("dump_ev.json", r#"{ "duration_s": 0.01 }"#);
+    let (out, dump) = (scratch("dump.wav"), scratch("dump_out.json"));
+    let o = run(&[
+        "--patch".as_ref(),
+        p.as_os_str(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+        "--settle-s".as_ref(),
+        "0".as_ref(),
+        "--dump-patch".as_ref(),
+        dump.as_os_str(),
+    ]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&dump).unwrap()).unwrap();
+    // 3.3 snaps to code 40 = 3.3333 (D-007).
+    assert_eq!(v["params"]["filter_cutoff"], serde_json::json!(3.3333));
+    assert_eq!(v["params"]["unison"], serde_json::json!(true));
+    assert_eq!(v["format"], "fivefold-patch");
 }

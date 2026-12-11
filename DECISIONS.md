@@ -45,6 +45,7 @@ and golden-file regenerations need an entry here first.
 - D-037 Wheel-mod source mix from SD354; noise input level placeholder (P8.2)
 - D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3)
 - D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1)
+- D-040 Fuzz DC check: sub-audio signals are not DC (P9.1)
 
 ---
 
@@ -1193,3 +1194,30 @@ Choice and reason:
   provisional.
 - Control-rate work (envelope knobs, drift steps) runs every BLOCK_FRAMES = 128 samples;
   everything else per sample, the filter at 4x with the D-038 cutoff smoother.
+
+## D-040 Fuzz DC check: sub-audio signals are not DC (P9.1, 2026-12-11)
+Changes a test criterion of D-001, so it needs this entry. The threshold
+(stability.fuzz_failures max 0), DC_MAX 0.1 and the 0.1 s window are unchanged.
+Evidence: the first 1,000-case fuzz of the full engine (seed 1, 1 s renders, release build)
+gave 2 failures, both on the DC check, with no NaN/Inf and no peak failures.
+- Case 647: OSC B LO FREQ at about 2.3 Hz (knob 5.2) at full mix. The output's 50 ms means
+  swing from −0.43 to +0.46, and the trailing 0.1 s mean is +0.233.
+- Case 264: OSC B LO FREQ at about 0.09 Hz frequency-modulating OSC A, plus A-440. The
+  50 ms means wander from −0.16 to +0.10, and the trailing mean is −0.138.
+- Both are signals the instrument makes (sub-audio content passes the 0.6 Hz output
+  coupling, D-033), not runaway. A 0.1 s window cannot tell half a cycle of a slow square
+  from a stuck offset.
+Options considered:
+1. Exclude LO FREQ and slow-FM patches from the fuzz. Rejected: it hides coverage.
+2. A stuck offset keeps the smoothed tail still: flag only if |mean| > 3 × std of the
+   10 ms-smoothed tail. Tried: case 647 passed, case 264 still failed (smoothed std 0.026).
+   A 2.3 Hz square ending in one half-cycle also fails, so this fails for the same
+   reason as the original check.
+3. A stuck offset or runaway ramp stays on one side of zero; a sub-audio wave swings to the
+   other side. Flag only if |trailing mean| > 0.1 and the 10 ms-smoothed render never
+   reaches −0.5 × that mean.
+Choice and reason: option 3.
+- Both cases pass. The ramp and stuck-offset tests still fail as DC, and new tests pass
+  1–5 Hz squares at any phase (tools/tests/test_fuzz.py).
+- Remaining blind spot: a runaway that also swings through zero. The peak and NaN checks
+  cover a growing oscillation.

@@ -306,4 +306,3 @@ fn full_patch_stays_below_full_scale() {
         assert!(rms(&y) > 0.05);
     }
 }
-
