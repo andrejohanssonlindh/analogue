@@ -198,8 +198,13 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - LFO FREQ CV enters through 110 kΩ (≈ 0.91 oct/V), so 0–10 V spans ≈ 9.1 octaves,
   matching 0.04–20 Hz (9.0 octaves) [SD354; S3 2-9].
 - Shapes: saw, triangle, square, each switched; square is fixed at 50 % [S3 2-9; S2 2-8].
-- Shapes are summed through resistors when several are on (triangle 160 kΩ, square 200 kΩ,
-  saw via level shifter); relative levels are UNVERIFIED [SD354; D-008].
+- Shapes are summed through resistors when several are on: saw (pin 8) 160 kΩ, square
+  (pin 4) 200 kΩ, triangle (pin 10) through a gain-2 level shifter (U380, reference about
+  4.97 V) then 160 kΩ, all into 330 Ω at the W-MOD source-mix OTA input [SD354; D-035].
+- So the triangle swings about ±5 V before its resistor and is centred, while saw (0–10 V)
+  and square (0–13.5 V) are unipolar and modulate one way only. Relative levels at the
+  node: triangle ±1, saw 0…2, square 0…2.16 (triangle-peak units) [SD354; D-035].
+- Square is 50 %: the PW MOD input is held at 15 V · 2 kΩ / 12 kΩ = 2.5 V [SD354; S5 p2].
 - The LFO is not keyboard-controlled and free-runs (not retriggered by keys) [S2 2-8].
 
 ### 3.6 Tracking and tuning
@@ -355,19 +360,33 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Mixer VCA gain is linear in the knob CV (7-bit) [S2 2-9; S2 2-16].
 - Mixer input network: saw 150 kΩ, pulse 200 kΩ, triangle (shifted) 150 kΩ into 330 Ω to
   ground at the OTA input [SD431].
+- OSC B triangle level shifter U451: out = 2·tri − V_ref (R4254 / R4255 100 kΩ, "5-V TRI
+  REF"), so the 0–5 V triangle becomes about ±5 V centred on ground; the same shifted
+  triangle feeds the P-MOD OTA through R4280 150 kΩ [SD431; D-034].
 - Resulting OTA input levels: saw 10 V → 22 mV p-p, pulse ≈ 13.5 V → 22 mV p-p, triangle
-  5 V → 11 mV p-p, so saw and pulse are about equal and triangle about 6 dB lower [SD431;
-  S5 p2].
-- At 22 mV p-p the OTA (Id off) works in its mildly non-linear tanh region (≈ 1–2 %
-  compression) [SD431; S2 2-9].
+  (shifted, 10 V p-p) → 22 mV p-p, so all three are about equal [SD431; S5 p2; D-034].
+- Polarity: OSC A and OSC B saw into the OTA's + input; pulse (and OSC B triangle) into the
+  − input, so pulse is mixed inverted against the saw [SD431].
+- Each mixer OTA is a CA3280 with the linearising diodes off (Id to −15 V): output =
+  Iabc·tanh(v_d / 2V_T). At ±11 mV the compression is ≈ 1.5 %; the saw is unipolar
+  (0–22 mV), so it compresses most at its top end [SD431; S2 2-9].
+- The OTA output currents and the noise (R4367 100 kΩ) sum into the filter input DC-coupled,
+  so the saw's mean level reaches the filter [SD431; D-034].
+- Mixer output scale (11 mV small-signal = 1 voice unit at full knob) and the noise level in
+  voice units are UNVERIFIED [D-034].
 
 ### 5.4 Noise
 - Audio noise: a "5837" digital noise IC (U427), AC-coupled through 200 kΩ into the common
   NOISE VCA, then buffered and sent to all five filters [SD430].
+- Coupling: C458 0.1 µF (revision block: "C458 .1 WAS 2.2") into R4131 200 kΩ + R4152
+  10 kΩ: one-pole high-pass at 7.58 Hz; NOISE VCA (Id off) loaded by R4129 10 kΩ,
+  buffer U474, to each voice's filter input through 100 kΩ [SD430].
 - The same noise signal reaches all five voices (fully correlated) [SD430; S2 2-9].
 - Noise is described as white [S3 2-6; SD430].
 - Wheel-mod noise: a second "5837" (U375) through a one-pole low-pass (47 kΩ in, 100 kΩ ∥
-  0.01 µF feedback → corner 159 Hz), labelled pink [SD354].
+  0.01 µF feedback → corner 159 Hz), labelled pink [SD354]. The stage is inverting
+  (gain 100/47) and DC-coupled; R394 300 kΩ from +15 V into its summing node offsets the
+  chip's DC output level [SD354].
 - The noise IC's sequence length and clock are UNVERIFIED; model as seeded white noise
   [D-008].
 
@@ -378,6 +397,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   output buffer with 560 Ω series resistor [SD430; S2 2-10].
 - A-440 reference: 2.5 MHz / 5682 = 439.99 Hz square wave summed into the output stage
   [S2 2-20; SD430].
+- Output stage details [SD430]: VOLUME VCA U479 with Id active (R4561 68 kΩ from
+  +15 V) and 15 kΩ inputs; its Iabc comes from the VOLUME CV through Q411 (2N4250) with
+  4.7 kΩ on each side (the final VCA's converter, so a dead zone below V_EB); the OTA
+  output develops across R4562 20 kΩ, then C4189 2.2 µF non-polar into R4543 100 kΩ:
+  high-pass at 0.603 Hz; NE5534 follower U481, R4545 560 Ω to the jack, R4544 1 kΩ to
+  ground at its output.
+- Absolute output level, VOLUME pot taper, the VOLUME VCA's headroom and any hiss level
+  are UNVERIFIED; the digital calibration and hiss placeholder are in [D-033].
 - Absolute output level and voice-sum headroom are UNVERIFIED [D-008].
 
 ## 6. Digital side
@@ -481,6 +508,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
+| Mixer output scale in voice units, noise level | 5.3 | [D-034] |
+| Output calibration, VOLUME taper and headroom, hiss level | 5.5 | [D-033] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

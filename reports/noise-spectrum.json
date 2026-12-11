@@ -1,0 +1,563 @@
+{
+  "task": "P7.2",
+  "audio": {
+    "hp_hz": 7.579,
+    "rows": [
+      {
+        "centre_hz": 2.0,
+        "bins": 1,
+        "measured_db": -54.586,
+        "expected_db": -54.907,
+        "error_db": 0.321
+      },
+      {
+        "centre_hz": 3.17,
+        "bins": 1,
+        "measured_db": -52.977,
+        "expected_db": -52.663,
+        "error_db": -0.315
+      },
+      {
+        "centre_hz": 4.0,
+        "bins": 2,
+        "measured_db": -50.649,
+        "expected_db": -50.369,
+        "error_db": -0.28
+      },
+      {
+        "centre_hz": 5.04,
+        "bins": 1,
+        "measured_db": -48.764,
+        "expected_db": -48.833,
+        "error_db": 0.07
+      },
+      {
+        "centre_hz": 6.35,
+        "bins": 2,
+        "measured_db": -47.515,
+        "expected_db": -47.756,
+        "error_db": 0.241
+      },
+      {
+        "centre_hz": 8.0,
+        "bins": 3,
+        "measured_db": -46.307,
+        "expected_db": -46.568,
+        "error_db": 0.26
+      },
+      {
+        "centre_hz": 10.08,
+        "bins": 3,
+        "measured_db": -45.04,
+        "expected_db": -45.703,
+        "error_db": 0.664
+      },
+      {
+        "centre_hz": 12.7,
+        "bins": 4,
+        "measured_db": -44.822,
+        "expected_db": -45.113,
+        "error_db": 0.292
+      },
+      {
+        "centre_hz": 16.0,
+        "bins": 5,
+        "measured_db": -44.745,
+        "expected_db": -44.678,
+        "error_db": -0.067
+      },
+      {
+        "centre_hz": 20.16,
+        "bins": 6,
+        "measured_db": -44.548,
+        "expected_db": -44.382,
+        "error_db": -0.165
+      },
+      {
+        "centre_hz": 25.4,
+        "bins": 8,
+        "measured_db": -43.998,
+        "expected_db": -44.18,
+        "error_db": 0.182
+      },
+      {
+        "centre_hz": 32.0,
+        "bins": 11,
+        "measured_db": -44.0,
+        "expected_db": -44.039,
+        "error_db": 0.039
+      },
+      {
+        "centre_hz": 40.32,
+        "bins": 12,
+        "measured_db": -43.954,
+        "expected_db": -43.952,
+        "error_db": -0.002
+      },
+      {
+        "centre_hz": 50.8,
+        "bins": 16,
+        "measured_db": -44.046,
+        "expected_db": -43.899,
+        "error_db": -0.147
+      },
+      {
+        "centre_hz": 64.0,
+        "bins": 21,
+        "measured_db": -43.889,
+        "expected_db": -43.863,
+        "error_db": -0.026
+      },
+      {
+        "centre_hz": 80.63,
+        "bins": 25,
+        "measured_db": -44.034,
+        "expected_db": -43.84,
+        "error_db": -0.194
+      },
+      {
+        "centre_hz": 101.59,
+        "bins": 32,
+        "measured_db": -43.711,
+        "expected_db": -43.826,
+        "error_db": 0.115
+      },
+      {
+        "centre_hz": 128.0,
+        "bins": 41,
+        "measured_db": -43.756,
+        "expected_db": -43.817,
+        "error_db": 0.062
+      },
+      {
+        "centre_hz": 161.27,
+        "bins": 51,
+        "measured_db": -43.708,
+        "expected_db": -43.812,
+        "error_db": 0.103
+      },
+      {
+        "centre_hz": 203.19,
+        "bins": 64,
+        "measured_db": -43.857,
+        "expected_db": -43.808,
+        "error_db": -0.048
+      },
+      {
+        "centre_hz": 256.0,
+        "bins": 81,
+        "measured_db": -43.789,
+        "expected_db": -43.806,
+        "error_db": 0.017
+      },
+      {
+        "centre_hz": 322.54,
+        "bins": 102,
+        "measured_db": -43.824,
+        "expected_db": -43.805,
+        "error_db": -0.02
+      },
+      {
+        "centre_hz": 406.37,
+        "bins": 128,
+        "measured_db": -43.843,
+        "expected_db": -43.804,
+        "error_db": -0.039
+      },
+      {
+        "centre_hz": 512.0,
+        "bins": 162,
+        "measured_db": -43.824,
+        "expected_db": -43.803,
+        "error_db": -0.021
+      },
+      {
+        "centre_hz": 645.08,
+        "bins": 204,
+        "measured_db": -43.841,
+        "expected_db": -43.803,
+        "error_db": -0.038
+      },
+      {
+        "centre_hz": 812.75,
+        "bins": 257,
+        "measured_db": -43.791,
+        "expected_db": -43.802,
+        "error_db": 0.011
+      },
+      {
+        "centre_hz": 1024.0,
+        "bins": 324,
+        "measured_db": -43.781,
+        "expected_db": -43.802,
+        "error_db": 0.021
+      },
+      {
+        "centre_hz": 1290.16,
+        "bins": 408,
+        "measured_db": -43.756,
+        "expected_db": -43.802,
+        "error_db": 0.046
+      },
+      {
+        "centre_hz": 1625.5,
+        "bins": 514,
+        "measured_db": -43.844,
+        "expected_db": -43.802,
+        "error_db": -0.042
+      },
+      {
+        "centre_hz": 2048.0,
+        "bins": 647,
+        "measured_db": -43.841,
+        "expected_db": -43.802,
+        "error_db": -0.038
+      },
+      {
+        "centre_hz": 2580.32,
+        "bins": 816,
+        "measured_db": -43.838,
+        "expected_db": -43.802,
+        "error_db": -0.036
+      },
+      {
+        "centre_hz": 3251.0,
+        "bins": 1028,
+        "measured_db": -43.766,
+        "expected_db": -43.802,
+        "error_db": 0.037
+      },
+      {
+        "centre_hz": 4096.0,
+        "bins": 1295,
+        "measured_db": -43.766,
+        "expected_db": -43.802,
+        "error_db": 0.036
+      },
+      {
+        "centre_hz": 5160.64,
+        "bins": 1631,
+        "measured_db": -43.789,
+        "expected_db": -43.802,
+        "error_db": 0.013
+      },
+      {
+        "centre_hz": 6501.99,
+        "bins": 2056,
+        "measured_db": -43.788,
+        "expected_db": -43.802,
+        "error_db": 0.014
+      },
+      {
+        "centre_hz": 8192.0,
+        "bins": 2590,
+        "measured_db": -43.791,
+        "expected_db": -43.802,
+        "error_db": 0.011
+      },
+      {
+        "centre_hz": 10321.27,
+        "bins": 3263,
+        "measured_db": -43.785,
+        "expected_db": -43.802,
+        "error_db": 0.017
+      },
+      {
+        "centre_hz": 13003.99,
+        "bins": 4112,
+        "measured_db": -43.827,
+        "expected_db": -43.802,
+        "error_db": -0.024
+      },
+      {
+        "centre_hz": 16384.0,
+        "bins": 5180,
+        "measured_db": -43.823,
+        "expected_db": -43.802,
+        "error_db": -0.021
+      }
+    ],
+    "mean": -3.516779315759777e-06,
+    "rms": 0.9997491976297757
+  },
+  "wheel": {
+    "lp_hz": 159.15,
+    "rows": [
+      {
+        "centre_hz": 2.0,
+        "bins": 1,
+        "measured_db": -37.665,
+        "expected_db": -37.245,
+        "error_db": -0.42
+      },
+      {
+        "centre_hz": 3.17,
+        "bins": 1,
+        "measured_db": -37.088,
+        "expected_db": -37.246,
+        "error_db": 0.157
+      },
+      {
+        "centre_hz": 4.0,
+        "bins": 2,
+        "measured_db": -37.277,
+        "expected_db": -37.247,
+        "error_db": -0.03
+      },
+      {
+        "centre_hz": 5.04,
+        "bins": 1,
+        "measured_db": -37.228,
+        "expected_db": -37.249,
+        "error_db": 0.021
+      },
+      {
+        "centre_hz": 6.35,
+        "bins": 2,
+        "measured_db": -37.704,
+        "expected_db": -37.251,
+        "error_db": -0.453
+      },
+      {
+        "centre_hz": 8.0,
+        "bins": 3,
+        "measured_db": -37.198,
+        "expected_db": -37.255,
+        "error_db": 0.057
+      },
+      {
+        "centre_hz": 10.08,
+        "bins": 3,
+        "measured_db": -37.469,
+        "expected_db": -37.262,
+        "error_db": -0.206
+      },
+      {
+        "centre_hz": 12.7,
+        "bins": 4,
+        "measured_db": -38.199,
+        "expected_db": -37.272,
+        "error_db": -0.927
+      },
+      {
+        "centre_hz": 16.0,
+        "bins": 5,
+        "measured_db": -36.974,
+        "expected_db": -37.289,
+        "error_db": 0.315
+      },
+      {
+        "centre_hz": 20.16,
+        "bins": 6,
+        "measured_db": -37.442,
+        "expected_db": -37.313,
+        "error_db": -0.129
+      },
+      {
+        "centre_hz": 25.4,
+        "bins": 8,
+        "measured_db": -37.292,
+        "expected_db": -37.353,
+        "error_db": 0.06
+      },
+      {
+        "centre_hz": 32.0,
+        "bins": 11,
+        "measured_db": -37.725,
+        "expected_db": -37.419,
+        "error_db": -0.305
+      },
+      {
+        "centre_hz": 40.32,
+        "bins": 12,
+        "measured_db": -37.938,
+        "expected_db": -37.519,
+        "error_db": -0.418
+      },
+      {
+        "centre_hz": 50.8,
+        "bins": 16,
+        "measured_db": -37.816,
+        "expected_db": -37.668,
+        "error_db": -0.148
+      },
+      {
+        "centre_hz": 64.0,
+        "bins": 21,
+        "measured_db": -38.03,
+        "expected_db": -37.905,
+        "error_db": -0.125
+      },
+      {
+        "centre_hz": 80.63,
+        "bins": 25,
+        "measured_db": -38.315,
+        "expected_db": -38.252,
+        "error_db": -0.064
+      },
+      {
+        "centre_hz": 101.59,
+        "bins": 32,
+        "measured_db": -38.804,
+        "expected_db": -38.742,
+        "error_db": -0.062
+      },
+      {
+        "centre_hz": 128.0,
+        "bins": 41,
+        "measured_db": -39.71,
+        "expected_db": -39.43,
+        "error_db": -0.28
+      },
+      {
+        "centre_hz": 161.27,
+        "bins": 51,
+        "measured_db": -40.204,
+        "expected_db": -40.338,
+        "error_db": 0.134
+      },
+      {
+        "centre_hz": 203.19,
+        "bins": 64,
+        "measured_db": -41.373,
+        "expected_db": -41.466,
+        "error_db": 0.093
+      },
+      {
+        "centre_hz": 256.0,
+        "bins": 81,
+        "measured_db": -42.809,
+        "expected_db": -42.81,
+        "error_db": 0.001
+      },
+      {
+        "centre_hz": 322.54,
+        "bins": 102,
+        "measured_db": -44.537,
+        "expected_db": -44.342,
+        "error_db": -0.196
+      },
+      {
+        "centre_hz": 406.37,
+        "bins": 128,
+        "measured_db": -46.005,
+        "expected_db": -46.016,
+        "error_db": 0.011
+      },
+      {
+        "centre_hz": 512.0,
+        "bins": 162,
+        "measured_db": -47.859,
+        "expected_db": -47.8,
+        "error_db": -0.059
+      },
+      {
+        "centre_hz": 645.08,
+        "bins": 204,
+        "measured_db": -49.69,
+        "expected_db": -49.664,
+        "error_db": -0.026
+      },
+      {
+        "centre_hz": 812.75,
+        "bins": 257,
+        "measured_db": -51.591,
+        "expected_db": -51.58,
+        "error_db": -0.011
+      },
+      {
+        "centre_hz": 1024.0,
+        "bins": 324,
+        "measured_db": -53.55,
+        "expected_db": -53.532,
+        "error_db": -0.019
+      },
+      {
+        "centre_hz": 1290.16,
+        "bins": 408,
+        "measured_db": -55.525,
+        "expected_db": -55.508,
+        "error_db": -0.017
+      },
+      {
+        "centre_hz": 1625.5,
+        "bins": 514,
+        "measured_db": -57.491,
+        "expected_db": -57.503,
+        "error_db": 0.012
+      },
+      {
+        "centre_hz": 2048.0,
+        "bins": 647,
+        "measured_db": -59.499,
+        "expected_db": -59.513,
+        "error_db": 0.014
+      },
+      {
+        "centre_hz": 2580.32,
+        "bins": 816,
+        "measured_db": -61.534,
+        "expected_db": -61.54,
+        "error_db": 0.006
+      },
+      {
+        "centre_hz": 3251.0,
+        "bins": 1028,
+        "measured_db": -63.578,
+        "expected_db": -63.591,
+        "error_db": 0.013
+      },
+      {
+        "centre_hz": 4096.0,
+        "bins": 1295,
+        "measured_db": -65.672,
+        "expected_db": -65.673,
+        "error_db": 0.001
+      },
+      {
+        "centre_hz": 5160.64,
+        "bins": 1631,
+        "measured_db": -67.787,
+        "expected_db": -67.805,
+        "error_db": 0.018
+      },
+      {
+        "centre_hz": 6501.99,
+        "bins": 2056,
+        "measured_db": -70.018,
+        "expected_db": -70.018,
+        "error_db": -0.0
+      },
+      {
+        "centre_hz": 8192.0,
+        "bins": 2590,
+        "measured_db": -72.361,
+        "expected_db": -72.369,
+        "error_db": 0.008
+      },
+      {
+        "centre_hz": 10321.27,
+        "bins": 3263,
+        "measured_db": -74.972,
+        "expected_db": -74.964,
+        "error_db": -0.009
+      },
+      {
+        "centre_hz": 13003.99,
+        "bins": 4112,
+        "measured_db": -78.023,
+        "expected_db": -78.027,
+        "error_db": 0.005
+      },
+      {
+        "centre_hz": 16384.0,
+        "bins": 5180,
+        "measured_db": -82.119,
+        "expected_db": -82.137,
+        "error_db": 0.018
+      }
+    ],
+    "mean": 0.0005818533827550709,
+    "rms": 0.21410918065457224
+  }
+}

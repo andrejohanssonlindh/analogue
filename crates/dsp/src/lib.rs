@@ -22,8 +22,13 @@ pub mod filter;
 pub mod filter_cv;
 #[rustfmt::skip]
 mod minblep_table;
+pub mod lfo;
+pub mod mixer;
+pub mod noise;
 pub mod osc;
+pub mod output;
 pub mod oversample;
+pub mod perf;
 pub mod pitch;
 pub mod rng;
 pub mod smooth;
