@@ -528,6 +528,10 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
 | Mixer output scale in voice units, noise level | 5.3 | [D-034] |
+| Wheel-mod noise input level | 2.5 | [D-037] |
+| P-MOD bus swing limit (±13 V) and envelope-path limit | 2.5 | [D-038] |
+| CEM3320 control-input bandwidth (cutoff smoother) | 4.4 | [D-038] |
+| Pitch-wheel dead-zone knee | 6.7 | [D-036] |
 | Output calibration, VOLUME taper and headroom, hiss level | 5.5 | [D-033] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |

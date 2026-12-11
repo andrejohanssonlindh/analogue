@@ -103,7 +103,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold (re-measure cutoff FM at 95 % of the self-oscillation threshold; margin 0.4 dB, D-030)
 - [x] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
 - [x] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
-- [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5) — verifier PASS logged
+- [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5, P8.6a, P8.6b, P8.6c) — verifier PASS logged
 
 ## Phase 9 — Engine and patches
 - [ ] P9.1 Engine: N voices (default 5), full per-voice chain wired (deps: P8.6, P7.4) — full-patch renders pass fuzz (1,000 cases)
@@ -162,3 +162,6 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P1.11 Fix D-008 poly-mod filter scaling (ratio 1.82/0.332 = 5.5) and add a test that cross-checks depth constants against the resistor ratios (verifier P1 finding 2) (deps: P1.7) — test passes
 - [x] P1.12 Verifier P1 minor notes: D-006 arithmetic, S3 page cite, D-005 wording, D-008 wheel-mod ratio wording, sources.md read status and S8, AMPLIFIER CV IN wording, switch resolution field, osc_a_sync sources (deps: P1.7) — lint and controls tests pass
 - [x] P1.13 Verifier P1 run 2 fixes: wheel-mod PW derived from resistors (38.4 %), R4357 designator, PW summer topology resolved, master tune centred on TUNE reference (−0.68…+0.82 st), D-008/D-012 wording (deps: P1.11) — test_p1_routing.py 7 tests pass
+- [x] P8.6a D-038 amendment: D-030's prescribed knee fallback measured (0.2 fs soft knee, no smoother: −42.82 dB) and recorded as the reason for the smoother (deps: P8.3) — D-038 states it
+- [x] P8.6b D-038: 2x is the shipped overload fallback (D-028, P13.4, H3); record the smoother's 2x effect on sine FM (−57.08 → −50.84) and the P-MOD path (−27.31 → −51.76) and the choice to keep it (deps: P8.3) — D-038 states it
+- [x] P8.6c SPEC §7 register rows for wheel-mod noise level (D-037), P-MOD swing/env limits and cutoff smoother (D-038), bend knee (D-036) (deps: P8.2, P8.3, P8.4) — rows present

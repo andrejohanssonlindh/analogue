@@ -1132,6 +1132,10 @@ Alias (P8.3 re-measure, tools/pmod_fm_report.py, 4x):
   2. two-pole low-pass on the cutoff in Hz: −56.2 dB at 20 kHz, −61.17 dB at 10 kHz.
 - Higher oversampling was not tried, because the 4x ladder already misses its CPU
   target (D-029).
+- D-030's prescribed fallback, a lower cutoff knee, was measured afterwards (Phase 8
+  verifier, amendment): a soft knee at 0.2 fs with no smoother gives worst −42.82 dB
+  (saw 190 Hz, amount 10, 95 % resonance, 4x, P-MOD path). It does not meet −60 dB, and it
+  would also cap static cutoffs. That is why the smoother was chosen over the knee.
 Choice and reason:
 - Two one-pole low-passes in series on the cutoff in Hz, at 10 kHz, at the filter rate
   (filter_cv::CutoffSmoother).
@@ -1141,9 +1145,14 @@ Choice and reason:
   - P-MOD path worst −61.17 dB (tri 1920 Hz, amount 10, 95 % resonance); every saw case
     ≤ −62 dB.
   - Sine FM (filter.fm) worst −61.88 dB at 4x (was −60.46, D-030), all depths.
-  - At 2x the same sine-FM measurement got worse, −50.84 dB (was −57.08;
-    reports/filter-oversampling.md). 2x already failed the bound and is only the comparison
-    behind the 4x choice (D-029), so the rate choice is unchanged.
+  - 2x is a shipped mode: the automatic CPU-overload fallback (D-028, P13.4) and the rate
+    of the phone check (H3). At 2x the smoother changes both measurements:
+    - sine FM (filter.fm) gets worse, −57.08 → −50.84 dB (reports/filter-oversampling.md);
+    - the P-MOD path gets much better, −27.31 → −51.76 dB (Phase 8 verifier, 96 kHz).
+    - Neither meets −60 dB at 2x with or without the smoother; the bound applies at 4x
+      (D-029).
+    - The smoother is kept at 2x, at the same 10 kHz corner: the P-MOD path (real patches,
+      26 dB better) matters more than sine FM at extreme depth (6 dB worse).
 - The CEM3320's control-input bandwidth is not in the scans, so this is a model choice
   for alias control, not a hardware fact. Revisit if recordings show sharper cutoff
   modulation.
