@@ -186,6 +186,11 @@ impl Voice {
         self.b.drift.next_v();
     }
 
+    /// Current drift of OSC A and OSC B, volts (1 V/octave).
+    pub fn drift_v(&self) -> (f32, f32) {
+        (self.a.drift.value_v(), self.b.drift.value_v())
+    }
+
     /// Cutoff last given to the ladder, Hz.
     pub fn cutoff_hz(&self) -> f32 {
         self.fc_hz

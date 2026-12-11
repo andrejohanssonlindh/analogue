@@ -554,3 +554,54 @@ fn setting_velocity() {
     let r = level(true, 32) / level(true, 127);
     assert!((r - 32.0 / 127.0).abs() < 0.01, "ratio {r}");
 }
+
+// ---------------------------------------------------------------- P9.4 Retune
+
+/// Retune puts every oscillator's drift back to zero and re-measures the tuning, so the
+/// pitch returns to what TUNE leaves (the calibration residual), whatever drift had built
+/// up; voice assignment restarts at voice 1 (D-009, SPEC §3.6).
+#[test]
+fn retune_resets_drift() {
+    let settings = Settings {
+        slop: 2.0,
+        voices: 2,
+        ..Settings::default()
+    };
+    let mut e = with(settings);
+    // Let drift build up (random walk, τ = 60 s): 8 s at slop 2 is a few cents.
+    e.settle(8.0);
+    let worst = (0..2)
+        .map(|i| {
+            let (a, b) = e.voice_drift_v(i);
+            a.abs().max(b.abs())
+        })
+        .fold(0.0f32, f32::max);
+    assert!(
+        worst * 1200.0 > 0.3,
+        "drift built up only {:.3} cents",
+        worst * 1200.0
+    );
+    e.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    e.handle(Event::NoteOn {
+        note: 62,
+        velocity: 100,
+    });
+    e.handle(Event::Retune);
+    for i in 0..2 {
+        assert_eq!(e.voice_drift_v(i), (0.0, 0.0), "voice {i}");
+        assert_eq!(e.voice_state(i), (None, false));
+    }
+    // After Retune, C4 (CV 4 V, an octave point TUNE measures) sounds within the
+    // calibration residual (≤ 0.39 cents at slop 2, reports/osc-tuning.json) plus the
+    // drift that builds up again during the 0.3 s window.
+    e.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    let y = render(&mut e, 0.35);
+    let c = cents(pitch(&y[(0.05 * FS) as usize..], FS), expected_hz(60));
+    assert!(c.abs() < 1.0, "after retune {c:.3} cents");
+}

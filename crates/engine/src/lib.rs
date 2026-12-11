@@ -234,6 +234,11 @@ impl Engine {
         }
     }
 
+    /// Drift of voice `i`'s OSC A and OSC B, volts (for tests and meters).
+    pub fn voice_drift_v(&self, i: usize) -> (f32, f32) {
+        self.voices[i].drift_v()
+    }
+
     /// Cutoff the ladder of voice `i` last used, Hz (for tests and meters).
     pub fn voice_cutoff_hz(&self, i: usize) -> f32 {
         self.voices[i].cutoff_hz()
