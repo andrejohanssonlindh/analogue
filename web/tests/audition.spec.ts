@@ -79,3 +79,44 @@ test("filter audition page lists every clip and all files load", async ({ page, 
   expect(failed).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// P5.13a: the listening guide lists every pair (two players each) and its files load.
+test("listening guide lists every pair and all files load", async ({ page, request }) => {
+  const failed: string[] = [];
+  const errors: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const response = await page.goto("./audition/guide.html");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Listening guide");
+  const dir = new URL("guide/", page.url());
+  const manifest = (await (await request.get(new URL("manifest.json", dir).href)).json()) as {
+    pairs: { id: string; natural: boolean; clips: Clip[] }[];
+  };
+  expect(manifest.pairs.length).toBeGreaterThanOrEqual(8);
+  const ids = manifest.pairs.flatMap((p) => p.clips.map((c) => c.id));
+  const players = page.locator("audio[data-clip]");
+  await expect(players).toHaveCount(ids.length);
+  expect(await players.evaluateAll((els) => els.map((e) => e.getAttribute("data-clip")))).toEqual(ids);
+  await expect(page.locator(".tag", { hasText: "natural, wanted" })).toHaveCount(
+    manifest.pairs.filter((p) => p.natural).length,
+  );
+  for (const p of manifest.pairs) {
+    for (const c of p.clips) {
+      for (const f of [c.audio, c.image]) {
+        const r = await request.get(new URL(f, dir).href);
+        expect(r.status(), f).toBe(200);
+      }
+    }
+  }
+  // The filter audition links here.
+  await page.goto("./audition/filter.html");
+  await expect(page.getByRole("link", { name: "listening guide" })).toHaveAttribute("href", "./guide.html");
+  expect(failed).toEqual([]);
+  expect(errors).toEqual([]);
+});

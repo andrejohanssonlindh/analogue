@@ -49,6 +49,7 @@ and golden-file regenerations need an entry here first.
 - D-041 Global settings and knob smoothing in the engine (P9.3)
 - D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
 - D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5)
+- D-044 Filter listening notes answered; listening guide added (P5.13)
 
 ---
 
@@ -1354,3 +1355,46 @@ Choice and reason: (a), chosen by the user.
 - cpu.mobile_quantum_load_pct (≤ 50 % at 2x, HUMAN H3) is unchanged. It is the real
   gate for playability.
 - PLAN §6 table updated to match.
+- User note (2026-12-11): one core is not a requirement for the user. Their PC has 8
+  cores, the phone 12, the Mac 16, and using several (say 4) is acceptable in principle.
+  - The measurement stays per core. In the browser, all audio is rendered on one
+    real-time thread (the AudioWorklet), so one core is the budget that matters there.
+  - Splitting voices across worker threads would need SharedArrayBuffer, which GitHub
+    Pages cannot enable (no COOP/COEP headers, P10.8). It would also add a quantum of
+    latency.
+  - The native build may use more cores if that ever pays off. Revisit if P10 or H3
+    measures too little headroom.
+
+## D-044 Filter listening notes answered; listening guide added (P5.13, 2026-12-11)
+Input: refs/listening-notes.md (P5.11). The user listened to all 13 clips on the
+Pages audition page and transcribed the notes from chat.
+Notes and answers:
+1. General: "sounds good", with nothing to compare against. Playing it will make it
+   clearer. No change. Listening continues once the instrument is playable (P11, H-tasks).
+2. sweep_res7_5_2x: "wobbly at lower cutoff, but this might be the idea".
+   - Evidence: compared sample by sample with the 4x clip (same input, same gain), in
+     0.5 s windows (cutoff from about 20 Hz rising 1.5 octaves per second):
+     - The 20 ms RMS ripple is identical at 2x and 4x in every window (0.23, 0.13, 0.16,
+       0.60, 0.44, … — largest, 0.60, at 1.5–2.0 s, where the cutoff passes the 110 Hz
+       fundamental).
+     - The RMS levels are equal to 3 digits.
+     - The difference stays −24 to −42 dB below the signal while the cutoff is low. Higher
+       up it grows to 0 dB from a phase drift (frequency warping, D-019), not a level
+       change.
+   - So the wobble is not a 2x artifact. The resonance (RESONANCE 7.5, just below
+     self-oscillation) rings at the cutoff frequency after every saw reset and beats
+     against the 110 Hz note when the cutoff is near or below it. A resonant low-pass
+     with that input does this; it is a property of the model, not of the
+     discretisation.
+   - No change.
+3. The user asked for examples of the defects next to a good sound. Added task P5.13a: a
+   listening guide (web/audition/guide.html, tools/guide_audition.py). It has 8 pairs of
+   simple digital tones: aliasing, zipper steps, clicks, DC thumps, hard clipping, a
+   stepped glide, and two natural wobbles (oscillator beating, resonance ringing), the
+   last being the effect in note 2.
+   - Tests (tests/python/test_guide_audition.py) check that each defect is measurable in
+     its clip and absent from the clean one, so the page teaches the right thing.
+   - First attempt at zipper: a stepped filter cutoff behind a resonant SVF. The filter
+     smoothed the steps (HF energy no higher than the clean clip), so the pair uses
+     stepped gain instead, the classic case.
+Thresholds: no DSP change, so the Phase 5 metrics are unchanged; check.py re-run green.

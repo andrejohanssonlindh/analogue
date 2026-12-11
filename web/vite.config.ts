@@ -20,6 +20,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
+        guide: fileURLToPath(new URL("./audition/guide.html", import.meta.url)),
       },
     },
   },

@@ -10,8 +10,7 @@ which HUMAN tasks are waiting. -->
   Fuzz: 1,000 random patches with random settings, 0 failures.
 - P9.5 was blocked on the 40x CPU threshold; the user chose to re-base it (D-043:
   native >= 5x, measured 7.38x). Work continues with P9.6.
-- HUMAN tasks waiting: P5.11 filter audition listening (Pages audition page; the user
-  will reply per clip), then P5.13 follows; P1.8 optional SPEC skim.
+- HUMAN tasks: P5.11 done (D-044). Waiting: P1.8 optional SPEC skim.
 2026-12-10 P0.1 PASS workspace (dsp, engine, render, wasm) builds; fmt/clippy -D warnings/test clean (3 unit tests); tools/check.py not yet present (created in P0.3)
 2026-12-10 P0.2 PASS .venv (Python 3.12) with numpy 2.5.5, scipy 1.18.1, soundfile 0.14.0 (libsndfile 1.2.2), matplotlib 3.11.2, tomli 2.5.0, pytest 9.2.0 pinned; tools/tests 3 passed
 2026-12-10 P0.3 PASS tools/check.py (fmt, clippy -D warnings, cargo test, pytest, thresholds, web-test when web/ exists) exits 0; 13 pytest; threshold breach verified to give exit 1; metrics format reports/metrics/*.json, thresholds min/max leaves
@@ -109,3 +108,6 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P5.8a ngspice 47 behavioural ladder: SPICE vs DOP853 worst -68.8 dB (median -94); NR 4x vs SPICE worst -48.46 dB (D-027 -48.5 confirmed); reports/filter-spice.json
 2026-12-11 P9.5 BLOCKED: engine 5.00x -> 7.36x at 4x (10.26x at 2x) after 3 approaches (SIMD lane ladders, per-sample cuts, smoother skip; D-042); threshold 40x unreachable, ladder alone > budget; options in BLOCKERS.md
 2026-12-11 P9.5 PASS after re-base (user chose option A, D-043): cpu.native_realtime_factor 7.38 >= 5 (was 40); wasm desktop threshold 15 -> 3; mobile H3 gate unchanged; tests/python/test_p9_cpu.py
+2026-12-11 P5.11 user listened to all 13 filter clips: sounds good; sweep_res7_5_2x 'wobbly at low cutoff'; asked for defect examples (notes transcribed to refs/listening-notes.md)
+2026-12-11 P5.13 notes answered (D-044): 2x vs 4x low-cutoff ripple identical (0.60 max both), diff -24..-42 dB -> resonance ringing, not an artifact; no DSP change
+2026-12-11 P5.13a listening guide (web/audition/guide.html): 8 pairs, each defect measured present/absent (9 pytest), Playwright chromium+webkit

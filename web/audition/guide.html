@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fivefold · Listening guide</title>
+    <style>
+      :root { color-scheme: light dark; --ink: #1d1d1f; --muted: #5c5c66; --line: #d8d8de; --bg: #fbfbfc; }
+      @media (prefers-color-scheme: dark) { :root { --ink: #ececf0; --muted: #a2a2ad; --line: #34343c; --bg: #141417; } }
+      body { font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+      h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+      .lede, .meta { color: var(--muted); }
+      section.clip { border-top: 1px solid var(--line); padding: 1rem 0; }
+      section.clip h2 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+      section.clip p { margin: 0 0 0.5rem; }
+      audio { width: 100%; }
+      img { width: 100%; height: auto; border-radius: 4px; margin-top: 0.5rem; }
+      .meta { font-size: 0.85rem; }
+      ol.howto li { margin-bottom: 0.25rem; }
+      .pair-clips { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+      @media (min-width: 44rem) { .pair-clips { grid-template-columns: 1fr 1fr; } }
+      .tag { display: inline-block; font-size: 0.8rem; padding: 0 0.4rem; border-radius: 3px; border: 1px solid var(--line); margin-left: 0.4rem; }
+      h3 { font-size: 0.95rem; margin: 0 0 0.25rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Listening guide</h1>
+      <p class="lede">
+        What the defects we listen for sound like, with simple digital tones. Each pair puts
+        a clean sound next to the same sound with one defect, exaggerated so it is easy to
+        hear. The last two pairs show wobbles that are natural for an analog synth and are
+        not defects.
+      </p>
+      <p class="meta">Back to the <a href="./filter.html">filter audition</a>.</p>
+      <p id="status" class="meta">Loading…</p>
+      <div id="pairs"></div>
+    </main>
+    <script type="module" src="/src/audition/guide.ts"></script>
+  </body>
+</html>

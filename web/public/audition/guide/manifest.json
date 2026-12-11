@@ -1,0 +1,184 @@
+{
+  "task": "P5.13a",
+  "renderer": "tools/guide_audition.py",
+  "sample_rate": 48000,
+  "normalisation": "peak -3.0 dBFS per pair (both clips share one gain)",
+  "pairs": [
+    {
+      "id": "aliasing",
+      "title": "Aliasing",
+      "natural": false,
+      "listen": "A sawtooth sweeping up from 200 Hz to 6 kHz. In the clean clip only the pitch rises. In the defect clip, extra whistling tones move down or sideways while the note goes up, and the top gets a grainy, metallic haze. In the spectrogram: lines that slope the wrong way.",
+      "clips": [
+        {
+          "id": "aliasing_a",
+          "label": "Clean",
+          "audio": "aliasing_a.wav",
+          "image": "aliasing_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "aliasing_b",
+          "label": "Aliasing",
+          "audio": "aliasing_b.wav",
+          "image": "aliasing_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "zipper",
+      "title": "Zipper noise (stepped control changes)",
+      "natural": false,
+      "listen": "A tone fading in over 3 s. In the clean clip the level rises smoothly. In the defect clip the level jumps in coarse steps 20 times a second, as an unsmoothed knob would: a rapid ticking or grainy buzz ('zipper') riding on the tone. A knob turned on the synth must never do this.",
+      "clips": [
+        {
+          "id": "zipper_a",
+          "label": "Clean",
+          "audio": "zipper_a.wav",
+          "image": "zipper_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "zipper_b",
+          "label": "Zipper steps",
+          "audio": "zipper_b.wav",
+          "image": "zipper_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "click",
+      "title": "Clicks at note start and end",
+      "natural": false,
+      "listen": "Four short sine notes. Clean: soft starts and ends. Defect: each note starts and stops abruptly, with a sharp tick or pop.",
+      "clips": [
+        {
+          "id": "click_a",
+          "label": "Clean",
+          "audio": "click_a.wav",
+          "image": "click_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "click_b",
+          "label": "Clicks",
+          "audio": "click_b.wav",
+          "image": "click_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "dc_thump",
+      "title": "DC thumps",
+      "natural": false,
+      "listen": "Saw notes. In the defect clip, a DC offset switches on and off with each note: a dull thud or 'woof' at the start and end of every note, felt more than heard, at a much lower pitch than the note.",
+      "clips": [
+        {
+          "id": "dc_thump_a",
+          "label": "Clean",
+          "audio": "dc_thump_a.wav",
+          "image": "dc_thump_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "dc_thump_b",
+          "label": "DC thumps",
+          "audio": "dc_thump_b.wav",
+          "image": "dc_thump_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "clipping",
+      "title": "Hard digital clipping",
+      "natural": false,
+      "listen": "A loud sine. Soft saturation (clean) thickens it slightly and stays round. Hard clipping cuts the tops off flat: a buzzy, raspy, fizzy sound with harsh high overtones.",
+      "clips": [
+        {
+          "id": "clipping_a",
+          "label": "Soft saturation",
+          "audio": "clipping_a.wav",
+          "image": "clipping_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "clipping_b",
+          "label": "Hard clipping",
+          "audio": "clipping_b.wav",
+          "image": "clipping_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "stepped_glide",
+      "title": "Stepped glide (coarse control rate)",
+      "natural": false,
+      "listen": "A sine gliding up an octave. Clean: one continuous slide. Defect: the pitch moves in audible little stairs, about 8 per second.",
+      "clips": [
+        {
+          "id": "stepped_glide_a",
+          "label": "Smooth glide",
+          "audio": "stepped_glide_a.wav",
+          "image": "stepped_glide_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "stepped_glide_b",
+          "label": "Stepped glide",
+          "audio": "stepped_glide_b.wav",
+          "image": "stepped_glide_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "beating",
+      "title": "Beating (natural)",
+      "natural": true,
+      "listen": "Two sawtooth oscillators. In tune: a steady tone. Detuned by under 1 Hz: a slow, gentle swelling and phasing. This wobble is how analog oscillators sound together. It is wanted, not a defect.",
+      "clips": [
+        {
+          "id": "beating_a",
+          "label": "In tune",
+          "audio": "beating_a.wav",
+          "image": "beating_a.png",
+          "seconds": 3.0
+        },
+        {
+          "id": "beating_b",
+          "label": "Slightly detuned",
+          "audio": "beating_b.wav",
+          "image": "beating_b.png",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": "ringing",
+      "title": "Resonance ringing (natural)",
+      "natural": true,
+      "listen": "A 110 Hz saw through a resonant low-pass filter. With the cutoff far above the note, the tone is steady. When the cutoff sweeps slowly through the low range near the note, the resonance rings at its own pitch after every cycle and beats against the note: a throbbing, wobbly low end. This is what a resonant analog filter does at low cutoff. It is the wobble heard in the filter audition's RESONANCE 7.5 sweeps, at 4x and at 2x alike.",
+      "clips": [
+        {
+          "id": "ringing_a",
+          "label": "Cutoff high",
+          "audio": "ringing_a.wav",
+          "image": "ringing_a.png",
+          "seconds": 4.0
+        },
+        {
+          "id": "ringing_b",
+          "label": "Cutoff near the note",
+          "audio": "ringing_b.wav",
+          "image": "ringing_b.png",
+          "seconds": 4.0
+        }
+      ]
+    }
+  ]
+}

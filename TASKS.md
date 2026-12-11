@@ -73,10 +73,10 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.9a Filter CPU: NR ladder at 4x is 648 ns per voice per 48 kHz output sample (D-028); cut per-sample coefficient cost, saturator cost, SIMD across voices (deps: P5.9) — 4x filter <= 42 ns per voice per output sample in a native benchmark (40 % of the cpu.native_realtime_factor budget) with all filter thresholds still met, or DECISIONS entry with measured trade-offs
 - [x] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
 - [x] P5.10a Audition renders fed oscillator volts (saw 0-10 V) into the voice-unit filter input: 5-10x overdrive plus a DC offset; convert to voice units, re-render (deps: P5.10) — raw RESONANCE 0 sweep peak 0.8-1.5 voice units; drive clips step by the drive factor
-- [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN] — open https://andrejohanssonlindh.github.io/analogue/audition/filter.html (or `npm --prefix web run dev`, then http://localhost:5173/audition/filter.html); 13 clips with spectrograms and what to listen for; write notes under one heading per clip id.
+- [x] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN] — open https://andrejohanssonlindh.github.io/analogue/audition/filter.html (or `npm --prefix web run dev`, then http://localhost:5173/audition/filter.html); 13 clips with spectrograms and what to listen for; write notes under one heading per clip id.
 - [x] P5.12a Verifier finding: audio-rate cutoff FM test lost its near-self-oscillation coverage when D-026 moved the threshold to 8; test RESONANCE relative to RES_KNOB_SELF_OSC (deps: P5.6a, P5.7) — FM threshold met at 95 % of threshold; DECISIONS entry
 - [x] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10, P5.12a) — verifier PASS logged
-- [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
+- [x] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
 
 ## Phase 6 — Envelopes and VCAs
 - [x] P6.1 CEM3310 ADSR model with overshoot target, retrigger from current level (deps: P3.7, P1.9) — envelope threshold met
@@ -166,3 +166,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P8.6b D-038: 2x is the shipped overload fallback (D-028, P13.4, H3); record the smoother's 2x effect on sine FM (−57.08 → −50.84) and the P-MOD path (−27.31 → −51.76) and the choice to keep it (deps: P8.3) — D-038 states it
 - [x] P8.6c SPEC §7 register rows for wheel-mod noise level (D-037), P-MOD swing/env limits and cutoff smoother (D-038), bend knee (D-036) (deps: P8.2, P8.3, P8.4) — rows present
 - [x] P5.8a Real ngspice run (user approved installing ngspice, 2026-12-11): install ngspice from the official release, build a behavioural OTA-cascade netlist and compare with the continuous-time model of D-027 (deps: P5.8) — comparison report in reports/, or DECISIONS entry if not credible
+- [x] P5.13a Listening guide: clean vs exaggerated defect pairs with simple digital tones (aliasing, zipper, clicks, DC thump, clipping, stepped glide) and natural wobbles (beating, resonance ringing), on Pages (deps: P5.11) — tests/python/test_guide_audition.py and Playwright pass
