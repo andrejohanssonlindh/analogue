@@ -9,7 +9,7 @@ use dsp::blep::PolyBlep4;
 use dsp::blosc::{BlOsc, FmBreak, Os2Osc, VoiceOsc};
 use dsp::drift::OscDrift;
 use dsp::expconv::{BiasTable, ExpConverter};
-use dsp::filter::{Ladder4, NlLadder4, WarpEq};
+use dsp::filter::{Ladder4, LinNlLadder4, NlLadder4, WarpEq};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
 use dsp::rng::ToleranceProfile;
@@ -139,6 +139,13 @@ fn realtime_paths_do_not_allocate() {
         for i in 0..20_000 {
             nl.set(200.0 + (i % 100) as f32 * 50.0, 96_000.0, 3.8);
             block[0] = eq.process(nl.process(if i % 50 < 25 { 2.0 } else { -2.0 }));
+        }
+    });
+    let mut lnl = LinNlLadder4::new();
+    guarded("filter linearised", &mut results, || {
+        for i in 0..20_000 {
+            lnl.set(200.0 + (i % 100) as f32 * 50.0, 96_000.0, 3.8);
+            block[0] = lnl.process(if i % 50 < 25 { 2.0 } else { -2.0 });
         }
     });
     let mut lad = Ladder4::new();

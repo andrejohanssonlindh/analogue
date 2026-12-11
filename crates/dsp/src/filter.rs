@@ -213,6 +213,102 @@ impl NlLadder4 {
     }
 }
 
+/// tanh(a/S) / (a/S): the secant gain of a saturator at `a` (1 at a = 0).
+#[inline]
+fn secant_gain(a: f32, scale: f32) -> f32 {
+    let z = a / scale;
+    if z.abs() < 1.0e-4 {
+        1.0 - z * z / 3.0
+    } else {
+        fastmath::tanh(z) / z
+    }
+}
+
+/// Linearised nonlinear ladder (P5.3, Mystran-style): the same model as [`NlLadder4`],
+/// but each saturator is replaced by its secant gain tanh(a/S)/(a/S) evaluated at the
+/// previous sample's operating point, so every sample is one linear zero-delay solve in
+/// closed form (no iteration). Cheaper; less accurate when the operating point moves fast.
+#[derive(Clone, Debug)]
+pub struct LinNlLadder4 {
+    s: [f32; 4],
+    /// Previous sample's section-input differences and last output (operating point).
+    a: [f32; 4],
+    y4: f32,
+    g: f32,
+    k: f32,
+    stage_sat: f32,
+    fb_sat: f32,
+}
+
+impl Default for LinNlLadder4 {
+    fn default() -> Self {
+        Self {
+            s: [0.0; 4],
+            a: [0.0; 4],
+            y4: 0.0,
+            g: 0.0,
+            k: 0.0,
+            stage_sat: STAGE_SAT,
+            fb_sat: FB_SAT,
+        }
+    }
+}
+
+impl LinNlLadder4 {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// As [`Ladder4::set`].
+    #[inline]
+    pub fn set(&mut self, fc_hz: f32, fs: f32, k: f32) {
+        let ratio = (fc_hz / fs).clamp(1.0e-7, MAX_FC_RATIO);
+        self.g = libm::tanf(PI * ratio);
+        self.k = k.max(0.0);
+    }
+
+    pub fn set_saturation(&mut self, stage: f32, fb: f32) {
+        self.stage_sat = stage.max(1.0e-3);
+        self.fb_sat = fb.max(1.0e-3);
+    }
+
+    pub fn reset(&mut self) {
+        self.s = [0.0; 4];
+        self.a = [0.0; 4];
+        self.y4 = 0.0;
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32) -> f32 {
+        let g = self.g;
+        // Section i: y = s + g t (in - y)  ->  y = G in + H s, G = g t / (1 + g t),
+        // H = 1 / (1 + g t). Cascade: y4 = A in_1 + B.
+        let mut gi = [0.0f32; 4];
+        let mut hi = [0.0f32; 4];
+        for i in 0..4 {
+            let gt = g * secant_gain(self.a[i], self.stage_sat);
+            hi[i] = 1.0 / (1.0 + gt);
+            gi[i] = gt * hi[i];
+        }
+        let (mut aa, mut bb) = (1.0f32, 0.0f32);
+        for i in 0..4 {
+            aa *= gi[i];
+            bb = gi[i] * bb + hi[i] * self.s[i];
+        }
+        let tf = secant_gain(self.y4, self.fb_sat);
+        let y4 = (aa * x + bb) / (1.0 + self.k * tf * aa);
+        let mut u = x - self.k * tf * y4;
+        for i in 0..4 {
+            let y = gi[i] * u + hi[i] * self.s[i];
+            self.a[i] = u - y;
+            self.s[i] = 2.0 * y - self.s[i];
+            u = y;
+        }
+        self.y4 = u;
+        u
+    }
+}
+
 /// Fixed correction for the trapezoidal frequency warp, applied after the ladder (P5.1,
 /// D-019). The trapezoidal map makes a one-pole's stopband fall faster than the analog
 /// one by r(f) = tan(pi f / fs) / (pi f / fs); a symmetric 3-tap FIR
@@ -407,5 +503,73 @@ mod tests {
         assert!(worst_res <= NR_TOL, "unconverged: residual {worst_res}");
         assert!(worst_iters < NR_MAX_ITER, "hit the cap: {worst_iters}");
         assert!(total == 1_600_000);
+    }
+
+    #[test]
+    fn linearised_matches_linear_for_small_signals() {
+        let mut lin = Ladder4::new();
+        let mut ln = LinNlLadder4::new();
+        lin.set(3000.0, FS, 3.0);
+        ln.set(3000.0, FS, 3.0);
+        let mut err = 0.0f32;
+        let mut peak = 0.0f32;
+        for n in 0..20_000 {
+            let x = 1.0e-3 * if n % 101 < 50 { 1.0 } else { -1.0 };
+            let (a, b) = (lin.process(x), ln.process(x));
+            err = err.max((a - b).abs());
+            peak = peak.max(a.abs());
+        }
+        assert!(err < 1e-3 * peak, "{err} vs {peak}");
+    }
+
+    /// Seeded fuzz (P5.3), same cases as the NR fuzz: finite and bounded.
+    #[test]
+    fn linearised_solver_is_stable_under_fuzz() {
+        use crate::rng::Rng;
+        let mut rng = Rng::new(0xf11e_5202);
+        for case in 0..400 {
+            let fs = [44_100.0, 48_000.0, 96_000.0, 192_000.0][case % 4];
+            let mut f = LinNlLadder4::new();
+            let k = 5.0 * rng.next_f32();
+            let amp = [0.0, 1.0e-3, 0.3, 1.0, 3.0, 20.0][(rng.next_u32() % 6) as usize];
+            let lfc = 3.0 + 4.0 * rng.next_f32();
+            let fm = rng.next_f32() < 0.3;
+            let kind = rng.next_u32() % 4;
+            let mut phase = 0.0f32;
+            let df = (50.0 + 2000.0 * rng.next_f32()) / fs;
+            for n in 0..4000 {
+                let fc = libm::expf(
+                    lfc + if fm {
+                        2.0 * libm::sinf(n as f32 * 0.05)
+                    } else {
+                        0.0
+                    },
+                );
+                f.set(fc, fs, k);
+                phase += df;
+                phase -= libm::floorf(phase);
+                let x = amp
+                    * match kind {
+                        0 => rng.next_bipolar(),
+                        1 => 2.0 * phase - 1.0,
+                        2 => {
+                            if phase < 0.5 {
+                                1.0
+                            } else {
+                                -1.0
+                            }
+                        }
+                        _ => {
+                            if n == 7 {
+                                1.0
+                            } else {
+                                0.0
+                            }
+                        }
+                    };
+                let y = f.process(x);
+                assert!(y.is_finite() && y.abs() < 100.0, "case {case} n {n}: {y}");
+            }
+        }
     }
 }
