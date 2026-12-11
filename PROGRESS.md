@@ -57,3 +57,5 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P1.10 D-012 follow rev 3.2 SD354 (R378 24.9k: master tune +-0.75 st, wheel gain 0.249; MOD wheel drives a 3280 VCA); SPEC/controls updated
 2026-12-11 P1.11 spec/routing.json + test_p1_routing.py (4 tests); poly-mod filter = 5.48 x FREQ A (6 V bus: 2.0 / 10.9 oct); wheel-mod 0.30 / 4.1 oct
 2026-12-11 P1.12 minor notes fixed (D-005/D-006 wording, S3 2-9, sources.md read status, S8 CA3280, switch resolution, AMP CV wording); check.py exit 0
+2026-12-11 P1.9 FAIL second verifier run: wheel-mod PW not derived, R4357 typo, master tune centring, wording -> P1.13
+2026-12-11 P1.13 wheel-mod PW 3.487 V/V -> 38.4 %; master tune -0.676..+0.818 st (TUNE ref 2.21 MOhm); routing tests 7 pass; check.py exit 0

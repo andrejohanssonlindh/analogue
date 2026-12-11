@@ -2,16 +2,40 @@
   "notes": "Summing resistors read from the schematics (TM1000D.2, sheets SD431 voice, SD354 rev 3.2 master summers) and provisional maximum source voltages (D-008). Depths are derived from these values; tests/python/test_p1_routing.py recomputes them. DSP code must take its modulation depths from this file. r_in = resistor from the source into the summing node, r_ref = resistor that gives unity (1 V of source = 1 V = 1 octave at the destination).",
   "poly_mod": {
     "sheet": "SD431",
-    "source_max_v": {"osc_b": 6.0, "filt_env": 6.0},
-    "source_note": "P-MOD buffer voltage at amount 10 with the source at full level: provisional, D-008",
+    "source_max_v": {
+      "osc_b": 6.0,
+      "filt_env": 6.0
+    },
+    "source_note": "P-MOD buffer voltage at amount 10 with the source at full level. The bus load R4108 30 kOhm is on SD431; only the OTA bias current (via R4107 3.32 kOhm, R448 4.75 kOhm) is uncertain. Provisional, D-008. OSC B is bipolar (+-), the filter envelope unipolar (+).",
     "dest": {
-      "freq_a": {"r_in": 301000.0, "r_ref": 100000.0, "note": "301 kOhm (R4337) into the OSC A sum node; S/H and SUM inputs are 100 kOhm"},
-      "filter": {"r_in": 54900.0, "r_ref": 100000.0, "note": "54.9 kOhm (R4181) into FILT FREQ SMR; FILT S/H and FILT SUM inputs are 100 kOhm"},
-      "pw_a": {"r_in": 30100.0, "r_ref": 52300.0, "full_scale_v": 5.0, "note": "30.1 kOhm into the OSC A PW summer; 52.3 kOhm taken as the summer's reference resistor (topology UNVERIFIED, D-008); 0-5 V at the chip = 0-100 % duty (S5 p2)"}
+      "freq_a": {
+        "r_in": 301000.0,
+        "r_ref": 100000.0,
+        "note": "301 kOhm (R4357) into the OSC A sum node (3340 pin 15); S/H and SUM inputs are 100 kOhm (R4321, R4322)"
+      },
+      "filter": {
+        "r_in": 54900.0,
+        "r_ref": 100000.0,
+        "note": "54.9 kOhm (R4181) into FILT FREQ SMR U433; S/H and SUM inputs are 100 kOhm (R4143, R4144)"
+      },
+      "pw_a": {
+        "r_in": 30100.0,
+        "r_ref": 52300.0,
+        "full_scale_v": 5.0,
+        "note": "30.1 kOhm (R4172, via U436 4016) into the OSC A PW summer U432 (inverting LM348), feedback R4162 52.3 kOhm; PW A SUM CV enters via R4163 100 kOhm (gain 0.523) [SD431; S2 2-8]; 0-5 V at the chip = 0-100 % duty (S5 p2)"
+      }
     },
     "expected": {
-      "osc_b": {"freq_a_oct": 1.993, "filter_oct": 10.929, "pw_a_percent": 208.5},
-      "filt_env": {"freq_a_oct": 1.993, "filter_oct": 10.929, "pw_a_percent": 208.5}
+      "osc_b": {
+        "freq_a_oct": 1.993,
+        "filter_oct": 10.929,
+        "pw_a_percent": 208.5
+      },
+      "filt_env": {
+        "freq_a_oct": 1.993,
+        "filter_oct": 10.929,
+        "pw_a_percent": 208.5
+      }
     }
   },
   "wheel_mod": {
@@ -19,11 +43,41 @@
     "source_max_v": 0.55,
     "source_note": "W-MOD buffer voltage at full MOD wheel, LFO triangle at full level; provisional, D-008",
     "dest": {
-      "freq_a": {"r_in": 182000.0, "r_ref": 100000.0, "note": "R3104 into OSC A MSUM"},
-      "freq_b": {"r_in": 182000.0, "r_ref": 100000.0, "note": "R3103 into OSC B MSUM"},
-      "filter": {"r_in": 13300.0, "r_ref": 100000.0, "note": "R399 into FILT MSUM"}
+      "freq_a": {
+        "r_in": 182000.0,
+        "r_ref": 100000.0,
+        "note": "R3104 into OSC A MSUM"
+      },
+      "freq_b": {
+        "r_in": 182000.0,
+        "r_ref": 100000.0,
+        "note": "R3103 into OSC B MSUM"
+      },
+      "filter": {
+        "r_in": 13300.0,
+        "r_ref": 100000.0,
+        "note": "R399 into FILT MSUM"
+      },
+      "pw_a": {
+        "r_in": 15000.0,
+        "r_ref": 100000.0,
+        "chip_stage_gain": 0.523,
+        "full_scale_v": 5.0,
+        "note": "R397 15 kOhm into PW A MSUM (feedback R347 100 kOhm, then R348 100 kOhm) [SD354]; voice-board PW summer R4163 100 kOhm / R4162 52.3 kOhm [SD431]"
+      },
+      "pw_b": {
+        "r_in": 15000.0,
+        "r_ref": 100000.0,
+        "chip_stage_gain": 0.523,
+        "full_scale_v": 5.0,
+        "note": "R398 15 kOhm into PW B MSUM (feedback R373 100 kOhm, R349 100 kOhm), second stage R351 100 kOhm / R350 52.3 kOhm [SD354]"
+      }
     },
-    "expected": {"freq_oct": 0.302, "filter_oct": 4.135}
+    "expected": {
+      "freq_oct": 0.302,
+      "filter_oct": 4.135,
+      "pw_percent": 38.35
+    }
   },
   "master_summer": {
     "revision": "3.2",
@@ -32,7 +86,14 @@
     "pitch_wheel_r_in": 100000.0,
     "master_tune_r_in": 1000000.0,
     "master_tune_wiper_span_v": 5.0,
-    "note": "U367 summer: R378 24.9 kOhm in rev 3.2 (100 kOhm on rev 3.0 sheet SD334; S2 12-1 parts changes). MASTER TUNE wiper 0-5 V through R377 1 MOhm; PITCH wheel through R3102 100 kOhm after the PW DEADBAND diode pair.",
-    "expected": {"master_tune_semitones": 0.747, "pitch_wheel_gain": 0.249}
+    "note": "U367 summer: R378 24.9 kOhm in rev 3.2 (100 kOhm on rev 3.0 sheet SD334; S2 12-1 parts changes). MASTER TUNE wiper 0-5 V through R377 1 MOhm; PITCH wheel through R3102 100 kOhm after the PW DEADBAND diode pair. During TUNE the pot is switched out and +5 V enters through R376 2.21 MOhm (U370), equal to a wiper at 2.262 V; pitch is tuned there, so the knob spans -0.676 to +0.819 semitone around the tuned pitch.",
+    "expected": {
+      "master_tune_span_semitones": 1.494,
+      "master_tune_min_semitones": -0.676,
+      "master_tune_max_semitones": 0.818,
+      "pitch_wheel_gain": 0.249
+    },
+    "tune_ref_v": 5.0,
+    "tune_ref_r_in": 2210000.0
   }
 }

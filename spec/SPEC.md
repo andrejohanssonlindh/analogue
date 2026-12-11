@@ -94,7 +94,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - WHEEL-MOD destinations (switches, any combination): FREQ A, FREQ B, PW A, PW B, FILTER;
   applied identically to all voices through the master summers [S3 2-9; S2 2-7; SD354].
 - WHEEL-MOD summing resistors: FREQ A 182 kΩ, FREQ B 182 kΩ, FILT 13.3 kΩ, PW A 15 kΩ,
-  PW B 15 kΩ (against 100 kΩ unity inputs); the source level at full wheel is UNVERIFIED;
+  PW B 15 kΩ (against 100 kΩ unity inputs; PW then scaled 0.523 by the 100 kΩ / 52.3 kΩ
+  PW stage); the source level at full wheel is UNVERIFIED;
   depths follow from spec/routing.json [SD354; D-008].
 - **POLY-MOD (per voice):** sources filter envelope (FILT ENV amount VCA) and OSC B (OSC B
   amount VCA), summed into a P-MOD buffer [S3 2-9; S2 2-8; SD431].
@@ -113,8 +114,10 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - **Pitch wheel deadband:** two antiparallel 1N914 diodes in series with the wheel wiper
   (labelled PW DEADBAND), then 100 kΩ into a 24.9 kΩ summer (gain 0.249); the wheel's
   voltage swing and so the deadband width are UNVERIFIED [SD354; D-008; D-012].
-- **MASTER TUNE:** front-panel pot (0–5 V) through 1 MΩ into the 24.9 kΩ summer = 0.125 V
-  span (±0.75 semitone), disabled during TUNE [S2 2-7; SD354; D-012].
+- **MASTER TUNE:** front-panel pot (0–5 V) through 1 MΩ into the 24.9 kΩ summer = 0.1245 V
+  span (1.49 semitone); during TUNE the pot is switched out and +5 V enters via 2.21 MΩ
+  (equivalent wiper 2.26 V), so the knob spans −0.68 … +0.82 semitone around the tuned pitch
+  [S2 2-7; SD354; D-012].
 - **Glide:** acts on the UNISON CV only, so glide works only in UNISON mode [S2 2-7; S3 2-9].
 - **External inputs** (back panel): FILTER CV IN adds to filter cutoff (to +10 V); AMPLIFIER
   CV IN (to +10 V) replaces the voltage feeding the top of the VOLUME pot, which still

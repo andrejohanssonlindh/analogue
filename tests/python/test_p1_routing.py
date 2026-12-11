@@ -51,20 +51,50 @@ def test_master_summer_rev32():
     ms = ROUTING["master_summer"]
     assert ms["revision"] == "3.2" and ms["sheet"] == "SD354"
     span_v = ms["master_tune_wiper_span_v"] * ms["r_feedback"] / ms["master_tune_r_in"]
-    assert math.isclose(span_v * 12 / 2, ms["expected"]["master_tune_semitones"], rel_tol=5e-3)
+    assert math.isclose(span_v * 12, ms["expected"]["master_tune_span_semitones"], rel_tol=5e-3)
     assert math.isclose(ms["r_feedback"] / ms["pitch_wheel_r_in"],
                         ms["expected"]["pitch_wheel_gain"], rel_tol=1e-9)
 
 
 def test_controls_and_decisions_quote_the_same_numbers():
-    controls = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))
-    mt = next(c for c in controls["controls"] if c["id"] == "master_tune")
-    exp = ROUTING["master_summer"]["expected"]["master_tune_semitones"]
-    assert math.isclose(mt["value"]["at_max"], exp, rel_tol=5e-3)
-    assert math.isclose(mt["value"]["at_min"], -exp, rel_tol=5e-3)
     dec = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
     d008 = dec[dec.index("## D-008"):dec.index("## D-009")]
     assert "spec/routing.json" in d008
     assert "×1.82 of those" not in d008
     for src in ROUTING["poly_mod"]["expected"].values():
         assert re.search(rf"±?{src['filter_oct']:.1f} oct", d008), src
+
+
+def test_wheel_mod_pw_follows_resistors():
+    """Verifier P1 run 2, finding 1: wheel-mod PW depth derived from SD354/SD431."""
+    wm = ROUTING["wheel_mod"]
+    for key in ("pw_a", "pw_b"):
+        d = wm["dest"][key]
+        g = d["r_ref"] / d["r_in"] * d["chip_stage_gain"]
+        assert math.isclose(g, 3.487, rel_tol=2e-3), key
+        pct = wm["source_max_v"] * g / d["full_scale_v"] * 100
+        assert math.isclose(pct, wm["expected"]["pw_percent"], rel_tol=5e-3), key
+    pw = ROUTING["poly_mod"]["dest"]["pw_a"]
+    assert "UNVERIFIED" not in pw["note"]
+    assert math.isclose(wm["dest"]["pw_a"]["chip_stage_gain"], pw["r_ref"] / 100e3, rel_tol=1e-9)
+
+
+def test_master_tune_centred_on_tune_reference():
+    """Verifier P1 run 2, finding 4: TUNE feeds +5 V via 2.21 MOhm, not a mid-wiper."""
+    ms = ROUTING["master_summer"]
+    st_per_v = ms["r_feedback"] / ms["master_tune_r_in"] * 12
+    ref_wiper = ms["tune_ref_v"] * ms["master_tune_r_in"] / ms["tune_ref_r_in"]
+    lo = (0 - ref_wiper) * st_per_v
+    hi = (ms["master_tune_wiper_span_v"] - ref_wiper) * st_per_v
+    exp = ms["expected"]
+    assert math.isclose(lo, exp["master_tune_min_semitones"], abs_tol=2e-3)
+    assert math.isclose(hi, exp["master_tune_max_semitones"], abs_tol=2e-3)
+    controls = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))
+    mt = next(c for c in controls["controls"] if c["id"] == "master_tune")
+    assert math.isclose(mt["value"]["at_min"], lo, abs_tol=2e-3)
+    assert math.isclose(mt["value"]["at_max"], hi, abs_tol=2e-3)
+
+
+def test_designators_match_sheet():
+    text = (ROOT / "spec" / "routing.json").read_text(encoding="utf-8")
+    assert "R4337" not in text and "R4357" in text

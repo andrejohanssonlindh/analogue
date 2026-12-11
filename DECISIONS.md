@@ -189,9 +189,9 @@ provisional.
 Evidence: summing-resistor ratios are known [SD354; SD431] but source amplitudes depend on
 OTA bias currents and gains that the schematics do not pin down. Stated values: pitch wheel
 "about a 5th" [S3 1-3], "at least a fifth" [S2 4-5]; LFO 0.04–20 Hz [S3 2-9]. Rough source
-estimate for poly-mod: OSC B saw 10 V via 150 kΩ into 330 Ω = ±11 mV at the OTA (Id off),
-OTA gain and output load not legible enough to pin down; 6 V is a round guess in
-the range those parts allow.
+estimate for poly-mod: OSC B saw 10 V via 150 kΩ into 330 Ω = ±11 mV at the OTA (Id off);
+the P-MOD bus load R4108 30 kΩ is legible [SD431], only the OTA bias current (via R4107
+3.32 kΩ and R448 4.75 kΩ) is uncertain; 6 V is a round guess in the range those parts allow.
 Choice and reason. Destination depths are not chosen one by one: one provisional maximum
 source voltage per modulation bus is chosen, and every destination follows from its summing
 resistor. The values and resistors live in spec/routing.json, and
@@ -199,19 +199,24 @@ tests/python/test_p1_routing.py recomputes them (DSP must read them from there).
 are provisional, to be refined by measurement against recordings or listening tests in the
 relevant DSP phase; each change is logged here.
 - Poly-mod bus (P-MOD buffer) at amount 10, source at full level: 6 V for OSC B and for the
-  filter envelope. Gives FREQ A ±2.0 octaves (301 kΩ), FILTER ±10.9 octaves (54.9 kΩ, i.e.
-  5.48 × the FREQ A depth), PW A ±208 % of the duty range (30.1 kΩ into the PW summer, taking
-  52.3 kΩ as its reference, topology UNVERIFIED; clipped at 0/100 %, the pulse vanishes as on the hardware [S3 2-4]).
+  filter envelope. Gives FREQ A 2.0 octaves (301 kΩ), FILTER 10.9 octaves (54.9 kΩ, i.e.
+  5.48 × the FREQ A depth), PW A 208 % of the duty range (R4172 30.1 kΩ into the inverting
+  PW summer U432 with feedback R4162 52.3 kΩ [SD431; S2 2-8]; clipped at 0/100 %, the pulse vanishes as on the hardware [S3 2-4]).
+  OSC B is bipolar (±), the filter envelope unipolar (+ only).
 - Wheel-mod bus (W-MOD buffer) at full wheel, LFO at full level: 0.55 V. Gives FREQ A/B
   ±0.30 octave (182 kΩ) and FILTER ±4.1 octaves (13.3 kΩ, 13.7 × the pitch depth). PW A/B:
-  ±40 % duty (the PW master-summer gains are not legible on the sheet).
+  ±38.4 % duty (R397/R398 15 kΩ into 100 kΩ PW master summers [SD354], then the 100 kΩ /
+  52.3 kΩ PW stage [SD431; SD354]: 3.487 V/V at the 3340, 0–5 V = 0–100 % [S5 p2]).
 - Filter envelope amount 10: +8 octaves at envelope peak.
 - Pitch wheel: ±7 semitones at the ends [S3 1-3]. Rev 3.2 summer gain 0.249 (R378 24.9 kΩ /
-  R3102 100 kΩ, D-012) means the wiper swings ≈ ±2.9 V for a fifth, so the 0.6 V diode pair
+  R3102 100 kΩ, D-012) means a fifth needs ≈ ±2.9 V at the wiper. That swing is inferred from
+  the manuals' "about a fifth", not read from the circuit (wheel travel unknown); with it the
+  0.6 V diode pair
   (PW DEADBAND) is a soft dead zone of ≈ ±20 % of half travel. Model: output
   = sign(x)·max(0, |x| − 0.2)/0.8 · 7 semitones with a smooth knee, x = wheel −1…1.
-- Master tune: ±0.75 semitone (rev 3.2: 0–5 V wiper through 1 MΩ into 24.9 kΩ = 0.125 V
-  span, D-012).
+- Master tune: −0.68 … +0.82 semitone around the tuned pitch (rev 3.2: 0–5 V wiper through
+  1 MΩ into 24.9 kΩ = 0.1245 V = 1.49 semitone span; TUNE substitutes +5 V via R376 2.21 MΩ =
+  a 2.26 V wiper [SD354], D-012).
 - LFO shapes: each at equal peak-to-peak amplitude; several on = sum.
 - Noise ICs: modelled as seeded white noise (audio) and white noise through a 159 Hz
   one-pole (wheel-mod), from the component values [SD354; SD430].
@@ -260,7 +265,8 @@ Evidence: the manual covers rev 3.0–3.2 [S2 i]; section 10 lists "PCB 3 WMOD, 
 SUMMERS" for rev 3.2 as SD354 [S2 10-1], and section 12 lists R378 among parts changed from
 rev 3.0 [S2 12-1]. Differences between SD334 and SD354:
 - U367 summer feedback R378: 100 kΩ (SD334) → 24.9 kΩ (SD354). MASTER TUNE (1 MΩ) span drops
-  from 0.5 V to 0.125 V (±3 → ±0.75 semitone); the PITCH wheel path (100 kΩ) gain drops from
+  from 0.5 V to 0.1245 V (6 → 1.49 semitone; −0.68 … +0.82 around the tuned pitch, because
+  TUNE feeds +5 V via R376 2.21 MΩ, a 2.26 V equivalent wiper); the PITCH wheel path (100 kΩ) gain drops from
   1.0 to 0.249.
 - MOD wheel: on SD334 a passive pot fed with the mixed LFO/noise signal; on SD354 the wheel
   pot (from +15 V) and a REMOTE V MOD input are summed by U374 and drive Q310 → Iabc of a
@@ -270,6 +276,6 @@ rev 3.0 [S2 12-1]. Differences between SD334 and SD354:
 The operation manual we have is for rev 3.3 [S3 title page: CM1000D, revision 3.3, S/N 4064 up], which carries
 the rev 3.2 analog board; rev 3.3 changed only program memory [S2 13-1].
 Choice and reason: (b). It is the latest analog revision, matches the owner's manual we
-cite for ranges, and its smaller pitch-wheel gain makes "about a fifth" [S3 1-3] fit the
-wheel swing. Audible differences from (a) are limited to master-tune range and wheel
+cite for ranges. (The pitch-wheel voltage swing is not on the sheets; D-008 infers it from
+"about a fifth" [S3 1-3] and the rev 3.2 gain.) Audible differences from (a) are limited to master-tune range and wheel
 feel, so (c) is not worth a setting.

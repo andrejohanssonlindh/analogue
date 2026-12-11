@@ -23,7 +23,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P1.6 SPEC.md: digital side — knob resolution, CV mux/S&H scanning, voice assignment, unison, autotune (deps: P1.1) — as P1.2
 - [x] P1.7 spec/controls.json: every panel control with range, taper, resolution, scope; schema + validator test (deps: P1.2, P1.3, P1.4, P1.5, P1.6) — validator passes; no UNVERIFIED without a DECISIONS entry
 - [ ] P1.8 Optional user skim of SPEC.md (deps: P1.7) [HUMAN] — read spec/SPEC.md (sections 2-6, about 15 min) and the UNVERIFIED register (§7, decisions D-005..D-011); note anything that contradicts what you know of the instrument in BLOCKERS.md or tell Claude. Non-blocking.
-- [ ] P1.9 Phase 1 verifier sign-off (deps: P1.7, P1.10, P1.11, P1.12) — verifier PASS logged
+- [ ] P1.9 Phase 1 verifier sign-off (deps: P1.7, P1.10, P1.11, P1.12, P1.13) — verifier PASS logged
 
 ## Phase 2 — Measurement harness
 - [x] P2.1 measure_alias.py + tests (naive saw fails, additive saw passes) (deps: P0.8) — pytest passes
@@ -148,3 +148,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P1.10 Choose rev 3.0/3.1 (SD334) or rev 3.2 (SD354) for the PCB 3 wheel-mod and master-summer circuit; DECISIONS entry; update SPEC §1/§2.5, D-008 master tune and pitch wheel, controls.json, sheet lists (verifier P1 finding 1) (deps: P1.7) — lint tests pass; SPEC cites SD354 where used; §1 says S2 sections 10 and 12 were checked
 - [x] P1.11 Fix D-008 poly-mod filter scaling (ratio 1.82/0.332 = 5.5) and add a test that cross-checks depth constants against the resistor ratios (verifier P1 finding 2) (deps: P1.7) — test passes
 - [x] P1.12 Verifier P1 minor notes: D-006 arithmetic, S3 page cite, D-005 wording, D-008 wheel-mod ratio wording, sources.md read status and S8, AMPLIFIER CV IN wording, switch resolution field, osc_a_sync sources (deps: P1.7) — lint and controls tests pass
+- [x] P1.13 Verifier P1 run 2 fixes: wheel-mod PW derived from resistors (38.4 %), R4357 designator, PW summer topology resolved, master tune centred on TUNE reference (−0.68…+0.82 st), D-008/D-012 wording (deps: P1.11) — test_p1_routing.py 7 tests pass
