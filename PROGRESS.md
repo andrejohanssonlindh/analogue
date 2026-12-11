@@ -60,3 +60,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P1.9 FAIL second verifier run: wheel-mod PW not derived, R4357 typo, master tune centring, wording -> P1.13
 2026-12-11 P1.13 wheel-mod PW 3.487 V/V -> 38.4 %; master tune -0.676..+0.818 st (TUNE ref 2.21 MOhm); routing tests 7 pass; check.py exit 0
 2026-12-11 P1.9 PASS Phase 1 verifier third run (after P1.10-P1.13): 18 P1 tests pass, 19+ cited facts checked against sheets, check.py exit 0
+2026-12-11 P4.1 dsp::expconv converter + TUNE bias table; slop0 max 0.0003 cent (thr 1); slop1 untuned 72 / tuned 3.2 cents, <=0.39 at C3-C9; D-013

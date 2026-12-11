@@ -203,6 +203,18 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Each VCO has its own CV, so the computer fine-tunes each one individually [S2 2-4].
 - VCOs need warm-up (about 20 minutes) and drift with temperature; TUNE corrects initial
   frequency and scale [S3 1-4; S2 2-19].
+- Exponential scale error of the CEM3340: 0.05 % typical, 0.3 % maximum after trimming,
+  over generator currents 50 nA–100 µA; most of it occurs at the range extremes [S5 p2].
+- Generator current per Hz is 2·Vcc·C_F/3 = 10 nA/Hz with 1000 pF, so C0 ≈ 0.16 µA and
+  C9 ≈ 84 µA [S5 p3; SD431].
+- High-frequency tracking error comes from the bulk emitter resistance (significant above
+  100 µA) and comparator switching delay (significant above 5 kHz); both make the top
+  octaves go flat [S5 p4].
+- Pin 7 (HI FREQ, the chip's high-frequency tracking compensation output) is grounded on
+  the voice board, so that compensation is not used; only TUNE corrects the top octaves
+  [SD431; S5 p4].
+- Magnitudes of offset, scale, bulk-resistance and leakage errors per oscillator are
+  UNVERIFIED; provisional values scale with slop [D-013].
 
 ## 4. Filter
 
@@ -418,6 +430,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Knob code range and semitone/fine mappings | 6.2 | [D-007] |
 | Wheel-mod and poly-mod source levels (depths in spec/routing.json), filter env depth, LFO shape levels, pitch wheel range and deadband, noise IC details, output level | 2.5, 3.5, 4.4, 5.4, 5.5 | [D-008] |
 | Which revision of the wheel-mod and master-summer circuit | 1, 2.5 | [D-012] |
+| Oscillator tracking-error magnitudes (offset, scale, bulk resistance, leakage) | 3.6 | [D-013] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

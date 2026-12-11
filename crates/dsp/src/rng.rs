@@ -159,6 +159,8 @@ pub const TOLERANCE_SLOTS: usize = 32;
 /// Per-voice component tolerances: `TOLERANCE_SLOTS` standard normal values, clipped
 /// to +/-3 sigma, fixed by (seed, voice). Which slot means what is decided by the
 /// models that use them; each scales `get(slot)` by its own sigma.
+///
+/// Slot registry: 0..8 `expconv` (OSC A, OSC B: offset, scale, r_bulk, leak).
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToleranceProfile {
     values: [f32; TOLERANCE_SLOTS],

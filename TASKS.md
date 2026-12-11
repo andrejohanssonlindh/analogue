@@ -44,7 +44,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P3.7 Phase 3 verifier sign-off (deps: P3.1, P3.2, P3.3, P3.4, P3.5, P3.6) — verifier PASS logged
 
 ## Phase 4 — Oscillators
-- [ ] P4.1 Exponential converter with tracking error model (deps: P3.7, P1.9) — tuning ±1 cent at slop 0
+- [x] P4.1 Exponential converter with tracking error model (deps: P3.7, P1.9) — tuning ±1 cent at slop 0
 - [ ] P4.2 Saw core, pulse comparator, triangle — naive reference versions (deps: P4.1) — waveform shape tests
 - [ ] P4.3 Band-limiting candidate A: 4th-order polyBLEP/BLAMP (deps: P4.2) — alias report generated
 - [ ] P4.4 Band-limiting candidate B: minBLEP tables (deps: P4.2) — alias report generated

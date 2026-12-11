@@ -1,0 +1,28 @@
+{
+  "range": "C0..C8 semitones, 5 voices x 2 oscillators, seed 0x5eed0401",
+  "c0_hz": 16.351599,
+  "slop_0": {
+    "slop": 0,
+    "tuned_max_abs_cents": 0.0003,
+    "untuned_max_abs_cents": 0.0003,
+    "tuned_at_measured_points_max_abs_cents": 0.0,
+    "bulk_only_c3_cents": 0.0,
+    "bulk_only_c9_cents": 0.0
+  },
+  "slop_1": {
+    "slop": 1,
+    "tuned_max_abs_cents": 3.215,
+    "untuned_max_abs_cents": 71.6298,
+    "tuned_at_measured_points_max_abs_cents": 0.3877,
+    "bulk_only_c3_cents": -0.0652,
+    "bulk_only_c9_cents": -4.181
+  },
+  "slop_2": {
+    "slop": 2,
+    "tuned_max_abs_cents": 5.2435,
+    "untuned_max_abs_cents": 142.6392,
+    "tuned_at_measured_points_max_abs_cents": 0.3869,
+    "bulk_only_c3_cents": -0.1307,
+    "bulk_only_c9_cents": -8.3618
+  }
+}

@@ -18,6 +18,7 @@ and golden-file regenerations need an entry here first.
 - D-010 Glide rate law (P1.6)
 - D-011 Hard sync model (P1.3)
 - D-012 Wheel-mod and master-summer circuit: follow rev 3.2 (sheet SD354) (P1.10)
+- D-013 Oscillator tracking-error model and provisional magnitudes (P4.1)
 
 ---
 
@@ -279,3 +280,22 @@ Choice and reason: (b). It is the latest analog revision, matches the owner's ma
 cite for ranges. (The pitch-wheel voltage swing is not on the sheets; D-008 infers it from
 "about a fifth" [S3 1-3] and the rev 3.2 gain.) Audible differences from (a) are limited to master-tune range and wheel
 feel, so (c) is not worth a setting.
+
+## D-013 Oscillator tracking-error model and provisional magnitudes (P4.1, 2026-12-11)
+Options considered: (a) ideal 1 V/oct converter; (b) a curve fitted to measurements of a
+real instrument (none available); (c) a physical model with the error terms the datasheet
+names, magnitudes chosen to match its qualitative statements, all scaled by slop.
+Evidence: the CEM3340 datasheet gives trimmed scale error 0.05 % typ / 0.3 % max over
+50 nA–100 µA [S5 p2], names bulk emitter resistance (above 100 µA) and comparator delay
+(above 5 kHz) as making the top octaves flat [S5 p4]; with C_F = 1000 pF the current is
+10 nA/Hz [S5 p3; SD431]; pin 7 HI FREQ compensation is grounded [SD431]. TUNE measures
+C3–C9, extrapolates C0–C2 and interpolates per semitone, at 1/128-semitone resolution
+[S2 2-8; S2 2-19; S2 2-20]. Report reports/osc-tuning.json (5 voices × 2 oscillators,
+C0–C8): slop 0 max 0.0003 cent; slop 1 untuned 72 cents, tuned 3.2 cents (worst in the
+extrapolated low octaves), ≤ 0.39 cent at the measured points; slop 2 tuned 5.2 cents.
+Choice and reason: (c), in dsp::expconv. Per oscillator, at slop 1: offset σ 30 mV and
+scale σ 0.2 % (both removed by TUNE, so they only matter untuned); bulk resistance 0.75 Ω
+± 20 % (chosen so that 100 µA = 10 kHz is −5 cents, "significant"); leakage 0.2 nA ± 50 %
+(≈ +2 cents at C0, left partly uncorrected by the C0–C2 extrapolation, as on the hardware).
+Comparator delay is left to the saw core's reset time (P4.2). Slop 0 is exactly 1 V/oct.
+Provisional: refine against recordings if any become available.
