@@ -10,8 +10,11 @@
 //!   1 / (2π · 100 kΩ · 0.01 µF) = 159.2 Hz, gain −100/47. DC-coupled; R394 300 kΩ from
 //!   +15 V offsets the chip's DC level, so the model is zero-mean.
 //!
-//! Both are unit-RMS white noise before the filter; levels are set where they are used
-//! (mixer P7.1, wheel-mod P8.2). One-poles are TPT with prewarped corners.
+//! Both start from white noise with the power spectral density of unit-RMS white noise at
+//! `REF_FS` (48 kHz), whatever the sample rate, so levels in a given band do not change
+//! between 44.1, 48 and 96 kHz: per sample the RMS is sqrt(fs / 48 kHz). Levels are set
+//! where they are used (mixer P7.1, wheel-mod P8.2). One-poles are TPT with prewarped
+//! corners.
 
 use crate::rng::WhiteNoise;
 
@@ -24,6 +27,21 @@ pub const WHEEL_GAIN: f32 = -100.0 / 47.0;
 
 /// sqrt(3): uniform [-1, 1) scaled to unit RMS.
 const UNIT_RMS: f32 = 1.732_050_8;
+/// Sample rate at which the white source is unit RMS per sample.
+pub const REF_FS: f32 = 48_000.0;
+
+/// Uniform-noise scale for a constant PSD across sample rates.
+fn white_amp(fs: f32) -> f32 {
+    UNIT_RMS * libm::sqrtf(fs / REF_FS)
+}
+
+/// RMS of [`WheelNoise`] (any sample rate): the bilinear one-pole's noise gain at
+/// `REF_FS`, sum h² = b²·2/(1 − a), times the stage gain.
+pub fn wheel_rms() -> f32 {
+    let g = libm::tanf(core::f32::consts::PI * WHEEL_LP_HZ / REF_FS);
+    let (a, b) = ((1.0 - g) / (1.0 + g), g / (1.0 + g));
+    libm::fabsf(WHEEL_GAIN) * b * libm::sqrtf(2.0 / (1.0 - a))
+}
 
 /// One-pole TPT low-pass state.
 #[derive(Clone, Debug)]
@@ -56,6 +74,7 @@ impl OnePole {
 pub struct AudioNoise {
     src: WhiteNoise,
     hp: OnePole,
+    amp: f32,
 }
 
 impl AudioNoise {
@@ -63,12 +82,13 @@ impl AudioNoise {
         Self {
             src: WhiteNoise::new(seed),
             hp: OnePole::new(AUDIO_HP_HZ, sample_rate),
+            amp: white_amp(sample_rate),
         }
     }
 
     #[inline]
     pub fn process(&mut self) -> f32 {
-        let x = UNIT_RMS * self.src.uniform();
+        let x = self.amp * self.src.uniform();
         x - self.hp.lp(x)
     }
 }
@@ -78,6 +98,7 @@ impl AudioNoise {
 pub struct WheelNoise {
     src: WhiteNoise,
     lp: OnePole,
+    amp: f32,
 }
 
 impl WheelNoise {
@@ -85,12 +106,13 @@ impl WheelNoise {
         Self {
             src: WhiteNoise::new(seed),
             lp: OnePole::new(WHEEL_LP_HZ, sample_rate),
+            amp: white_amp(sample_rate),
         }
     }
 
     #[inline]
     pub fn process(&mut self) -> f32 {
-        WHEEL_GAIN * self.lp.lp(UNIT_RMS * self.src.uniform())
+        WHEEL_GAIN * self.lp.lp(self.amp * self.src.uniform())
     }
 }
 
@@ -102,6 +124,24 @@ mod tests {
     fn corners_from_component_values() {
         assert!((AUDIO_HP_HZ - 7.579).abs() < 0.01, "{AUDIO_HP_HZ}");
         assert!((WHEEL_LP_HZ - 159.15).abs() < 0.05, "{WHEEL_LP_HZ}");
+    }
+
+    /// Constant PSD across sample rates: the wheel noise (band-limited to 159 Hz) has the
+    /// same RMS at 44.1, 48 and 96 kHz, equal to `wheel_rms()`.
+    #[test]
+    fn level_independent_of_sample_rate() {
+        for fs in [44_100.0f32, 48_000.0, 96_000.0] {
+            let mut w = WheelNoise::new(7, fs);
+            let n = (60.0 * fs) as usize;
+            let sq: f64 = (0..n).map(|_| f64::from(w.process()).powi(2)).sum();
+            let rms = (sq / n as f64).sqrt() as f32;
+            assert!(
+                (rms / wheel_rms() - 1.0).abs() < 0.02,
+                "{fs} {rms} {}",
+                wheel_rms()
+            );
+        }
+        assert!((wheel_rms() - 0.2161).abs() < 2e-3, "{}", wheel_rms());
     }
 
     #[test]
