@@ -30,6 +30,7 @@ pub mod output;
 pub mod oversample;
 pub mod perf;
 pub mod pitch;
+pub mod pmod;
 pub mod rng;
 pub mod smooth;
 pub mod vca;
