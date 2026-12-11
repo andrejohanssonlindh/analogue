@@ -142,7 +142,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P13.2 60-minute stability render (deps: P9.6) — no DC/level growth; drift within slop
 - [x] P13.3 Profiling + SIMD across voices where it pays off (deps: P10.7) — before/after numbers in DECISIONS
 - [x] P13.4 Automatic quality fallback on CPU overload (deps: P10.5) — Playwright test with simulated overload
-- [ ] P13.4a Fallback test "no fallback without overload" fails in WebKit CI on 4 of 8 commits (quality 2 instead of 4): log meter reports from start, check the governor against them, decide whether start-up reports should count (deps: P13.4) — CI web-audio green on 3 consecutive pushes, DECISIONS entry if the governor changes
+- [x] P13.4a Fallback test "no fallback without overload" fails in WebKit CI on 4 of 8 commits (quality 2 instead of 4): log meter reports from start, check the governor against them, decide whether start-up reports should count (deps: P13.4) — CI web-audio green on 3 consecutive pushes, DECISIONS entry if the governor changes
 
 ## Phase 14 — Final verification
 - [x] P14.1 Build web/audition/index.html (all preset renders + live play) (deps: P11.8, P12.2) — page loads, all files present

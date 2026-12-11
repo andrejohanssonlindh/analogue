@@ -155,7 +155,6 @@ measured evidence and the reason for the choice.
 - BLOCKERS: P9.5 Native CPU threshold not met (2026-12-11) — RESOLVED: user chose (a), thresholds re-based (D-043) (resolved)
 - BLOCKERS: P10.4 Web MIDI with a virtual input (2026-12-11) — NOTE, not blocking (note)
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
-- P13.4a Fallback test "no fallback without overload" fails in WebKit CI on 4 of 8 commits (quality 2 instead of 4): log meter reports from start, check the governor against them, decide whether start-up reports should count (open)
 - P14.2 Verifier full pass over SPEC, thresholds, TASKS (open)
 - P14.3 REPORT.md (PLAN §5 P14) (open)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)

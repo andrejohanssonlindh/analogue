@@ -1621,4 +1621,11 @@ Choice and reason: (b), `lateFloor` 0.5 in web/src/audio/fallback.ts. Mean load 
 0.7 budget still lowers quality on its own. web/tests/governor.spec.ts checks the rule
 against the logged CI reports and against overload cases; the fallback test applies the
 same rule to the reports it logs. The test thresholds did not change.
+Result (commit fa90619, WebKit CI, one push and two manual runs, all 22 tests passed):
+- 48843864072: 0.22/0.34 0.23/0.34 0.22/0.34 0.22/0.34 0.30/2.07 0.29/1.72
+- 48843915899: 0.29/0.69 0.29/0.69 0.28/0.69 0.35/3.10 0.43/2.41 0.41/2.07
+- 48843938567: 0.27/0.69 0.27/0.69 0.28/0.34 0.27/1.03 0.35/1.72 0.31/1.38
+Each run has two late reports in a row at mean load 0.27-0.43, which the P13.4 rule would
+have answered with the fallback. The highest mean seen on the runner is 0.43, below the
+0.5 floor; the margin is small, so the fallback test logs every report for diagnosis.
 
