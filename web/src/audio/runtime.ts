@@ -43,6 +43,8 @@ export class AudioRuntime {
   /** Gain after the engine (also the meter tap for tests). */
   output?: GainNode;
   analyser?: AnalyserNode;
+  /** The last meter reports since start, oldest first (diagnostics and tests). */
+  readonly meterLog: { load: number; peak: number }[] = [];
   /** Current global settings, as last sent to the engine. */
   settings: Settings = { ...DEFAULT_SETTINGS };
   private readonly governor = new QualityGovernor(
@@ -80,6 +82,8 @@ export class AudioRuntime {
       // Settings chosen before audio started (P11.4); the engine starts at the defaults.
       await this.synth.setSettings(this.settings);
       this.synth.onMeter = (m) => {
+        this.meterLog.push({ load: m.load, peak: m.peak });
+        if (this.meterLog.length > 40) this.meterLog.shift();
         this.governor.observe(m);
         this.opts.onMeter?.(m);
       };

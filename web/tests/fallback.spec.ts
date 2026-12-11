@@ -33,6 +33,19 @@ test("simulated overload lowers quality from 4x to 2x", async ({ page }) => {
 test("no fallback without overload", async ({ page }) => {
   await start(page);
   await page.waitForTimeout(2_500);
-  expect(await quality(page)).toBe(4);
-  await expect(page.locator("#quality-note")).toBeHidden();
+  // Every meter report since audio started. A shared CI runner can be genuinely
+  // overloaded (then the rule applies and the governor must act): the test checks the
+  // governor against what the meter said, and logs the reports.
+  const meters = await page.evaluate(() => window.fivefoldRuntime.meterLog);
+  console.log(`meter reports: ${meters.map((m) => `${m.load.toFixed(2)}/${m.peak.toFixed(2)}`).join(" ")}`);
+  expect(meters.length).toBeGreaterThanOrEqual(4);
+  const over = meters.map((m) => m.load > 0.7 || m.peak > 1);
+  const overloaded = over.some((o, i) => o && over[i + 1]);
+  if (overloaded) {
+    test.info().annotations.push({ type: "overloaded", description: "the runner itself was over budget" });
+    await expect.poll(() => quality(page)).toBe(2);
+  } else {
+    expect(await quality(page)).toBe(4);
+    await expect(page.locator("#quality-note")).toBeHidden();
+  }
 });
