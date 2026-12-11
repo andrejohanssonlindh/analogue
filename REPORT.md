@@ -48,7 +48,7 @@ its threshold. CPU figures are for one core of the development PC.
 | Metric | Threshold | Measured | Unit | Status | What it measures |
 |---|---|---|---|---|---|
 | `cpu.mobile_quantum_load_pct` | ≤ 50 | – | % of quantum | not measured | Time per 128-frame quantum on the user's phone at 2x oversampling (HUMAN H3) |
-| `cpu.native_realtime_factor` | ≥ 5 | 7.38 | x real time | pass | 5 voices, 4x filter oversampling, full modulation, one core of the dev PC (re-based from 40, D-043) |
+| `cpu.native_realtime_factor` | ≥ 5 | 7.84 | x real time | pass | 5 voices, 4x filter oversampling, full modulation, one core of the dev PC (re-based from 40, D-043) |
 | `cpu.wasm_desktop_realtime_factor` | ≥ 3 | 3.9 | x real time | pass | Same patch, desktop Chromium (re-based from 15, D-043) |
 | `drift.rms_cents_slop0` | ≤ 0 | 0 | cents | pass | Oscillator pitch drift at slop 0: none |
 | `drift.rms_cents_slop1` | ≥ 0.5 and ≤ 3 | 1.449 | cents | pass | Oscillator pitch drift at slop 1, RMS over 10 oscillators x 1 h: 'a few cents' (PLAN section 7, D-018) |
@@ -155,8 +155,6 @@ measured evidence and the reason for the choice.
 - BLOCKERS: P9.5 Native CPU threshold not met (2026-12-11) — RESOLVED: user chose (a), thresholds re-based (D-043) (resolved)
 - BLOCKERS: P10.4 Web MIDI with a virtual input (2026-12-11) — NOTE, not blocking (note)
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
-- P14.2 Verifier full pass over SPEC, thresholds, TASKS (open)
-- P14.3 REPORT.md (PLAN §5 P14) (open)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 

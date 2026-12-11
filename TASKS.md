@@ -146,8 +146,11 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 
 ## Phase 14 — Final verification
 - [x] P14.1 Build web/audition/index.html (all preset renders + live play) (deps: P11.8, P12.2) — page loads, all files present
-- [ ] P14.2 Verifier full pass over SPEC, thresholds, TASKS (deps: P13.1, P13.2, P13.3, P13.4, P14.1) — verifier PASS logged
-- [ ] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
+- [x] P14.2 Verifier full pass over SPEC, thresholds, TASKS (deps: P13.1, P13.2, P13.3, P13.4, P14.1) — verifier PASS logged
+- [x] P14.2a D-051 rationale: the worklet times quanta with Date.now() (1 ms), so peaks are whole ms; restate the late-quantum evidence and log the meter clock in the fallback test (deps: P14.2) — D-051 amended, `meter timer` logged
+- [x] P14.2b D-005 says MASTER TUNE's centre adds 0 V; point to D-012/D-039 (+0.071 semitone) (deps: P14.2) — D-005 note added
+- [x] P14.2c reports/metrics/cpu.json and reports/cpu-bench.json predate D-050; re-measure (deps: P14.2) — 7.84x High, 10.47x Standard
+- [x] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
 - [ ] P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (deps: P14.3) [HUMAN]
 - [ ] P14.5 User final listening session (deps: P14.3) [HUMAN]
 

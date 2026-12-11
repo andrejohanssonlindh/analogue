@@ -37,6 +37,8 @@ test("no fallback without overload", async ({ page }) => {
   // overloaded (then the rule applies and the governor must act): the test checks the
   // governor against what the meter said, and logs the reports.
   const meters = await page.evaluate(() => window.fivefoldRuntime.meterLog);
+  const timer = await page.evaluate(() => window.fivefoldRuntime.synth!.timer);
+  console.log(`meter timer: ${timer}`);
   console.log(`meter reports: ${meters.map((m) => `${m.load.toFixed(2)}/${m.peak.toFixed(2)}`).join(" ")}`);
   expect(meters.length).toBeGreaterThanOrEqual(4);
   const over = meters.map((m) => m.load > 0.7 || (m.peak > 1 && m.load >= 0.5)); // the governor's rule (D-051)

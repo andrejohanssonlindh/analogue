@@ -47,6 +47,8 @@ export class Synth {
     readonly params: readonly string[],
     readonly patchCount: number,
     ring: SharedArrayBuffer | undefined,
+    /** The worklet's clock for the CPU meter: "performance" (sub-ms) or "date" (1 ms). */
+    readonly timer: string = "performance",
   ) {
     this.index = new Map(params.map((id, i) => [id, i]));
     if (ring) this.ring = new EventRing(ring);
@@ -96,7 +98,7 @@ export class Synth {
       };
     });
     if (ready.type !== "ready") throw new Error(`worklet: ${ready.type === "error" ? ready.message : ready.type}`);
-    return new Synth(node, ready.mode, ready.params, ready.patchCount, ring);
+    return new Synth(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
   }
 
   /** Index of a controls.json id (or "retune"); throws for an unknown id. */

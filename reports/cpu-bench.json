@@ -1,5 +1,5 @@
 {"high_4x":
-{"voices": 5, "quality": "High", "seconds": 10, "realtime_factor": 7.37, "ns_per_output_sample": 2827.4, "ns_per_voice_sample": 565.5}
+{"voices": 5, "quality": "High", "seconds": 10, "realtime_factor": 7.84, "ns_per_output_sample": 2658.3, "ns_per_voice_sample": 531.7}
 ,"standard_2x":
-{"voices": 5, "quality": "Standard", "seconds": 10, "realtime_factor": 10.26, "ns_per_output_sample": 2031.0, "ns_per_voice_sample": 406.2}
-,"before_p9_5_4x": {"realtime_factor": 5.00, "ns_per_output_sample": 4167.0}, "threshold_min": 5.0, "note": "engine_bench, one core of the dev PC, machine-dependent; D-042"}
+{"voices": 5, "quality": "Standard", "seconds": 10, "realtime_factor": 10.47, "ns_per_output_sample": 1989.1, "ns_per_voice_sample": 397.8}
+,"before_p9_5_4x": {"realtime_factor": 5.00, "ns_per_output_sample": 4167.0}, "threshold_min": 5.0, "note": "engine_bench, one core of the dev PC, machine-dependent; D-042; re-measured after D-050 (P14.2 note)"}

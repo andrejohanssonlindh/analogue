@@ -44,13 +44,13 @@ styling is our own).
 - **Tools**: a render CLI (`crates/render`), a versioned patch format generated from
   `spec/controls.json` (the single source of truth for every control), fuzzing,
   long-run stability, measurement scripts and reports for every threshold.
-- **Web** (`web/`): the engine as a 228 kB WASM module (SIMD) in an AudioWorklet
+- **Web** (`web/`): the engine as a {wasm_kb} kB WASM module (SIMD) in an AudioWorklet
   (shared-memory event ring, message-port fallback), CPU meter and automatic 4x to 2x
   quality fallback, Web MIDI, computer and on-screen keyboards; a panel generated from
   `controls.json` with full knob interaction, programs (search, save, import/export),
   a settings sheet, a swipe-page mobile layout with 44 px touch targets and WCAG 2.1
   AA accessibility; GitHub Pages deployment with a service-worker isolation shim.
-- **Presets**: 27 original programs with renders and loudness measurements, and a
+- **Presets**: {presets} original programs with renders and loudness measurements, and a
   listening page with every render plus live play (`web/audition/index.html`).
 """
 
@@ -220,6 +220,8 @@ def build(plots: bool) -> str:
         PLOTS.mkdir(parents=True, exist_ok=True)
         cpu_png, loud_png = plot_cpu(), plot_loudness()
     dec = decisions()
+    wasm_kb = round(json.loads((ROOT / "reports" / "wasm-size.json").read_text(encoding="utf-8"))["bytes"] / 1000)
+    n_presets = len(json.loads((ROOT / "presets" / "index.json").read_text(encoding="utf-8"))["presets"])
     dec_table = md_table(["Entry", "Decision (task, date)"], [[d, t.replace("|", "/")] for d, t in dec])
     return f"""# Fivefold — final report
 
@@ -237,7 +239,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 ## 2. What was built
 
-{BUILT}
+{BUILT.format(wasm_kb=wasm_kb, presets=n_presets)}
 ## 3. Metrics against thresholds
 
 Every threshold in `tests/thresholds.toml` with its measured value (`reports/metrics/`,

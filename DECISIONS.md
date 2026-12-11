@@ -188,7 +188,8 @@ A-440 reference is 2.5 MHz/5682 = 439.99 Hz [S2 2-20] and the instrument is tune
 0.1–40 Hz [S2 4-4]; filter calibration 440 Hz at 5.75 V total filter CV [S2 4-14] is A3 key +
 2.0 V, also consistent with C at integer volts.
 Choice and reason: (b). f = 16.352 Hz · 2^V (A4 = 440 Hz, 12-TET), V = total oscillator CV.
-OSC FREQ knob at 0 and key C0 sound C0. Master tune at centre adds 0 V.
+OSC FREQ knob at 0 and key C0 sound C0. Master tune at centre adds 0 V. (Superseded for the knob's centre: MASTER TUNE's range is asymmetric, so its centre adds
++0.071 semitone, about +7 cents; see D-012 and D-039.)
 
 ## D-006 Envelope time law and segment shapes (P1.5, 2026-12-11)
 Options considered: (a) exponential through the owner's manual endpoints 1 ms – 30 s;
@@ -1600,19 +1601,28 @@ Evidence:
 - Meter reports logged from audio start (P13.4a; load = mean share of audio time, peak =
   slowest quantum over its own duration), WebKit CI run 48839865463:
   0.19/0.34 0.19/0.34 0.18/0.34 0.19/0.34 0.17/0.34 0.19/1.03.
-- Same test in local Chromium: 0.20/0.38 in all six reports. The engine's slowest quantum
-  is about 1.9x its mean (fixed voice count, no allocation, no data-dependent loops
-  beyond the Newton solver's few iterations).
+- Same test in local Chromium: 0.20/0.38 in all six reports.
+- Timer resolution (found by the P14.2 verifier; confirmed by the "ready" message, now
+  logged by the fallback test as `meter timer: date`): the worklet scope has no
+  `performance`, so quanta are timed with Date.now() at 1 ms. Mean load is unaffected
+  (rounding averages out over ~180 quanta), but each peak is a whole number of ms over
+  the quantum: 0.38 = 1 ms / 2.67 ms (48 kHz), 0.34, 0.69, 1.03 … 3.10 = 1 … 9 ms /
+  2.90 ms (44.1 kHz). A reading of r ms means a true time between r − 1 and r + 1 ms, so
+  peak > 1 (a reading of 3 ms or more) only proves a quantum took over 2 ms (69–75 % of
+  its duration); readings of 4–9 ms (peak 1.38–3.10) are quanta that really ran late.
 - The P13.4 rule counted any report with peak > 1, so two such reports in a row lowered
-  quality. At mean 0.19 a late quantum needs one quantum costing over 5x the mean: the
-  host paused the audio thread (preemption, GC in the page), and a 28 % cheaper engine
-  (D-043) would not have prevented it.
+  quality. At mean 0.19 the engine averages about 0.55 ms per quantum; a 4–9 ms quantum
+  is 7–16x that, which the engine's fixed per-quantum work (fixed voice count, no
+  allocation, Newton solver bounded in iterations) does not produce: the host paused the
+  audio thread (preemption, GC in the page), and a 28 % cheaper engine (D-043) would not
+  have prevented it. A 3 ms reading can also be plain rounding.
 Options considered:
 - (a) Drop the peak criterion; use mean load only. Misses a device whose engine cost is
   bursty enough to drop out at a moderate mean.
 - (b) Count a late quantum only when the mean load is at least 0.5 at the same time. At
-  0.5, the engine's own variation (1.9x) can reach a full quantum, so lowering the cost
-  helps.
+  0.5 (about 1.4 ms per quantum) a late reading is within reach of the engine's own cost
+  plus 1 ms of timer error, so lowering the cost can help; below it, a single high peak
+  is rounding or a host pause.
 - (c) Add a late-quantum count to the meter report and require several per report.
   Changes the worklet message for the same effect; jitter can also come in clusters.
 - (d) More reports in a row. Slower to react to real overload, and does not separate
