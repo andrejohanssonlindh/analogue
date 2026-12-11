@@ -1,13 +1,13 @@
 //! P8.3 audio-rate cutoff FM through the real poly-mod path: OSC B (band-limited triangle
 //! or saw in chip volts, harmonics below 20 kHz) → `pmod::bus_v` (OTA tanh, swing limit)
-//! → `filter_cv` → nonlinear ladder at the given rate, saw input. Same periodic grid as
+//! → `filter_cv` → cutoff smoother (D-038) → nonlinear ladder at the given rate, saw input. Same periodic grid as
 //! filter_fm.rs (every frequency a multiple of g = rate / 1000.5, output periodic in 2001
 //! samples), analysed by tools/pmod_fm_report.py.
 //!
 //! Usage: pmod_fm <dir> <rate>. Writes <dir>/<case>.f32 and prints JSON per case.
 
 use dsp::filter::{NlLadder4, RES_KNOB_SELF_OSC, cutoff_hz, resonance_k};
-use dsp::filter_cv::{FilterCvIn, filter_cv};
+use dsp::filter_cv::{CutoffSmoother, FilterCvIn, filter_cv};
 use dsp::pmod::{Dest, OscBWaves, bus_v, route};
 use std::f64::consts::PI;
 use std::io::Write;
@@ -51,16 +51,11 @@ fn main() {
                     let knob = frac * RES_KNOB_SELF_OSC;
                     let name = format!("{wave}{fm_target}_a{amt}_r{knob}");
                     let mut f = NlLadder4::new();
+                    let mut sm = CutoffSmoother::new(rate as f32, cutoff_hz(0.0));
                     let settle = 60 * PERIOD;
                     let n = 50 * PERIOD;
                     let mut out = Vec::with_capacity(n);
                     let (mut peak, mut finite) = (0.0f32, true);
-                    let cv_lp: f32 = std::env::var("CV_LP_HZ").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
-                    let cv_a = 1.0 - (-2.0 * core::f32::consts::PI * cv_lp / rate as f32).exp();
-                    let mut lp_s = 0.0f32;
-                    let hz_lp: f32 = std::env::var("HZ_LP_HZ").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
-                    let hz_a = 1.0 - (-2.0 * core::f32::consts::PI * hz_lp / rate as f32).exp();
-                    let (mut h1, mut h2) = (cutoff_hz(0.0), cutoff_hz(0.0));
                     for i in 0..settle + n {
                         let ph =
                             |j: usize| 2.0 * PI * ((2 * j * i) % PERIOD) as f64 / PERIOD as f64;
@@ -82,20 +77,7 @@ fn main() {
                             pmod: route(v, dest).filter_bus,
                             ..Default::default()
                         });
-                        // Experiment: one-pole low-pass on the CV (octaves) at CV_LP_HZ.
-                        let cv = if cv_lp > 0.0 {
-                            lp_s += cv_a * (cv - lp_s);
-                            lp_s
-                        } else {
-                            cv
-                        };
-                        let mut fc = cutoff_hz(cv);
-                        if hz_lp > 0.0 {
-                            h1 += hz_a * (fc - h1);
-                            h2 += hz_a * (h1 - h2);
-                            fc = h2;
-                        }
-                        f.set(fc, rate as f32, resonance_k(knob));
+                        f.set(sm.process(cutoff_hz(cv)), rate as f32, resonance_k(knob));
                         let y = f.process(x as f32);
                         finite &= y.is_finite();
                         if i >= settle {
