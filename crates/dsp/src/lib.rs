@@ -15,6 +15,7 @@ pub mod blep;
 pub mod blosc;
 pub mod denormal;
 pub mod drift;
+pub mod env;
 pub mod expconv;
 pub mod fastmath;
 pub mod filter;

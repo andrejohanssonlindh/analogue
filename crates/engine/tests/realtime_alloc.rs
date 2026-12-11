@@ -159,6 +159,17 @@ fn realtime_paths_do_not_allocate() {
             block[0] = so.process(0.0);
         }
     });
+    // ADSR (P6.1): gates, retriggers and knob changes.
+    let mut env = dsp::env::Adsr::new(48_000.0);
+    guarded("adsr", &mut results, || {
+        for i in 0..20_000 {
+            if i % 500 == 0 {
+                env.set_knobs((i % 11) as f32, 3.0, 5.0, 4.0);
+                env.gate(i % 1000 == 0);
+            }
+            block[0] = env.process();
+        }
+    });
     // Four voices in lanes (P5.9a).
     let mut v4 = dsp::filter::NlLadder4x4::new();
     guarded("filter lanes", &mut results, || {

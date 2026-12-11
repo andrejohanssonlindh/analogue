@@ -78,7 +78,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
 
 ## Phase 6 — Envelopes and VCAs
-- [ ] P6.1 CEM3310 ADSR model with overshoot target, retrigger from current level (deps: P3.7, P1.9) — envelope threshold met
+- [x] P6.1 CEM3310 ADSR model with overshoot target, retrigger from current level (deps: P3.7, P1.9) — envelope threshold met
 - [ ] P6.2 Release switch behaviour (if present per SPEC) (deps: P6.1) — test per SPEC
 - [ ] P6.3 VCA curve, bleed, saturation (deps: P3.7, P1.9) — tests per SPEC values
 - [ ] P6.4 Click behaviour matches SPEC (clicks only where hardware clicks) (deps: P6.1, P6.3) — click test passes
