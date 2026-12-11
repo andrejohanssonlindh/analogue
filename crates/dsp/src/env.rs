@@ -27,6 +27,20 @@ pub fn time_from_knob(k: f32) -> f32 {
     libm::powf(10.0, LAW_A + LAW_B * k.clamp(0.0, 10.0))
 }
 
+/// RELEASE knob value the envelopes use (P6.2, SPEC §5.1): the panel RELEASE switch on
+/// gives the programmed release; off gives the minimum (knob 0), unless the release
+/// footswitch is down, which then gives the programmed release [S3 2-9; S3 1-4]. The
+/// footswitch has no effect while the switch is on. Applies to both envelopes, and
+/// changes take effect at once, also in the middle of a release.
+#[inline]
+pub fn effective_release_knob(release_switch: bool, pedal_down: bool, knob: f32) -> f32 {
+    if release_switch || pedal_down {
+        knob
+    } else {
+        0.0
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
     Idle,
@@ -198,6 +212,49 @@ mod tests {
         // Reaches the peak sooner than from zero.
         let n = samples_until(&mut e, |l| l >= 1.0);
         assert!((n as f32) < 0.1 * FS);
+    }
+
+    /// Release time in seconds (D-006 definition: to 10 % of the key-up level) for a
+    /// release knob that may change `switch_at` seconds after key-up.
+    fn release_time(knob: impl Fn(f32) -> f32) -> f32 {
+        let mut e = Adsr::new(FS);
+        e.set_knobs(0.0, 0.0, 10.0, knob(0.0));
+        e.gate(true);
+        samples_until(&mut e, |l| l >= 1.0);
+        e.gate(false);
+        for n in 1..10_000_000usize {
+            let t = n as f32 / FS;
+            e.set_knobs(0.0, 0.0, 10.0, knob(t));
+            if e.process() <= 0.1 {
+                return t;
+            }
+        }
+        panic!("release never ended");
+    }
+
+    /// P6.2: RELEASE switch and footswitch.
+    #[test]
+    fn release_switch_and_footswitch() {
+        let k = 6.0;
+        let programmed = time_from_knob(k);
+        let minimum = time_from_knob(0.0);
+        let close = |t: f32, want: f32| (t - want).abs() <= 2.0 / FS + 1e-3 * want;
+        // Switch on: programmed release, footswitch ignored.
+        for pedal in [false, true] {
+            let t = release_time(|_| effective_release_knob(true, pedal, k));
+            assert!(close(t, programmed), "on, pedal {pedal}: {t}");
+        }
+        // Switch off: minimum release, unless the footswitch is down.
+        let t = release_time(|_| effective_release_knob(false, false, k));
+        assert!(close(t, minimum), "off: {t}");
+        let t = release_time(|_| effective_release_knob(false, true, k));
+        assert!(close(t, programmed), "off, pedal down: {t}");
+        // Lifting the footswitch 0.1 s into a release cuts it short at once.
+        let t = release_time(|t| effective_release_knob(false, t < 0.1, k));
+        assert!(
+            t > 0.1 && t < 0.1 + 2.0 * minimum,
+            "lifted mid-release: {t}"
+        );
     }
 
     /// The longest settings still reach their targets (f32 state stalled short of them).
