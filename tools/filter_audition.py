@@ -108,7 +108,7 @@ def main() -> int:
         "normalisation": f"peak {PEAK_DBFS} dBFS per group (clips in a group share one gain)",
         "clips": clips,
     }
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(clips)} clips -> {OUT.relative_to(ROOT)}")
     return 0
 

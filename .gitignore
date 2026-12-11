@@ -16,6 +16,8 @@ __pycache__/
 # Generated audio: keep out of git except small golden files
 *.wav
 !tests/golden/**/*.wav
+# Rendered audition clips served by the site (P5.10)
+!web/public/audition/**/*.wav
 
 # Playwright
 web/test-results/

@@ -3,7 +3,7 @@
   "measures": {
     "2x": {
       "filter.linear.max_dev_db": 1.842,
-      "filter.selfosc.pitch_error_cents": 4.566,
+      "filter.selfosc.pitch_error_cents": 4.564,
       "filter.fm.alias_db": -57.29,
       "filter.solver.error_energy_db": -68.45,
       "ct_error_energy_db (no threshold)": -36.53
@@ -24,7 +24,7 @@
         "pass": false
       },
       "filter.selfosc.pitch_error_cents": {
-        "value": 4.566,
+        "value": 4.564,
         "limit": 5.0,
         "pass": true
       },
