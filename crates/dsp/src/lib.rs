@@ -28,6 +28,7 @@ pub mod noise;
 pub mod osc;
 pub mod output;
 pub mod oversample;
+pub mod perf;
 pub mod pitch;
 pub mod rng;
 pub mod smooth;

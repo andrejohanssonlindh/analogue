@@ -178,6 +178,14 @@ fn realtime_paths_do_not_allocate() {
             block[0] = env.process();
         }
     });
+    // Glide and pitch bend (P8.4).
+    let mut glide = dsp::perf::Glide::new(48_000.0, 0.0);
+    guarded("glide and bend", &mut results, || {
+        for i in 0..20_000 {
+            block[0] = glide.process((i / 5000) as f32, (i % 11) as f32)
+                + dsp::perf::pitch_bend_semis((i % 201) as f32 / 100.0 - 1.0);
+        }
+    });
     // LFO (P8.1).
     let mut lfo = dsp::lfo::Lfo::new(48_000.0, 0.1);
     let all = dsp::lfo::Shapes {
