@@ -3,15 +3,15 @@ CV modulated per sample by a sine through the poly-mod path (crates/dsp/examples
 filter_fm.rs). Modulator about 190 / 770 / 1920 Hz (f0 <= 2 kHz, as the osc.sync_polymod
 bound), depth 1, 3, 5.46 (poly-mod amount 5) and 10.93 octaves (amount 10), RESONANCE
 0 / 3.5 / 6.5 (below self-oscillation, whose own pitch is not on the input grid), centre
-cutoff 1 kHz, saw input. In scope for the bound (D-024): depth up to 50 % poly-mod, as
-osc.sync_polymod; full depth is reported.
+cutoff 1 kHz, saw input. The bound applies at every depth since the cutoff knee (P5.6a,
+D-025); the depth <= 50 % summary (the D-024 scope) is kept for comparison.
 
 Alias = power on odd multiples of g/2 (components folded once around fs/2) relative to the
 power on multiples of g (correct components), both within 20 Hz-20 kHz. The output is
 exactly periodic (2001 samples), so a rectangular DFT over whole periods separates them
 with no leakage. Folding around 2fs lands on the grid and is not counted. Writes
 reports/filter-fm.json and reports/metrics/filter_fm.json (filter.fm.alias_db: worst in
-scope at 4x).
+at any depth, at 4x).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def report() -> dict:
     (ROOT / "reports" / "filter-fm.json").write_text(json.dumps(r, indent=2) + "\n",
                                                     encoding="utf-8", newline="\n")
     (ROOT / "reports" / "metrics" / "filter_fm.json").write_text(
-        json.dumps({"filter.fm.alias_db": summary["4x"]["in_scope"]["worst_alias_db"]},
+        json.dumps({"filter.fm.alias_db": summary["4x"]["all_depths"]["worst_alias_db"]},
                    indent=2) + "\n",
         encoding="utf-8", newline="\n")
     return r

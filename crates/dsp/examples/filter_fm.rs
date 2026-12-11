@@ -19,6 +19,10 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let dir = std::path::Path::new(&a[1]);
     let rate: f64 = a[2].parse().unwrap();
+    // Optional cutoff limit (fraction of the rate) and knee ("soft" / "hard").
+    let limit: Option<(f32, bool)> = a
+        .get(3)
+        .map(|r| (r.parse().unwrap(), a.get(4).is_some_and(|m| m == "soft")));
     let g = rate / 1000.5;
     let full_oct = PMOD_BUS_MAX_V * PMOD_FILTER_GAIN;
     let mut rows = Vec::new();
@@ -30,6 +34,9 @@ fn main() {
             for knob in [0.0f32, 3.5, 6.5] {
                 let name = format!("fm{fm_target}_d{depth_oct:.2}_r{knob}");
                 let mut f = NlLadder4::new();
+                if let Some((r, soft)) = limit {
+                    f.set_cutoff_limit(r, soft);
+                }
                 let settle = 60 * PERIOD;
                 let n = 50 * PERIOD;
                 let mut out = Vec::with_capacity(n);

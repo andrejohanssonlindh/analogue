@@ -20,6 +20,13 @@ use crate::rng::WhiteNoise;
 /// trapezoidal map well-conditioned).
 pub const MAX_FC_RATIO: f32 = 0.45;
 
+/// Cutoff knee of the nonlinear ladder, as a fraction of the internal rate (P5.6a, D-025):
+/// the cutoff parameter r is mapped to r / (1 + (r / knee)^4)^(1/4), so it approaches the
+/// knee smoothly instead of hitting a hard clamp. A hard clamp with the resonant peak near
+/// Nyquist folds full-depth audio-rate cutoff FM into the audio band. Below 20 kHz at 4x
+/// the cutoff is lowered by at most 6.3 cents (0.39 cent at 10 kHz).
+pub const CUTOFF_KNEE_RATIO: f32 = 0.3;
+
 /// Linear four-pole ladder with zero-delay global feedback.
 #[derive(Clone, Debug, Default)]
 pub struct Ladder4 {
@@ -138,6 +145,8 @@ pub struct NlLadder4 {
     last_residual: f32,
     noise: WhiteNoise,
     noise_rms: f32,
+    max_ratio: f32,
+    soft_limit: bool,
 }
 
 impl Default for NlLadder4 {
@@ -156,6 +165,8 @@ impl Default for NlLadder4 {
             last_residual: 0.0,
             noise: WhiteNoise::new(0),
             noise_rms: 0.0,
+            max_ratio: CUTOFF_KNEE_RATIO,
+            soft_limit: true,
         }
     }
 }
@@ -168,9 +179,31 @@ impl NlLadder4 {
     /// As [`Ladder4::set`].
     #[inline]
     pub fn set(&mut self, fc_hz: f32, fs: f32, k: f32) {
-        let ratio = (fc_hz / fs).clamp(1.0e-7, MAX_FC_RATIO);
-        self.g = libm::tanf(PI * ratio);
+        let r = (fc_hz / fs).max(1.0e-7);
+        let ratio = if self.soft_limit {
+            // Smooth knee: r / (1 + (r / lim)^4)^(1/4), written as lim / (1 + q^-4)^(1/4)
+            // above the knee so q^4 cannot overflow.
+            let q = r / self.max_ratio;
+            if q <= 1.0 {
+                let q2 = q * q;
+                r / libm::sqrtf(libm::sqrtf(1.0 + q2 * q2))
+            } else {
+                let p = 1.0 / (q * q);
+                self.max_ratio / libm::sqrtf(libm::sqrtf(1.0 + p * p))
+            }
+        } else {
+            r.min(self.max_ratio)
+        };
+        self.g = libm::tanf(PI * ratio.min(MAX_FC_RATIO));
         self.k = k.max(0.0);
+    }
+
+    /// Upper cutoff limit as a fraction of the rate and whether it is approached through
+    /// the smooth knee (default: `CUTOFF_KNEE_RATIO`, soft). Hard `MAX_FC_RATIO` gives the
+    /// plain clamp of the linear core.
+    pub fn set_cutoff_limit(&mut self, ratio: f32, soft: bool) {
+        self.max_ratio = ratio.clamp(1.0e-3, MAX_FC_RATIO);
+        self.soft_limit = soft;
     }
 
     /// Saturation scales (for tests and tolerance models).
@@ -509,6 +542,8 @@ mod tests {
         for (fc, k) in [(200.0, 0.0), (2000.0, 2.0), (8000.0, 3.5)] {
             let mut lin = Ladder4::new();
             let mut nl = NlLadder4::new();
+            // Same plain clamp as the linear core: this compares the solvers, not the knee.
+            nl.set_cutoff_limit(MAX_FC_RATIO, false);
             lin.set(fc, FS, k);
             nl.set(fc, FS, k);
             let mut err = 0.0f32;
@@ -534,6 +569,38 @@ mod tests {
         }
         // Still follows a slow square to its level, but slews: output bounded by input.
         assert!(peak <= 20.0 + 1e-3, "{peak}");
+    }
+
+    /// P5.6a: the default soft knee equals the linear core with the cutoff mapped through
+    /// r / (1 + (r / knee)^4)^(1/4), and stays below the knee however high the request.
+    #[test]
+    fn cutoff_knee() {
+        for fc in [1000.0f32, 8000.0, 20_000.0, 60_000.0] {
+            let r = fc / FS;
+            let q = r / CUTOFF_KNEE_RATIO;
+            let mapped = r / libm::powf(1.0 + q * q * q * q, 0.25);
+            let mut a = NlLadder4::new();
+            let mut b = NlLadder4::new();
+            a.set(fc, FS, 1.0);
+            b.set_cutoff_limit(MAX_FC_RATIO, false);
+            b.set(mapped * FS, FS, 1.0);
+            for n in 0..2000 {
+                let x = 1.0e-3 * if n % 37 < 18 { 1.0 } else { -1.0 };
+                assert_eq!(a.process(x), b.process(x), "fc {fc}");
+            }
+        }
+        // Never above the knee, and no overflow collapse for absurd requests.
+        let knee_g = libm::tanf(PI * CUTOFF_KNEE_RATIO);
+        for fc in [1.0e6f32, 1.0e9, 1.0e30, f32::MAX] {
+            let mut f = NlLadder4::new();
+            f.set(fc, FS, 0.0);
+            assert!(f.g <= knee_g && f.g > 0.99 * knee_g, "fc {fc}: {}", f.g);
+        }
+        // Below 20 kHz at 4x (192 kHz) the knee lowers the cutoff by at most 6.3 cents.
+        let r: f32 = 20_000.0 / 192_000.0;
+        let q = r / CUTOFF_KNEE_RATIO;
+        let cents = 1200.0 * libm::log2f(libm::powf(1.0 + q * q * q * q, 0.25));
+        assert!(cents < 6.3, "{cents}");
     }
 
     #[test]

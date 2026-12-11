@@ -80,3 +80,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P5.5 resonance: k=4*knob/7, S=7 (self-osc THD 0.497 %), trim +47.80 cents, noise 1e-4 RMS; self-osc pitch error 50 Hz-10 kHz 1.12 cents at 4x (2x 4.07; thr 5); onset 0.42 s at 50 Hz; passband 1/(1+k); solver re-run NR worst -81 dB (D-022)
 2026-12-11 P5.5a section asymmetry a=-0.07: pass-band H2 >= H3+7.1 dB at RESONANCE 0 (drive 0.5-8, fc 1/2 kHz); self-osc THD 0.98 % (V3320 max 1.5); self-osc pitch 1.10 cents; NR solver worst -80.7 dB (D-023)
 2026-12-11 P5.6 cutoff control law (filter_cv.rs; depths from routing.json); audio-rate cutoff FM at 4x: worst alias -78.4 dB in scope (poly-mod <=50 %, fm <=2 kHz; thr -60), 2x -44.5; full depth -24.0 dB -> P5.6a (D-024); allocations 0
+2026-12-11 P5.6a soft cutoff knee 0.3 fs (NlLadder4 default): full-depth cutoff FM alias -24.0 -> -62.6 dB at 4x (thr -60; 2x -58.1); <=50 % -78.5; self-osc pitch 0.66 cents; solver unchanged -80.7 dB (D-025)

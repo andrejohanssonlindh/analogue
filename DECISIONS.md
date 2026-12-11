@@ -30,6 +30,7 @@ and golden-file regenerations need an entry here first.
 - D-022 Resonance law, self-oscillation level and trim, internal noise; stage saturation scale (P5.5)
 - D-023 Filter section asymmetry for second-harmonic pass-band distortion (P5.5a)
 - D-024 Filter cutoff control law; scope of the audio-rate cutoff FM bound (P5.6)
+- D-025 Soft cutoff knee at 0.3 fs for the nonlinear ladder (P5.6a)
 
 ---
 
@@ -623,3 +624,38 @@ Choice and reason: (b). It is the same bound and scope as the oscillator FM. Ins
 has 18 dB to spare and 2× fails, which is further evidence for P5.9 (with D-019).
 Full-depth audio-rate cutoff FM is a known limitation at 4×; task P5.6a looks at
 mitigations (lower clamp with level compensation, or band-limiting the cutoff CV).
+
+## D-025 Soft cutoff knee at 0.3 fs for the nonlinear ladder (P5.6a, 2026-12-11)
+Options considered: (a) a lower hard clamp on the cutoff; (b) a smooth knee,
+r → r / (1 + (r/knee)^4)^(1/4), where r is the cutoff as a fraction of the internal rate;
+(c) band-limiting the cutoff CV. (c) was not built: the folded energy comes from the
+resonant peak riding near Nyquist while the cutoff sits at the clamp. Smoothing a 2 kHz
+modulator does not move that peak away from Nyquist, and smoothing hard enough to matter
+would dull the audio-rate poly-mod.
+Evidence: full-depth (10.93 octave) poly-mod, the D-024 cases at 4×. Worst alias at full
+depth / at depth ≤ 50 %:
+- hard clamp 0.45 (before): −24.0 / −78.4 dB
+- hard 0.3: −36.3 / −78.4 dB
+- hard 0.2: −41.0 / −53.0 dB
+- hard 0.15: −55.2 / −65.0 dB
+- soft 0.3: −62.6 / −78.5 dB
+- soft 0.2: −82.2 / −94.2 dB
+- soft 0.15: −105.5 / −116.0 dB
+A hard clamp's corner adds its own products, which is why a lower hard clamp makes the
+≤ 50 % cases worse.
+Choice and reason: (b) with the knee at 0.3 fs (57.6 kHz at 4×; constant
+CUTOFF_KNEE_RATIO), the default in NlLadder4.
+- It is the mildest setting that meets −60 dB at full depth: −62.6 dB, worst Newton
+  iterations 3, no cap hits.
+- Cost in the audio band at 4×: the cutoff is lowered by 0.39 cent at 10 kHz and 6.25
+  cents at 20 kHz. Lower knees would cost more.
+- The knee is written as knee / (1 + q^-4)^(1/4) above it, so very large requests cannot
+  overflow to a zero cutoff.
+Measured effects:
+- filter.fm.alias_db now covers every depth (threshold note updated; the bound is
+  unchanged): −62.57 dB at 4×; 2× −58.1 dB.
+- Self-oscillation pitch error 0.66 cent at 4× (was 1.10), 2.97 at 2× (was 4.07). The
+  trim is unchanged.
+- NR solver error worst −86.9 / −84.6 / −80.7 dB (2× / 4× / 8×), unchanged; D-021 stands.
+- The NR-vs-linear small-signal unit test now sets the plain clamp, so it compares
+  solvers only. A separate test checks the knee formula.

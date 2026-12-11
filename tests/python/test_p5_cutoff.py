@@ -42,4 +42,6 @@ def test_audio_rate_cutoff_fm():
     s = r["summary"]["4x"]
     assert s["all_depths"]["finite_and_bounded"], s
     assert s["in_scope"]["worst_alias_db"] <= limit, s
-    assert not s["in_scope"]["cap_hit"], s
+    # P5.6a (D-025): with the cutoff knee, full-depth poly-mod meets the bound too.
+    assert s["all_depths"]["worst_alias_db"] <= limit, s
+    assert not s["all_depths"]["cap_hit"], s
