@@ -143,6 +143,11 @@ export class Synth {
     return this.command({ type: "settings", ...s });
   }
 
+  /** Test aid (P13.4): make every quantum take at least `ms` (simulated slow device). */
+  burn(ms: number): Promise<void> {
+    return this.command({ type: "burn", ms });
+  }
+
   /** Resolves when the worklet has taken every event sent so far (message mode), or at
    * once (SAB mode: events are in shared memory already). */
   flush(): Promise<void> {

@@ -38,6 +38,14 @@ const labels: Record<RuntimeState, string> = {
 };
 const runtime = new AudioRuntime({
   sampleRate: forced,
+  onMeter: (m) => {
+    cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
+    cpu.dataset.load = String(m.load);
+  },
+  onFallback: () => {
+    qualityNote.textContent = "Quality lowered to Standard (2× filter oversampling) to keep up with this device.";
+    qualityNote.hidden = false;
+  },
   onState: (s, detail) => {
     const ctx = runtime.ctx;
     const extra = ctx && s === "running" ? ` · ${ctx.sampleRate / 1000} kHz · ${runtime.synth?.mode ?? ""}` : "";
@@ -50,6 +58,10 @@ const router = new NoteRouter();
 const keyboard = new ComputerKeyboard(router);
 keyboard.attach();
 const midi = new MidiInput(router);
+const qualityNote = document.createElement("p");
+qualityNote.id = "quality-note";
+qualityNote.setAttribute("role", "status");
+qualityNote.hidden = true;
 const cpu = document.createElement("p");
 cpu.id = "cpu-meter";
 cpu.textContent = "CPU: –";
@@ -60,12 +72,6 @@ midiStatus.textContent = "MIDI: not started";
 start.addEventListener("click", async () => {
   await runtime.start();
   router.attach(runtime.synth);
-  if (runtime.synth) {
-    runtime.synth.onMeter = (m) => {
-      cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
-      cpu.dataset.load = String(m.load);
-    };
-  }
   const m = await midi.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
@@ -88,7 +94,7 @@ style.textContent = `
 `;
 document.head.append(style);
 
-app.append(heading, statusLine, start, audioStatus, cpu, midiStatus, help, osk);
+app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, help, osk);
 
 declare global {
   interface Window {
