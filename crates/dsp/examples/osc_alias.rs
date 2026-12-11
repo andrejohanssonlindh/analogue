@@ -4,7 +4,7 @@
 //! WAVES and f0 in F0S, and prints JSON {"method", "latency", "ns_per_sample"} (time to
 //! produce all three outputs for one sample, averaged over the renders).
 
-use dsp::blep::{Bandlimiter, NoBlep, PolyBlep4};
+use dsp::blep::{Bandlimiter, MinBlep, NoBlep, PolyBlep4};
 use dsp::blosc::BlOsc;
 use dsp::osc::OscOut;
 use std::path::PathBuf;
@@ -43,6 +43,7 @@ fn make(method: &str, pw: f32) -> Box<dyn Render> {
     match method {
         "naive" => Box::new(Bl(BlOsc::<NoBlep>::new(FS, 0.0, pw))),
         "polyblep4" => Box::new(Bl(BlOsc::<PolyBlep4>::new(FS, 0.0, pw))),
+        "minblep" => Box::new(Bl(BlOsc::<MinBlep>::new(FS, 0.0, pw))),
         _ => panic!("unknown method {method}"),
     }
 }

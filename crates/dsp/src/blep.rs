@@ -12,7 +12,7 @@
 //!
 //! - [`PolyBlep2`]: 2-point polynomial (linear B-spline kernel), latency 1.
 //! - [`PolyBlep4`]: 4-point polynomial (cubic B-spline kernel), latency 2 [L6].
-//! - `MinBlep` (P4.4) and the 2x-oversampled variant (P4.5) live alongside.
+//! - [`MinBlep`]: minimum-phase tables (`tools/design_minblep.py`), latency 0 (P4.4).
 
 /// A band-limiting corrector. Fixed-size state; no allocation.
 pub trait Bandlimiter {
@@ -181,6 +181,102 @@ poly_corrector!(
     "4-point polyBLEP/BLAMP corrector (cubic B-spline kernel), latency 2 [L6]."
 );
 
+use crate::minblep_table as mt;
+
+/// Cubic Hermite interpolation of a table sampled at `1/OS`, with derivative table `der`.
+#[inline]
+fn hermite(val: &[f32], der: &[f32], t: f32) -> f32 {
+    let x = t * mt::OS as f32;
+    let k = x as usize;
+    if k + 1 >= val.len() {
+        return 0.0;
+    }
+    let u = x - k as f32;
+    let h = 1.0 / mt::OS as f32;
+    let (u2, u3) = (u * u, u * u * u);
+    let h00 = 2.0 * u3 - 3.0 * u2 + 1.0;
+    let h10 = u3 - 2.0 * u2 + u;
+    let h01 = -2.0 * u3 + 3.0 * u2;
+    let h11 = u3 - u2;
+    h00 * val[k] + h10 * h * der[k] + h01 * val[k + 1] + h11 * h * der[k + 1]
+}
+
+/// Minimum-phase BLEP step residual at `t` >= 0 samples after the event.
+#[inline]
+pub fn minblep(t: f32) -> f32 {
+    hermite(&mt::BLEP_R, &mt::BLEP_D, t)
+}
+
+/// Minimum-phase BLAMP residual plus `TAU` at `t` >= 0 (tends to 0).
+#[inline]
+pub fn minblamp_q(t: f32) -> f32 {
+    hermite(&mt::BLAMP_Q, &mt::BLEP_R, t)
+}
+
+const MB_RING: usize = 64;
+const MB_MASK: usize = MB_RING - 1;
+
+/// Minimum-phase BLEP/BLAMP corrector, latency 0 (P4.4). A corner leaves a lasting
+/// offset of `-TAU * ds` (the kernel delays the ramp by its DC group delay), kept in a
+/// running sum that stays bounded: it is `-TAU` times the net slope change so far.
+#[derive(Clone, Debug)]
+pub struct MinBlep {
+    buf: [f32; MB_RING],
+    pos: usize,
+    offset: f32,
+}
+
+impl Default for MinBlep {
+    fn default() -> Self {
+        Self {
+            buf: [0.0; MB_RING],
+            pos: 0,
+            offset: 0.0,
+        }
+    }
+}
+
+impl MinBlep {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[inline]
+    fn add(&mut self, d: f32, scale: f32, r: fn(f32) -> f32) {
+        for j in 0..mt::LEN {
+            let idx = (self.pos + j) & MB_MASK;
+            self.buf[idx] += scale * r(d + j as f32);
+        }
+    }
+}
+
+impl Bandlimiter for MinBlep {
+    const LATENCY: usize = 0;
+
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    #[inline]
+    fn add_step(&mut self, d: f32, h: f32) {
+        self.add(d, h, minblep);
+    }
+
+    #[inline]
+    fn add_corner(&mut self, d: f32, ds: f32) {
+        self.add(d, ds, minblamp_q);
+        self.offset -= mt::TAU * ds;
+    }
+
+    #[inline]
+    fn process(&mut self, naive: f32) -> f32 {
+        let out = self.buf[self.pos] + naive + self.offset;
+        self.buf[self.pos] = 0.0;
+        self.pos = (self.pos + 1) & MB_MASK;
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,5 +354,38 @@ mod tests {
             let ideal = if t >= 0.0 { 1.0 } else { 0.0 } + blep4(t);
             assert!((o - ideal).abs() < 1e-6, "n {n}: {o} vs {ideal}");
         }
+    }
+
+    #[test]
+    fn minblep_tables_are_consistent() {
+        assert!((minblep(0.0) + 1.0).abs() < 1e-6);
+        assert_eq!(minblep(mt::LEN as f32), 0.0);
+        assert!((minblamp_q(0.0) - mt::TAU).abs() < 1e-5);
+        // q' = r: finite difference of the interpolated q.
+        for t in [0.3f32, 1.7, 5.2, 12.9] {
+            let dq = (minblamp_q(t + 1e-3) - minblamp_q(t - 1e-3)) / 2e-3;
+            assert!(
+                (dq - minblep(t)).abs() < 2e-3,
+                "t {t}: {dq} vs {}",
+                minblep(t)
+            );
+        }
+    }
+
+    #[test]
+    fn minblep_ramp_settles_to_delayed_ramp() {
+        // A unit slope change at d = 0.4: after the table the output equals the naive
+        // ramp minus TAU (the ramp delayed by the kernel's group delay).
+        let mut c = MinBlep::new();
+        let mut last = 0.0;
+        for n in 0..64 {
+            if n == 5 {
+                c.add_corner(0.4, 1.0);
+            }
+            let t = n as f32 - (5.0 - 0.4);
+            last = c.process(t.max(0.0));
+        }
+        let t_end = 63.0 - 4.6;
+        assert!((last - (t_end - mt::TAU)).abs() < 1e-4, "{last}");
     }
 }

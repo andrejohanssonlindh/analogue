@@ -47,7 +47,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P4.1 Exponential converter with tracking error model (deps: P3.7, P1.9) — tuning ±1 cent at slop 0
 - [x] P4.2 Saw core, pulse comparator, triangle — naive reference versions (deps: P4.1) — waveform shape tests
 - [x] P4.3 Band-limiting candidate A: 4th-order polyBLEP/BLAMP (deps: P4.2) — alias report generated
-- [ ] P4.4 Band-limiting candidate B: minBLEP tables (deps: P4.2) — alias report generated
+- [x] P4.4 Band-limiting candidate B: minBLEP tables (deps: P4.2) — alias report generated
 - [ ] P4.5 Band-limiting candidate C: 2x oversampled polyBLEP (deps: P4.2) — alias report generated
 - [ ] P4.6 Choose method on alias metrics + CPU; DECISIONS entry (deps: P4.3, P4.4, P4.5) — alias thresholds met by chosen method
 - [ ] P4.7 Hard sync with fractional-position BLEP (deps: P4.6) — sync alias threshold met

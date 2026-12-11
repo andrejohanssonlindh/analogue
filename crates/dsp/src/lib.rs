@@ -16,6 +16,8 @@ pub mod blosc;
 pub mod denormal;
 pub mod expconv;
 pub mod fastmath;
+#[rustfmt::skip]
+mod minblep_table;
 pub mod osc;
 pub mod oversample;
 pub mod rng;
