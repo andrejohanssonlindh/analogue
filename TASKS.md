@@ -85,7 +85,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P6.4 Click behaviour matches SPEC (clicks only where hardware clicks) (deps: P6.1, P6.3) — click test passes
 - [x] P6.4a Click cases at several sine phases; worst over phases (deps: P6.4) — events shifted 0, 1/8, 1/4, 3/8 cycle; test asserts at every phase
 - [x] P6.4b Smooth-settings click criteria from the phase-worst measurement; amend D-032 (deps: P6.4a) — D-032 amendment
-- [ ] P6.5 Phase 6 verifier sign-off (deps: P6.2, P6.4, P6.4b) — verifier PASS logged
+- [x] P6.5 Phase 6 verifier sign-off (deps: P6.2, P6.4, P6.4b) — verifier PASS logged
 
 ## Phase 7 — Mixer, noise, output
 - [ ] P7.1 Mixer with rev3 stage saturation (deps: P3.7, P1.9) — drive-level tests per SPEC

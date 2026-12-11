@@ -930,8 +930,9 @@ Amendment (P6.4a/b, 2026-12-11), after the Phase 6 verifier FAIL:
 - Options considered (P6.4b):
   1. Change the model at the retrigger corner, e.g. smooth the switch from a falling
      release to a rising attack. Rejected: the CEM3310 switches its RC target at the gate
-     edge, so the slope reverses at once in the hardware too (SPEC §5.1, retrigger from
-     the current level). Smoothing it would add an unverified behaviour.
+     edge, so the slope reverses at once whatever the starting level. Retriggering from
+     the current level is itself UNVERIFIED (SPEC §5.1, D-006), so this rests on D-006.
+     Smoothing the corner would add a further unverified behaviour.
   2. Keep the −55 dB bound. It fails by 3.5 dB at the worst phase, so it was a timing
      artefact, not a property of the model.
   3. Set the smooth-settings criteria from the phase-worst measurement.
