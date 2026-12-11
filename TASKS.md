@@ -116,7 +116,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 ## Phase 10 — Web runtime
 - [x] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
 - [x] P10.2 AudioWorkletProcessor hosting WASM; SAB ring buffer + MessagePort fallback (deps: P10.1, P0.5) — Playwright: tone plays (non-silent output) in both modes
-- [ ] P10.3 Audio context lifecycle incl. iOS unlock, 44.1/48/96 kHz (deps: P10.2) — Playwright tests at each rate (Chromium + WebKit)
+- [x] P10.3 Audio context lifecycle incl. iOS unlock, 44.1/48/96 kHz (deps: P10.2) — Playwright tests at each rate (Chromium + WebKit)
 - [x] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
 - [x] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
 - [x] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
@@ -151,7 +151,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
-- [ ] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio
+- [x] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio
 - [x] P9.2a fuzz.py generates patches from spec/controls.json (random values within each control's range, plus extremes) (deps: P9.2, P2.6) — fuzz test asserts every generated patch validates against the patch model
 - [x] P2.4a Envelope meter: noise-robust attack/decay split (verifier P2 finding 1) (deps: P2.4) — 5 CASES x seeds 0-19 at -100/-90/-80 dB noise: no exception, time error < 1%; -70 dB meets it or has a documented bound
 - [x] P2.4b Envelope meter: curve-shape output, normalised fit residual per segment (verifier P2 finding 2; PLAN §5 P2) (deps: P2.4a) — linear-segment ADSR returns without exception with a large residual; RC curves give a residual at the noise floor

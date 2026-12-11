@@ -120,3 +120,5 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P10.4 Web MIDI (software input in tests; notes, bend, mod, pedal, channel), computer + on-screen keyboard, one router; 4 Playwright tests
 2026-12-11 P10.5 CPU meter (load, worst quantum) from the worklet; WASM 3.90x real time in desktop Chromium (>= 3.0)
 2026-12-11 P10.6 native/WASM parity max abs diff 0.0 (bit-exact) in 3 cases: 48k/4x live sets, 44.1k/2x/8 voices/slop 2 patch load, 96k unison
+2026-12-11 P10.3 lifecycle (gesture start, iOS unlock, resume on visibility/gesture): 5 tests pass in Chromium locally and 13/13 audio tests in WebKit on Linux CI (run 48808628536) at 44.1/48/96 kHz
+2026-12-11 P10.8 service-worker COOP/COEP shim for Pages: static build isolated after one reload, audio via SAB; with service workers blocked the message-port fallback plays (Playwright pages-chromium)

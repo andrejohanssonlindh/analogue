@@ -16,6 +16,7 @@ test("Pages build loads under /analogue/ with no failed requests", async ({ page
 
   const response = await page.goto("./");
   expect(response?.status()).toBe(200);
+  await isolated(page).toBe(true); // after the service worker's one reload (P10.8)
   expect(new URL(page.url()).pathname).toBe("/analogue/");
   await expect(page).toHaveTitle("Fivefold");
   await expect(page.getByRole("heading", { name: "Fivefold" })).toBeVisible();
@@ -33,10 +34,50 @@ test("Pages build loads under /analogue/ with no failed requests", async ({ page
   expect(consoleErrors).toEqual([]);
 });
 
-test("without COOP/COEP the app reports the message-port fallback", async ({ page }) => {
+// P10.8: Pages sends no COOP/COEP. A service worker (public/coi-sw.js) adds them and the
+// page reloads once; then the shared-memory path is used. If service workers are
+// unavailable, the message-port fallback plays.
+const isolated = (page: import("@playwright/test").Page) =>
+  expect.poll(() => page.evaluate(() => globalThis.crossOriginIsolated).catch(() => "reloading"), {
+    timeout: 15_000,
+  });
+
+async function startAndPlay(page: import("@playwright/test").Page): Promise<number> {
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
+  return page.evaluate(async () => {
+    window.fivefoldInput.router.on(57, 100, "screen");
+    await new Promise((r) => setTimeout(r, 400));
+    let peak = 0;
+    for (let i = 0; i < 8; i++) {
+      peak = Math.max(peak, window.fivefoldRuntime.level());
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return peak;
+  });
+}
+
+test("service worker makes the Pages build cross-origin isolated; audio uses shared memory", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
-  expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false);
-  await expect(page.getByText("message-port audio path")).toBeVisible();
+  await isolated(page).toBe(true);
+  await expect(page.getByText("shared-memory audio path available")).toBeVisible();
+  expect(await startAndPlay(page)).toBeGreaterThan(0.01);
+  await expect(page.locator("#audio-status")).toContainText("sab");
+  expect(errors).toEqual([]);
+});
+
+test.describe("service workers blocked", () => {
+  test.use({ serviceWorkers: "block" });
+  test("the Pages build stays unisolated and plays through the message-port fallback", async ({ page }) => {
+    await page.goto("./");
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false);
+    await expect(page.getByText("message-port audio path")).toBeVisible();
+    expect(await startAndPlay(page)).toBeGreaterThan(0.01);
+    await expect(page.locator("#audio-status")).toContainText("message");
+  });
 });
 
 test("filter audition page and its clips load under /analogue/ (P5.10)", async ({ page, request }) => {

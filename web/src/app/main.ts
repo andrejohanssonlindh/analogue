@@ -1,9 +1,12 @@
 // App entry. The panel UI (P11) mounts here; for now: start audio, status, a test tone.
 
 import { AudioRuntime, type RuntimeState } from "../audio/runtime";
+import { ensureIsolation } from "./coi";
 import { ComputerKeyboard, onScreenKeyboard } from "../input/keyboard";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
+
+ensureIsolation();
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("#app missing");
