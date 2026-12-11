@@ -65,6 +65,22 @@ pub fn osc_b_cv(key_v: f32, freq_code: u8, fine_code: u8, mode: OscBMode) -> f32
     key + knob + fine_v(fine_code)
 }
 
+/// OSC B pitch CV from panel knob values (0..10) instead of codes, for smooth knob mode
+/// (P9.3): FREQ stays semitone-stepped (rev3 FREQ is stepped in semitones [S3 2-4]); with
+/// LO FREQ the FREQ knob and FINE are continuous. With knob = code / 12 this equals
+/// `osc_b_cv` to float rounding.
+#[inline]
+pub fn osc_b_cv_knobs(key_v: f32, freq: f32, fine: f32, mode: OscBMode) -> f32 {
+    let key = if mode.keyboard { key_v } else { 0.0 };
+    let freq = freq.clamp(0.0, 10.0);
+    let knob = if mode.lo_freq {
+        LO_FREQ_OFFSET_V + freq * LO_FREQ_KNOB_V / 10.0
+    } else {
+        freq_knob_v(libm::roundf(freq * 12.0) as u8)
+    };
+    key + knob + fine.clamp(0.0, 10.0) / 10.0 / 12.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,5 +118,36 @@ mod tests {
         assert_eq!(osc_b_cv(5.0, 0, 0, lo), -7.5);
         assert!((osc_b_cv(5.0, 120, 0, lo) - 1.5).abs() < 1e-6);
         assert!((osc_b_cv(0.0, 0, 120, lo) - (-7.5 + 1.0 / 12.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn knob_values_match_codes() {
+        for mode in [
+            OscBMode::default(),
+            KBD_OFF,
+            OscBMode {
+                keyboard: true,
+                lo_freq: true,
+            },
+        ] {
+            for c in 0..=MAX_CODE {
+                let k = f32::from(c) / 12.0;
+                let a = osc_b_cv(1.25, c, c, mode);
+                let b = osc_b_cv_knobs(1.25, k, k, mode);
+                assert!((a - b).abs() < 1e-5, "{c} {mode:?}: {a} vs {b}");
+            }
+        }
+        // Between codes: FREQ steps in semitones, FINE and LO FREQ move continuously.
+        let m = OscBMode::default();
+        assert_eq!(
+            osc_b_cv_knobs(0.0, 5.01, 0.0, m),
+            osc_b_cv_knobs(0.0, 5.0, 0.0, m)
+        );
+        assert!(osc_b_cv_knobs(0.0, 5.0, 0.04, m) > osc_b_cv_knobs(0.0, 5.0, 0.0, m));
+        let lo = OscBMode {
+            keyboard: true,
+            lo_freq: true,
+        };
+        assert!(osc_b_cv_knobs(0.0, 5.01, 0.0, lo) > osc_b_cv_knobs(0.0, 5.0, 0.0, lo));
     }
 }

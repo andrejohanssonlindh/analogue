@@ -10,8 +10,11 @@ Usage:
 Exit 0 when every case passes, 1 otherwise. Failing cases keep their inputs in
 --work-dir so they can be re-rendered by hand.
 
-Patches are generic JSON objects until the patch model exists; generating them from
-spec/controls.json is task P9.2a.
+Every control in spec/controls.json gets a value: knobs and wheels uniform in their panel
+range or at an end, switches on or off. Programmable controls go into a versioned patch
+(tools/patch_model.py, validated before use: P9.2a); global and performance controls are
+"set" events at t = 0. Some cases also change controls during the render with "set"
+events, and some retune.
 """
 
 from __future__ import annotations
@@ -28,14 +31,21 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import patch_model  # noqa: E402
 
-# What counts as a failure (see DECISIONS.md D-001).
+# What counts as a failure (see DECISIONS.md D-001, D-040).
 PEAK_MAX = 2.0  # linear full scale; +6 dBFS headroom over nominal output
 DC_WINDOW_S = 0.1  # trailing window for the DC check
 DC_MAX = 0.1  # |mean| over the trailing window
+DC_SMOOTH_S = 0.01  # moving average that removes audio-rate content (D-040)
+DC_SWING = 0.5  # ... and only if the smoothed render never reached -DC_SWING x the offset
 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
-KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty")
+KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty",
+              "sweep")
+CONTROLS = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))["controls"]
+SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
 
 
 # ------------------------------------------------------------- case generation
@@ -86,14 +96,61 @@ def make_events(rng: random.Random, kind: str, duration: float) -> list[dict]:
         ev.append(_note_off(duration, 0))
         ev.append(_note_on(duration, 64, 127))
         ev.append(_note_off(0.0, 127))  # note-off before/without a matching note-on
+    elif kind == "sweep":
+        # Held chord while controls change, plus a retune.
+        notes = rng.sample(range(24, 109), rng.randint(1, 6))
+        ev += [_note_on(0.0, n, 100) for n in notes]
+        for _ in range(rng.randint(5, 40)):
+            c = rng.choice(SETTABLE)
+            ev.append({"t": _t(rng, duration), "type": "set", "id": c["id"],
+                       "value": control_value(rng, c)})
+        if rng.random() < 0.5:
+            ev.append({"t": _t(rng, duration), "type": "retune"})
+        ev += [_note_off(_t(rng, duration), n) for n in notes]
     else:
         raise ValueError(f"unknown kind {kind}")
     return ev
 
 
+def control_value(rng: random.Random, c: dict) -> float | bool:
+    """Random value for one control: switches on/off; ranges uniform or at an end."""
+    if c["kind"] in ("switch", "pedal"):
+        return rng.random() < 0.5
+    lo, hi = float(c["panel"]["min"]), float(c["panel"]["max"])
+    r = rng.random()
+    if r < 0.15:
+        return lo
+    if r < 0.3:
+        return hi
+    return round(rng.uniform(lo, hi), 4)
+
+
 def make_patch(rng: random.Random) -> dict:
-    params = {f"p{k}": rng.choice((0.0, 1.0, rng.random())) for k in range(rng.randint(0, 40))}
-    return {"version": 1, "params": params}
+    """A versioned patch with every programmable control set; raises if it does not
+    validate against the patch model."""
+    params = {c["id"]: control_value(rng, c) for c in patch_model.PATCH_CONTROLS}
+    p = patch_model.to_dict(patch_model.Patch(f"fuzz {rng.getrandbits(32):08x}", params))
+    patch_model.from_dict(p)
+    return p
+
+
+def live_events(rng: random.Random) -> list[dict]:
+    """Global and performance controls as set events at t = 0."""
+    return [{"t": 0.0, "type": "set", "id": c["id"], "value": control_value(rng, c)}
+            for c in SETTABLE if c["scope"] in ("global", "performance")]
+
+
+def make_settings(rng: random.Random) -> list[str]:
+    """Random global settings (P9.3) as render CLI flags."""
+    flags = ["--voices", str(rng.choice((1, 2, 5, 5, 5, 8, 10))),
+             "--slop", str(rng.choice((0.0, 1.0, 1.0, 2.0, round(rng.uniform(0, 2), 3)))),
+             "--quality", rng.choice(("2", "4", "4")),
+             "--a4", str(rng.choice((440.0, 440.0, 415.0, 466.0, round(rng.uniform(415, 466), 2))))]
+    if rng.random() < 0.5:
+        flags.append("--stepped")
+    if rng.random() < 0.5:
+        flags.append("--velocity")
+    return flags
 
 
 def make_case(rng: random.Random, index: int, duration: float) -> dict:
@@ -103,7 +160,9 @@ def make_case(rng: random.Random, index: int, duration: float) -> dict:
         "kind": kind,
         "sample_rate": rng.choice(SAMPLE_RATES),
         "patch": make_patch(rng),
-        "events": {"duration_s": duration, "events": make_events(rng, kind, duration)},
+        "settings": make_settings(rng),
+        "events": {"duration_s": duration,
+                   "events": live_events(rng) + make_events(rng, kind, duration)},
     }
 
 
@@ -124,7 +183,15 @@ def check_audio(x: np.ndarray, sr: int) -> list[str]:
         tail = x[-max(1, int(DC_WINDOW_S * sr)) :]
         dc = float(np.mean(tail))
         if abs(dc) > DC_MAX:
-            problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX}")
+            # D-040: sub-audio signals (OSC B LO FREQ, slow FM) move the trailing mean too.
+            # A stuck offset or a runaway ramp stays on one side of zero; a sub-audio wave
+            # swings to the other side somewhere in the render.
+            n = max(1, int(DC_SMOOTH_S * sr))
+            smooth = np.convolve(x, np.ones(n) / n, mode="valid") if len(x) > n else x
+            swing = float(-np.min(smooth) if dc > 0 else np.max(smooth))
+            if swing < DC_SWING * abs(dc):
+                problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX} "
+                                f"(opposite swing {swing:.3f})")
     return problems
 
 
@@ -135,7 +202,7 @@ def run_case(case: dict, render_cmd: list[str], work: Path) -> list[str]:
     events.write_text(json.dumps(case["events"]), encoding="utf-8")
     sr = case["sample_rate"]
     cmd = [*render_cmd, "--patch", str(patch), "--events", str(events), "--out", str(out),
-           "--sample-rate", str(sr)]
+           "--sample-rate", str(sr), *case.get("settings", [])]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:

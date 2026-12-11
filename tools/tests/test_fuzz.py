@@ -36,8 +36,10 @@ def test_generated_events_are_valid():
         assert math.isclose(ev["duration_s"], 0.5)
         assert isinstance(case["patch"], dict)
         for e in ev["events"]:
-            assert e["type"] in {"note_on", "note_off"}
+            assert e["type"] in {"note_on", "note_off", "set", "retune"}
             assert 0.0 <= e["t"] <= ev["duration_s"]
+            if e["type"] in {"set", "retune"}:
+                continue
             assert 0 <= e["note"] <= 127
             if e["type"] == "note_on":
                 assert 0 <= e["velocity"] <= 127
@@ -46,7 +48,26 @@ def test_generated_events_are_valid():
 def test_generator_covers_edge_cases():
     rng = random.Random(3)
     kinds = {fuzz.make_case(rng, i, 1.0)["kind"] for i in range(100)}
-    assert {"random", "chord_overflow", "burst", "edges", "empty"} <= kinds
+    assert {"random", "chord_overflow", "burst", "edges", "empty", "sweep"} <= kinds
+
+
+def test_patches_validate_and_set_every_control():
+    rng = random.Random(5)
+    patch_ids = {c["id"] for c in fuzz.patch_model.PATCH_CONTROLS}
+    live_ids = {c["id"] for c in fuzz.SETTABLE} - patch_ids
+    ends = set()
+    for i in range(50):
+        case = fuzz.make_case(rng, i, 1.0)
+        p = fuzz.patch_model.from_dict(case["patch"])  # P9.2a: validates
+        assert p.missing == []
+        assert set(p.params) == patch_ids
+        sets = {e["id"] for e in case["events"]["events"] if e["type"] == "set" and e["t"] == 0.0}
+        assert live_ids <= sets
+        for c in fuzz.patch_model.PATCH_CONTROLS:
+            v = p.params[c["id"]]
+            if not fuzz.patch_model.is_switch(c) and v in (c["panel"]["min"], c["panel"]["max"]):
+                ends.add(c["id"])
+    assert len(ends) > len(patch_ids) // 2  # extremes are exercised
 
 
 # ------------------------------------------------------------- checks
@@ -66,6 +87,19 @@ def test_check_audio_flags_nan_inf_peak_and_dc():
     assert any("peak" in p for p in fuzz.check_audio(y, SR))
     z = np.linspace(0.0, 0.9, SR)  # slow ramp = DC runaway, peak still < limit
     assert any("dc" in p for p in fuzz.check_audio(z, SR))
+    # Stuck offset with audio on top: DC.
+    t = np.arange(SR) / SR
+    w = 0.3 + 0.2 * np.sin(2 * np.pi * 220 * t)
+    assert any("dc" in p for p in fuzz.check_audio(w, SR))
+
+
+def test_check_audio_passes_sub_audio_signals():
+    # D-040: a 2.3 Hz square at full level (OSC B LO FREQ in the mix) is signal, not DC,
+    # whichever part of its cycle the render ends in.
+    t = np.arange(SR) / SR
+    for f, phase in [(2.3, 0.0), (2.3, 0.3), (5.0, 0.1), (1.0, 0.7)]:
+        sq = 0.45 * np.sign(np.sin(2 * np.pi * (f * t + phase))) * np.exp(-((t % (1 / f)) * 3))
+        assert fuzz.check_audio(sq, SR) == [], (f, phase)
 
 
 # ------------------------------------------------------------- end to end
@@ -73,8 +107,9 @@ def test_check_audio_flags_nan_inf_peak_and_dc():
 
 @pytest.fixture(scope="module")
 def render_bin():
-    subprocess.run(["cargo", "build", "-q", "-p", "render"], cwd=ROOT, check=True)
-    exe = ROOT / "target" / "debug" / ("render.exe" if sys.platform == "win32" else "render")
+    # Release: the full voice chain is too slow to fuzz in a debug build.
+    subprocess.run(["cargo", "build", "-q", "-p", "render", "--release"], cwd=ROOT, check=True)
+    exe = ROOT / "target" / "release" / ("render.exe" if sys.platform == "win32" else "render")
     assert exe.is_file()
     return exe
 

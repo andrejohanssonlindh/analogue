@@ -23,7 +23,7 @@ Välimäki 2013 (IEEE paywall); substitutes are named in spec/sources.md.
 Unblock: user says yes (then download the "located" items into refs/ and log them), or the
 user puts the files into refs/ themselves. Then set P1.1 back to [ ].
 
-## P5.8 Real ngspice run (2026-12-11) — NON-BLOCKING, awaiting user decision
+## P5.8 Real ngspice run (2026-12-11) — RESOLVED: user said yes to installing ngspice; now task P5.8a
 P5.8 is done through its comparison-report branch (D-027: continuous-time cross-check).
 A SPICE run of a behavioural OTA cascade would also need ngspice installed, which needs
 the user's approval (asked in chat 2026-12-11, no answer yet). D-027 explains why a

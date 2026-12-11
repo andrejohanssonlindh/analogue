@@ -107,3 +107,8 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P8.5 voice assignment (D-009) + unison: scripted sequences (rotation, repeat key, steal oldest, free before steal, reset to voice 1, 1/10 voices, unison low-note priority with retrigger rules)
 2026-12-11 P8.6 Phase 8 verifier FAIL (documentation only; all numbers reproduced): fix tasks P8.6a-c added and done (D-038 knee fallback -42.82 dB and 2x effect recorded, SPEC 7 rows)
 2026-12-11 P8.6 Phase 8 verifier PASS (second run): P8.1-P8.5 and fixes P8.6a-c; knee fallback -42.82 dB, 2x P-MOD -27.31 -> -51.76 dB re-measured; check.py exit 0
+2026-12-11 P9.1 engine (5 voices default, full chain, D-039): pitch < 1 cent at 3 rates, release tail peak < 1e-3, Engine 56.7 KB; fuzz 1000 cases 0 failures (D-040 sub-audio DC rule)
+2026-12-11 P9.2 patch model generated from controls.json (tools/gen_patch.py), versioned JSON, spec/init_patch.json; round trips Python, Rust and Python->Rust->Python
+2026-12-11 P9.2a fuzz patches built from controls.json and validated by the patch model (incl. min/max extremes, set and retune events)
+2026-12-11 P9.3 global settings (D-041): slop, stepped knobs, quality 2x/4x, voices 1-10, A4 415-466 Hz, MIDI channel, velocity; one test each; knob smoothing 5 ms; fuzz with random settings 1000 cases 0 failures
+2026-12-11 P9.4 Retune: drift to 0, TUNE, assignment restart; after 8 s of slop-2 drift C4 back within 1 cent

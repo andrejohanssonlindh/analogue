@@ -44,6 +44,9 @@ and golden-file regenerations need an entry here first.
 - D-036 Glide integration and the pitch-wheel dead-zone knee (P8.4)
 - D-037 Wheel-mod source mix from SD354; noise input level placeholder (P8.2)
 - D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3)
+- D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1)
+- D-040 Fuzz DC check: sub-audio signals are not DC (P9.1)
+- D-041 Global settings and knob smoothing in the engine (P9.3)
 
 ---
 
@@ -1158,3 +1161,117 @@ Choice and reason:
   modulation.
 - The voice (P9) must use the smoother between filter_cv and the ladder, as both
   measurements do.
+
+## D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1, 2026-12-11)
+Options considered:
+- Key mapping: (a) MIDI 12 = keyboard CV 0 V (the instrument's key names, C0 = 0 V, D-005);
+  (b) MIDI 36 = 0 V; (c) fold notes outside the 61 keys into range.
+- Unison keyboard CV: (a) in the master summers without tuning bias (SPEC §2.6);
+  (b) through the S/Hs with bias, as in poly mode.
+- Start-up: (a) render from cold, coupling capacitors empty; (b) a warm-up before t = 0.
+Evidence:
+- The keyboard spans 0–5 V, 61 keys C to C [S2 2-8]. With (a), MIDI 60 at the default
+  FREQ knob (5 → +24 semitones) sounds C6, two octaves above its name. With (b), the 61 keys
+  are MIDI 36–96, the usual 61-key controller range, and MIDI 60 sounds C4 (261.6 Hz,
+  +7 cents from MASTER TUNE's centre, D-012).
+- In UNISON the keyboard CV leaves the OSC S/Hs and enters the master summers through the
+  glide circuit [S2 2-6; S2 2-7; SD354], so it is not part of the computer's biased CV.
+- SD431 (S1 PDF p.50, read for this entry): OUT D → C4164 2.2 µF → TL082 + input, R4460
+  68 kΩ to ground. This 1.06 Hz high-pass removes the mixer's DC-coupled saw mean (D-034)
+  before the final VCA.
+  - Rendered from cold, that capacitor charges over the first notes (τ = 0.15 s). Before
+    the warm-up was added, a note off left a decaying DC step of −34 dBFS, and the measured
+    pitch read a constant −0.4 Hz low (zero crossings moved by the decaying DC).
+  - With 1 s of warm-up, a 0.2 s note leaves only the output coupling (0.6 Hz, D-033)
+    discharging the burst's mean: −66 dBFS of slow DC, no tone.
+- A-440: 439.99 Hz square into the output stage [S2 2-20; SD430]. Its level is not
+  stated in the scans.
+Choice and reason:
+- Keys: (b). MIDI note n gives keyboard CV (n − 36)/12 V. Notes outside 36–96 extend the
+  same line (the DAC range of the real keyboard is not modelled); oscillator and filter
+  converters extrapolate as for knob offsets.
+- Velocity is ignored: rev3 has none. It becomes a global setting in P9.3.
+- Unison: (a). The S/H CVs carry the knobs with key 0 V and get their bias for that CV; the
+  glided unison CV adds in A SUM, in B SUM when OSC B KBD is on and in the filter summer
+  when FILT KBD is on.
+  - Tests at slop 0 show unison pitch within 1 cent; at slop > 0 the converters'
+    tracking errors are not corrected for the key, as on the instrument.
+- Start-up: (b). `Engine::settle(seconds)` runs the engine with the output discarded. The
+  render CLI calls it for `SETTLE_S` = 1 s after loading the patch (`--settle-s`). A patch
+  change while playing recharges the capacitor as on the instrument (inaudible while the
+  VCA is closed).
+- A-440 level 0.5 voice units peak into the voice sum (before VOLUME): UNVERIFIED,
+  provisional.
+- Control-rate work (envelope knobs, drift steps) runs every BLOCK_FRAMES = 128 samples;
+  everything else per sample, the filter at 4x with the D-038 cutoff smoother.
+- User review (2026-12-11): the user accepted the key mapping (MIDI 60 = C4 at the
+  default knobs, 61 keys = MIDI 36–96), the provisional A-440 level, smooth knobs as the
+  default with rev3 stepped mode as an option (D-041), and velocity scaling loudness
+  only (D-041). These are product choices; the A-440 level stays UNVERIFIED as a
+  hardware value.
+
+## D-040 Fuzz DC check: sub-audio signals are not DC (P9.1, 2026-12-11)
+Changes a test criterion of D-001, so it needs this entry. The threshold
+(stability.fuzz_failures max 0), DC_MAX 0.1 and the 0.1 s window are unchanged.
+Evidence: the first 1,000-case fuzz of the full engine (seed 1, 1 s renders, release build)
+gave 2 failures, both on the DC check, with no NaN/Inf and no peak failures.
+- Case 647: OSC B LO FREQ at about 2.3 Hz (knob 5.2) at full mix. The output's 50 ms means
+  swing from −0.43 to +0.46, and the trailing 0.1 s mean is +0.233.
+- Case 264: OSC B LO FREQ at about 0.09 Hz frequency-modulating OSC A, plus A-440. The
+  50 ms means wander from −0.16 to +0.10, and the trailing mean is −0.138.
+- Both are signals the instrument makes (sub-audio content passes the 0.6 Hz output
+  coupling, D-033), not runaway. A 0.1 s window cannot tell half a cycle of a slow square
+  from a stuck offset.
+Options considered:
+1. Exclude LO FREQ and slow-FM patches from the fuzz. Rejected: it hides coverage.
+2. A stuck offset keeps the smoothed tail still: flag only if |mean| > 3 × std of the
+   10 ms-smoothed tail. Tried: case 647 passed, case 264 still failed (smoothed std 0.026).
+   A 2.3 Hz square ending in one half-cycle also fails, so this fails for the same
+   reason as the original check.
+3. A stuck offset or runaway ramp stays on one side of zero; a sub-audio wave swings to the
+   other side. Flag only if |trailing mean| > 0.1 and the 10 ms-smoothed render never
+   reaches −0.5 × that mean.
+Choice and reason: option 3.
+- Both cases pass. The ramp and stuck-offset tests still fail as DC, and new tests pass
+  1–5 Hz squares at any phase (tools/tests/test_fuzz.py).
+- Remaining blind spot: a runaway that also swings through zero. The peak and NaN checks
+  cover a growing oscillation.
+
+## D-041 Global settings and knob smoothing in the engine (P9.3, 2026-12-11)
+PLAN §5 Phase 9 lists the settings: slop, stepped-knob mode, oversampling quality, voice
+count, tuning reference, MIDI channel, velocity. None are rev3 hardware facts; these are
+product choices. `engine::settings`, tests `setting_*` in crates/engine/src/tests.rs.
+Options considered and choices:
+- Knob smoothing: (a) none, knob values jump per block; (b) the P3.1 smoother (D-003) on
+  every programmable knob and on MASTER TUNE, VOLUME and the wheels.
+  - Choice (b): 5 ms one-pole after a one-block (128-sample) input ramp.
+  - A knob change starts at the next control block, so the latency is at most 128 samples
+    (2.7 ms at 48 kHz). Switches act at once.
+  - Program changes (`set_patch`) jump without smoothing.
+- Stepped mode: snaps each programmable knob to its stored codes (121 levels, D-007)
+  before the smoother. Default smooth (PLAN §7).
+  - Analog controls are never stepped: master tune, volume and wheels [S2 2-16].
+  - OSC A/B FREQ are semitone-stepped in both modes [S3 2-4].
+  - With knob = code/12 both modes give the same CVs (pitch::osc_b_cv_knobs test). For this,
+    `FilterCvIn` now takes panel values instead of codes; code c gives the identical
+    float c/12.
+- Quality: Standard = 2x, High = 4x filter oversampling. Default High: 4x is the rate that
+  meets the filter thresholds (D-029); 2x is the low-CPU mode and overload fallback
+  (D-028). A switch resets the resampling filters only.
+- Voice count 1–10, default 5 [S2 2-4]. A change releases all voices and restarts
+  assignment at voice 1.
+- Slop 0–2 (PLAN §7: 0 ideal, 1 typical, 2 worn), default 1. A change rebuilds the voices
+  from the same seed (new tolerance scale, then TUNE). It gives the same output as building
+  the engine with that slop (test).
+- Tuning reference: A4 415–466 Hz (about ±1 semitone), default 440. Added as a CV offset
+  log2(A4/440) to every oscillator, as if TUNE had calibrated to that reference. The
+  A-440 reference tone stays 439.99 Hz (it is the crystal divider).
+- MIDI channel: 0 = omni (default), or 1–16. `Settings::accepts_channel` is for the MIDI
+  input layer (P10.4); the engine itself takes notes without channels.
+- Velocity: off by default (rev3 has none [S2 2-15]). When on, the voice output after the
+  final VCA is scaled by v/127, i.e. level only, not brightness.
+  - Scaling the envelope instead was rejected: the VCA's dead zone below V_EB (D-031)
+    would silence soft notes.
+  - In unison, a retriggering key sets all voices; legato keys keep the level.
+Evidence: full-engine fuzz with random settings per case (tools/fuzz.py `make_settings`):
+1,000 cases, see PROGRESS (P9.3).

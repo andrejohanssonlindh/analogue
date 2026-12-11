@@ -106,10 +106,10 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5, P8.6a, P8.6b, P8.6c) — verifier PASS logged
 
 ## Phase 9 — Engine and patches
-- [ ] P9.1 Engine: N voices (default 5), full per-voice chain wired (deps: P8.6, P7.4) — full-patch renders pass fuzz (1,000 cases)
-- [ ] P9.2 Patch model generated from controls.json, versioned JSON, init patch (deps: P9.1) — round-trip test
-- [ ] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
-- [ ] P9.4 Retune action (deps: P9.1) — drift reset test
+- [x] P9.1 Engine: N voices (default 5), full per-voice chain wired (deps: P8.6, P7.4) — full-patch renders pass fuzz (1,000 cases)
+- [x] P9.2 Patch model generated from controls.json, versioned JSON, init patch (deps: P9.1) — round-trip test
+- [x] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
+- [x] P9.4 Retune action (deps: P9.1) — drift reset test
 - [ ] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
 - [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
@@ -152,7 +152,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
 - [ ] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio
-- [ ] P9.2a fuzz.py generates patches from spec/controls.json (random values within each control's range, plus extremes) (deps: P9.2, P2.6) — fuzz test asserts every generated patch validates against the patch model
+- [x] P9.2a fuzz.py generates patches from spec/controls.json (random values within each control's range, plus extremes) (deps: P9.2, P2.6) — fuzz test asserts every generated patch validates against the patch model
 - [x] P2.4a Envelope meter: noise-robust attack/decay split (verifier P2 finding 1) (deps: P2.4) — 5 CASES x seeds 0-19 at -100/-90/-80 dB noise: no exception, time error < 1%; -70 dB meets it or has a documented bound
 - [x] P2.4b Envelope meter: curve-shape output, normalised fit residual per segment (verifier P2 finding 2; PLAN §5 P2) (deps: P2.4a) — linear-segment ADSR returns without exception with a large residual; RC curves give a residual at the noise floor
 - [x] P2.5a Click detector scope: add band-limited triangle and low-passed saws to D-002 and the docstring, with a test pinning them (verifier P2 finding 3) (deps: P2.5) — test passes; D-002 updated
@@ -165,3 +165,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P8.6a D-038 amendment: D-030's prescribed knee fallback measured (0.2 fs soft knee, no smoother: −42.82 dB) and recorded as the reason for the smoother (deps: P8.3) — D-038 states it
 - [x] P8.6b D-038: 2x is the shipped overload fallback (D-028, P13.4, H3); record the smoother's 2x effect on sine FM (−57.08 → −50.84) and the P-MOD path (−27.31 → −51.76) and the choice to keep it (deps: P8.3) — D-038 states it
 - [x] P8.6c SPEC §7 register rows for wheel-mod noise level (D-037), P-MOD swing/env limits and cutoff smoother (D-038), bend knee (D-036) (deps: P8.2, P8.3, P8.4) — rows present
+- [ ] P5.8a Real ngspice run (user approved installing ngspice, 2026-12-11): install ngspice from the official release, build a behavioural OTA-cascade netlist and compare with the continuous-time model of D-027 (deps: P5.8) — comparison report in reports/, or DECISIONS entry if not credible
