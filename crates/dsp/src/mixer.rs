@@ -21,8 +21,17 @@ pub const DIV_150K: f32 = 330.0 / (150.0e3 + 330.0);
 pub const DIV_200K: f32 = 330.0 / (200.0e3 + 330.0);
 /// OTA input that maps to 1 voice unit at full knob (small-signal), volts.
 pub const V_REF: f32 = 0.011;
-/// Triangle level shift: the chip's 0..5 V triangle is centred on ground [S2 2-8].
-pub const TRI_SHIFT_V: f32 = 2.5;
+/// Triangle level shifter U451 (TL082): non-inverting input from the triangle (R4253 /
+/// R4252 1 MΩ bias from TRI REF), inverting input R4254 100 kΩ from the "5-V TRI REF" with
+/// R4255 100 kΩ feedback: out = 2·tri − V_ref [SD431; D-034]. The 0..5 V triangle becomes
+/// ±5 V, centred on ground, so it reaches the OTA at the saw's level.
+pub const TRI_REF_V: f32 = 5.0;
+
+/// Level-shifted OSC B triangle, volts.
+#[inline]
+pub fn tri_shift(tri_v: f32) -> f32 {
+    2.0 * tri_v - TRI_REF_V
+}
 /// Noise level at NOISE 10, voice units RMS (UNVERIFIED placeholder, D-034).
 pub const NOISE_FULL_VU: f32 = 0.5;
 
@@ -55,7 +64,7 @@ pub fn osc_b(saw_v: f32, pulse_v: f32, tri_v: f32, w: Waves, knob: f32) -> f32 {
     let p = if w.saw { saw_v * DIV_150K } else { 0.0 };
     let mut n = if w.pulse { pulse_v * DIV_200K } else { 0.0 };
     if w.tri {
-        n += (tri_v - TRI_SHIFT_V) * DIV_150K;
+        n += tri_shift(tri_v) * DIV_150K;
     }
     knob.clamp(0.0, 10.0) / 10.0 * ota(p - n)
 }
@@ -98,15 +107,17 @@ mod tests {
     };
 
     /// SPEC §5.3: OTA input levels saw 10 V → 22 mV p-p, pulse 13.5 V → 22 mV p-p,
-    /// triangle 5 V → 11 mV p-p.
+    /// triangle (after the gain-2 shifter, ±5 V) → 22 mV p-p, centred on 0 V.
     #[test]
     fn input_levels_per_spec() {
         assert!((SAW_PEAK_V * DIV_150K * 1e3 - 21.95).abs() < 0.05);
         assert!((PULSE_HIGH_V * DIV_200K * 1e3 - 22.24).abs() < 0.05);
-        assert!((TRI_PEAK_V * DIV_150K * 1e3 - 10.97).abs() < 0.05);
+        let pp = tri_shift(TRI_PEAK_V) - tri_shift(0.0);
+        assert!((pp * DIV_150K * 1e3 - 21.95).abs() < 0.05);
+        assert_eq!(tri_shift(TRI_PEAK_V / 2.0), 0.0);
     }
 
-    /// Saw and pulse about equal at the mixer output, triangle about 6 dB lower.
+    /// Saw, pulse and triangle about equal at the mixer output (D-034).
     #[test]
     fn waveform_levels() {
         let pp = |f: &dyn Fn(f32) -> f32| f(1.0) - f(0.0);
@@ -114,7 +125,9 @@ mod tests {
         let pulse = -pp(&|s| osc_b(0.0, s * PULSE_HIGH_V, 0.0, PULSE, 10.0));
         let tri = -pp(&|s| osc_b(0.0, 0.0, s * TRI_PEAK_V, TRI, 10.0));
         assert!(db(pulse / saw).abs() < 0.3, "{}", db(pulse / saw));
-        assert!((db(tri / saw) + 6.0).abs() < 0.6, "{}", db(tri / saw));
+        // Equal at the OTA input; the unipolar saw (0..22 mV) is compressed more than the
+        // centred triangle (±11 mV), so the triangle comes out about 0.37 dB louder.
+        assert!((db(tri / saw) - 0.37).abs() < 0.05, "{}", db(tri / saw));
     }
 
     /// Level linear in the knob CV.

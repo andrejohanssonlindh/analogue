@@ -355,11 +355,20 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Mixer VCA gain is linear in the knob CV (7-bit) [S2 2-9; S2 2-16].
 - Mixer input network: saw 150 kΩ, pulse 200 kΩ, triangle (shifted) 150 kΩ into 330 Ω to
   ground at the OTA input [SD431].
+- OSC B triangle level shifter U451: out = 2·tri − V_ref (R4254 / R4255 100 kΩ, "5-V TRI
+  REF"), so the 0–5 V triangle becomes about ±5 V centred on ground; the same shifted
+  triangle feeds the P-MOD OTA through R4280 150 kΩ [SD431; D-034].
 - Resulting OTA input levels: saw 10 V → 22 mV p-p, pulse ≈ 13.5 V → 22 mV p-p, triangle
-  5 V → 11 mV p-p, so saw and pulse are about equal and triangle about 6 dB lower [SD431;
-  S5 p2].
-- At 22 mV p-p the OTA (Id off) works in its mildly non-linear tanh region (≈ 1–2 %
-  compression) [SD431; S2 2-9].
+  (shifted, 10 V p-p) → 22 mV p-p, so all three are about equal [SD431; S5 p2; D-034].
+- Polarity: OSC A and OSC B saw into the OTA's + input; pulse (and OSC B triangle) into the
+  − input, so pulse is mixed inverted against the saw [SD431].
+- Each mixer OTA is a CA3280 with the linearising diodes off (Id to −15 V): output =
+  Iabc·tanh(v_d / 2V_T). At ±11 mV the compression is ≈ 1.5 %; the saw is unipolar
+  (0–22 mV), so it compresses most at its top end [SD431; S2 2-9].
+- The OTA output currents and the noise (R4367 100 kΩ) sum into the filter input DC-coupled,
+  so the saw's mean level reaches the filter [SD431; D-034].
+- Mixer output scale (11 mV small-signal = 1 voice unit at full knob) and the noise level in
+  voice units are UNVERIFIED [D-034].
 
 ### 5.4 Noise
 - Audio noise: a "5837" digital noise IC (U427), AC-coupled through 200 kΩ into the common
@@ -494,6 +503,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
+| Mixer output scale in voice units, noise level | 5.3 | [D-034] |
 | Output calibration, VOLUME taper and headroom, hiss level | 5.5 | [D-033] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
