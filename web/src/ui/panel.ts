@@ -30,6 +30,8 @@ interface Entry {
 
 export class Panel {
   readonly root: HTMLElement;
+  /** Section strip (P11.5): jump buttons, shown in the mobile (swipe pages) layout. */
+  readonly nav: HTMLElement;
   private readonly entries = new Map<string, Entry>();
   private readonly tip: Tip;
 
@@ -37,6 +39,37 @@ export class Panel {
     this.root = document.createElement("div");
     this.root.className = "panel";
     this.tip = new Tip(this.root, (id) => this.get(id) as number);
+    this.nav = document.createElement("nav");
+    this.nav.className = "panel-nav";
+    this.nav.setAttribute("aria-label", "Panel sections");
+    const tabs: HTMLButtonElement[] = [];
+    for (const s of SECTIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = s.label;
+      b.dataset.target = s.id;
+      b.addEventListener("click", () => {
+        const sec = this.root.querySelector<HTMLElement>(`.panel-section[data-section="${s.id}"]`)!;
+        this.root.scrollTo({ left: sec.offsetLeft - this.root.offsetLeft, behavior: "smooth" });
+        mark(tabs.indexOf(b));
+      });
+      tabs.push(b);
+    }
+    this.nav.append(...tabs);
+    const mark = (i: number) => {
+      tabs.forEach((t, k) => (k === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current")));
+      tabs[i]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    mark(0);
+    // Swipe pages: the page in view is the one at the scroll position.
+    this.root.addEventListener(
+      "scroll",
+      () => {
+        const w = this.root.clientWidth;
+        if (w > 0 && this.root.scrollWidth > w + 1) mark(Math.round(this.root.scrollLeft / w));
+      },
+      { passive: true },
+    );
     for (const s of SECTIONS) {
       const sec = document.createElement("section");
       sec.className = `panel-section sec-${s.id}`;
@@ -172,7 +205,7 @@ export class Panel {
         return;
       }
       const t = performance.now();
-      if (moved < 4) {
+      if (moved < 4 && ev.type === "pointerup") {
         if (t - lastTap < TAP_MS) {
           reset();
           lastTap = 0;
@@ -318,10 +351,10 @@ class Tip {
     this.owner = owner;
     this.held = this.held || held;
     this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id))}`;
+    // Fixed to the viewport: never clipped by the scrolling panel (P11.5).
     const r = owner.getBoundingClientRect();
-    const p = this.el.parentElement!.getBoundingClientRect();
-    this.el.style.left = `${r.left - p.left + r.width / 2}px`;
-    this.el.style.top = `${r.top - p.top}px`;
+    this.el.style.left = `${r.left + r.width / 2}px`;
+    this.el.style.top = `${r.top}px`;
     this.el.hidden = false;
   }
 

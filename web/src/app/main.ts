@@ -2,13 +2,15 @@
 
 import { AudioRuntime, type RuntimeState } from "../audio/runtime";
 import { ensureIsolation } from "./coi";
-import { ComputerKeyboard, onScreenKeyboard } from "../input/keyboard";
+import { ComputerKeyboard, KeyboardStrip } from "../input/keyboard";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
 import { Panel } from "../ui/panel";
 import { ProgramStore } from "../programs/store";
 import { ProgramsView } from "../ui/programs";
 import { loadSettings, SettingsSheet } from "../ui/settings";
+// Last, so the page layout (and its small-screen rules) wins over component CSS.
+import "./app.css";
 
 ensureIsolation();
 
@@ -25,6 +27,7 @@ statusLine.textContent = globalThis.crossOriginIsolated
 const start = document.createElement("button");
 start.type = "button";
 start.textContent = "Start audio";
+start.className = "start-audio";
 const audioStatus = document.createElement("p");
 audioStatus.id = "audio-status";
 audioStatus.textContent = "Audio: off";
@@ -120,20 +123,18 @@ start.addEventListener("click", async () => {
 });
 
 const help = document.createElement("p");
+help.className = "help";
 help.textContent = "Computer keyboard: A W S E D F T G Y H U J K … play, Z / X octave down / up.";
-const osk = onScreenKeyboard(router);
-const style = document.createElement("style");
-style.textContent = `
-  .osk { display: flex; position: relative; height: 7rem; user-select: none; margin-top: 1rem; }
-  .osk-key { border: 1px solid #555; border-radius: 0 0 4px 4px; padding: 0; cursor: pointer; }
-  .osk-key.white { flex: 1 0 0; background: #f4f4f4; height: 100%; }
-  .osk-key.black { flex: 0 0 0; width: 0; position: relative; z-index: 1; margin: 0 -1.1%; min-width: 2.2%;
-    background: #222; height: 60%; }
-  .osk-key.down { background: #c9a227; }
-`;
-document.head.append(style);
+const strip = new KeyboardStrip(router);
 
-app.append(heading, statusLine, start, settingsSheet.button, settingsSheet.dialog, audioStatus, cpu, qualityNote, midiStatus, programs.root, panel.root, help, osk);
+// Layout (P11.5): top bar, status line, programs, section strip + panel, keyboard strip.
+const topbar = document.createElement("header");
+topbar.className = "topbar";
+topbar.append(heading, start, settingsSheet.button, audioStatus);
+const statusbar = document.createElement("div");
+statusbar.className = "statusbar";
+statusbar.append(statusLine, cpu, midiStatus, qualityNote);
+app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, help);
 
 declare global {
   interface Window {

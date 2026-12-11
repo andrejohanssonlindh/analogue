@@ -163,7 +163,7 @@
   position: relative;
 }
 .ctl-tip {
-  position: absolute;
+  position: fixed;
   transform: translate(-50%, calc(-100% - 6px));
   padding: 3px 7px;
   border-radius: 5px;

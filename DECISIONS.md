@@ -54,6 +54,7 @@ and golden-file regenerations need an entry here first.
 - D-046 WASM built for speed (opt-level 3); CPU meter and browser benchmark (P10.1, P10.5)
 - D-047 Long-run stability criteria (P13.2)
 - D-048 Native/WASM parity measured in Node's V8; Chromium cross-check (P10.6, P10.7)
+- D-049 Mobile layout: swipe pages per section, not zoom/pan (P11.5)
 
 ---
 
@@ -1511,3 +1512,34 @@ Choice and reason: (b) in check.py.
 - It needs no browser, and it runs the same module bytes on the same JS engine.
 - The worklet path itself is covered by the bit-identical sab/message test
   (engine.spec.ts) and by the verifier's cross-check above.
+
+## D-049 Mobile layout: swipe pages per section, not zoom/pan (P11.5, 2026-12-11)
+Options considered (PLAN §5 Phase 11):
+- (a) Swipe pages: below 900 px wide or 500 px high, each panel section is one page of a
+  horizontal scroll-snap container, with a strip of section buttons to jump.
+- (b) Zoom/pan: the desktop panel, scaled to fit and zoomed and panned by the user.
+Evidence: both measured in Playwright (web/tests/mobile.spec.ts, reports/mobile-layout.json).
+- (b) scaled to fit the width:
+  - 844x390 (phone landscape): scale 0.59, knobs 28 px, toggles 33x26 px.
+  - 390x844 (portrait): scale 0.27, knobs 13 px, toggles 15x12 px.
+  - Both are far below the 44 px touch target.
+  - Reaching 44 px needs scale 1.0, i.e. the desktop panel. You then pan across
+    1.69 x 1.12 screens in landscape and 3.65 x 0.52 in portrait.
+- (a): knobs 48 px and toggles 56x44 px at both sizes, with no zoom.
+  - Every visible control, button, list row, field and key is at least 44 px (test).
+  - In landscape, one panel page plus the keyboard strip fits on one 390 px screen (test).
+Choice and reason: (a).
+- Zoom/pan also has a gesture conflict:
+  - one-finger drag already adjusts knobs, so panning would need two fingers;
+  - two fingers are the fine-adjust gesture (P11.2).
+- With pages, controls get `touch-action: pan-x`:
+  - a horizontal swipe changes page, even when it starts on a knob;
+  - a vertical drag turns the knob;
+  - a cancelled (scrolling) touch does not count as a tap.
+- Layout details:
+  - Programs move below the keyboard.
+  - The keyboard strip shows 7–15 white keys, from 52 px per white key.
+  - Black keys are at least 44 px wide.
+  - Octave − / + buttons stay within C0–C8.
+- Section order is the same as on the desktop panel.
+

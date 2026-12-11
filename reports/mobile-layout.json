@@ -1,0 +1,38 @@
+{
+  "844x390": {
+    "zoom_fit_scale": 0.593,
+    "zoom_fit_knob_px": 28.4,
+    "zoom_fit_toggle_px": [
+      33.2,
+      26.1
+    ],
+    "zoom_scale_for_44px_toggle": 1,
+    "zoom_pan_screens_w_h": [
+      1.69,
+      1.12
+    ],
+    "swipe_knob_px": 48,
+    "swipe_toggle_px": [
+      56,
+      44
+    ]
+  },
+  "390x844": {
+    "zoom_fit_scale": 0.274,
+    "zoom_fit_knob_px": 13.1,
+    "zoom_fit_toggle_px": [
+      15.3,
+      12.1
+    ],
+    "zoom_scale_for_44px_toggle": 1,
+    "zoom_pan_screens_w_h": [
+      3.65,
+      0.52
+    ],
+    "swipe_knob_px": 48,
+    "swipe_toggle_px": [
+      56,
+      44
+    ]
+  }
+}

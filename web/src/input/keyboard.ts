@@ -74,52 +74,140 @@ export class ComputerKeyboard {
 const BLACK = new Set([1, 3, 6, 8, 10]);
 
 /** On-screen keyboard: pointer events (mouse, pen, multi-touch), glissando by dragging. */
-export function onScreenKeyboard(router: NoteRouter, first = 48, keys = 25): HTMLElement {
-  const root = document.createElement("div");
-  root.className = "osk";
-  root.setAttribute("role", "group");
-  root.setAttribute("aria-label", "On-screen keyboard");
-  root.style.touchAction = "none";
-  const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
-  for (let n = first; n < first + keys; n++) {
-    const k = document.createElement("button");
-    k.type = "button";
-    k.className = BLACK.has(n % 12) ? "osk-key black" : "osk-key white";
-    k.dataset.note = String(n);
-    k.setAttribute("aria-label", `${names[n % 12]}${Math.floor(n / 12) - 1}`);
-    root.append(k);
+const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const noteName = (n: number) => `${NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+/** Narrowest white key: with black keys at least 44 px (P11.5 touch targets). */
+const WHITE_MIN_PX = 52;
+const WHITE_MAX = 15; // two octaves and a C
+const WHITE_MIN = 7;
+const LOWEST = 12; // C0
+const HIGHEST = 108; // C8
+
+/** The on-screen keyboard strip (P10.4, P11.5): as many keys as fit (7 to 15 white keys,
+ * starting at a C), octave shift buttons, glide across keys while pressed. */
+export class KeyboardStrip {
+  readonly root: HTMLElement;
+  readonly keys: HTMLElement;
+  private first: number;
+  private whites = 0;
+  private held: readonly number[] = [];
+  private readonly label: HTMLElement;
+  private readonly down: HTMLButtonElement;
+  private readonly up: HTMLButtonElement;
+
+  constructor(private readonly router: NoteRouter, first = DEFAULT_BASE) {
+    this.first = first;
+    this.root = document.createElement("div");
+    this.root.className = "kbd-strip";
+    const bar = document.createElement("div");
+    bar.className = "kbd-bar";
+    this.down = this.octaveButton("Octave down", "−", -12);
+    this.up = this.octaveButton("Octave up", "+", 12);
+    this.label = document.createElement("span");
+    this.label.className = "kbd-range";
+    bar.append(this.down, this.label, this.up);
+    this.keys = document.createElement("div");
+    this.keys.className = "osk";
+    this.keys.setAttribute("role", "group");
+    this.keys.setAttribute("aria-label", "On-screen keyboard");
+    this.keys.style.touchAction = "none";
+    this.root.append(bar, this.keys);
+    this.wire();
+    router.subscribe((held) => {
+      this.held = held;
+      this.paint();
+    });
+    this.build(WHITE_MAX);
+    new ResizeObserver(() => this.fit()).observe(this.keys);
   }
-  const byPointer = new Map<number, number>();
-  const noteAt = (x: number, y: number): number | undefined => {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const n = el?.closest<HTMLElement>(".osk-key")?.dataset.note;
-    return n === undefined ? undefined : Number(n);
-  };
-  const press = (id: number, note: number | undefined) => {
-    const prev = byPointer.get(id);
-    if (prev === note) return;
-    if (prev !== undefined) router.off(prev, "screen");
-    if (note === undefined) byPointer.delete(id);
-    else {
-      byPointer.set(id, note);
-      router.on(note, VELOCITY, "screen");
-    }
-  };
-  root.addEventListener("pointerdown", (e) => {
-    (e.target as Element).releasePointerCapture?.(e.pointerId);
-    press(e.pointerId, noteAt(e.clientX, e.clientY));
-    e.preventDefault();
-  });
-  root.addEventListener("pointermove", (e) => {
-    if (byPointer.has(e.pointerId)) press(e.pointerId, noteAt(e.clientX, e.clientY));
-  });
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"] as const) {
-    root.addEventListener(ev, (e) => press(e.pointerId, undefined));
+
+  private octaveButton(name: string, text: string, step: number): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "kbd-oct";
+    b.textContent = text;
+    b.setAttribute("aria-label", name);
+    b.addEventListener("click", () => {
+      this.first += step;
+      this.build(this.whites);
+    });
+    return b;
   }
-  router.subscribe((held) => {
-    for (const k of root.querySelectorAll<HTMLElement>(".osk-key")) {
-      k.classList.toggle("down", held.includes(Number(k.dataset.note)));
+
+  private fit(): void {
+    const w = this.keys.clientWidth;
+    if (w <= 0) return;
+    const n = Math.max(WHITE_MIN, Math.min(WHITE_MAX, Math.floor(w / WHITE_MIN_PX)));
+    if (n !== this.whites) this.build(n);
+  }
+
+  /** Lay out `whites` white keys from `first` (a C), and the black keys between them. */
+  private build(whites: number): void {
+    this.whites = whites;
+    let last = this.first;
+    for (let k = 0, n = this.first; k < whites; n++) if (!BLACK.has(n % 12) && ++k === whites) last = n;
+    // Keep the whole range inside C0..C8.
+    const span = last - this.first;
+    this.first = Math.max(LOWEST, Math.min(HIGHEST - span, this.first));
+    last = this.first + span;
+    this.keys.style.setProperty("--n", String(whites));
+    const els: HTMLElement[] = [];
+    let x = 0;
+    for (let n = this.first; n <= last; n++) {
+      const k = document.createElement("button");
+      k.type = "button";
+      k.dataset.note = String(n);
+      k.setAttribute("aria-label", noteName(n));
+      if (BLACK.has(n % 12)) {
+        k.className = "osk-key black";
+        k.style.setProperty("--x", String(x));
+      } else {
+        k.className = "osk-key white";
+        x++;
+      }
+      els.push(k);
     }
-  });
-  return root;
+    this.keys.replaceChildren(...els);
+    this.label.textContent = `${noteName(this.first)}–${noteName(last)}`;
+    this.down.disabled = this.first <= LOWEST;
+    this.up.disabled = last + 12 > HIGHEST;
+    this.paint();
+  }
+
+  private paint(): void {
+    for (const k of this.keys.querySelectorAll<HTMLElement>(".osk-key")) {
+      k.classList.toggle("down", this.held.includes(Number(k.dataset.note)));
+    }
+  }
+
+  private wire(): void {
+    const root = this.keys;
+    const byPointer = new Map<number, number>();
+    const noteAt = (x: number, y: number): number | undefined => {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      const n = el?.closest<HTMLElement>(".osk-key")?.dataset.note;
+      return n === undefined ? undefined : Number(n);
+    };
+    const press = (id: number, note: number | undefined) => {
+      const prev = byPointer.get(id);
+      if (prev === note) return;
+      if (prev !== undefined) this.router.off(prev, "screen");
+      if (note === undefined) byPointer.delete(id);
+      else {
+        byPointer.set(id, note);
+        this.router.on(note, VELOCITY, "screen");
+      }
+    };
+    root.addEventListener("pointerdown", (e) => {
+      (e.target as Element).releasePointerCapture?.(e.pointerId);
+      press(e.pointerId, noteAt(e.clientX, e.clientY));
+      e.preventDefault();
+    });
+    root.addEventListener("pointermove", (e) => {
+      if (byPointer.has(e.pointerId)) press(e.pointerId, noteAt(e.clientX, e.clientY));
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"] as const) {
+      root.addEventListener(ev, (e) => press(e.pointerId, undefined));
+    }
+  }
 }
