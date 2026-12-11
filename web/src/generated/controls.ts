@@ -23,6 +23,14 @@ export interface ControlDef {
   detent?: number;
   levels?: number;
   value?: ValueCurve;
+  effect?: SwitchEffect;
+}
+
+/** A switch that re-maps a knob: volts = offset_v + knob / max * knob_range_v. */
+export interface SwitchEffect {
+  target: string;
+  offset_v: number;
+  knob_range_v: number;
 }
 
 export interface SectionDef {
@@ -400,7 +408,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "effect": {
+      "target": "osc_b_freq",
+      "offset_v": -7.5,
+      "knob_range_v": 9.0
+    }
   },
   {
     "id": "osc_b_kbd",

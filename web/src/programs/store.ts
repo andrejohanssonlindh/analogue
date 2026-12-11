@@ -92,12 +92,6 @@ export class ProgramStore {
     return p;
   }
 
-  duplicate(id: string): Program {
-    const src = this.get(id);
-    if (!src) throw new Error("no such program");
-    return this.saveAs(`${src.name} copy`, src.params);
-  }
-
   remove(id: string): void {
     this.user = this.user.filter((u) => u.id !== id);
     this.persist();

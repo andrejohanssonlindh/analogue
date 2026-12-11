@@ -38,7 +38,7 @@ export class Panel {
   constructor(private readonly opts: PanelOptions = {}) {
     this.root = document.createElement("div");
     this.root.className = "panel";
-    this.tip = new Tip(this.root, (id) => this.get(id) as number);
+    this.tip = new Tip(this.root, (id) => this.get(id));
     this.nav = document.createElement("nav");
     this.nav.className = "panel-nav";
     this.nav.setAttribute("aria-label", "Panel sections");
@@ -85,6 +85,9 @@ export class Panel {
     }
   }
 
+  /** For readouts: another control's value, or false while it is not built yet. */
+  private readonly peek = (id: string): Value => this.entries.get(id)?.value ?? false;
+
   get(id: string): Value {
     const e = this.entries.get(id);
     if (!e) throw new Error(`unknown control ${id}`);
@@ -102,6 +105,12 @@ export class Panel {
     e.value = value;
     e.render();
     this.tip.refresh(e.el, e.def);
+    // A switch that re-maps a knob (Lo Freq) changes that knob's readout (P11.8a).
+    const dep = e.def.effect && this.entries.get(e.def.effect.target);
+    if (dep) {
+      dep.render();
+      this.tip.refresh(dep.el, dep.def);
+    }
     if (notify) this.opts.onChange?.(id, value);
   }
 
@@ -247,7 +256,7 @@ export class Panel {
       arc.setAttribute("d", arcPath(c.min! < 0 ? 0.5 : 0, t));
       pointer.setAttribute("transform", `rotate(${-SWEEP / 2 + t * SWEEP} 24 24)`);
       el.setAttribute("aria-valuenow", String(v));
-      const text = formatValue(c, v);
+      const text = formatValue(c, v, this.peek);
       el.setAttribute("aria-valuetext", text);
       readout.textContent = text;
     });
@@ -268,7 +277,7 @@ export class Panel {
       const t = (v - c.min!) / (c.max! - c.min!);
       thumb.style.bottom = `${t * 100}%`;
       el.setAttribute("aria-valuenow", String(v));
-      const text = formatValue(c, v);
+      const text = formatValue(c, v, this.peek);
       el.setAttribute("aria-valuetext", text);
       readout.textContent = text;
     });
@@ -338,7 +347,7 @@ class Tip {
   private held = false;
   private timer = 0;
 
-  constructor(root: HTMLElement, private readonly value: (id: string) => number) {
+  constructor(root: HTMLElement, private readonly value: (id: string) => number | boolean) {
     this.el = document.createElement("div");
     this.el.className = "ctl-tip";
     this.el.hidden = true;
@@ -350,7 +359,7 @@ class Tip {
     clearTimeout(this.timer);
     this.owner = owner;
     this.held = this.held || held;
-    this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id))}`;
+    this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id) as number, this.value)}`;
     // Fixed to the viewport: never clipped by the scrolling panel (P11.5).
     const r = owner.getBoundingClientRect();
     this.el.style.left = `${r.left + r.width / 2}px`;
@@ -359,7 +368,7 @@ class Tip {
   }
 
   refresh(owner: HTMLElement, c: ControlDef): void {
-    if (this.owner === owner && !this.el.hidden) this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id))}`;
+    if (this.owner === owner && !this.el.hidden) this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id) as number, this.value)}`;
   }
 
   /** End of a press: hide (after a pause for touch, so the value can be read). */

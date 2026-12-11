@@ -1,7 +1,15 @@
 // Physical-unit readouts for panel values (P11.1/P11.2), from the value curves in
 // spec/controls.json (via src/generated/controls.ts).
 
-import type { ControlDef } from "../generated/controls";
+import { CONTROLS, type ControlDef } from "../generated/controls";
+
+/** Reads another control's current value (for readouts a switch re-maps). */
+export type Lookup = (id: string) => number | boolean;
+
+/** Switches that re-map a knob, by the knob's id (controls.json `effect.target`). */
+const REMAPS = new Map(CONTROLS.filter((c) => c.effect).map((c) => [c.effect!.target, c]));
+/** 0 V on the 1 V/octave scale is C0 (D-005), at the nominal A4 = 440 Hz. */
+const C0_HZ = 440 * 2 ** (-57 / 12);
 
 /** Physical value for a dial position, or undefined if the control has no curve. */
 export function physical(c: ControlDef, v: number): number | undefined {
@@ -30,8 +38,15 @@ function signed(x: number, digits: number): string {
   return `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(digits)}`;
 }
 
-/** Readout text: physical value with unit where known, else the dial value. */
-export function formatValue(c: ControlDef, v: number): string {
+/** Readout text: physical value with unit where known, else the dial value. `get`
+ * supplies other controls' values: with OSC B LO FREQ on, OSC B FREQ is a linear volt
+ * range (offset −7.5 V, 9 V over the knob, about 0.09–46 Hz at key C0, D-017). */
+export function formatValue(c: ControlDef, v: number, get?: Lookup): string {
+  const sw = REMAPS.get(c.id);
+  if (sw && get?.(sw.id) === true && c.min !== undefined && c.max !== undefined) {
+    const volts = sw.effect!.offset_v + ((v - c.min) / (c.max - c.min)) * sw.effect!.knob_range_v;
+    return hz(C0_HZ * 2 ** volts);
+  }
   const p = physical(c, v);
   const unit = c.value?.unit ?? "";
   if (p === undefined) return v.toFixed(1);

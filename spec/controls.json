@@ -814,6 +814,7 @@
       ],
       "unverified": false,
       "effect": {
+        "target": "osc_b_freq",
         "offset_v": -7.5,
         "knob_range_v": 9.0,
         "knob_curve": "linear in code",

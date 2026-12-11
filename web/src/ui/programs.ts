@@ -124,6 +124,7 @@ export class ProgramsView {
     this.refresh();
   }
 
+  /** A new user program from what the panel shows (unsaved edits included). */
   private duplicate(): void {
     if (!this.current) throw new Error("select a program first");
     const p = this.store.saveAs(`${this.current.name} copy`, this.panelParams());

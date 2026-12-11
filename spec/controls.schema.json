@@ -58,6 +58,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "target": {"type": "string", "description": "Id of the knob whose mapping the switch changes (P11.8a)."},
             "offset_v": {"type": "number"},
             "knob_range_v": {"type": "number"},
             "knob_curve": {"type": "string"},

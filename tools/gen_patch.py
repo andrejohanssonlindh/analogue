@@ -224,6 +224,10 @@ def ts_source(data: dict) -> str:
                 e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max") if k in val}
         elif c["kind"] in BOOL_KINDS:
             e["default"] = bool(c.get("default_on"))
+            eff = c.get("effect") or {}
+            if "target" in eff:
+                # The knob this switch re-maps, for its readout (P11.8a).
+                e["effect"] = {k: eff[k] for k in ("target", "offset_v", "knob_range_v") if k in eff}
         return e
 
     sections = [{"id": s["id"], "label": s["label"]} for s in data["sections"]]
@@ -235,7 +239,9 @@ def ts_source(data: dict) -> str:
         "export interface ValueCurve {\n  unit: string;\n  curve: string;\n  at_min: number;\n  at_max: number;\n}\n\n"
         "export interface ControlDef {\n  id: string;\n  label: string;\n  section: string;\n  kind: ControlKind;\n"
         "  scope: string;\n  programmable: boolean;\n  min?: number;\n  max?: number;\n  default?: number | boolean;\n"
-        "  detent?: number;\n  levels?: number;\n  value?: ValueCurve;\n}\n\n"
+        "  detent?: number;\n  levels?: number;\n  value?: ValueCurve;\n  effect?: SwitchEffect;\n}\n\n"
+        "/** A switch that re-maps a knob: volts = offset_v + knob / max * knob_range_v. */\n"
+        "export interface SwitchEffect {\n  target: string;\n  offset_v: number;\n  knob_range_v: number;\n}\n\n"
         "export interface SectionDef {\n  id: string;\n  label: string;\n}\n\n"
         f"export const SECTIONS: readonly SectionDef[] = {json.dumps(sections, indent=2)};\n\n"
         f"export const CONTROLS: readonly ControlDef[] = {json.dumps(controls, indent=2, ensure_ascii=False)};\n"

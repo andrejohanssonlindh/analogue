@@ -130,7 +130,8 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P11.5 Mobile layout: prototype swipe-sections vs zoom/pan, choose, DECISIONS entry (deps: P11.2) — screenshots at mobile viewports; touch targets ≥ 44 px
 - [x] P11.6 Accessibility: focus, roles, labels, value announcements (deps: P11.2) — automated a11y check (axe) passes
 - [x] P11.7 Control-to-engine wiring test for every control (deps: P11.2) — Playwright + debug hook: each control changes its parameter
-- [ ] P11.8 Phase 11 verifier sign-off (deps: P11.3, P11.4, P11.5, P11.6, P11.7) — verifier PASS logged
+- [ ] P11.8a Osc B Frequency readout follows Lo Freq: Hz on the linear 0.09–46 Hz mapping (D-017), re-rendered when Lo Freq changes or a program loads (verifier P11.8 finding) (deps: P11.7) — Playwright
+- [ ] P11.8 Phase 11 verifier sign-off (deps: P11.3, P11.4, P11.5, P11.6, P11.7, P11.8a) — verifier PASS logged
 
 ## Phase 12 — Presets
 - [x] P12.1 Write ≥ 24 original patches covering PLAN §5 P12 list (deps: P9.6) — all load; renders in reports/presets/
