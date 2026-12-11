@@ -12,7 +12,8 @@
       "audio": "sweep_res0.wav",
       "image": "sweep_res0.png",
       "seconds": 6.5,
-      "gain_db": -22.94
+      "gain_db": -2.88,
+      "raw_peak": 0.9857
     },
     {
       "id": "sweep_res5",
@@ -22,7 +23,8 @@
       "audio": "sweep_res5.wav",
       "image": "sweep_res5.png",
       "seconds": 6.5,
-      "gain_db": -22.94
+      "gain_db": -2.88,
+      "raw_peak": 0.6174
     },
     {
       "id": "sweep_res7_5",
@@ -32,7 +34,8 @@
       "audio": "sweep_res7_5.wav",
       "image": "sweep_res7_5.png",
       "seconds": 6.5,
-      "gain_db": -22.94
+      "gain_db": -2.88,
+      "raw_peak": 0.9814
     },
     {
       "id": "sweep_res7_5_2x",
@@ -42,7 +45,8 @@
       "audio": "sweep_res7_5_2x.wav",
       "image": "sweep_res7_5_2x.png",
       "seconds": 6.5,
-      "gain_db": -22.94
+      "gain_db": -2.88,
+      "raw_peak": 0.9814
     },
     {
       "id": "selfosc_glide",
@@ -52,7 +56,8 @@
       "audio": "selfosc_glide.wav",
       "image": "selfosc_glide.png",
       "seconds": 7.0,
-      "gain_db": -2.98
+      "gain_db": -2.98,
+      "raw_peak": 0.9981
     },
     {
       "id": "selfosc_keyboard",
@@ -62,7 +67,8 @@
       "audio": "selfosc_keyboard.wav",
       "image": "selfosc_keyboard.png",
       "seconds": 4.2,
-      "gain_db": -2.98
+      "gain_db": -2.98,
+      "raw_peak": 0.9978
     },
     {
       "id": "drive_0_25",
@@ -72,27 +78,30 @@
       "audio": "drive_0_25.wav",
       "image": "drive_0_25.png",
       "seconds": 3.0,
-      "gain_db": -1.09
+      "gain_db": 13.85,
+      "raw_peak": 0.1438
     },
     {
       "id": "drive_1",
       "group": null,
       "title": "Drive \u00d71 (nominal)",
-      "listen": "Nominal level: slight thickening, resonance a little tamed.",
+      "listen": "Nominal level (oscillator peak 1 voice unit, the level the mixer will deliver at full OSC A): close to linear.",
       "audio": "drive_1.wav",
       "image": "drive_1.png",
       "seconds": 3.0,
-      "gain_db": -20.11
+      "gain_db": 1.73,
+      "raw_peak": 0.5801
     },
     {
       "id": "drive_4",
       "group": null,
       "title": "Drive \u00d74",
-      "listen": "Four times nominal: audible saturation, resonance pushed down, more even harmonics. Each drive clip is normalised separately.",
+      "listen": "Four times nominal: the sections start to saturate; listen for a slightly lower resonant peak and added even harmonics. Each drive clip is normalised separately.",
       "audio": "drive_4.wav",
       "image": "drive_4.png",
       "seconds": 3.0,
-      "gain_db": -33.96
+      "gain_db": -11.06,
+      "raw_peak": 2.5295
     },
     {
       "id": "bass_line",
@@ -102,7 +111,8 @@
       "audio": "bass_line.wav",
       "image": "bass_line.png",
       "seconds": 8.4,
-      "gain_db": -19.87
+      "gain_db": 1.05,
+      "raw_peak": 0.6276
     },
     {
       "id": "cutoff_fm",
@@ -112,7 +122,8 @@
       "audio": "cutoff_fm.wav",
       "image": "cutoff_fm.png",
       "seconds": 4.5,
-      "gain_db": -20.84
+      "gain_db": 0.52,
+      "raw_peak": 0.6664
     },
     {
       "id": "unison_slop0",
@@ -122,7 +133,8 @@
       "audio": "unison_slop0.wav",
       "image": "unison_slop0.png",
       "seconds": 4.0,
-      "gain_db": -15.42
+      "gain_db": 9.43,
+      "raw_peak": 0.2114
     },
     {
       "id": "unison_slop1",
@@ -132,7 +144,8 @@
       "audio": "unison_slop1.wav",
       "image": "unison_slop1.png",
       "seconds": 4.0,
-      "gain_db": -15.42
+      "gain_db": 9.43,
+      "raw_peak": 0.2391
     }
   ]
 }

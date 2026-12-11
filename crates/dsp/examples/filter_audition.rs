@@ -8,6 +8,7 @@
 use dsp::blosc::VoiceOsc;
 use dsp::filter::{FilterTolerance, NlLadder4, SELF_NOISE_RMS};
 use dsp::filter_cv::{PMOD_BUS_MAX_V, PMOD_FILTER_GAIN, cutoff_knob_v};
+use dsp::osc::SAW_PEAK_V;
 use dsp::oversample::{Factor, Oversampler};
 use dsp::rng::ToleranceProfile;
 use std::io::Write;
@@ -67,6 +68,12 @@ impl Voice {
     }
 }
 
+/// Oscillator saw (volts, 0..SAW_PEAK_V) to filter input in voice units (nominal peak 1.0,
+/// centred). Stand-in for the mixer until P7.1 (P5.10a: the volts went in directly before).
+fn vu(saw_v: f32) -> f32 {
+    saw_v / (0.5 * SAW_PEAK_V) - 1.0
+}
+
 fn write(dir: &std::path::Path, name: &str, y: &[f32]) {
     let mut f = std::fs::File::create(dir.join(format!("{name}.f32"))).unwrap();
     for v in y {
@@ -111,7 +118,7 @@ fn main() {
     ] {
         let mut osc = VoiceOsc::new(FS, 0.0, 2.5);
         let y = render(6.5, factor, |_, t| Frame {
-            x: osc.step(110.0, 2.5).saw,
+            x: vu(osc.step(110.0, 2.5).saw),
             cv: 0.5 + 9.0 * (t / 6.0).min(1.0),
             res,
             amp: gate(t, 6.2),
@@ -152,7 +159,7 @@ fn main() {
     for (name, drive) in [("drive_0_25", 0.25f32), ("drive_1", 1.0), ("drive_4", 4.0)] {
         let mut osc = VoiceOsc::new(FS, 0.0, 2.5);
         let y = render(3.0, Factor::X4, |_, t| Frame {
-            x: drive * osc.step(110.0, 2.5).saw,
+            x: drive * vu(osc.step(110.0, 2.5).saw),
             cv: cv800,
             res: 5.0,
             amp: gate(t, 2.8),
@@ -183,7 +190,7 @@ fn main() {
             0.0
         };
         Frame {
-            x: osc.step(midi_hz(n), 2.5).saw,
+            x: vu(osc.step(midi_hz(n), 2.5).saw),
             cv: cutoff_knob_v(30) + key_v(n) + 5.0 * env,
             res: 7.0,
             amp,
@@ -198,7 +205,7 @@ fn main() {
         let m = libm::sinf(2.0 * core::f32::consts::PI * 330.0 * t);
         let amount = 0.5 * (t / 4.0).min(1.0);
         Frame {
-            x: osc.step(110.0, 2.5).saw,
+            x: vu(osc.step(110.0, 2.5).saw),
             cv: cv1k + amount * m * PMOD_BUS_MAX_V * PMOD_FILTER_GAIN,
             res: 5.0,
             amp: gate(t, 4.3),
@@ -227,7 +234,7 @@ fn main() {
                     .map(|(v, (vo, o))| {
                         let f = midi_hz(45.0) * (1.0 + 0.0007 * (v as f32 - 2.0));
                         vo.tick(&Frame {
-                            x: o.step(f, 2.5).saw,
+                            x: vu(o.step(f, 2.5).saw),
                             cv: cv600,
                             res: 7.8,
                             amp: gate(t, 3.8),

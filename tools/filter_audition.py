@@ -46,9 +46,9 @@ CLIPS = [
     ("drive_0_25", None, "Drive ×0.25",
      "Saw 110 Hz at a quarter of nominal level, cutoff 800 Hz, RESONANCE 5. Nearly linear."),
     ("drive_1", None, "Drive ×1 (nominal)",
-     "Nominal level: slight thickening, resonance a little tamed."),
+     "Nominal level (oscillator peak 1 voice unit, the level the mixer will deliver at full OSC A): close to linear."),
     ("drive_4", None, "Drive ×4",
-     "Four times nominal: audible saturation, resonance pushed down, more even harmonics. Each drive clip is normalised separately."),
+     "Four times nominal: the sections start to saturate; listen for a slightly lower resonant peak and added even harmonics. Each drive clip is normalised separately."),
     ("bass_line", "bass", "Resonant bass line",
      "120 BPM eighths, saw, CUTOFF code 30, KBD on, RESONANCE 7, fast filter envelope at 5 octaves. Gate envelope only (the ADSR is Phase 6)."),
     ("cutoff_fm", "fm", "Audio-rate cutoff FM",
@@ -100,6 +100,7 @@ def main() -> int:
             "audio": f"{cid}.wav", "image": f"{cid}.png",
             "seconds": round(len(y) / FS, 4),
             "gain_db": round(20 * np.log10(gain), 2),
+            "raw_peak": round(float(np.abs(y).max()), 4),
         })
     manifest = {
         "task": "P5.10",

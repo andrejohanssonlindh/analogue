@@ -27,3 +27,14 @@ def test_renders_match_clip_list():
         y, _ = sf.read(out / c["audio"])
         peak = float(np.abs(y).max())
         assert 0.01 < peak <= target + 1e-3, (c["id"], peak)
+
+
+def test_oscillator_clips_drive_the_filter_at_nominal_level():
+    """P5.10a: the oscillator reaches the filter in voice units (nominal peak 1.0), not in
+    volts (saw 0-10 V). At RESONANCE 0 the swept saw then peaks near 1 voice unit, and the
+    x0.25 / x1 / x4 drive clips step by the drive factor below saturation."""
+    m = json.loads((filter_audition.OUT / "manifest.json").read_text(encoding="utf-8"))
+    raw = {c["id"]: c["raw_peak"] for c in m["clips"]}
+    assert 0.8 <= raw["sweep_res0"] <= 1.5, raw["sweep_res0"]
+    assert 3.0 <= raw["drive_1"] / raw["drive_0_25"] <= 4.5, raw
+
