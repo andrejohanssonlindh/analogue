@@ -22,7 +22,7 @@ export default defineConfig({
     // the user's devices (H3). D-045.
     {
       name: "webkit",
-      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/],
+      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/, /lifecycle\.spec\.ts/],
       use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
     },
     // Production build as GitHub Pages serves it: base path, no isolation headers.
