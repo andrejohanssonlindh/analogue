@@ -64,3 +64,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.2 dsp::osc naive core: saw 0-10 V, tri 0-5 V folded, pulse 0/13.5 V comparator, finite reset 0.6 us at slop 1 (D-014); 8 shape tests; tuning report now tunes converter+core (slop1 tuned 3.7 c)
 2026-12-11 P4.3 polyBLEP4/BLAMP4 (cubic B-spline, latency 2): saw alias 440 -62.3 dB, 7040 -52.0 dB; pulse10 440 -53.7; tri 440 -102 dB; saw 10 kHz -2.6 dB droop; 6.1 ns/sample (naive 1.7); report reports/osc-alias-polyblep4.json
 2026-12-11 P4.4 minBLEP/minBLAMP tables (Kaiser sinc 20-32 kHz transition, 106 dB stop, min phase, OS 64, L 32, Hermite): worst saw/pulse alias <=1k -104.9, <=4k -120.0, <=8k -111.9 dB (all pass); no droop; 47.8 ns/sample (3 outputs)
+2026-12-11 P4.5 2x-oversampled polyBLEP2 + halfband decimation: saw alias 440 -64.9, pulse10 3520 -47.0 dB (fails -90/-70); saw 16 kHz -0.8 dB; 48.9 ns/sample; latency 14 samples

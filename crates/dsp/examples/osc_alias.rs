@@ -5,7 +5,7 @@
 //! produce all three outputs for one sample, averaged over the renders).
 
 use dsp::blep::{Bandlimiter, MinBlep, NoBlep, PolyBlep4};
-use dsp::blosc::BlOsc;
+use dsp::blosc::{BlOsc, Os2Osc};
 use dsp::osc::OscOut;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -39,11 +39,25 @@ impl<B: Bandlimiter> Render for Bl<B> {
     }
 }
 
+struct Os(Os2Osc);
+
+impl Render for Os {
+    fn latency(&self) -> usize {
+        self.0.latency().round() as usize
+    }
+    fn block(&mut self, f: f32, pw: f32, out: &mut [OscOut]) {
+        for o in out.iter_mut() {
+            *o = self.0.step(f, pw);
+        }
+    }
+}
+
 fn make(method: &str, pw: f32) -> Box<dyn Render> {
     match method {
         "naive" => Box::new(Bl(BlOsc::<NoBlep>::new(FS, 0.0, pw))),
         "polyblep4" => Box::new(Bl(BlOsc::<PolyBlep4>::new(FS, 0.0, pw))),
         "minblep" => Box::new(Bl(BlOsc::<MinBlep>::new(FS, 0.0, pw))),
+        "os2" => Box::new(Os(Os2Osc::new(FS, 0.0, pw))),
         _ => panic!("unknown method {method}"),
     }
 }

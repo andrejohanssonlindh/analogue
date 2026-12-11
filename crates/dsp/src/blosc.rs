@@ -12,8 +12,9 @@
 //! here: its spectral effect is far above the audio band. Its effect on pitch is kept,
 //! because callers pass the effective frequency (`osc::effective_hz`).
 
-use crate::blep::Bandlimiter;
+use crate::blep::{Bandlimiter, PolyBlep2};
 use crate::osc::{OscOut, PULSE_HIGH_V, PW_FULL_V, SAW_PEAK_V, TRI_PEAK_V};
+use crate::oversample::{Factor, Oversampler};
 
 /// Highest phase increment per sample (keeps every interval to at most one reset).
 pub const MAX_DP: f32 = 0.45;
@@ -124,6 +125,51 @@ impl<B: Bandlimiter> BlOsc<B> {
     }
 }
 
+/// Candidate C (P4.5): the oscillator at twice the sample rate with 2-point polyBLEP
+/// corrections, decimated by the halfband stage of `oversample` (stopband >= 100 dB from
+/// 30 kHz). Latency: 0.5 sample (polyBLEP at 2x) plus the decimator's group delay.
+pub struct Os2Osc {
+    osc: BlOsc<PolyBlep2>,
+    down: [Oversampler; 3],
+}
+
+impl Os2Osc {
+    pub fn new(sample_rate: f32, start_phase: f32, pw_v: f32) -> Self {
+        Self {
+            osc: BlOsc::new(2.0 * sample_rate, start_phase, pw_v),
+            down: [
+                Oversampler::new(Factor::X2),
+                Oversampler::new(Factor::X2),
+                Oversampler::new(Factor::X2),
+            ],
+        }
+    }
+
+    /// Output delay in base-rate samples.
+    pub fn latency(&self) -> f32 {
+        0.5 * PolyBlep2::LATENCY as f32 + self.down[0].down_latency()
+    }
+
+    /// One base-rate sample: two oscillator steps at 2x, then decimation.
+    #[inline]
+    pub fn step(&mut self, f_hz: f32, pw_v: f32) -> OscOut {
+        let a = self.osc.step(f_hz, pw_v);
+        let b = self.osc.step(f_hz, pw_v);
+        let mut out = [0.0f32; 3];
+        for (i, (x, y)) in [(a.saw, b.saw), (a.tri, b.tri), (a.pulse, b.pulse)]
+            .into_iter()
+            .enumerate()
+        {
+            self.down[i].downsample(&[x, y], &mut out[i..i + 1]);
+        }
+        OscOut {
+            saw: out[0],
+            tri: out[1],
+            pulse: out[2],
+        }
+    }
+}
+
 /// Registers a pulse edge at interval fraction `x` if the state changes to `now_high`.
 #[inline]
 fn edge<B: Bandlimiter>(pulse: &mut B, high: &mut bool, x: f32, now_high: bool) {
@@ -223,5 +269,17 @@ mod tests {
                 assert!((bl.step(1000.0, pw).pulse - first).abs() < 1e-6);
             }
         }
+    }
+
+    #[test]
+    fn os2_matches_mean_and_latency() {
+        let mut o = Os2Osc::new(FS, 0.0, 2.5);
+        assert!((o.latency() - 14.0).abs() < 1e-6, "{}", o.latency());
+        let n = 48_000;
+        let mut saw = 0.0f64;
+        for _ in 0..n {
+            saw += o.step(441.0, 2.5).saw as f64;
+        }
+        assert!((saw / n as f64 - 5.0).abs() < 0.02);
     }
 }

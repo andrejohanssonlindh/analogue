@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import osc_alias_report  # noqa: E402
 
-CANDIDATES = ["polyblep4", "minblep"]
+CANDIDATES = ["polyblep4", "minblep", "os2"]
 
 
 @pytest.fixture(scope="module")
