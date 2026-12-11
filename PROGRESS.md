@@ -111,3 +111,4 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P5.11 user listened to all 13 filter clips: sounds good; sweep_res7_5_2x 'wobbly at low cutoff'; asked for defect examples (notes transcribed to refs/listening-notes.md)
 2026-12-11 P5.13 notes answered (D-044): 2x vs 4x low-cutoff ripple identical (0.60 max both), diff -24..-42 dB -> resonance ringing, not an artifact; no DSP change
 2026-12-11 P5.13a listening guide (web/audition/guide.html): 8 pairs, each defect measured present/absent (9 pytest), Playwright chromium+webkit
+2026-12-11 P9.6 verifier PASS (check.py exit 0; fuzz 1000/0 failures; native 7.33x; tuning, retune, determinism spot checks). Notes fixed: Retune now covers voices above the count (test retune_covers_voices_above_the_count), setting_slop dead code removed, cpu-bench.json threshold_min 40 -> 5

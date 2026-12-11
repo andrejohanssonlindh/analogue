@@ -332,14 +332,13 @@ fn note_rms(e: &mut Engine, note: u8, velocity: u8) -> (f64, f64) {
 
 #[test]
 fn setting_slop() {
-    // Slop 0: every voice identical, so two voices on one note sum to exactly twice one.
+    // Slop 0 (no drift, no part spread) plays and stays finite.
     let ideal = Settings {
         slop: 0.0,
         ..Settings::default()
     };
-    let (mut a, mut b) = (with(ideal), with(ideal));
+    let mut a = with(ideal);
     a.settle(0.2);
-    b.settle(0.2);
     a.handle(Event::NoteOn {
         note: 60,
         velocity: 100,
@@ -379,7 +378,6 @@ fn setting_slop() {
     let mut c = with(ideal);
     c.set_settings(&Settings { slop: 1.5, ..ideal });
     let mut d = with(Settings { slop: 1.5, ..ideal });
-    let _ = b;
     assert_eq!(note_rms(&mut c, 64, 100), note_rms(&mut d, 64, 100));
 }
 
@@ -560,6 +558,25 @@ fn setting_velocity() {
 /// Retune puts every oscillator's drift back to zero and re-measures the tuning, so the
 /// pitch returns to what TUNE leaves (the calibration residual), whatever drift had built
 /// up; voice assignment restarts at voice 1 (D-009, SPEC §3.6).
+#[test]
+fn retune_covers_voices_above_the_count() {
+    // P9.6 verifier note: Retune with the voice count lowered must still zero the drift
+    // of the voices above it, or they come back detuned when the count is raised.
+    let five = Settings {
+        slop: 2.0,
+        ..Settings::default()
+    };
+    let mut e = with(five);
+    e.settle(8.0);
+    assert!(e.voice_drift_v(4) != (0.0, 0.0));
+    e.set_settings(&Settings { voices: 2, ..five });
+    e.handle(Event::Retune);
+    e.set_settings(&five);
+    for i in 0..5 {
+        assert_eq!(e.voice_drift_v(i), (0.0, 0.0), "voice {i}");
+    }
+}
+
 #[test]
 fn retune_resets_drift() {
     let settings = Settings {

@@ -315,7 +315,9 @@ impl Engine {
     }
 
     fn retune(&mut self) {
-        for v in &mut self.voices[..self.n] {
+        // Every voice, not only the first `n`: a voice above the current count would
+        // otherwise come back with its old drift when the count is raised.
+        for v in &mut self.voices {
             v.gate(false);
             v.tune();
         }

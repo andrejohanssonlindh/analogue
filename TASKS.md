@@ -111,7 +111,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
 - [x] P9.4 Retune action (deps: P9.1) — drift reset test
 - [x] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
-- [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
+- [x] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
 ## Phase 10 — Web runtime
 - [ ] P10.1 WASM build of engine, SIMD, size-optimised (deps: P9.6, P0.6) — build passes; size logged
