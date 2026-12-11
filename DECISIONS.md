@@ -32,6 +32,7 @@ and golden-file regenerations need an entry here first.
 - D-024 Filter cutoff control law; scope of the audio-rate cutoff FM bound (P5.6)
 - D-025 Soft cutoff knee at 0.3 fs for the nonlinear ladder (P5.6a)
 - D-026 Per-voice filter tolerances; nominal self-oscillation threshold at 8 (P5.7)
+- D-027 Large-signal cross-check against the continuous-time model instead of ngspice (P5.8)
 
 ---
 
@@ -694,3 +695,38 @@ Measured:
 - With the threshold at 8: self-oscillation pitch error
   0.179 cents at 4× (4.566 at 2×); THD 0.629–0.687 %
   (V3320 typ 0.5, max 1.5); passband loss −13.5 dB at RESONANCE 6.5 becomes −12.6 dB.
+
+## D-027 Large-signal cross-check against the continuous-time model instead of ngspice (P5.8, 2026-12-11)
+Options considered: (a) install ngspice and build a behavioural OTA-cascade netlist
+(PLAN §5 P5 stage 6); (b) integrate the same continuous-time equations directly with a
+tight-tolerance ODE solver; (c) log a blocker and skip.
+Evidence:
+- ngspice is not installed on the dev machine (no ngspice binary, no PySpice), and
+  installing it means downloading software, which needs the user's go-ahead.
+- More important: a behavioural netlist "from the datasheet" would encode the same
+  equations we chose (D-020, D-023). The 3320 transistor-level circuit is not
+  published, and the V3320 datasheet describes each section as a current-in,
+  current-out cell, I_OUT = (I_REF − I_IN)·A·e^(−Vc/V_T) [S10 p5], not an OTA. So SPICE
+  could not check the model against hardware. It would check the discretisation,
+  which (b) does exactly.
+- (b), tools/filter_ct_report.py: DOP853 at rtol 1e-10 on the continuous model, with S, a
+  and F read from filter.rs. Analytic band-limited saw input (880 Hz), drive 0.5 and 4×,
+  RESONANCE 0 and 7. Error energy of the Newton filter vs the continuous output,
+  20 Hz–16 kHz (reports/filter-ct.json).
+  - 4×: worst −48.5 dB (6 kHz cutoff, RESONANCE 7), −75 dB at 500 Hz.
+  - 2×: worst −36.5 dB.
+  - A fuller 18-case run (cutoff 500 / 2000 / 6000 Hz, RESONANCE 0 / 4 / 7) gave the same
+    picture: 4× worst −48.5 dB, median −67 dB.
+- Drive adds no error: drive 4 is never more than 0.05 dB worse than drive 0.5 in any
+  case, and up to 5.4 dB better. Every case improves 11–13 dB from 2× to 4×, the
+  second-order rate of the trapezoidal rule.
+- So the residual is the linear discretisation (frequency warping, D-019, measured here
+  without the warp EQ), not the nonlinear solve. The NR solver itself is at −80 dB or
+  better (D-021).
+Choice and reason: (b), recorded as the P5.8 comparison report. It answers the question
+the SPICE run could answer (does the discretised large-signal filter follow its model?)
+without a download. tests/python/test_p5_ct.py checks two things: large drive adds at
+most 3 dB, and 4× beats 2× by at least 9 dB in every case. A hardware-level check is
+still not possible from published sources. If ngspice is installed later, a netlist
+of these equations would be expected to agree with (b) to its timestep accuracy.
+The numbers are input to P5.9.

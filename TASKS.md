@@ -68,7 +68,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.6 Cutoff control law: CV, kbd tracking, env amount, mod inputs; per-sample coefficients (deps: P5.4) — audio-rate cutoff FM test: no instability, alias ≤ sync threshold
 - [x] P5.6a Full-depth audio-rate cutoff FM alias (-24 dB at 4x, poly-mod 100 %, RESONANCE 6.5; D-024): try a lower cutoff clamp with level compensation or band-limiting the cutoff CV (deps: P5.6) — full-depth in-band alias <= -60 dB at 4x, or DECISIONS entry with measured trade-offs
 - [x] P5.7 Per-voice filter tolerances (deps: P5.5, P3.4) — spread matches slop setting
-- [ ] P5.8 SPICE cross-check attempt (ngspice behavioural OTA cascade) (deps: P5.5) — comparison report, or BLOCKERS entry if not credible
+- [x] P5.8 SPICE cross-check attempt (ngspice behavioural OTA cascade) (deps: P5.5) — comparison report, or BLOCKERS entry if not credible
 - [ ] P5.9 Oversampling factor 2x vs 4x measurement; DECISIONS entry (deps: P5.6) — report generated
 - [ ] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
 - [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN]
