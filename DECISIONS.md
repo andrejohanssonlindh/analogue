@@ -960,7 +960,17 @@ Evidence:
 - So the largest possible output is five voices at that bound, in phase, at VOLUME 10.
 - With (b), one nominal voice (peak 1) lands at −17.8 dBFS (test level_calibration).
 - The coupling high-pass is 1/(2π · (20 kΩ + 100 kΩ) · 2.2 µF) = 0.603 Hz. Measured in
-  dc_is_blocked: −3.01 dB at that frequency, and a DC step decays to < 1e-3 within 3 s.
+  dc_is_blocked: −3.01 dB at that frequency.
+- DC (amended, P7.3a/b, after the Phase 7 verifier FAIL): the first version kept the
+  one-pole state in f32. At 0.6 Hz its update falls below half an ulp, so the state
+  stalled and left a standing offset. Verifier measurements, identical at 3 s and 60 s:
+  - 1 vu: 1.36e-3 (44.1 kHz), 1.48e-3 (48 kHz) and 2.95e-3 (96 kHz) of the step;
+  - 4.7 vu at 96 kHz: −56.4 dBFS.
+  The original test passed only at 48 kHz with a 3 vu input. The state is now f64. A DC
+  step of 0.1–7 vu at 44.1/48/96 kHz is below 1e-6 of the step at 10 s and still
+  falling.
+- Hiss: HISS_DBFS is the RMS at 48 kHz, scaled by sqrt(fs/48 kHz) so its PSD (in-band
+  level) is the same at every rate.
 Choice and reason: (b).
 - The digital output never clips for five voices whatever the patch, without a limiter.
 - Ten voices (the voice-count setting) can exceed full scale by up to 6 dB. The engine
@@ -990,19 +1000,21 @@ Findings:
 Options considered for the output scale:
 (a) volts or currents throughout;
 (b) voice units with 1 vu = 11 mV small-signal at full knob, so a full saw spans
-    0 … 1.89 vu, matching the ±1 vu nominal oscillator the filter audition used (P5.10a).
+    0 … 1.884 vu, matching the ±1 vu nominal oscillator the filter audition used (P5.10a).
 Choice and reason:
 - (b), consistent with D-022 and the filter's voice-unit input. The DC-coupled saw
   brings a mean of about 0.94 vu into the filter (the hardware is DC-coupled too).
 - The engine (P9) wires this; the filter tests keep their bipolar drive.
 Provisional values (UNVERIFIED):
 - The voice-unit scale itself.
-- The noise level: 0.5 vu RMS at NOISE 10. This is a placeholder. The noise enters the
+- The noise level: 0.5 vu RMS at NOISE 10, at 48 kHz; the PSD is held constant across
+  sample rates (noise.rs), so this is the 48 kHz-equivalent level (P7.2a). This is a placeholder. The noise enters the
   filter input as a current through R4367 100 kΩ, while the oscillator OTAs deliver
   Iabc-limited currents; the full-scale Iabc is not in the scans, so the ratio cannot
   be derived. Revisit at P5.11/P5.13 listening.
 Measured in tests (crates/dsp/src/mixer.rs):
-- Compression at ±11 mV: 1.5 %. Full saw peak: 1.889 vu.
+- Compression at ±11 mV: 1.5 %. Full saw peak: 1.884 vu (corrected from 1.889 after the
+  Phase 7 verifier, P7.1a).
 - The triangle comes out 0.37 dB louder than the saw at equal input, because the
   unipolar saw compresses more.
 - Level is linear in the knob.

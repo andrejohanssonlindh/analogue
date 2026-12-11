@@ -405,7 +405,6 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   ground at its output.
 - Absolute output level, VOLUME pot taper, the VOLUME VCA's headroom and any hiss level
   are UNVERIFIED; the digital calibration and hiss placeholder are in [D-033].
-- Absolute output level and voice-sum headroom are UNVERIFIED [D-008].
 
 ## 6. Digital side
 

@@ -12,7 +12,7 @@
 //!
 //! Units: the output is in voice units, scaled so that a small differential input of
 //! 11 mV (half the 22 mV p-p a 10 V saw gives) at full knob is 1 voice unit. A full-level
-//! saw alone is then 0 .. 1.89 voice units.
+//! saw alone is then 0 .. 1.884 voice units.
 
 /// Thermal voltage, volts.
 pub const V_T: f32 = 0.0259;
@@ -69,7 +69,8 @@ pub fn osc_b(saw_v: f32, pulse_v: f32, tri_v: f32, w: Waves, knob: f32) -> f32 {
     knob.clamp(0.0, 10.0) / 10.0 * ota(p - n)
 }
 
-/// Common noise (unit-RMS `noise::AudioNoise` output) at NOISE knob 0..10. The NOISE VCA
+/// Common noise (`noise::AudioNoise` output: unit RMS at 48 kHz, constant PSD at any rate)
+/// at NOISE knob 0..10. The NOISE VCA
 /// is a 3280 too; its level is linear in the knob CV.
 #[inline]
 pub fn noise(n: f32, knob: f32) -> f32 {
@@ -147,7 +148,7 @@ mod tests {
         let c = 1.0 - ota(0.011) / 1.0;
         assert!((0.01..=0.02).contains(&c), "{c}");
         let top = osc_a(SAW_PEAK_V, 0.0, SAW, 10.0);
-        assert!((top - 1.889).abs() < 0.005, "{top}");
+        assert!((top - 1.8842).abs() < 5e-4, "{top}");
         // Odd-symmetric stage.
         assert_eq!(ota(-0.02), -ota(0.02));
     }

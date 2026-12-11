@@ -144,6 +144,38 @@ mod tests {
         assert!((wheel_rms() - 0.2161).abs() < 2e-3, "{}", wheel_rms());
     }
 
+    /// Audio noise: band power 100 Hz-2 kHz equal at 44.1, 48 and 96 kHz (P7.2a). The
+    /// band filter is four one-pole low-passes at 2 kHz (−86 dB by 24 kHz, so the rates'
+    /// different upper bands do not count) minus a 100 Hz low-pass: effectively the same
+    /// analysis filter at every rate, so only the source's PSD can differ.
+    #[test]
+    fn audio_noise_band_level_independent_of_sample_rate() {
+        let band = |fs: f32| {
+            let mut a = AudioNoise::new(11, fs);
+            let mut hi = [
+                OnePole::new(2_000.0, fs),
+                OnePole::new(2_000.0, fs),
+                OnePole::new(2_000.0, fs),
+                OnePole::new(2_000.0, fs),
+            ];
+            let mut lo = OnePole::new(100.0, fs);
+            let n = (30.0 * fs) as usize;
+            let mut sq = 0.0f64;
+            for _ in 0..n {
+                let x = a.process();
+                let y = hi.iter_mut().fold(x, |v, f| f.lp(v));
+                let b = y - lo.lp(y);
+                sq += f64::from(b) * f64::from(b);
+            }
+            sq / n as f64
+        };
+        let p48 = band(48_000.0);
+        for fs in [44_100.0f32, 96_000.0] {
+            let r = band(fs) / p48;
+            assert!((r - 1.0).abs() < 0.02, "{fs} {r}");
+        }
+    }
+
     #[test]
     fn seeded_and_reproducible() {
         let mut a = AudioNoise::new(7, 48_000.0);

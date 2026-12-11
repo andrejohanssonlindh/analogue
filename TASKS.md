@@ -91,7 +91,11 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P7.1 Mixer with rev3 stage saturation (deps: P3.7, P1.9) — drive-level tests per SPEC
 - [x] P7.2 Noise source spectrum per schematic (deps: P3.4, P1.9) — spectrum test
 - [x] P7.3 Output AC coupling, level calibration, optional hiss (deps: P3.7, P1.9) — DC test, level test
-- [ ] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3) — verifier PASS logged
+- [x] P7.3a Output high-pass state without the f32 dead band; hiss PSD rate-independent (deps: P7.3) — DC 0.1-7 vu decays < 1e-6 at 10 s at 44.1/48/96 kHz
+- [x] P7.3b DC test over rates and levels; D-033 evidence amended (deps: P7.3a) — dc_is_blocked sweep
+- [x] P7.2a AudioNoise rate-independence test; mixer/D-034 noise-level wording (deps: P7.2) — band power within 2 % at 44.1/96 vs 48 kHz
+- [x] P7.1a Mixer saw-peak value 1.884 in test and D-034 (deps: P7.1) — test centred on 1.8842
+- [ ] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3, P7.3b, P7.2a, P7.1a) — verifier PASS logged
 
 ## Phase 8 — Modulation and performance
 - [x] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests

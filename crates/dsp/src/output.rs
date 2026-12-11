@@ -41,20 +41,25 @@ pub fn volume_gain(knob: f32) -> f32 {
 
 #[derive(Clone, Debug)]
 pub struct OutputStage {
-    g: f32,
-    s: f32,
+    // f64: at 0.6 Hz the f32 update 2·(x − s)·g falls below half an ulp of s while s is
+    // still about 1e-3 short of x, so the state stalls and leaves a standing DC offset
+    // (P7.3a).
+    g: f64,
+    s: f64,
     gain: f32,
+    sample_rate: f32,
     hiss: Option<WhiteNoise>,
     hiss_amp: f32,
 }
 
 impl OutputStage {
     pub fn new(sample_rate: f32) -> Self {
-        let g = libm::tanf(core::f32::consts::PI * AC_HP_HZ / sample_rate);
+        let g = libm::tan(core::f64::consts::PI * f64::from(AC_HP_HZ) / f64::from(sample_rate));
         Self {
             g: g / (1.0 + g),
             s: 0.0,
             gain: output_gain(),
+            sample_rate,
             hiss: None,
             hiss_amp: 0.0,
         }
@@ -63,8 +68,11 @@ impl OutputStage {
     /// Optional hiss floor (seeded); off by default.
     pub fn set_hiss(&mut self, seed: Option<u64>) {
         self.hiss = seed.map(WhiteNoise::new);
-        // Uniform [-1, 1) has RMS 1/sqrt(3).
-        self.hiss_amp = 1.732_050_8 * libm::powf(10.0, HISS_DBFS / 20.0);
+        // Uniform [-1, 1) has RMS 1/sqrt(3). HISS_DBFS is the RMS at 48 kHz; the scale
+        // keeps the power spectral density (so the in-band level) the same at any rate.
+        self.hiss_amp = 1.732_050_8
+            * libm::powf(10.0, HISS_DBFS / 20.0)
+            * libm::sqrtf(self.sample_rate / 48_000.0);
     }
 
     pub fn reset(&mut self) {
@@ -75,12 +83,12 @@ impl OutputStage {
     /// (full scale 1.0).
     #[inline]
     pub fn process(&mut self, voice_sum: f32, volume_knob: f32) -> f32 {
-        let x = voice_sum * volume_gain(volume_knob) * self.gain;
+        let x = f64::from(voice_sum * volume_gain(volume_knob) * self.gain);
         // TPT one-pole: high-pass = input − low-pass.
         let v = (x - self.s) * self.g;
         let lp = v + self.s;
         self.s = lp + v;
-        let y = x - lp;
+        let y = (x - lp) as f32;
         match &mut self.hiss {
             Some(n) => y + self.hiss_amp * n.uniform(),
             None => y,
@@ -100,15 +108,26 @@ mod tests {
     }
 
     /// DC test: a DC offset on the voice sum (e.g. a mis-trimmed BALANCE) leaves the
-    /// output as a decaying transient, not a standing offset.
+    /// output as a decaying transient, not a standing offset, at every rate and level
+    /// (P7.3a/b: the f32 state used to stall at about 1e-3 of the step).
     #[test]
     fn dc_is_blocked() {
-        let mut o = OutputStage::new(FS);
-        let mut y = 0.0;
-        for _ in 0..(3.0 * FS) as usize {
-            y = o.process(3.0, 10.0);
+        for fs in [44_100.0f32, 48_000.0, 96_000.0] {
+            for amp in [0.1f32, 1.0, 3.0, 4.7, 7.0] {
+                let mut o = OutputStage::new(fs);
+                let (mut y3, mut y10) = (0.0f32, 0.0f32);
+                for n in 0..(10.0 * fs) as usize {
+                    let y = o.process(amp, 10.0);
+                    if n + 1 == (3.0 * fs) as usize {
+                        y3 = y;
+                    }
+                    y10 = y;
+                }
+                let step = amp * output_gain();
+                assert!(y10.abs() < 1e-6 * step, "{fs} {amp} {y10}");
+                assert!(y10.abs() < y3.abs(), "{fs} {amp} {y3} {y10}");
+            }
         }
-        assert!(y.abs() < 1e-3 * 3.0 * output_gain(), "{y}");
         // Corner: a 0.603 Hz sine comes out 3 dB down (steady state).
         let mut o = OutputStage::new(FS);
         let w = 2.0 * core::f32::consts::PI * AC_HP_HZ / FS;
@@ -159,5 +178,13 @@ mod tests {
         }
         let db = 10.0 * (sq / 48_000.0).log10();
         assert!((db - f64::from(HISS_DBFS)).abs() < 0.2, "{db}");
+        // Same PSD at 96 kHz: per-sample RMS 3 dB higher, in-band level unchanged.
+        let mut d = OutputStage::new(96_000.0);
+        d.set_hiss(Some(3));
+        let sq: f64 = (0..96_000)
+            .map(|_| f64::from(d.process(0.0, 0.0)).powi(2))
+            .sum();
+        let db96 = 10.0 * (sq / 96_000.0).log10();
+        assert!((db96 - db - 3.01).abs() < 0.1, "{db96} {db}");
     }
 }
