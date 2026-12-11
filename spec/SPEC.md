@@ -198,8 +198,13 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - LFO FREQ CV enters through 110 kΩ (≈ 0.91 oct/V), so 0–10 V spans ≈ 9.1 octaves,
   matching 0.04–20 Hz (9.0 octaves) [SD354; S3 2-9].
 - Shapes: saw, triangle, square, each switched; square is fixed at 50 % [S3 2-9; S2 2-8].
-- Shapes are summed through resistors when several are on (triangle 160 kΩ, square 200 kΩ,
-  saw via level shifter); relative levels are UNVERIFIED [SD354; D-008].
+- Shapes are summed through resistors when several are on: saw (pin 8) 160 kΩ, square
+  (pin 4) 200 kΩ, triangle (pin 10) through a gain-2 level shifter (U380, reference about
+  4.97 V) then 160 kΩ, all into 330 Ω at the W-MOD source-mix OTA input [SD354; D-035].
+- So the triangle swings about ±5 V before its resistor and is centred, while saw (0–10 V)
+  and square (0–13.5 V) are unipolar and modulate one way only. Relative levels at the
+  node: triangle ±1, saw 0…2, square 0…2.16 (triangle-peak units) [SD354; D-035].
+- Square is 50 %: the PW MOD input is held at 15 V · 2 kΩ / 12 kΩ = 2.5 V [SD354; S5 p2].
 - The LFO is not keyboard-controlled and free-runs (not retriggered by keys) [S2 2-8].
 
 ### 3.6 Tracking and tuning

@@ -178,6 +178,18 @@ fn realtime_paths_do_not_allocate() {
             block[0] = env.process();
         }
     });
+    // LFO (P8.1).
+    let mut lfo = dsp::lfo::Lfo::new(48_000.0, 0.1);
+    let all = dsp::lfo::Shapes {
+        saw: true,
+        tri: true,
+        square: true,
+    };
+    guarded("lfo", &mut results, || {
+        for i in 0..20_000 {
+            block[0] = lfo.process((i % 11) as f32, all);
+        }
+    });
     // Output stage (P7.3), hiss on.
     let mut out = dsp::output::OutputStage::new(48_000.0);
     out.set_hiss(Some(4));
