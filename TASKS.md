@@ -137,7 +137,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P12.2 Level consistency and clipping check (deps: P12.1) — within ±3 LU of median unless noted
 
 ## Phase 13 — Hardening and performance
-- [ ] P13.1 Full fuzz: 10,000 random + 50 extreme cases (deps: P9.6) — 0 failures
+- [x] P13.1 Full fuzz: 10,000 random + 50 extreme cases (deps: P9.6) — 0 failures
 - [x] P13.2 60-minute stability render (deps: P9.6) — no DC/level growth; drift within slop
 - [ ] P13.3 Profiling + SIMD across voices where it pays off (deps: P10.7) — before/after numbers in DECISIONS
 - [x] P13.4 Automatic quality fallback on CPU overload (deps: P10.5) — Playwright test with simulated overload

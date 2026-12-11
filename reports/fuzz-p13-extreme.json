@@ -1,0 +1,13 @@
+{
+  "seed": 13,
+  "cases": 50,
+  "duration_s": 10.0,
+  "extreme": true,
+  "failures": 0,
+  "failed": [],
+  "limits": {
+    "peak_max": 2.0,
+    "dc_max": 0.1,
+    "dc_window_s": 0.1
+  }
+}

@@ -153,16 +153,42 @@ def make_settings(rng: random.Random) -> list[str]:
     return flags
 
 
-def make_case(rng: random.Random, index: int, duration: float) -> dict:
+# P13.1 extreme cases: every modulation route at full amount.
+EXTREME_PATCH = {
+    "pmod_osc_b": 10.0, "pmod_filt_env": 10.0, "pmod_freq_a": True, "pmod_pw_a": True,
+    "pmod_filter": True, "wmod_freq_a": True, "wmod_freq_b": True, "wmod_pw_a": True,
+    "wmod_pw_b": True, "wmod_filter": True, "filter_env_amount": 10.0, "lfo_freq": 10.0,
+}
+EXTREME_LIVE = {"mod_wheel": 1.0, "volume": 10.0}
+
+
+def make_extreme_patch(rng: random.Random) -> dict:
+    p = make_patch(rng)
+    p["params"].update(EXTREME_PATCH)
+    p["params"]["filter_resonance"] = rng.choice((8.0, 9.0, 10.0))
+    p["params"]["wmod_source_mix"] = rng.choice((0.0, 10.0))
+    patch_model.from_dict(p)
+    return p
+
+
+def make_case(rng: random.Random, index: int, duration: float, extreme: bool = False) -> dict:
     kind = KIND_CYCLE[index % len(KIND_CYCLE)]
+    patch = make_extreme_patch(rng) if extreme else make_patch(rng)
+    settings = make_settings(rng)
+    live = live_events(rng)
+    if extreme:
+        settings = ["--voices", "10", "--slop", "2.0", "--quality", rng.choice(("2", "4")),
+                    "--a4", rng.choice(("415.0", "466.0"))] + [f for f in settings if f in ("--stepped", "--velocity")]
+        fixed = {**EXTREME_LIVE, "pitch_wheel": rng.choice((-1.0, 1.0))}
+        live = [{**e, "value": fixed[e["id"]]} if e["id"] in fixed else e for e in live]
     return {
         "index": index,
         "kind": kind,
+        "extreme": extreme,
         "sample_rate": rng.choice(SAMPLE_RATES),
-        "patch": make_patch(rng),
-        "settings": make_settings(rng),
-        "events": {"duration_s": duration,
-                   "events": live_events(rng) + make_events(rng, kind, duration)},
+        "patch": patch,
+        "settings": settings,
+        "events": {"duration_s": duration, "events": live + make_events(rng, kind, duration)},
     }
 
 
@@ -246,6 +272,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--summary", type=Path, default=ROOT / "reports" / "fuzz-summary.json")
     ap.add_argument("--metrics", type=Path, help="also write {stability.fuzz_failures: n} here")
     ap.add_argument("--keep", action="store_true", help="keep inputs/outputs of passing cases")
+    ap.add_argument("--extreme", action="store_true",
+                    help="P13.1: every modulation route at full amount, 10 voices, slop 2")
     args = ap.parse_args(argv)
 
     if not args.render_bin.is_file():
@@ -257,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     rng = random.Random(args.seed)
     failed = []
     for i in range(args.cases):
-        case = make_case(rng, i, args.duration_s)
+        case = make_case(rng, i, args.duration_s, extreme=args.extreme)
         work = args.work_dir / f"case_{i:05d}"
         problems = run_case(case, render_cmd, work)
         if problems:
@@ -267,6 +295,7 @@ def main(argv: list[str] | None = None) -> int:
             shutil.rmtree(work, ignore_errors=True)
 
     summary = {"seed": args.seed, "cases": args.cases, "duration_s": args.duration_s,
+               "extreme": args.extreme,
                "failures": len(failed), "failed": failed,
                "limits": {"peak_max": PEAK_MAX, "dc_max": DC_MAX, "dc_window_s": DC_WINDOW_S}}
     args.summary.parent.mkdir(parents=True, exist_ok=True)

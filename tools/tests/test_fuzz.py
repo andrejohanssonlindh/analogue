@@ -148,3 +148,24 @@ def test_reports_failure_when_render_fails(tmp_path):
     )
     assert code == 1
     assert json.loads(summary_path.read_text())["failures"] == 3
+
+
+def test_extreme_cases_push_every_modulation_to_the_limit():
+    """P13.1: --extreme cases: all poly-mod and wheel-mod routes on at full amount,
+    full mod wheel, self-oscillating resonance, full filter envelope, fast LFO, 10 voices,
+    slop 2, and the tuning reference at an end of its range."""
+    rng = random.Random(3)
+    for i in range(20):
+        c = fuzz.make_case(rng, i, 10.0, extreme=True)
+        p = c["patch"]["params"]
+        for sw in ("pmod_freq_a", "pmod_pw_a", "pmod_filter", "wmod_freq_a", "wmod_freq_b",
+                   "wmod_pw_a", "wmod_pw_b", "wmod_filter"):
+            assert p[sw] is True, sw
+        assert p["pmod_osc_b"] == 10 and p["pmod_filt_env"] == 10
+        assert p["filter_resonance"] >= 8 and p["filter_env_amount"] == 10 and p["lfo_freq"] == 10
+        live = {e["id"]: e["value"] for e in c["events"]["events"] if e["type"] == "set" and e["t"] == 0}
+        assert live["mod_wheel"] == 1 and abs(live["pitch_wheel"]) == 1
+        s = c["settings"]
+        assert s[s.index("--voices") + 1] == "10" and s[s.index("--slop") + 1] == "2.0"
+        assert s[s.index("--a4") + 1] in ("415.0", "466.0")
+        assert c["events"]["duration_s"] == 10.0
