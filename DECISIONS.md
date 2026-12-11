@@ -33,6 +33,7 @@ and golden-file regenerations need an entry here first.
 - D-025 Soft cutoff knee at 0.3 fs for the nonlinear ladder (P5.6a)
 - D-026 Per-voice filter tolerances; nominal self-oscillation threshold at 8 (P5.7)
 - D-027 Large-signal cross-check against the continuous-time model instead of ngspice (P5.8)
+- D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9)
 
 ---
 
@@ -730,3 +731,32 @@ most 3 dB, and 4× beats 2× by at least 9 dB in every case. A hardware-level ch
 still not possible from published sources. If ngspice is installed later, a netlist
 of these equations would be expected to agree with (b) to its timestep accuracy.
 The numbers are input to P5.9.
+
+## D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9, 2026-12-11)
+Options considered: (a) 2× by default with 4× as "high quality" (the PLAN §5 P5 stage 7
+wording); (b) 4× by default, with 2× only as the automatic CPU-overload fallback (P13.4).
+Evidence (tools/filter_os_report.py, reports/filter-oversampling.md), 2× vs 4× against
+each filter threshold:
+
+| Measure | Limit | 2× | 4× |
+|---|---|---|---|
+| linear response deviation | 0.5 dB | 1.842 dB (fails) | 0.373 dB |
+| self-oscillation pitch error | 5 cents | 4.566 cents | 0.179 cents |
+| audio-rate cutoff FM alias, any depth | −60 dB | −57.29 dB (fails) | −79.44 dB |
+| solver error | −60 dB | −86.89 dB | −84.55 dB |
+
+The error against the continuous-time model has no threshold: −36.5 dB at 2×, −48.5 dB at
+4× (D-027).
+CPU (native, one core of the dev PC, driven and modulated): NR 162 ns per internal sample.
+That is 648 ns per 48 kHz output sample per voice at 4× (324 at 2×), so five voices of
+filter alone run at 6.4× real time at 4× (12.9× at 2×).
+Choice and reason: (b). The thresholds are fixed (CLAUDE.md), and 2× fails two of them, so
+2× cannot be the default. 4× meets all four. 2× stays as the degraded mode the PLAN
+already allows on overload (P13.4).
+The CPU figure is far outside the budget: cpu.native_realtime_factor ≥ 40× for the whole
+synth, five voices, 4× filter. So the D-021 condition "revisit if the CPU budget cannot be
+met" is triggered. The linearised solver (45 ns) would not fix it either: it fails the
+solver threshold, and five voices at 4× would still only reach about 23×.
+New task P5.9a (filter CPU) comes before the native benchmark (P9.5): per-sample
+coefficient cost (tanf), cheaper saturators, and SIMD across voices (moved forward from
+P13.3 for the filter).
