@@ -14,6 +14,7 @@
 use core::f32::consts::PI;
 
 use crate::fastmath;
+use crate::rng::WhiteNoise;
 
 /// Highest cutoff as a fraction of the sample rate (keeps tan() finite and the
 /// trapezoidal map well-conditioned).
@@ -66,10 +67,44 @@ impl Ladder4 {
 }
 
 /// Saturation scale of each section's input (P5.2), in the normalised signal units of the
-/// voice (nominal oscillator peak 1.0). Provisional (D-020).
-pub const STAGE_SAT: f32 = 1.2;
+/// voice (nominal oscillator peak 1.0). Set so the self-oscillation THD at RESONANCE 10 is
+/// the V3320 typical 0.5 % [S10 p4]; UNVERIFIED (D-020, D-022).
+pub const STAGE_SAT: f32 = 7.0;
 /// Saturation scale of the resonance feedback OTA (P5.2). Provisional (D-020).
 pub const FB_SAT: f32 = 0.8;
+/// Self-oscillation threshold of the ladder: loop gain k = 4 (linear core and small-signal
+/// nonlinear model alike).
+pub const K_SELF_OSC: f32 = 4.0;
+/// RESONANCE knob setting where self-oscillation begins: "about 7" [S3 2-7]; the
+/// service test allows 7 to 9.5 [S2 4-6]. Linear knob-to-k law; UNVERIFIED (D-022).
+pub const RES_KNOB_SELF_OSC: f32 = 7.0;
+
+/// Loop gain k for a RESONANCE knob setting 0-10 (D-022).
+#[inline]
+pub fn resonance_k(knob: f32) -> f32 {
+    K_SELF_OSC * knob.clamp(0.0, 10.0) / RES_KNOB_SELF_OSC
+}
+
+/// Internal noise at the filter input, RMS in voice units, so self-oscillation starts from
+/// silence: the V3320 output noise, -86 dB re the peak-to-peak maximum output [S10 p4],
+/// with the maximum output taken as +-1 voice unit; UNVERIFIED (D-022).
+pub const SELF_NOISE_RMS: f32 = 1.0e-4;
+
+/// Filter CV of the service trim point: A3 held with CUTOFF CV 2.000 V and keyboard
+/// tracking on gives 5.75 V, trimmed to 440 Hz (A4 to 880 Hz) [S2 4-14; SPEC 4.2].
+pub const CAL_CV_V: f32 = 5.75;
+/// Offset (cents) applied to the cutoff so the self-oscillation at RESONANCE 10 lands on
+/// the control law, as the INIT FREQ / SCALE trim does on the hardware [S2 4-14].
+/// Measured from this model at 4x (D-022); the scale trim is 1 (measured A3-A4 interval
+/// error below 0.01 cent).
+pub const SELF_OSC_TRIM_CENTS: f32 = 47.80;
+
+/// Cutoff parameter (Hz) for a total filter CV (volts, 1 V/oct), including the trim.
+#[inline]
+pub fn cutoff_hz(cv_v: f32) -> f32 {
+    440.0 * libm::exp2f(cv_v - CAL_CV_V + SELF_OSC_TRIM_CENTS / 1200.0)
+}
+
 /// Newton-Raphson iteration cap and tolerance (P5.2).
 pub const NR_MAX_ITER: u32 = 16;
 pub const NR_TOL: f32 = 1.0e-6;
@@ -94,6 +129,8 @@ pub struct NlLadder4 {
     max_iter: u32,
     last_iters: u32,
     last_residual: f32,
+    noise: WhiteNoise,
+    noise_rms: f32,
 }
 
 impl Default for NlLadder4 {
@@ -109,6 +146,8 @@ impl Default for NlLadder4 {
             max_iter: NR_MAX_ITER,
             last_iters: 0,
             last_residual: 0.0,
+            noise: WhiteNoise::new(0),
+            noise_rms: 0.0,
         }
     }
 }
@@ -137,6 +176,13 @@ impl NlLadder4 {
         self.y = [0.0; 4];
     }
 
+    /// Seeded internal noise added at the input (off by default; the voice uses
+    /// [`SELF_NOISE_RMS`] with a per-voice seed).
+    pub fn set_noise(&mut self, seed: u64, rms: f32) {
+        self.noise = WhiteNoise::new(seed);
+        self.noise_rms = rms.max(0.0);
+    }
+
     /// Solver tolerance (relative, see `process`) and iteration cap; the defaults are
     /// `NR_TOL` and `NR_MAX_ITER`. The P5.4 reference uses a tighter setting.
     pub fn set_solver(&mut self, tol: f32, max_iter: u32) {
@@ -144,8 +190,8 @@ impl NlLadder4 {
         self.max_iter = max_iter.max(1);
     }
 
-    /// Iterations used by the last sample, and its final max |residual| relative to
-    /// 1 + the largest signal magnitude.
+    /// Iterations used by the last sample, and its final max |residual| relative to the
+    /// signal and state magnitudes.
     pub fn last_solve(&self) -> (u32, f32) {
         (self.last_iters, self.last_residual)
     }
@@ -158,6 +204,12 @@ impl NlLadder4 {
     /// One sample in, one sample out (fourth section).
     #[inline]
     pub fn process(&mut self, x: f32) -> f32 {
+        let x = if self.noise_rms > 0.0 {
+            // Uniform noise scaled to the RMS (uniform [-1, 1) has RMS 1/sqrt(3)).
+            x + self.noise_rms * 1.732_050_8 * self.noise.uniform()
+        } else {
+            x
+        };
         let (g, k, ss, fs) = (self.g, self.k, self.stage_sat, self.fb_sat);
         let sat = |a: f32, scale: f32| scale * fastmath::tanh(a / scale);
         let mut y = self.y;
@@ -183,7 +235,11 @@ impl NlLadder4 {
                 y[3] - self.s[3] - g * f[3],
             ];
             // Relative tolerance: f32 resolves about 1e-7 of the largest value in play.
-            let scale = 1.0 + x.abs() + y.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            // No absolute floor beyond the smallest normal float: tiny signals (a noise
+            // floor that starts self-oscillation) must still be solved, not frozen.
+            let big = |m: f32, v: &f32| m.max(v.abs());
+            let scale = (x.abs() + y.iter().fold(0.0, big) + self.s.iter().fold(0.0, big))
+                .max(f32::MIN_POSITIVE);
             res_max = r.iter().fold(0.0f32, |m, v| m.max(v.abs())) / scale;
             if res_max <= self.tol || iters >= self.max_iter {
                 break;
@@ -447,6 +503,48 @@ mod tests {
         }
         // Still follows a slow square to its level, but slews: output bounded by input.
         assert!(peak <= 20.0 + 1e-3, "{peak}");
+    }
+
+    #[test]
+    fn resonance_and_cutoff_laws() {
+        assert_eq!(resonance_k(0.0), 0.0);
+        assert!((resonance_k(RES_KNOB_SELF_OSC) - K_SELF_OSC).abs() < 1e-6);
+        assert!((resonance_k(10.0) - 40.0 / 7.0).abs() < 1e-5);
+        assert_eq!(resonance_k(12.0), resonance_k(10.0));
+        let trim = libm::exp2f(SELF_OSC_TRIM_CENTS / 1200.0);
+        assert!((cutoff_hz(CAL_CV_V) - 440.0 * trim).abs() < 1e-2);
+        assert!((cutoff_hz(CAL_CV_V + 1.0) / cutoff_hz(CAL_CV_V) - 2.0).abs() < 1e-5);
+    }
+
+    /// P5.5: with the internal noise, self-oscillation starts from silence above the
+    /// threshold, not below it, and the noise is seeded (reproducible).
+    #[test]
+    fn noise_starts_self_oscillation_from_silence() {
+        let run = |knob: f32, seed: u64| {
+            let mut f = NlLadder4::new();
+            f.set_noise(seed, SELF_NOISE_RMS);
+            f.set(1000.0, FS, resonance_k(knob));
+            let mut peak = 0.0f32;
+            let mut sum = 0.0f64;
+            for n in 0..(FS as usize) {
+                let y = f.process(0.0);
+                sum += y as f64;
+                if n > FS as usize / 2 {
+                    peak = peak.max(y.abs());
+                }
+            }
+            (peak, sum)
+        };
+        let (above, s1) = run(10.0, 7);
+        let (below, _) = run(6.0, 7);
+        let (_, s2) = run(10.0, 7);
+        assert!(above > 0.5, "{above}");
+        assert!(below < 1e-2, "{below}");
+        assert_eq!(s1, s2);
+        // Without noise, silence stays silence.
+        let mut f = NlLadder4::new();
+        f.set(1000.0, FS, resonance_k(10.0));
+        assert!((0..20_000).all(|_| f.process(0.0) == 0.0));
     }
 
     /// Seeded fuzz (P5.2): random cutoffs (fixed and audio-rate modulated), resonance up to

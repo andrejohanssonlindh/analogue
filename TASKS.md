@@ -63,7 +63,8 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.2 Nonlinear OTA stages + feedback saturation, NR solver (deps: P5.1) — stable under fuzz; converges within iteration cap
 - [x] P5.3 Linearised (Mystran-style) solver (deps: P5.1) — stable under fuzz
 - [x] P5.4 Reference NR at 8x; compare P5.2 vs P5.3 accuracy + CPU; DECISIONS entry (deps: P5.2, P5.3) — solver threshold met by chosen solver
-- [ ] P5.5 Resonance behaviour: passband loss, self-osc threshold/amplitude, noise start (deps: P5.4) — self-osc pitch threshold met
+- [x] P5.5 Resonance behaviour: passband loss, self-osc threshold/amplitude, noise start (deps: P5.4) — self-osc pitch threshold met
+- [ ] P5.5a Asymmetric section term so passband THD is predominantly second harmonic [S10 p4; D-020, D-022] (deps: P5.5) — 2nd harmonic dominant at high drive; filter.selfosc and filter.solver thresholds still met
 - [ ] P5.6 Cutoff control law: CV, kbd tracking, env amount, mod inputs; per-sample coefficients (deps: P5.4) — audio-rate cutoff FM test: no instability, alias ≤ sync threshold
 - [ ] P5.7 Per-voice filter tolerances (deps: P5.5, P3.4) — spread matches slop setting
 - [ ] P5.8 SPICE cross-check attempt (ngspice behavioural OTA cascade) (deps: P5.5) — comparison report, or BLOCKERS entry if not credible

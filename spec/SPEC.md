@@ -275,6 +275,12 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Self-oscillation is a sine wave whose pitch follows cutoff [S3 2-7; S2 4-6].
 - Pass-band level loss with rising resonance ("frequencies lower than cutoff become
   decreasingly audible") [S3 2-7].
+- Service filter test patch: RESONANCE 10 [S2 4-5, Figure 4-5]; the filter tuning trim is done
+  with the filter self-oscillating [S2 4-14, Waveform 4-0].
+- V3320 output noise −86 dB typ (−76 dB max) re maximum output, 20 kHz band; output swing
+  at clipping 12 V pp typ [S10 p4].
+- Knob-to-loop-gain law (linear, k = 4 at 7), self-oscillation level, internal noise level
+  in voice units: UNVERIFIED [D-022].
 
 - V3320 distortion: pass band 0.1 % typ / 0.3 % max at 3 dB below clipping, predominantly
   second harmonic; band reject 0.3 % / 1 % at 6 dB below clipping; self-oscillation sine
@@ -457,7 +463,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |
 | OSC B LO FREQ knob step size; keyboard-off reference | 3.3 | [D-017] |
 | Oscillator drift magnitude and time scale | 3.6 | [D-018] |
-| Filter nonlinearity structure and saturation scales | 4.3 | [D-020] |
+| Filter nonlinearity structure and saturation scales | 4.3 | [D-020, D-022] |
+| Resonance knob law, self-oscillation level, internal noise level | 4.3 | [D-022] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

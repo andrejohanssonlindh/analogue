@@ -9,7 +9,7 @@ use dsp::blep::PolyBlep4;
 use dsp::blosc::{BlOsc, FmBreak, Os2Osc, VoiceOsc};
 use dsp::drift::OscDrift;
 use dsp::expconv::{BiasTable, ExpConverter};
-use dsp::filter::{Ladder4, LinNlLadder4, NlLadder4, WarpEq};
+use dsp::filter::{Ladder4, LinNlLadder4, NlLadder4, WarpEq, cutoff_hz, resonance_k};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
 use dsp::rng::ToleranceProfile;
@@ -139,6 +139,19 @@ fn realtime_paths_do_not_allocate() {
         for i in 0..20_000 {
             nl.set(200.0 + (i % 100) as f32 * 50.0, 96_000.0, 3.8);
             block[0] = eq.process(nl.process(if i % 50 < 25 { 2.0 } else { -2.0 }));
+        }
+    });
+    // Self-oscillation with internal noise through the control laws (P5.5).
+    let mut so = NlLadder4::new();
+    so.set_noise(3, dsp::filter::SELF_NOISE_RMS);
+    guarded("filter self-osc", &mut results, || {
+        for i in 0..20_000 {
+            so.set(
+                cutoff_hz(4.0 + (i % 64) as f32 * 0.05),
+                96_000.0,
+                resonance_k(10.0),
+            );
+            block[0] = so.process(0.0);
         }
     });
     let mut lnl = LinNlLadder4::new();

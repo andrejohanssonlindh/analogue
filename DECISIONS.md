@@ -27,6 +27,7 @@ and golden-file regenerations need an entry here first.
 - D-019 Linear filter discretisation, warp correction and the rate it needs (P5.1)
 - D-020 Filter nonlinearity: structure, provisional scales, Newton-Raphson solver (P5.2)
 - D-021 Filter solver choice: Newton-Raphson; how solver error is measured (P5.4)
+- D-022 Resonance law, self-oscillation level and trim, internal noise; stage saturation scale (P5.5)
 
 ---
 
@@ -515,3 +516,44 @@ CPU (native, release, 96 kHz, driven and modulated): NR 170.9 ns/sample, lineari
 Choice and reason: (a) Newton-Raphson. It meets the solver threshold at every rate with
 5 dB to spare; the linearised solver is 3.8× cheaper but fails it by up to 58 dB at high
 resonance. Revisit only if the CPU budget (PLAN §6) cannot be met.
+Update (P5.5, 2026-12-11): after D-022 set STAGE_SAT 7 (was 1.2) and the solver tolerance
+became purely relative (scaled by input, outputs and states with no constant floor, so a
+noise floor near 1e-4 is solved rather than frozen), the comparison was re-run: NR solver
+error worst −86.3 / −84.9 / −81.1 dB (2× / 4× / 8×); linearised −15.7 / −20.9 / −26.5 dB;
+total error vs the 8× reference NR −32.6 / −46.6 dB (2× / 4×). Choice unchanged.
+
+## D-022 Resonance law, self-oscillation level and trim, internal noise; stage saturation scale (P5.5, 2026-12-11)
+Options considered: for the knob law, (a) linear k = 4·knob/7 or (b) a curve fitted to
+"modified linear" [S10 p6] (no curve published). For the stage scale S, keep 1.2 (D-020)
+or fit it to the one quantitative datum, the V3320 self-oscillation THD (0.5 % typ,
+1.5 % max [S10 p4]). For the trim, none, or a fixed offset like the service INIT FREQ
+trim.
+Evidence: self-oscillation "at about 7" [S3 2-7]; the service test allows 7–9.5 [S2 4-6].
+The service filter test patch (Figure 4-5) has RESONANCE at 10; the trim holds A3 at a
+filter CV of 5.75 V and sets INIT FREQ and SCALE for 440 and 880 Hz [S2 4-14, 4-15]. V3320
+output noise −86 dB re the maximum output (V pp) in a 20 kHz band [S10 p4]. Sweep at
+k = 40/7 (RESONANCE 10), 4×, F = 0.8, from S = 3 to 8: self-oscillation THD
+0.79 / 0.63 / 0.56 / 0.52 / 0.48 % and pitch below the cutoff parameter by
+224 / 137 / 91 / 64 / 37 cents. With S = 1.2 it was 1.4 % and about 500 cents.
+Choice and reason:
+- k = K_SELF_OSC · knob / 7 (option a, UNVERIFIED): it puts the threshold where the owner's
+  manual puts it, and there is no basis for a particular curve.
+- S = 7: the self-oscillation THD at 440 Hz is 0.497 % (typ 0.5 %). UNVERIFIED: it is a fit
+  to a typical value, and the datasheet's second-harmonic character is not modelled (the
+  tanh is symmetric). F = 0.8 is kept. The self-oscillation level is then 0.805 RMS
+  (peak 1.14, about the nominal oscillator peak); the hardware level in voice units is
+  not documented.
+- Trim: SELF_OSC_TRIM_CENTS = +47.80, the measured self-oscillation offset at 440 Hz at 4×.
+  The cutoff law is f = 440 Hz · 2^(V − 5.75 + trim/1200). The scale trim is 1: the A3–A4
+  interval error measured below 0.01 cent. After the trim, the worst pitch error from
+  50 Hz to 10 kHz is 1.12 cents at 4× and 4.07 cents at 2× (threshold 5; worst at 10 kHz)
+  (reports/filter-selfosc.json). As on the hardware, lower RESONANCE settings sit
+  slightly sharp of the law, by up to the trim.
+- Internal noise: uniform white noise at the filter input, seeded per voice, at
+  SELF_NOISE_RMS = 1e-4. This is −86 dB re a maximum output of ±1 voice unit; the
+  mapping is UNVERIFIED. Onset from silence is 0.42 s at 50 Hz and 2 ms at 10 kHz. It is
+  off unless enabled, so the solver and linear comparisons stay noise-free.
+- Passband loss is the ladder's 1/(1+k): −13.5 dB at RESONANCE 6.5 and −16.6 dB at 10.
+  This agrees with "frequencies lower than cutoff become decreasingly audible" [S3 2-7].
+  The coupling capacitor in the feedback (2.2 µF [SD431]) would restore gain below a
+  sub-audio corner that cannot be computed without its bias resistor; it is not modelled.
