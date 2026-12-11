@@ -102,3 +102,10 @@ def test_report_is_current_and_levels_are_consistent():
             assert abs(r["lu_from_median"]) <= 3.0, r
     assert exceptions <= 3
 
+
+
+def test_factory_files_are_canonical():
+    """Stored values are snapped to the stored codes, as an export writes them (P11.3)."""
+    for e in INDEX:
+        d = load(e)
+        assert patch_model.to_dict(patch_model.from_dict(d)) == d, e["name"]

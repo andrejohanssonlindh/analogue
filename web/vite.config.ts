@@ -11,7 +11,13 @@ const isolationHeaders = {
 export default defineConfig({
   // Pages serves the site under /<repo>/; set VITE_BASE=/analogue/ for that build (P0.5a).
   base: process.env.VITE_BASE ?? "/",
-  server: { headers: isolationHeaders, port: 5173, strictPort: true },
+  server: {
+    headers: isolationHeaders,
+    port: 5173,
+    strictPort: true,
+    // The factory programs are read from ../presets (P11.3).
+    fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
+  },
   preview: { headers: isolationHeaders, port: 4173, strictPort: true },
   build: {
     target: "es2022",

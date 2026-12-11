@@ -6,6 +6,8 @@ import { ComputerKeyboard, onScreenKeyboard } from "../input/keyboard";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
 import { Panel } from "../ui/panel";
+import { ProgramStore } from "../programs/store";
+import { ProgramsView } from "../ui/programs";
 
 ensureIsolation();
 
@@ -71,11 +73,24 @@ midiStatus.id = "midi-status";
 midiStatus.textContent = "MIDI: not started";
 
 // The panel (P11.1): every change goes to the engine; Retune is an action.
+let programs: ProgramsView | undefined;
 const panel = new Panel({
-  onChange: (id, v) => router.control(id, v),
+  onChange: (id, v) => {
+    router.control(id, v);
+    programs?.changed();
+  },
   onAction: (id) => {
     if (id === "retune") runtime.synth?.retune();
   },
+});
+
+// Programs (P11.3): loading one is a program change in the engine.
+programs = new ProgramsView(new ProgramStore(), panel, (params) => {
+  const s = runtime.synth;
+  if (!s) return; // the panel holds the values; they are sent when audio starts
+  const values = new Float32Array(s.patchCount);
+  s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
+  void s.loadPatch(values);
 });
 
 start.addEventListener("click", async () => {
@@ -105,7 +120,7 @@ style.textContent = `
 `;
 document.head.append(style);
 
-app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, panel.root, help, osk);
+app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, programs.root, panel.root, help, osk);
 
 declare global {
   interface Window {

@@ -1,0 +1,114 @@
+/* P11.3 Programs view: same palette as the panel. */
+#programs {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #2c3e4a;
+  border-radius: 10px;
+  background: #1d2a33;
+  color: #efe6d2;
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.prog-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.prog-title {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9b4b9;
+}
+#program-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.prog-edited {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #e0a23a;
+  color: #1d2a33;
+}
+.prog-edited[hidden] {
+  display: none;
+}
+.prog-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.prog-browse {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.prog-actions {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#programs input[type="search"],
+#programs input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #10171c;
+  color: inherit;
+  font: inherit;
+}
+.prog-list {
+  margin-top: 6px;
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid #2c3e4a;
+  border-radius: 6px;
+}
+.prog-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  min-height: 20px;
+  cursor: pointer;
+}
+.prog-item small {
+  color: #a9b4b9;
+}
+.prog-item:hover,
+.prog-item:focus-visible {
+  background: #263844;
+  outline: none;
+}
+.prog-item[aria-selected="true"] {
+  background: #33495a;
+  box-shadow: inset 3px 0 0 #e0a23a;
+}
+.prog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.prog-buttons button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.prog-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#program-status {
+  margin: 0;
+  min-height: 1.3em;
+  color: #a9b4b9;
+}

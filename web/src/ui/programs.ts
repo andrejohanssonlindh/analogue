@@ -1,0 +1,201 @@
+// P11.3: the Programs view. A searchable list of named programs (factory and user),
+// the current program's name with an "edited" flag, and Save / Save as / Rename /
+// Duplicate / Export / Import. Replaces bank/group/number and Record.
+
+import { differs, initParams, PatchError, PATCH_CONTROLS, toDict, type Params } from "../programs/patch";
+import { ProgramStore, type Program } from "../programs/store";
+import type { Panel } from "./panel";
+import "./programs.css";
+
+export class ProgramsView {
+  readonly root: HTMLElement;
+  private current?: Program;
+  private stored: Params = initParams();
+  private readonly listEl: HTMLElement;
+  private readonly nameEl: HTMLElement;
+  private readonly editedEl: HTMLElement;
+  private readonly statusEl: HTMLElement;
+  private readonly search: HTMLInputElement;
+  private readonly nameInput: HTMLInputElement;
+  private readonly buttons: Record<string, HTMLButtonElement> = {};
+
+  constructor(
+    private readonly store: ProgramStore,
+    private readonly panel: Panel,
+    private readonly onLoad: (params: Params) => void,
+  ) {
+    this.root = document.createElement("section");
+    this.root.id = "programs";
+    this.root.setAttribute("aria-label", "Programs");
+    this.root.innerHTML = `
+      <div class="prog-head">
+        <span class="prog-title">Program</span>
+        <span id="program-name">Init</span>
+        <span id="program-edited" class="prog-edited" hidden>edited</span>
+      </div>
+      <div class="prog-body">
+        <div class="prog-browse">
+          <input type="search" aria-label="Search programs" placeholder="Search programs" />
+          <div class="prog-list" role="listbox" aria-label="Programs"></div>
+        </div>
+        <div class="prog-actions">
+          <input type="text" aria-label="Program name" placeholder="Name" maxlength="60" />
+          <div class="prog-buttons"></div>
+          <input id="program-import" type="file" accept=".json,application/json" hidden />
+          <p id="program-status" role="status"></p>
+        </div>
+      </div>`;
+    this.listEl = this.root.querySelector(".prog-list")!;
+    this.nameEl = this.root.querySelector("#program-name")!;
+    this.editedEl = this.root.querySelector("#program-edited")!;
+    this.statusEl = this.root.querySelector("#program-status")!;
+    this.search = this.root.querySelector('input[type="search"]')!;
+    this.nameInput = this.root.querySelector('input[type="text"]')!;
+    const file = this.root.querySelector<HTMLInputElement>("#program-import")!;
+    const bar = this.root.querySelector(".prog-buttons")!;
+    const add = (label: string, fn: () => void) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => this.guard(fn));
+      bar.append(b);
+      this.buttons[label] = b;
+    };
+    add("Save", () => this.save());
+    add("Save as", () => this.saveAs());
+    add("Rename", () => this.rename());
+    add("Duplicate", () => this.duplicate());
+    add("Export", () => this.exportCurrent());
+    add("Import", () => file.click());
+    file.addEventListener("change", () => {
+      const f = file.files?.[0];
+      file.value = "";
+      if (f) void f.text().then((t) => this.guard(() => this.importText(t, f.name.replace(/\.json$/i, ""))));
+    });
+    this.search.addEventListener("input", () => this.renderList());
+    this.renderList();
+    this.refresh();
+  }
+
+  /** Call after any panel change: updates the edited flag. */
+  changed(): void {
+    this.refresh();
+  }
+
+  select(p: Program): void {
+    this.current = p;
+    this.stored = { ...p.params };
+    for (const c of PATCH_CONTROLS) this.panel.set(c.id, p.params[c.id]);
+    this.onLoad(p.params);
+    this.nameInput.value = p.name;
+    this.status("");
+    this.renderList();
+    this.refresh();
+  }
+
+  private panelParams(): Params {
+    return Object.fromEntries(PATCH_CONTROLS.map((c) => [c.id, this.panel.get(c.id)]));
+  }
+
+  private save(): void {
+    if (!this.current || this.current.factory) throw new Error("factory programs are read-only: use Save as");
+    this.current = this.store.save(this.current.id, this.panelParams());
+    this.stored = { ...this.current.params };
+    this.status(`Saved “${this.current.name}”.`);
+    this.refresh();
+  }
+
+  private saveAs(): void {
+    const name = this.nameInput.value.trim() || this.current?.name || "Untitled";
+    const p = this.store.saveAs(name, this.panelParams());
+    this.current = p;
+    this.stored = { ...p.params };
+    this.nameInput.value = p.name;
+    this.status(`Saved as “${p.name}”.`);
+    this.renderList();
+    this.refresh();
+  }
+
+  private rename(): void {
+    if (!this.current || this.current.factory) throw new Error("factory programs cannot be renamed: duplicate first");
+    this.current = this.store.rename(this.current.id, this.nameInput.value);
+    this.nameInput.value = this.current.name;
+    this.renderList();
+    this.refresh();
+  }
+
+  private duplicate(): void {
+    if (!this.current) throw new Error("select a program first");
+    const p = this.store.saveAs(`${this.current.name} copy`, this.panelParams());
+    this.current = p;
+    this.stored = { ...p.params };
+    this.nameInput.value = p.name;
+    this.renderList();
+    this.refresh();
+  }
+
+  private exportCurrent(): void {
+    const name = this.current?.name ?? "Init";
+    const json = JSON.stringify(toDict(name, this.panelParams()), null, 2) + "\n";
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name.replace(/[\\/:*?"<>|]/g, "_")}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  private importText(text: string, fallback: string): void {
+    const p = this.store.importJson(text, fallback);
+    this.select(p);
+    this.status(`Imported “${p.name}”.`);
+  }
+
+  private guard(fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      this.status(e instanceof PatchError ? `Not a valid patch: ${e.message}` : (e as Error).message);
+    }
+  }
+
+  private status(text: string): void {
+    this.statusEl.textContent = text;
+  }
+
+  private refresh(): void {
+    this.nameEl.textContent = this.current?.name ?? "Init";
+    this.editedEl.hidden = !differs(this.stored, this.panelParams());
+    const user = !!this.current && !this.current.factory;
+    this.buttons.Save.disabled = !user;
+    this.buttons.Rename.disabled = !user;
+    this.buttons.Duplicate.disabled = !this.current;
+  }
+
+  private renderList(): void {
+    this.listEl.replaceChildren(
+      ...this.store.search(this.search.value).map((p) => {
+        const o = document.createElement("div");
+        o.setAttribute("role", "option");
+        o.tabIndex = 0;
+        o.className = "prog-item";
+        o.setAttribute("aria-selected", String(p.id === this.current?.id));
+        const name = document.createElement("span");
+        name.textContent = p.name;
+        const tag = document.createElement("small");
+        tag.textContent = p.factory ? (p.category ?? "factory") : "user";
+        o.append(name, " ", tag);
+        o.addEventListener("click", () => this.select(p));
+        o.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            this.select(p);
+          }
+        });
+        return o;
+      }),
+    );
+  }
+}
