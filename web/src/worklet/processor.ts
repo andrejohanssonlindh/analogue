@@ -1,0 +1,146 @@
+// P10.2: the AudioWorkletProcessor hosting the WASM engine (crates/wasm, ABI 2).
+//
+// Construction (processorOptions): the module bytes, the event ring buffer (shared in
+// SAB mode; absent in message mode), the seed and the warm-up time. Events arrive
+// through the ring; in message mode the port handler pushes posted records into a
+// private ring, so `process()` is the same in both modes and does not allocate.
+// Rare, non-real-time commands (program change, settings) come over the port.
+
+import { EventKind, EventRing, ringBytes } from "../audio/ring";
+
+/// <reference path="./globals.d.ts" />
+
+export interface ProcessorOptions {
+  wasm: ArrayBuffer;
+  ring?: SharedArrayBuffer;
+  seedLo: number;
+  seedHi: number;
+  settleSeconds: number;
+}
+
+export type PortCommand =
+  | { type: "events"; records: Float32Array; count: number }
+  | { type: "patch"; values: Float32Array }
+  | { type: "settings"; voices: number; slop: number; quality: number; stepped: boolean; a4Hz: number; velocity: boolean; midiChannel: number };
+
+export type PortReply =
+  | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number }
+  | { type: "ack"; what: string }
+  | { type: "error"; message: string };
+
+interface Exports {
+  memory: WebAssembly.Memory;
+  fivefold_abi_version(): number;
+  fivefold_init(rate: number, seedLo: number, seedHi: number): number;
+  fivefold_settle(seconds: number): void;
+  fivefold_param_count(): number;
+  fivefold_patch_count(): number;
+  fivefold_param_id_ptr(i: number): number;
+  fivefold_param_id_len(i: number): number;
+  fivefold_set(i: number, v: number): number;
+  fivefold_patch_in_ptr(): number;
+  fivefold_load_patch(): number;
+  fivefold_note_on(note: number, velocity: number): void;
+  fivefold_note_off(note: number): void;
+  fivefold_retune(): void;
+  fivefold_set_settings(v: number, slop: number, q: number, st: number, a4: number, vel: number, ch: number): void;
+  fivefold_out_ptr(): number;
+  fivefold_process(frames: number): number;
+}
+
+const ABI = 2;
+
+class FivefoldProcessor extends AudioWorkletProcessor {
+  private readonly x: Exports;
+  private readonly ring: EventRing;
+  private readonly apply: (kind: number, a: number, b: number) => void;
+  private out: Float32Array;
+
+  constructor(options: AudioWorkletNodeOptions) {
+    super(options);
+    const o = options.processorOptions as ProcessorOptions;
+    const instance = new WebAssembly.Instance(new WebAssembly.Module(o.wasm), {});
+    this.x = instance.exports as unknown as Exports;
+    const x = this.x;
+    if (x.fivefold_abi_version() !== ABI) throw new Error(`WASM ABI ${x.fivefold_abi_version()}, expected ${ABI}`);
+    if (!x.fivefold_init(sampleRate, o.seedLo, o.seedHi)) throw new Error(`sample rate ${sampleRate} refused`);
+    x.fivefold_settle(o.settleSeconds);
+    this.out = this.view();
+    const mode = o.ring ? "sab" : "message";
+    this.ring = new EventRing(o.ring ?? new ArrayBuffer(ringBytes()));
+    this.apply = (kind, a, b) => {
+      switch (kind) {
+        case EventKind.Set:
+          x.fivefold_set(a, b);
+          break;
+        case EventKind.NoteOn:
+          x.fivefold_note_on(a, b);
+          break;
+        case EventKind.NoteOff:
+          x.fivefold_note_off(a);
+          break;
+        case EventKind.Retune:
+          x.fivefold_retune();
+          break;
+      }
+    };
+    this.port.onmessage = (e: MessageEvent<PortCommand>) => this.command(e.data);
+    // Ids are ASCII (controls.json); TextDecoder is not in every worklet scope.
+    const params: string[] = [];
+    for (let i = 0; i < x.fivefold_param_count(); i++) {
+      const bytes = new Uint8Array(x.memory.buffer, x.fivefold_param_id_ptr(i), x.fivefold_param_id_len(i));
+      params.push(String.fromCharCode(...bytes));
+    }
+    const ready: PortReply = { type: "ready", mode, params, patchCount: x.fivefold_patch_count(), abi: ABI };
+    this.port.postMessage(ready);
+  }
+
+  /** The output buffer in linear memory (re-made if memory ever grows). */
+  private view(): Float32Array {
+    return new Float32Array(this.x.memory.buffer, this.x.fivefold_out_ptr(), 128);
+  }
+
+  private command(c: PortCommand): void {
+    const x = this.x;
+    try {
+      switch (c.type) {
+        case "events":
+          for (let i = 0; i < c.count; i++) {
+            const o = i * 3;
+            this.ring.push(c.records[o], c.records[o + 1], c.records[o + 2]);
+          }
+          break;
+        case "patch": {
+          const n = x.fivefold_patch_count();
+          if (c.values.length !== n) throw new Error(`patch has ${c.values.length} values, expected ${n}`);
+          new Float32Array(x.memory.buffer, x.fivefold_patch_in_ptr(), n).set(c.values);
+          if (!x.fivefold_load_patch()) throw new Error("patch refused (non-finite value)");
+          break;
+        }
+        case "settings":
+          x.fivefold_set_settings(c.voices, c.slop, c.quality, c.stepped ? 1 : 0, c.a4Hz, c.velocity ? 1 : 0, c.midiChannel);
+          break;
+      }
+      const ack: PortReply = { type: "ack", what: c.type };
+      this.port.postMessage(ack);
+    } catch (err) {
+      const reply: PortReply = { type: "error", message: String(err) };
+      this.port.postMessage(reply);
+    }
+  }
+
+  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    this.ring.drain(this.apply);
+    const out = outputs[0];
+    if (!out || out.length === 0) return true;
+    const frames = out[0].length;
+    this.x.fivefold_process(frames);
+    if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
+    for (const ch of out) {
+      for (let i = 0; i < frames; i++) ch[i] = this.out[i];
+    }
+    return true;
+  }
+}
+
+registerProcessor("fivefold", FivefoldProcessor);

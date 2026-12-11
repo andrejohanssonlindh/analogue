@@ -26,6 +26,18 @@ jobs:
         with:
           node-version: 22
 
+      # The engine's WASM module (P10.2): Rust with the wasm32 target, then
+      # tools/build_wasm.py copies it to web/public/wasm/.
+      - name: Set up Rust
+        if: hashFiles('crates/wasm/Cargo.toml') != ''
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - name: Build WASM module
+        if: hashFiles('crates/wasm/Cargo.toml') != ''
+        run: python3 tools/build_wasm.py
+
       # Once web/ exists (P0.5), build it. Vite must use base "/<repo>/" for Pages.
       - name: Build web app
         if: hashFiles('web/package.json') != ''

@@ -1,9 +1,9 @@
 """Inspect a built .wasm module: size, exports, target features (SIMD). Writes a JSON report.
 
 Usage: python tools/wasm_report.py <module.wasm> [--report reports/wasm-size.json]
-                                    [--require-export NAME ...]
+                                    [--require-export NAME ...] [--no-imports]
 Exit 1 if the module is not valid, lacks simd128 in its target_features section,
-or lacks a required export.
+lacks a required export, or (with --no-imports) imports anything from the host.
 """
 
 from __future__ import annotations
@@ -46,6 +46,7 @@ def inspect(wasm: bytes) -> dict:
         raise ValueError("unsupported WebAssembly version")
     pos = 8
     exports: list[str] = []
+    imports: list[str] = []
     features: list[str] = []
     section_sizes: dict[str, int] = {}
     while pos < len(wasm):
@@ -66,6 +67,31 @@ def inspect(wasm: bytes) -> dict:
                         features.append(feat)
         else:
             section_sizes[str(sid)] = size
+            if sid == 2:
+                count, p = read_leb(wasm, body)
+                for _ in range(count):
+                    mod, p = read_name(wasm, p)
+                    field, p = read_name(wasm, p)
+                    kind = wasm[p]
+                    p += 1
+                    if kind == 0:  # function: type index
+                        _t, p = read_leb(wasm, p)
+                    elif kind == 1:  # table: reftype + limits
+                        p += 1
+                        flags, p = read_leb(wasm, p)
+                        _mn, p = read_leb(wasm, p)
+                        if flags & 1:
+                            _mx, p = read_leb(wasm, p)
+                    elif kind == 2:  # memory: limits
+                        flags, p = read_leb(wasm, p)
+                        _mn, p = read_leb(wasm, p)
+                        if flags & 1:
+                            _mx, p = read_leb(wasm, p)
+                    elif kind == 3:  # global: valtype + mutability
+                        p += 2
+                    else:
+                        raise ValueError(f"unknown import kind {kind}")
+                    imports.append(f"{mod}.{field}")
             if sid == 7:
                 count, p = read_leb(wasm, body)
                 for _ in range(count):
@@ -77,6 +103,7 @@ def inspect(wasm: bytes) -> dict:
     return {
         "bytes": len(wasm),
         "exports": sorted(exports),
+        "imports": sorted(imports),
         "target_features": sorted(features),
         "sections": section_sizes,
     }
@@ -87,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("module", type=Path)
     ap.add_argument("--report", type=Path, default=Path("reports/wasm-size.json"))
     ap.add_argument("--require-export", action="append", default=[], metavar="NAME")
+    ap.add_argument("--no-imports", action="store_true",
+                    help="fail if the module imports anything from the host (P10.1)")
     args = ap.parse_args(argv)
 
     try:
@@ -101,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     if not info["simd128"]:
         problems.append("simd128 not in target_features (build without +simd128?)")
     problems += [f"missing export {n}" for n in args.require_export if n not in info["exports"]]
+    if args.no_imports and info["imports"]:
+        problems.append(f"imports from the host: {info['imports']}")
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")

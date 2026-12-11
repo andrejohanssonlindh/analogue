@@ -80,3 +80,26 @@ def test_check_requires_simd_and_exports(tmp_path):
     assert json.loads(report.read_text())["simd128"] is True
     assert wasm_report.main([str(bad), "--report", str(report), "--require-export", "fivefold_abi_version"]) == 1
     assert wasm_report.main([str(good), "--report", str(report), "--require-export", "missing_fn"]) == 1
+
+
+def import_section(*pairs: tuple[str, str]) -> bytes:
+    # Function imports with type index 0.
+    body = leb(len(pairs)) + b"".join(name(m) + name(f) + bytes([0]) + leb(0) for m, f in pairs)
+    return section(2, body)
+
+
+def test_lists_imports_and_no_imports_flag(tmp_path):
+    """P10.1: the audio module must not import anything from the host (no allocator,
+    no logging, no I/O)."""
+    wasm = module(import_section(("env", "malloc")), export_section("memory"),
+                  features_section("simd128"))
+    assert wasm_report.inspect(wasm)["imports"] == ["env.malloc"]
+    path = tmp_path / "m.wasm"
+    path.write_bytes(wasm)
+    report = tmp_path / "r.json"
+    assert wasm_report.main([str(path), "--report", str(report)]) == 0
+    assert wasm_report.main([str(path), "--report", str(report), "--no-imports"]) == 1
+    clean = module(export_section("memory"), features_section("simd128"))
+    path.write_bytes(clean)
+    assert wasm_report.main([str(path), "--report", str(report), "--no-imports"]) == 0
+    assert json.loads(report.read_text())["imports"] == []

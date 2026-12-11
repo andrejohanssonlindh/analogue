@@ -44,3 +44,6 @@ reports/filter-oversampling-speed.json
 
 # Local tool installs (ngspice, P5.8a)
 .tools/
+
+# WASM module copied into the web app by tools/build_wasm.py (P10.2)
+web/public/wasm/

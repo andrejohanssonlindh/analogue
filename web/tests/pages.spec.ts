@@ -57,3 +57,19 @@ test("filter audition page and its clips load under /analogue/ (P5.10)", async (
   }
   expect(failed).toEqual([]);
 });
+
+// P10.2: on the Pages build (no COOP/COEP) the engine plays through the message-port path.
+test("engine plays on the Pages build through the message-port fallback", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`);
+  });
+  await page.goto("./dev/synth.html");
+  await expect(page.getByText("Ready.")).toBeVisible();
+  const r = await page.evaluate(() => window.fivefold.render({ mode: "auto", seconds: 0.5 }));
+  expect(r.mode).toBe("message");
+  expect(r.finite).toBe(true);
+  expect(r.rms).toBeGreaterThan(0.01);
+  expect(errors).toEqual([]);
+});

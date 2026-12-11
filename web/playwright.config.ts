@@ -17,9 +17,12 @@ export default defineConfig({
       testIgnore: /pages\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${devPort}/` },
     },
+    // Playwright's WebKit on Windows has no Web Audio (no AudioContext or
+    // OfflineAudioContext), so the audio tests run in Chromium only; Safari is checked on
+    // the user's devices (H3). D-045.
     {
       name: "webkit",
-      testIgnore: /pages\.spec\.ts/,
+      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/],
       use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
     },
     // Production build as GitHub Pages serves it: base path, no isolation headers.

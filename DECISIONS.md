@@ -50,6 +50,7 @@ and golden-file regenerations need an entry here first.
 - D-042 Engine CPU: voice ladders in SIMD lanes, per-sample cost cuts; 40x not met (P9.5)
 - D-043 CPU thresholds re-based: native ≥ 5×, WASM desktop ≥ 3× (P9.5)
 - D-044 Filter listening notes answered; listening guide added (P5.13)
+- D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium only (P10.1, P10.2)
 
 ---
 
@@ -1398,3 +1399,38 @@ Notes and answers:
      smoothed the steps (HF energy no higher than the clean clip), so the pair uses
      stepped gain instead, the classic case.
 Thresholds: no DSP change, so the Phase 5 metrics are unchanged; check.py re-run green.
+
+## D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium only (P10.1, P10.2, 2026-12-11)
+Options considered:
+- Interface: (a) wasm-bindgen; (b) raw `extern "C"` exports over static buffers.
+- Delivery: (a) commit the built .wasm under web/public; (b) build it in check.py and
+  in the Pages workflow, and gitignore the copy.
+- Events to the audio thread: (a) MessagePort only; (b) a SharedArrayBuffer ring
+  with a MessagePort fallback (PLAN §5 P10).
+- WebKit audio tests: Playwright's WebKit on Windows has no Web Audio.
+  `OfflineAudioContext` is undefined there (all four engine tests fail with
+  ReferenceError), and the filter audition test already decodes WAVs without it.
+Choice and reason:
+- Interface (b), ABI 2 (crates/wasm/src/lib.rs): one engine per module instance, static
+  output and patch buffers, controls by index with their ids readable from memory.
+  - No allocator and no imports: tools/wasm_report.py `--no-imports` fails the build
+    if the module imports anything from the host, so the audio path cannot allocate,
+    log or do I/O. Module 187,299 bytes with simd128 (reports/wasm-size.json).
+  - Native unit tests drive the exports and match direct engine calls sample for
+    sample.
+- Delivery (b): tools/build_wasm.py builds the module and copies it to
+  web/public/wasm/fivefold.wasm. check.py's wasm-build step and the Pages workflow
+  (now with Rust and the wasm32 target) both run it, so the served module always
+  matches the source.
+- Transport (b), web/src/audio/ring.ts: an SPSC ring of 4-word records (kind, a, b).
+  - In SAB mode the UI writes it in shared memory.
+  - In message mode the worklet's port handler pushes posted records into a private
+    ring.
+  - So `process()` is identical in both modes and allocates nothing.
+  - Program change and settings go over the port (not real-time).
+  - Test: both modes render bit-identical audio (web/tests/engine.spec.ts).
+- Audio tests (engine.spec.ts) run in Chromium, plus the Pages build
+  (pages-chromium, the message-port path without COOP/COEP). They are excluded from the
+  WebKit project in playwright.config.ts; this is a scope limit, not a skipped check.
+  Safari's Web Audio is checked on the user's Mac and phone (H3). Every non-audio test
+  still runs in WebKit.
