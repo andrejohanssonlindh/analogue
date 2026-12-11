@@ -3,21 +3,18 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
-## Run summary (2026-12-11)
-- Done: Phase 0 (scaffold, check.py, render CLI, web/Pages, verifier PASS), Phase 2
-  (measurement harness: alias, response, self-oscillation, envelope, click and fuzz
-  meters; verifier PASS on the 4th run after fixes P2.4a/b and P2.5a/b/c), Phase 3 (DSP
-  infrastructure: smoother, 2x/4x halfband oversampler, denormal protection, seeded
-  PRNGs, allocation guard, fast math; verifier PASS). check.py green; 3 of 17
-  thresholds measured (oversampler stopband/ripple, allocations in process).
-- Blocked: P1.1 (sources into refs/) waits for the user's approval to download; the
-  candidates and their status are in spec/sources.md. Everything else (Phase 1 spec
-  work and Phases 4-14) depends on it, so no runnable task remains.
-- HUMAN tasks waiting: none is runnable yet (P1.8, P5.11, P14.4, P14.5 all depend on
-  unfinished work).
-
-One line per completed task: `YYYY-MM-DD ID result key-metrics`.
-
+## Run summary (2026-12-11, updated after P9.5)
+- Done: Phases 0, 2, 3, 4, 5, 6, 7 and 8, each with a verifier PASS. Phase 9: P9.1
+  engine, P9.2 patch model, P9.2a fuzz patches, P9.3 global settings, P9.4 Retune;
+  P5.8a ngspice cross-check. check.py green on bb36082 (17 of 21 thresholds measured).
+  Fuzz: 1,000 random patches with random settings, 0 failures.
+- Blocked: P9.5 native CPU benchmark. The engine runs at 7.36x real time at 4x (10.3x at
+  2x) against a 40x threshold. The ladder calls alone exceed the budget (BLOCKERS.md,
+  D-042). The user must choose: re-base the CPU thresholds, make 2x the default, or
+  start a cheaper-solver task. P9.6 and every later phase depend on it, so no runnable
+  non-HUMAN task remains.
+- HUMAN tasks waiting: P5.11 filter audition listening (Pages audition page; the user
+  will reply per clip), then P5.13 follows; P1.8 optional SPEC skim.
 2026-12-10 P0.1 PASS workspace (dsp, engine, render, wasm) builds; fmt/clippy -D warnings/test clean (3 unit tests); tools/check.py not yet present (created in P0.3)
 2026-12-10 P0.2 PASS .venv (Python 3.12) with numpy 2.5.5, scipy 1.18.1, soundfile 0.14.0 (libsndfile 1.2.2), matplotlib 3.11.2, tomli 2.5.0, pytest 9.2.0 pinned; tools/tests 3 passed
 2026-12-10 P0.3 PASS tools/check.py (fmt, clippy -D warnings, cargo test, pytest, thresholds, web-test when web/ exists) exits 0; 13 pytest; threshold breach verified to give exit 1; metrics format reports/metrics/*.json, thresholds min/max leaves
