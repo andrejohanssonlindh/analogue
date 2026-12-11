@@ -36,3 +36,4 @@ Thumbs.db
 reports/check-summary.txt
 reports/fuzz-summary.json
 reports/fastmath-speed.json
+reports/osc-speed-*.json
