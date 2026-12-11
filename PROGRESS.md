@@ -59,3 +59,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P1.12 minor notes fixed (D-005/D-006 wording, S3 2-9, sources.md read status, S8 CA3280, switch resolution, AMP CV wording); check.py exit 0
 2026-12-11 P1.9 FAIL second verifier run: wheel-mod PW not derived, R4357 typo, master tune centring, wording -> P1.13
 2026-12-11 P1.13 wheel-mod PW 3.487 V/V -> 38.4 %; master tune -0.676..+0.818 st (TUNE ref 2.21 MOhm); routing tests 7 pass; check.py exit 0
+2026-12-11 P1.9 PASS Phase 1 verifier third run (after P1.10-P1.13): 18 P1 tests pass, 19+ cited facts checked against sheets, check.py exit 0

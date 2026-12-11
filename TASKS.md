@@ -23,7 +23,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P1.6 SPEC.md: digital side — knob resolution, CV mux/S&H scanning, voice assignment, unison, autotune (deps: P1.1) — as P1.2
 - [x] P1.7 spec/controls.json: every panel control with range, taper, resolution, scope; schema + validator test (deps: P1.2, P1.3, P1.4, P1.5, P1.6) — validator passes; no UNVERIFIED without a DECISIONS entry
 - [ ] P1.8 Optional user skim of SPEC.md (deps: P1.7) [HUMAN] — read spec/SPEC.md (sections 2-6, about 15 min) and the UNVERIFIED register (§7, decisions D-005..D-011); note anything that contradicts what you know of the instrument in BLOCKERS.md or tell Claude. Non-blocking.
-- [ ] P1.9 Phase 1 verifier sign-off (deps: P1.7, P1.10, P1.11, P1.12, P1.13) — verifier PASS logged
+- [x] P1.9 Phase 1 verifier sign-off (deps: P1.7, P1.10, P1.11, P1.12, P1.13) — verifier PASS logged
 
 ## Phase 2 — Measurement harness
 - [x] P2.1 measure_alias.py + tests (naive saw fails, additive saw passes) (deps: P0.8) — pytest passes

@@ -63,7 +63,7 @@
         "r_ref": 100000.0,
         "chip_stage_gain": 0.523,
         "full_scale_v": 5.0,
-        "note": "R397 15 kOhm into PW A MSUM (feedback R347 100 kOhm, then R348 100 kOhm) [SD354]; voice-board PW summer R4163 100 kOhm / R4162 52.3 kOhm [SD431]"
+        "note": "R397 15 kOhm into PW A MSUM (feedback R347 100 kOhm; OSC A PW CV via R348 100 kOhm) [SD354]; voice-board PW summer R4163 100 kOhm / R4162 52.3 kOhm [SD431]"
       },
       "pw_b": {
         "r_in": 15000.0,
@@ -86,7 +86,7 @@
     "pitch_wheel_r_in": 100000.0,
     "master_tune_r_in": 1000000.0,
     "master_tune_wiper_span_v": 5.0,
-    "note": "U367 summer: R378 24.9 kOhm in rev 3.2 (100 kOhm on rev 3.0 sheet SD334; S2 12-1 parts changes). MASTER TUNE wiper 0-5 V through R377 1 MOhm; PITCH wheel through R3102 100 kOhm after the PW DEADBAND diode pair. During TUNE the pot is switched out and +5 V enters through R376 2.21 MOhm (U370), equal to a wiper at 2.262 V; pitch is tuned there, so the knob spans -0.676 to +0.819 semitone around the tuned pitch.",
+    "note": "U367 summer: R378 24.9 kOhm in rev 3.2 (100 kOhm on rev 3.0 sheet SD334; S2 12-1 parts changes). MASTER TUNE wiper 0-5 V through R377 1 MOhm; PITCH wheel through R3102 100 kOhm after the PW DEADBAND diode pair. During TUNE the pot is switched out and +5 V enters through R376 2.21 MOhm (U370), equal to a wiper at 2.262 V; pitch is tuned there, so the knob spans -0.676 to +0.818 semitone around the tuned pitch.",
     "expected": {
       "master_tune_span_semitones": 1.494,
       "master_tune_min_semitones": -0.676,
