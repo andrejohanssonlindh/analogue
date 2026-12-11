@@ -17,6 +17,7 @@ and golden-file regenerations need an entry here first.
 - D-009 Voice assignment details (P1.6)
 - D-010 Glide rate law (P1.6)
 - D-011 Hard sync model (P1.3)
+- D-012 Wheel-mod and master-summer circuit: follow rev 3.2 (sheet SD354) (P1.10)
 
 ---
 
@@ -140,8 +141,8 @@ is covered by the P10 CPU benchmarks.
 ## D-005 Absolute pitch reference: 0 V oscillator CV = C0 = 16.352 Hz (P1.3, 2026-12-11)
 Options considered: (a) take the reference from the manuals as stated; (b) infer it from the
 tune system and keyboard CV; (c) free choice.
-Evidence: no manual states Hz per volt. TUNE measures every VCO at C0–C9, "the ten C's across
-the VCOs' full range" [S2 2-19], i.e. at the ten integer-volt points of the 0–9 V range
+Evidence: no manual states Hz per volt. TUNE sets a bias for every VCO at the ten C's C0–C9 (C3–C9 measured, C0–C2
+extrapolated) across "the VCOs' full range" [S2 2-19; S2 2-20], i.e. at the ten integer-volt points of the 0–9 V range
 [S2 2-8]. The keyboard CV is C0 = 0 V (plus a trimmed offset), C5 = +5.000 V [S2 4-11]. The
 A-440 reference is 2.5 MHz/5682 = 439.99 Hz [S2 2-20] and the instrument is tuned to it
 [S3 1-3]. Cross-checks: OSC B LO FREQ (−7.5 V offset, knob 0–9 V) gives 0.09–46 Hz, matching
@@ -158,7 +159,7 @@ found, spec/sources.md S7).
 Evidence: anchors: 0 → ≈1 ms, 10 → ≈30 s, 5 → ≈0.5 s [S3 2-8]; ATK/DEC/REL 6 → ≈1 s,
 REL 10 > 20 s [S2 4-6]. (a) gives 5 → 0.17 s, 6 → 0.47 s (×2–3 short of both mid anchors).
 (b) gives 0 → 16 ms, 10 → 16 s (fails REL 10 > 20 s). (c) log10 t = −2.82 + 0.450·k:
-0 → 1.5 ms, 5 → 0.27 s, 6 → 0.60 s, 10 → 47 s; max anchor error ×1.9. The timing-CV network
+0 → 1.5 ms, 5 → 0.27 s, 6 → 0.76 s, 10 → 47 s; max anchor error ×1.9 (5 → 0.27 s vs 0.5 s). The timing-CV network
 (24.3 kΩ / 13 kΩ / 806 Ω, [SD430]) compresses 0–10 V into ≈0.30 V at the chip, ≈5 decades at
 the usual ≈60 mV/decade exponential scale, which supports a 4.5–5 decade span.
 Choice and reason: (c), the only law that satisfies all four statements within ×2.
@@ -181,28 +182,42 @@ Choice and reason: (b). Knob k (0–10) → code round(12·k), value = code/12 o
 The exact firmware tables are not documented; these are the simplest mappings consistent
 with the stated ranges.
 
-## D-008 Provisional modulation depths, levels and ranges (P1.2–P1.5, 2026-12-11)
+## D-008 Provisional modulation depths, levels and ranges (P1.2–P1.5, P1.10, P1.11, 2026-12-11)
 Options considered: (a) derive from component values; (b) take from the manuals where
 stated; (c) choose values typical of the instrument's published behaviour and mark them
 provisional.
-Evidence: summing-resistor ratios are known [SD334; SD431] but source amplitudes depend on
+Evidence: summing-resistor ratios are known [SD354; SD431] but source amplitudes depend on
 OTA bias currents and gains that the schematics do not pin down. Stated values: pitch wheel
-"about a 5th" [S3 1-3], "at least a fifth" [S2 4-5]; LFO 0.04–20 Hz [S3 2-9].
-Choice and reason (all provisional, to be refined by measurement against recordings or
-listening tests in the relevant DSP phase, each change logged here):
-- Pitch wheel: ±7 semitones at the ends; centre deadband ±4 % of travel (diode pair).
-- Master tune: ±3 semitones (0–5 V wiper through 1 MΩ into a 100 kΩ summer = 0.5 V span).
-- Wheel-mod at full wheel with LFO at full level: FREQ A/B ±0.3 octave; FILTER ±2 octaves;
-  PW A/B ±40 % duty. (The 182 kΩ vs 13.3 kΩ summing resistors [SD334] make the filter path
-  ≈13.7× the pitch path per volt of source, which these values respect within ×2.)
-- Poly-mod at amount 10: OSC B → FREQ A ±2 octaves; FILT ENV → FREQ A +4 octaves; to FILTER
-  ×1.82 of those (resistor ratio [SD431]); to PW A ±45 % duty.
+"about a 5th" [S3 1-3], "at least a fifth" [S2 4-5]; LFO 0.04–20 Hz [S3 2-9]. Rough source
+estimate for poly-mod: OSC B saw 10 V via 150 kΩ into 330 Ω = ±11 mV at the OTA (Id off),
+OTA gain and output load not legible enough to pin down; 6 V is a round guess in
+the range those parts allow.
+Choice and reason. Destination depths are not chosen one by one: one provisional maximum
+source voltage per modulation bus is chosen, and every destination follows from its summing
+resistor. The values and resistors live in spec/routing.json, and
+tests/python/test_p1_routing.py recomputes them (DSP must read them from there). All values
+are provisional, to be refined by measurement against recordings or listening tests in the
+relevant DSP phase; each change is logged here.
+- Poly-mod bus (P-MOD buffer) at amount 10, source at full level: 6 V for OSC B and for the
+  filter envelope. Gives FREQ A ±2.0 octaves (301 kΩ), FILTER ±10.9 octaves (54.9 kΩ, i.e.
+  5.48 × the FREQ A depth), PW A ±208 % of the duty range (30.1 kΩ into the PW summer, taking
+  52.3 kΩ as its reference, topology UNVERIFIED; clipped at 0/100 %, the pulse vanishes as on the hardware [S3 2-4]).
+- Wheel-mod bus (W-MOD buffer) at full wheel, LFO at full level: 0.55 V. Gives FREQ A/B
+  ±0.30 octave (182 kΩ) and FILTER ±4.1 octaves (13.3 kΩ, 13.7 × the pitch depth). PW A/B:
+  ±40 % duty (the PW master-summer gains are not legible on the sheet).
 - Filter envelope amount 10: +8 octaves at envelope peak.
+- Pitch wheel: ±7 semitones at the ends [S3 1-3]. Rev 3.2 summer gain 0.249 (R378 24.9 kΩ /
+  R3102 100 kΩ, D-012) means the wiper swings ≈ ±2.9 V for a fifth, so the 0.6 V diode pair
+  (PW DEADBAND) is a soft dead zone of ≈ ±20 % of half travel. Model: output
+  = sign(x)·max(0, |x| − 0.2)/0.8 · 7 semitones with a smooth knee, x = wheel −1…1.
+- Master tune: ±0.75 semitone (rev 3.2: 0–5 V wiper through 1 MΩ into 24.9 kΩ = 0.125 V
+  span, D-012).
 - LFO shapes: each at equal peak-to-peak amplitude; several on = sum.
 - Noise ICs: modelled as seeded white noise (audio) and white noise through a 159 Hz
-  one-pole (wheel-mod), from the component values [SD334; SD430].
+  one-pole (wheel-mod), from the component values [SD354; SD430].
 - Output: one voice, saw, filter open, sustain 10 → −12 dBFS; five voices sum linearly.
-- VOLUME knob and MOD wheel: linear in amplitude (pot tapers not documented).
+- VOLUME knob and MOD wheel: linear in amplitude (pot tapers not documented; in rev 3.2 the
+  wheel drives a VCA control current linearly, D-012).
 - Poly-mod amount knobs and filter envelope amount: linear in depth (OTA gain linear in CV,
   [S2 2-9]); the maximum depths above are the knob-10 values.
 
@@ -237,3 +252,24 @@ Evidence: the manuals describe hard sync: OSC A "tunes only to harmonic frequenc
 at OSC A's sync pins; the 3340 hard-sync pin is unconnected [SD431].
 Choice and reason: ideal hard sync, OSC A phase reset at each OSC B saw reset (B's
 falling edge), band-limited in the DSP phase. Revisit if recordings show partial resets.
+
+## D-012 Wheel-mod and master-summer circuit: follow rev 3.2 (sheet SD354) (P1.10, 2026-12-11)
+Options considered: (a) rev 3.0/3.1 sheet SD334; (b) rev 3.2 sheet SD354; (c) both,
+switchable.
+Evidence: the manual covers rev 3.0–3.2 [S2 i]; section 10 lists "PCB 3 WMOD, MASTER
+SUMMERS" for rev 3.2 as SD354 [S2 10-1], and section 12 lists R378 among parts changed from
+rev 3.0 [S2 12-1]. Differences between SD334 and SD354:
+- U367 summer feedback R378: 100 kΩ (SD334) → 24.9 kΩ (SD354). MASTER TUNE (1 MΩ) span drops
+  from 0.5 V to 0.125 V (±3 → ±0.75 semitone); the PITCH wheel path (100 kΩ) gain drops from
+  1.0 to 0.249.
+- MOD wheel: on SD334 a passive pot fed with the mixed LFO/noise signal; on SD354 the wheel
+  pot (from +15 V) and a REMOTE V MOD input are summed by U374 and drive Q310 → Iabc of a
+  3280 VCA (U381, WHEEL BAL trim R3168) that scales the mixed signal. Both are linear in
+  wheel position.
+- Remote pitch/mod inputs are added (out of scope, no UI).
+The operation manual we have is for rev 3.3 [S3 title page: CM1000D, revision 3.3, S/N 4064 up], which carries
+the rev 3.2 analog board; rev 3.3 changed only program memory [S2 13-1].
+Choice and reason: (b). It is the latest analog revision, matches the owner's manual we
+cite for ranges, and its smaller pitch-wheel gain makes "about a fifth" [S3 1-3] fit the
+wheel swing. Audible differences from (a) are limited to master-tune range and wheel
+feel, so (c) is not worth a setting.

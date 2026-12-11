@@ -53,3 +53,7 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P1.5 PASS SPEC.md §5 envelopes (CEM3310, 24.3k/0.039uF, time law D-006 1.5 ms-47 s), 3280 VCAs, mixer levels (saw=pulse, tri -6 dB), shared white noise, 159 Hz pink W-MOD noise, output stage; D-008 provisional depths
 2026-12-11 P1.6 PASS SPEC.md §6 digital (6/11 ms loop, 7-bit knobs codes 0-120 per D-007, 14-bit OSC CVs, 38 S/H refreshed per loop, semitone cutoff steps, voice assignment D-009, unison low-note legato, glide D-010)
 2026-12-11 P1.7 PASS spec/controls.json: 53 controls (24 programmable knobs + 22 switches in rev3 program order [S2 9-5], master tune/volume/A-440/retune, wheels, release pedal); schema spec/controls.schema.json + tools/controls.py validator; tests/python/test_p1_controls.py 7/7; every UNVERIFIED names D-005..D-010
+2026-12-11 P1.9 FAIL first verifier run: rev 3.2 sheet SD354 unused; D-008 poly-mod filter ratio 1.82 should be 5.48; 9 minor notes -> P1.10-P1.12
+2026-12-11 P1.10 D-012 follow rev 3.2 SD354 (R378 24.9k: master tune +-0.75 st, wheel gain 0.249; MOD wheel drives a 3280 VCA); SPEC/controls updated
+2026-12-11 P1.11 spec/routing.json + test_p1_routing.py (4 tests); poly-mod filter = 5.48 x FREQ A (6 V bus: 2.0 / 10.9 oct); wheel-mod 0.30 / 4.1 oct
+2026-12-11 P1.12 minor notes fixed (D-005/D-006 wording, S3 2-9, sources.md read status, S8 CA3280, switch resolution, AMP CV wording); check.py exit 0

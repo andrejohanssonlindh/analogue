@@ -28,7 +28,8 @@ REQUIRED = {
 
 # Schematic sheet numbers are sub-references of S1/S2 (section 3 of the manual).
 SHEETS = {"SD131", "SD231", "SD232", "SD331", "SD332", "SD333", "SD334", "SD430",
-          "SD431", "SD432", "SD433", "SD434", "SD435", "SD531"}
+          "SD431", "SD432", "SD433", "SD434", "SD435", "SD531",
+          "SD341", "SD342", "SD351", "SD352", "SD354", "SD541"}
 CITE = re.compile(r"\[((?:S\d+b?|L\d+|R\d+|SD\d{3}|D-\d{3})[^\]]*)\]")
 
 

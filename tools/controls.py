@@ -28,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SHEETS = {"SD131", "SD231", "SD232", "SD331", "SD332", "SD333", "SD334", "SD430",
-          "SD431", "SD432", "SD433", "SD434", "SD435", "SD531"}
+          "SD431", "SD432", "SD433", "SD434", "SD435", "SD531",
+          "SD341", "SD342", "SD351", "SD352", "SD354", "SD541"}
 
 
 def _t(c: dict, k: float) -> float:

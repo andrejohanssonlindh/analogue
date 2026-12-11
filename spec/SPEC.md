@@ -8,13 +8,18 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - **Citations.** `[S2 2-8]` = TM1000D.2 technical manual, manual page 2-8 (S1 and S2 are the
   same scan; PDF page = manual page order, see spec/sources.md). `[SD431]` = schematic sheet
   in that manual (SD431 voice 1 = PDF p.50, SD430 PCB 4 CV/aud out = p.48, SD334 W-MOD and
-  master summers = p.47, SD333 CV DMUX = p.46, SD332 DAC/ADC/tune = p.45). `[S3 2-5]` =
+  master summers rev 3.0 = p.47, SD354 W-MOD and master summers rev 3.2 = p.108, SD333 CV
+  DMUX = p.46, SD332 DAC/ADC/tune = p.45). `[S3 2-5]` =
   CM1000D operation manual (rev 3.3), manual page. `[S5 p3]` = CEM3340/3345 datasheet page.
   `[S10 p6]` = V3320 datasheet page (substitute for the missing CEM3320 sheet). `[D-0xx]` =
   DECISIONS.md entry.
 - **Scope.** Rev 3.0–3.2 analog voice and computer (S/N 1301 and up) [S2 i]; rev 3.3 only
   adds program memory (40 → 120 programs) [S2 13-1] and does not change the voice. Rev 3.2
   serial interface and remote PITCH/MOD inputs are out of scope (no UI) [S2 8-2].
+- **Revision checks.** The rev 3.1/3.2 supplements were checked: theory (section 8), sheets
+  (section 10) and parts changes (section 12). The only analog change is the PCB 3 wheel-mod
+  and master-summer sheet (SD354 replaces SD334); this spec follows rev 3.2 there
+  [S2 8-4; S2 10-1; S2 12-1; D-012]. All other analog sheets are the rev 3.0 ones.
 - **Panel scale.** Knobs are marked 0–10 [S3 2-4]. "Knob value" below means that 0–10 scale.
 - **Voltages.** "CV" values are the voltages on the schematics; 1 V/octave for oscillators
   and filters [S2 2-8; S2 2-9].
@@ -57,7 +62,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 
 ### 2.3 CV classes
 - **Common analog CVs** (shared by all voices, built in the master summers on PCB 3): A SUM,
-  B SUM, PW A SUM, PW B SUM, FILT SUM CV [S2 2-7; SD334].
+  B SUM, PW A SUM, PW B SUM, FILT SUM CV [S2 2-7; SD354].
 - **Patch CVs** (computer outputs, same value on all five voices): envelope times and
   levels, MIX OSC A/B, P-MOD amounts, FILT RES, FILT ENV AMT, etc. [S2 2-7].
 - **Individual CVs** (computer outputs, one per VCO or VCF): ten OSC S/H CVs and five FILT
@@ -71,31 +76,33 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 ### 2.4 Pitch and filter CV sums
 - OSC A frequency CV = OSC S/H (keyboard + OSC A FREQ knob + tune bias) + A SUM CV (master
   tune, pitch wheel, wheel-mod, unison/glide keyboard CV) + P-MOD FREQ A [S2 2-7; S2 2-8;
-  SD431; SD334].
+  SD431; SD354].
 - OSC B frequency CV = OSC S/H (keyboard if OSC B KBD on + OSC B FREQ + FINE + tune bias) +
   B SUM CV (master tune, pitch wheel, wheel-mod, LO FREQ offset, unison KBD if OSC B KBD on)
-  [S2 2-7; S2 2-8; SD334].
+  [S2 2-7; S2 2-8; SD354].
 - Filter cutoff CV = FILT S/H (keyboard, when FILT KBD on) + FILT SUM CV (CUTOFF knob,
   wheel-mod, FILTER CV IN jack, unison KBD if FILT KBD on) + P-MOD FILT + FILT ENV AMT × filter
-  envelope [S2 2-7; S2 2-9; SD431; SD334].
-- Master summer inputs use matched 100 kΩ resistors (1 V in = 1 V out) [SD334].
+  envelope [S2 2-7; S2 2-9; SD431; SD354].
+- Master summer inputs use matched 100 kΩ resistors (1 V in = 1 V out) [SD354].
 
 ### 2.5 Modulation routing
 - **WHEEL-MOD:** sources LFO and pink noise, crossfaded by SOURCE MIX (0 = all LFO, 10 = all
-  noise) with one CV driving the two VCAs in opposite directions [S3 2-9; S2 2-7; SD334].
-- The mixed WHEEL-MOD signal is scaled by the MOD wheel (a passive pot fed with the mixed
-  signal) and buffered [SD334; S3 1-3].
+  noise) with one CV driving the two VCAs in opposite directions [S3 2-9; S2 2-7; SD354].
+- The mixed WHEEL-MOD signal is scaled by a VCA (3280, U381) whose control current follows
+  the MOD wheel (pot from +15 V, summed by U374, Q310), then buffered; rev 3.0 used a passive
+  pot instead [SD354; SD334; S2 8-4; D-012].
 - WHEEL-MOD destinations (switches, any combination): FREQ A, FREQ B, PW A, PW B, FILTER;
-  applied identically to all voices through the master summers [S3 2-9; S2 2-7; SD334].
+  applied identically to all voices through the master summers [S3 2-9; S2 2-7; SD354].
 - WHEEL-MOD summing resistors: FREQ A 182 kΩ, FREQ B 182 kΩ, FILT 13.3 kΩ, PW A 15 kΩ,
-  PW B 15 kΩ (against 100 kΩ unity inputs); absolute depths at full wheel are UNVERIFIED
-  [SD334; D-008].
+  PW B 15 kΩ (against 100 kΩ unity inputs); the source level at full wheel is UNVERIFIED;
+  depths follow from spec/routing.json [SD354; D-008].
 - **POLY-MOD (per voice):** sources filter envelope (FILT ENV amount VCA) and OSC B (OSC B
   amount VCA), summed into a P-MOD buffer [S3 2-9; S2 2-8; SD431].
 - POLY-MOD destinations (switches): FREQ A, PW A, FILTER [S3 2-9; S2 2-8].
 - P-MOD summing resistors: FREQ A 301 kΩ (vs 100 kΩ pitch inputs → 0.332 oct/V), PW A
   30.1 kΩ into the PW summer, FILT 54.9 kΩ into the filter summer (vs 100 kΩ → 1.82 oct/V);
-  maximum source levels are UNVERIFIED [SD431; D-008].
+  maximum source levels are UNVERIFIED; depths follow from spec/routing.json (filter path
+  5.48 × the FREQ A path) [SD431; D-008].
 - The OSC B poly-mod source mixes the waveforms switched on at OSC B (saw 150 kΩ, pulse
   200 kΩ, triangle via level shifter 150 kΩ), so with no OSC B waveform on there is no OSC B
   modulation [SD431; S3 2-5].
@@ -104,18 +111,20 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - **Pitch wheel:** adds to A SUM and B SUM (all voices), range about ±a fifth, centre detent;
   disabled during TUNE [S3 1-3; S2 2-7; S2 4-5].
 - **Pitch wheel deadband:** two antiparallel 1N914 diodes in series with the wheel wiper
-  (labelled PW DEADBAND); range and deadband width are UNVERIFIED [SD334; D-008].
-- **MASTER TUNE:** front-panel pot into the master summers, disabled during TUNE; range is
-  UNVERIFIED [S2 2-7; SD334; D-008].
+  (labelled PW DEADBAND), then 100 kΩ into a 24.9 kΩ summer (gain 0.249); the wheel's
+  voltage swing and so the deadband width are UNVERIFIED [SD354; D-008; D-012].
+- **MASTER TUNE:** front-panel pot (0–5 V) through 1 MΩ into the 24.9 kΩ summer = 0.125 V
+  span (±0.75 semitone), disabled during TUNE [S2 2-7; SD354; D-012].
 - **Glide:** acts on the UNISON CV only, so glide works only in UNISON mode [S2 2-7; S3 2-9].
 - **External inputs** (back panel): FILTER CV IN adds to filter cutoff (to +10 V); AMPLIFIER
-  CV IN replaces the VOLUME CV source (to +10 V) [S3 3-1; S2 2-10; SD334].
+  CV IN (to +10 V) replaces the voltage feeding the top of the VOLUME pot, which still
+  scales it [S3 3-1; S2 2-10; SD354]. Both are out of scope (no UI).
 
 ### 2.6 Unison routing
 - In UNISON the keyboard CV is removed from the OSC S/Hs and the UNISON CV (lowest held key)
   drives all voices through the glide circuit and the master summers [S2 2-6; S2 2-17;
   S2 2-8].
-- In UNISON the OSC B KBD and FILT KBD switches act in the master summers [S2 2-7; SD334].
+- In UNISON the OSC B KBD and FILT KBD switches act in the master summers [S2 2-7; SD354].
 
 ## 3. Oscillators
 
@@ -170,13 +179,13 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   [S3 2-4].
 
 ### 3.5 LFO
-- CEM3340, timing capacitor 0.1 µF mylar 5 % [SD334].
+- CEM3340, timing capacitor 0.1 µF mylar 5 % [SD354].
 - Frequency range about 0.04 Hz to 20 Hz [S3 2-9].
 - LFO FREQ CV enters through 110 kΩ (≈ 0.91 oct/V), so 0–10 V spans ≈ 9.1 octaves,
-  matching 0.04–20 Hz (9.0 octaves) [SD334; S3 2-9].
+  matching 0.04–20 Hz (9.0 octaves) [SD354; S3 2-9].
 - Shapes: saw, triangle, square, each switched; square is fixed at 50 % [S3 2-9; S2 2-8].
 - Shapes are summed through resistors when several are on (triangle 160 kΩ, square 200 kΩ,
-  saw via level shifter); relative levels are UNVERIFIED [SD334; D-008].
+  saw via level shifter); relative levels are UNVERIFIED [SD354; D-008].
 - The LFO is not keyboard-controlled and free-runs (not retriggered by keys) [S2 2-8].
 
 ### 3.6 Tracking and tuning
@@ -301,14 +310,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - The same noise signal reaches all five voices (fully correlated) [SD430; S2 2-9].
 - Noise is described as white [S3 2-6; SD430].
 - Wheel-mod noise: a second "5837" (U375) through a one-pole low-pass (47 kΩ in, 100 kΩ ∥
-  0.01 µF feedback → corner 159 Hz), labelled pink [SD334].
+  0.01 µF feedback → corner 159 Hz), labelled pink [SD354].
 - The noise IC's sequence length and clock are UNVERIFIED; model as seeded white noise
   [D-008].
 
 ### 5.5 Output stage
 - Voice outputs (each through its VOICE VOLUME trimmer, 25 kΩ) sum via 39 kΩ resistors into
   the voice summer [SD430; SD431].
-- VOLUME VCA (3280) controlled by VOLUME knob or AMPLIFIER CV IN; non-polar coupling; NE5534
+- VOLUME VCA (3280) controlled by the VOLUME pot (fed by +5 V or AMPLIFIER CV IN); non-polar coupling; NE5534
   output buffer with 560 Ω series resistor [SD430; S2 2-10].
 - A-440 reference: 2.5 MHz / 5682 = 439.99 Hz square wave summed into the output stage
   [S2 2-20; SD430].
@@ -347,7 +356,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Cutoff knob steps are therefore 1 semitone of cutoff; filter keyboard tracking is also in
   semitone steps [S2 2-9; S2 2-16].
 - Not stepped: wheel-mod (LFO, noise, wheel), pitch wheel, master tune, glide output and
-  envelope outputs, which are analog [S2 2-7; SD334].
+  envelope outputs, which are analog [S2 2-7; SD354].
 
 ### 6.4 Switches, keyboard and gates
 - Switches and keys share a scanned matrix with n-key rollover [S2 2-15].
@@ -376,11 +385,11 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 ### 6.7 Glide
 - Glide is an OTA slew limiter (3280 + 0.1 µF mylar) on the UNISON CV; the input is
   clamped by diodes, so large steps slew at a constant rate (linear in volts = constant
-  octaves per second) and small steps approach exponentially [S2 2-9; SD334].
+  octaves per second) and small steps approach exponentially [S2 2-9; SD354].
 - GLIDE knob CV (0–10 V) → 100 kΩ / 2.7 kΩ divider → exponential current source, so the
-  rate spans about 4.4 decades over the knob [SD334].
+  rate spans about 4.4 decades over the knob [SD354].
 - GLIDE 0: the keyboard CV steps instantly; service test: GLIDE 6 medium, GLIDE 10 slowest
-  (about 5 s, interval illegible) [S3 2-8; S2 4-5].
+  (about 5 s, interval illegible) [S3 2-9; S2 4-5].
 - Rate law used: [D-010].
 
 ### 6.8 Programs and other digital features
@@ -404,7 +413,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Absolute pitch reference (0 V = C0) | 3.3 | [D-005] |
 | Envelope time law, attack target, retrigger level | 5.1 | [D-006] |
 | Knob code range and semitone/fine mappings | 6.2 | [D-007] |
-| Wheel-mod and poly-mod depths, filter env depth, LFO shape levels, pitch wheel and master tune ranges, noise IC details, output level | 2.5, 3.5, 4.4, 5.4, 5.5 | [D-008] |
+| Wheel-mod and poly-mod source levels (depths in spec/routing.json), filter env depth, LFO shape levels, pitch wheel range and deadband, noise IC details, output level | 2.5, 3.5, 4.4, 5.4, 5.5 | [D-008] |
+| Which revision of the wheel-mod and master-summer circuit | 1, 2.5 | [D-012] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |
