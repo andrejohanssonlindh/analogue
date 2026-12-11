@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""P12.1/P12.2: render every factory preset with a demo phrase for its kind and measure it.
+
+Writes reports/presets/<name>.wav (gitignored) and reports/presets.json: per preset the
+peak, RMS, non-finite count and integrated loudness (ITU-R BS.1770-4: K-weighting,
+400 ms blocks, 75 % overlap, -70 LUFS absolute and -10 LU relative gates), plus the
+set's median loudness and each preset's distance from it.
+
+Usage: tools/render_presets.py [--only <substring>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import lfilter
+
+ROOT = Path(__file__).resolve().parents[1]
+RATE = 48_000
+SEED = 1
+
+
+def _on(t, n, v=100):
+    return {"t": t, "type": "note_on", "note": n, "velocity": v}
+
+
+def _off(t, n):
+    return {"t": t, "type": "note_off", "note": n}
+
+
+def _set(t, i, v):
+    return {"t": t, "type": "set", "id": i, "value": v}
+
+
+def _phrase(notes, step, gate):
+    ev = []
+    for i, n in enumerate(notes):
+        ev += [_on(i * step, n), _off(i * step + gate, n)]
+    return ev
+
+
+CHORD = [48, 55, 60, 64]
+DEMOS = {
+    # 2.5 s chord, then the release tail.
+    "chord": lambda: {"duration_s": 5.0, "events": [_on(0, n) for n in CHORD] + [_off(2.5, n) for n in CHORD]},
+    "chord-wheel": lambda: {"duration_s": 5.0, "events": [_on(0, n) for n in CHORD]
+                            + [_set(1.0, "mod_wheel", 0.7)] + [_off(2.5, n) for n in CHORD]},
+    # Overlapping notes so unison presets glide.
+    "lead": lambda: {"duration_s": 3.5, "events": _phrase([60, 64, 67, 72, 67, 64], 0.4, 0.45)},
+    "lead-wheel": lambda: {"duration_s": 3.5, "events": [_set(0.0, "mod_wheel", 0.0), _set(1.2, "mod_wheel", 0.6)]
+                           + _phrase([60, 64, 67, 72, 67, 64], 0.4, 0.45)},
+    "bass": lambda: {"duration_s": 3.0, "events": _phrase([48, 48, 55, 53, 48, 60], 0.4, 0.25)},
+    "bass-wheel": lambda: {"duration_s": 3.0, "events": [_set(0.0, "mod_wheel", 0.5)]
+                           + _phrase([48, 48, 55, 53, 48, 60], 0.4, 0.25)},
+    "bells": lambda: {"duration_s": 4.0, "events": _phrase([72, 79, 76, 84], 0.6, 0.1)},
+    "hits": lambda: {"duration_s": 2.5, "events": _phrase([48, 48, 50, 48, 45, 48], 0.35, 0.05)},
+}
+
+# K-weighting at 48 kHz (BS.1770-4, table 1 and 2).
+K1 = ([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585])
+K2 = ([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621])
+
+
+def integrated_lufs(x: np.ndarray) -> float:
+    """Mono integrated loudness, LUFS. -inf for silence."""
+    y = lfilter(*K2, lfilter(*K1, x.astype(np.float64)))
+    block, hop = int(0.4 * RATE), int(0.1 * RATE)
+    if len(y) < block:
+        return float("-inf")
+    z = np.array([np.mean(y[i:i + block] ** 2) for i in range(0, len(y) - block + 1, hop)])
+    lk = -0.691 + 10 * np.log10(np.maximum(z, 1e-30))
+    g = z[lk > -70.0]
+    if g.size == 0:
+        return float("-inf")
+    rel = -0.691 + 10 * np.log10(np.mean(g)) - 10.0
+    g = z[(lk > -70.0) & (lk > rel)]
+    return float(-0.691 + 10 * np.log10(np.mean(g)))
+
+
+def render_exe() -> Path:
+    subprocess.run(["cargo", "build", "-q", "--release", "-p", "render"], cwd=ROOT, check=True)
+    exe = ROOT / "target" / "release" / "render.exe"
+    return exe if exe.exists() else exe.with_suffix("")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    index = json.loads((ROOT / "presets" / "index.json").read_text(encoding="utf-8"))["presets"]
+    exe = render_exe()
+    out_dir = ROOT / "reports" / "presets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    with tempfile.TemporaryDirectory() as t:
+        for e in index:
+            if a.only and a.only.lower() not in e["name"].lower():
+                continue
+            ev = Path(t) / "events.json"
+            ev.write_text(json.dumps(DEMOS[e["demo"]]()), encoding="utf-8")
+            wav = out_dir / (Path(e["file"]).stem + ".wav")
+            subprocess.run([str(exe), "--patch", str(ROOT / "presets" / e["file"]), "--events", str(ev),
+                            "--out", str(wav), "--sample-rate", str(RATE), "--seed", str(SEED)],
+                           cwd=ROOT, check=True, capture_output=True)
+            x, _ = sf.read(wav, dtype="float32")
+            finite = np.isfinite(x)
+            xf = np.where(finite, x, 0.0)
+            rows.append({
+                "file": e["file"], "name": e["name"], "category": e["category"], "demo": e["demo"],
+                "sha256": hashlib.sha256((ROOT / "presets" / e["file"]).read_bytes()).hexdigest()[:16],
+                "peak": round(float(np.max(np.abs(xf))), 4),
+                "rms": round(float(np.sqrt(np.mean(xf.astype(np.float64) ** 2))), 5),
+                "non_finite": int((~finite).sum()),
+                "lufs": round(integrated_lufs(xf), 2),
+            })
+            print(f"{e['name']:<20} peak {rows[-1]['peak']:.3f}  {rows[-1]['lufs']:7.2f} LUFS")
+    med = float(np.median([r["lufs"] for r in rows]))
+    for r in rows:
+        r["lu_from_median"] = round(r["lufs"] - med, 2)
+    if not a.only:
+        rep = {"sample_rate": RATE, "seed": SEED, "median_lufs": round(med, 2), "presets": rows}
+        (ROOT / "reports" / "presets.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+    print(f"median {med:.2f} LUFS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

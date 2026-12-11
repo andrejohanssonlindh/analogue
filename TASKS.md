@@ -133,12 +133,12 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P11.8 Phase 11 verifier sign-off (deps: P11.3, P11.4, P11.5, P11.6, P11.7) — verifier PASS logged
 
 ## Phase 12 — Presets
-- [ ] P12.1 Write ≥ 24 original patches covering PLAN §5 P12 list (deps: P9.6) — all load; renders in reports/presets/
-- [ ] P12.2 Level consistency and clipping check (deps: P12.1) — within ±3 LU of median unless noted
+- [x] P12.1 Write ≥ 24 original patches covering PLAN §5 P12 list (deps: P9.6) — all load; renders in reports/presets/
+- [x] P12.2 Level consistency and clipping check (deps: P12.1) — within ±3 LU of median unless noted
 
 ## Phase 13 — Hardening and performance
 - [ ] P13.1 Full fuzz: 10,000 random + 50 extreme cases (deps: P9.6) — 0 failures
-- [ ] P13.2 60-minute stability render (deps: P9.6) — no DC/level growth; drift within slop
+- [x] P13.2 60-minute stability render (deps: P9.6) — no DC/level growth; drift within slop
 - [ ] P13.3 Profiling + SIMD across voices where it pays off (deps: P10.7) — before/after numbers in DECISIONS
 - [ ] P13.4 Automatic quality fallback on CPU overload (deps: P10.5) — Playwright test with simulated overload
 

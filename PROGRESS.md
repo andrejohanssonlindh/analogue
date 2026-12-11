@@ -112,3 +112,6 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P5.13 notes answered (D-044): 2x vs 4x low-cutoff ripple identical (0.60 max both), diff -24..-42 dB -> resonance ringing, not an artifact; no DSP change
 2026-12-11 P5.13a listening guide (web/audition/guide.html): 8 pairs, each defect measured present/absent (9 pytest), Playwright chromium+webkit
 2026-12-11 P9.6 verifier PASS (check.py exit 0; fuzz 1000/0 failures; native 7.33x; tuning, retune, determinism spot checks). Notes fixed: Retune now covers voices above the count (test retune_covers_voices_above_the_count), setting_slop dead code removed, cpu-bench.json threshold_min 40 -> 5
+2026-12-11 P12.1 27 original presets (presets/factory, index with category/demo): bells 4, sync leads 3, resonant basses 4, pads 4, unison 3, percussion 4, LO FREQ mod 3, brass, keys; all validate and render (reports/presets/, reports/presets.json), 0 non-finite
+2026-12-11 P12.2 levels tuned: 25/27 within ±3 LU of median -30.25 LUFS (BS.1770 meter, checked against the -3.01 LKFS reference); 2 noted exceptions (Squelch -5.3, Closed Hat -11.6 LU); max peak 0.19
+2026-12-11 P13.2 60-min held chord, slow modulation, slop 1: level worst minute 0.18 dB, last vs first 10 min -0.03 dB, DC 2.2e-5, drift RMS 1.59 cents (peak 5.84); thresholds D-047

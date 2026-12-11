@@ -1,0 +1,196 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-glass-bell.json",
+      "name": "Glass Bell",
+      "category": "bell",
+      "demo": "bells",
+      "notes": "Osc B at an inharmonic interval frequency-modulates Osc A."
+    },
+    {
+      "file": "factory/02-tine-clang.json",
+      "name": "Tine Clang",
+      "category": "bell",
+      "demo": "bells",
+      "notes": "Strong poly-mod with a fast filter decay: a struck metal tine."
+    },
+    {
+      "file": "factory/03-chime-cluster.json",
+      "name": "Chime Cluster",
+      "category": "bell",
+      "demo": "chord",
+      "notes": "Poly-mod from both the filter envelope and Osc B, so the spectrum settles as the note decays."
+    },
+    {
+      "file": "factory/04-hollow-gong.json",
+      "name": "Hollow Gong",
+      "category": "bell",
+      "demo": "bells",
+      "notes": "Low inharmonic FM into a resonant filter."
+    },
+    {
+      "file": "factory/05-sync-sweep.json",
+      "name": "Sync Sweep",
+      "category": "sync-lead",
+      "demo": "lead",
+      "notes": "Hard sync; the filter envelope sweeps Osc A's pitch through poly-mod."
+    },
+    {
+      "file": "factory/06-sync-scream.json",
+      "name": "Sync Scream",
+      "category": "sync-lead",
+      "demo": "lead-wheel",
+      "notes": "Sync with the mod wheel bringing in LFO on Osc A pitch; bright and resonant."
+    },
+    {
+      "file": "factory/07-sync-brass.json",
+      "name": "Sync Brass",
+      "category": "sync-lead",
+      "demo": "chord",
+      "notes": "Soft-attack sync for chords; the envelope opens the filter and bends the sync."
+    },
+    {
+      "file": "factory/08-rubber-bass.json",
+      "name": "Rubber Bass",
+      "category": "bass",
+      "demo": "bass",
+      "notes": "Two detuned saws an octave down into a resonant filter with a short envelope."
+    },
+    {
+      "file": "factory/09-squelch.json",
+      "name": "Squelch",
+      "category": "bass",
+      "demo": "bass",
+      "notes": "One saw, high resonance, fast filter decay.",
+      "level_note": "Intended: about 5 LU under the set. Resonance 5 thins the ladder's passband, as on the instrument; the squelch is the point of the patch."
+    },
+    {
+      "file": "factory/10-sub-pluck.json",
+      "name": "Sub Pluck",
+      "category": "bass",
+      "demo": "bass",
+      "notes": "Narrow pulse over a square two octaves down; plucked."
+    },
+    {
+      "file": "factory/11-wheel-wah-bass.json",
+      "name": "Wheel Wah Bass",
+      "category": "bass",
+      "demo": "bass-wheel",
+      "notes": "Resonant bass; the mod wheel brings in LFO on the cutoff."
+    },
+    {
+      "file": "factory/12-warm-drift-pad.json",
+      "name": "Warm Drift Pad",
+      "category": "pad",
+      "demo": "chord",
+      "notes": "Detuned saws with slow envelopes; voice-to-voice slop gives the movement."
+    },
+    {
+      "file": "factory/13-pulse-strings.json",
+      "name": "Pulse Strings",
+      "category": "pad",
+      "demo": "chord-wheel",
+      "notes": "Two pulse waves; the mod wheel adds LFO pulse-width modulation."
+    },
+    {
+      "file": "factory/14-glacier.json",
+      "name": "Glacier",
+      "category": "pad",
+      "demo": "chord",
+      "notes": "Slow filter swell with resonance; Osc B triangle an octave up."
+    },
+    {
+      "file": "factory/15-breath-choir.json",
+      "name": "Breath Choir",
+      "category": "pad",
+      "demo": "chord",
+      "notes": "Narrow pulses with a little noise; vowel-like resonant filter."
+    },
+    {
+      "file": "factory/16-unison-glide-lead.json",
+      "name": "Unison Glide Lead",
+      "category": "unison-lead",
+      "demo": "lead",
+      "notes": "All voices on one note with glide; detuned saws."
+    },
+    {
+      "file": "factory/17-unison-sub-bass.json",
+      "name": "Unison Sub Bass",
+      "category": "unison-lead",
+      "demo": "bass",
+      "notes": "Unison bass with a short glide."
+    },
+    {
+      "file": "factory/18-unison-sync-lead.json",
+      "name": "Unison Sync Lead",
+      "category": "unison-lead",
+      "demo": "lead",
+      "notes": "Unison and sync together, with glide."
+    },
+    {
+      "file": "factory/19-noise-snare.json",
+      "name": "Noise Snare",
+      "category": "percussion",
+      "demo": "hits",
+      "notes": "Noise and a pitched body through a fast envelope."
+    },
+    {
+      "file": "factory/20-closed-hat.json",
+      "name": "Closed Hat",
+      "category": "percussion",
+      "demo": "hits",
+      "notes": "Bright noise, very short.",
+      "level_note": "Intended: a short noise tick, about 12 LU under the set, so it sits under the other sounds."
+    },
+    {
+      "file": "factory/21-tom-drop.json",
+      "name": "Tom Drop",
+      "category": "percussion",
+      "demo": "hits",
+      "notes": "The filter envelope drops Osc A's pitch through poly-mod."
+    },
+    {
+      "file": "factory/22-noise-clap.json",
+      "name": "Noise Clap",
+      "category": "percussion",
+      "demo": "hits",
+      "notes": "Open noise burst with a short tail."
+    },
+    {
+      "file": "factory/23-lo-osc-vibrato.json",
+      "name": "Lo Osc Vibrato",
+      "category": "lofreq-mod",
+      "demo": "lead",
+      "notes": "Osc B in LO FREQ is a per-voice vibrato through poly-mod."
+    },
+    {
+      "file": "factory/24-lo-osc-pulse-pad.json",
+      "name": "Lo Osc Pulse Pad",
+      "category": "lofreq-mod",
+      "demo": "chord",
+      "notes": "LO FREQ Osc B sweeps Osc A's pulse width, voice by voice."
+    },
+    {
+      "file": "factory/25-lo-osc-wobble.json",
+      "name": "Lo Osc Wobble",
+      "category": "lofreq-mod",
+      "demo": "chord",
+      "notes": "LO FREQ Osc B saw on the cutoff: each voice wobbles at its own phase."
+    },
+    {
+      "file": "factory/26-brass-section.json",
+      "name": "Brass Section",
+      "category": "brass",
+      "demo": "chord",
+      "notes": "Saws with a filter attack; the classic polysynth brass gesture, our own setting."
+    },
+    {
+      "file": "factory/27-soft-keys.json",
+      "name": "Soft Keys",
+      "category": "keys",
+      "demo": "chord",
+      "notes": "Pulse plus Osc B triangle an octave up; decaying like an electric piano."
+    }
+  ]
+}
