@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "controls.schema.json",
+  "title": "Panel controls (single source of truth for parameters)",
+  "type": "object",
+  "required": ["version", "sections", "controls"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "integer", "minimum": 1},
+    "notes": {"type": "string"},
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "label": {"type": "string"}
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/control"}
+    }
+  },
+  "$defs": {
+    "control": {
+      "type": "object",
+      "required": ["id", "label", "label_hw", "section", "kind", "scope", "programmable",
+                   "sources", "unverified"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "label": {"type": "string", "minLength": 1},
+        "label_hw": {"type": "string", "minLength": 1},
+        "section": {"type": "string"},
+        "kind": {"enum": ["knob", "switch", "wheel", "button", "pedal"]},
+        "scope": {"enum": ["patch", "global", "performance", "action"]},
+        "programmable": {"type": "boolean"},
+        "panel": {
+          "type": "object",
+          "required": ["min", "max", "default"],
+          "additionalProperties": false,
+          "properties": {
+            "min": {"type": "number"},
+            "max": {"type": "number"},
+            "default": {"type": "number"},
+            "detent": {"type": "number"}
+          }
+        },
+        "default_on": {"type": "boolean"},
+        "value": {
+          "type": "object",
+          "required": ["unit", "curve", "at_min", "at_max"],
+          "additionalProperties": false,
+          "properties": {
+            "unit": {"type": "string"},
+            "curve": {"enum": ["linear", "exp", "stepped"]},
+            "at_min": {"type": "number"},
+            "at_max": {"type": "number"},
+            "note": {"type": "string"}
+          }
+        },
+        "taper": {"enum": ["linear", "exponential", "stepped", "switch", "momentary"]},
+        "resolution": {
+          "type": "object",
+          "required": ["stored_levels"],
+          "additionalProperties": false,
+          "properties": {
+            "stored_levels": {"type": ["integer", "null"], "minimum": 2},
+            "note": {"type": "string"}
+          }
+        },
+        "program": {
+          "type": "object",
+          "required": ["byte"],
+          "additionalProperties": false,
+          "properties": {"byte": {"type": "integer", "minimum": 0, "maximum": 23}}
+        },
+        "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "unverified": {"type": "boolean"},
+        "decision": {"type": "string", "pattern": "^D-[0-9]{3}$"},
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"enum": ["knob", "wheel"]}}},
+          "then": {"required": ["panel", "value", "taper", "resolution"]}
+        },
+        {
+          "if": {"properties": {"kind": {"enum": ["switch", "pedal"]}}},
+          "then": {"required": ["default_on"]}
+        }
+      ]
+    }
+  }
+}

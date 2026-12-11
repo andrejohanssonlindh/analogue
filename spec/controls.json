@@ -1,0 +1,1566 @@
+{
+  "version": 1,
+  "notes": "Single source of truth for parameters (CLAUDE.md). Hardware facts cite spec/sources.md IDs or DECISIONS entries; see spec/SPEC.md. Panel units are the hardware 0-10 dial unless stated. Defaults are this project's init patch, not hardware facts.",
+  "sections": [
+    {
+      "id": "master",
+      "label": "Master"
+    },
+    {
+      "id": "poly_mod",
+      "label": "Poly-Mod"
+    },
+    {
+      "id": "lfo",
+      "label": "LFO"
+    },
+    {
+      "id": "wheel_mod",
+      "label": "Wheel-Mod"
+    },
+    {
+      "id": "osc_a",
+      "label": "Oscillator A"
+    },
+    {
+      "id": "osc_b",
+      "label": "Oscillator B"
+    },
+    {
+      "id": "mixer",
+      "label": "Mixer"
+    },
+    {
+      "id": "filter",
+      "label": "Filter"
+    },
+    {
+      "id": "amplifier",
+      "label": "Amplifier"
+    },
+    {
+      "id": "performance",
+      "label": "Glide / Unison / Release"
+    },
+    {
+      "id": "wheels",
+      "label": "Wheels"
+    }
+  ],
+  "controls": [
+    {
+      "id": "pmod_filt_env",
+      "label": "Filter Env",
+      "label_hw": "P-MOD FILT ENV",
+      "section": "poly_mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "fraction of max depth",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "depth at 10 per D-008"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 20
+      },
+      "sources": [
+        "S3 2-9",
+        "SD431",
+        "D-008",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "pmod_osc_b",
+      "label": "Osc B",
+      "label_hw": "P-MOD OSC B",
+      "section": "poly_mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "fraction of max depth",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "depth at 10 per D-008"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 19
+      },
+      "sources": [
+        "S3 2-9",
+        "SD431",
+        "D-008",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "pmod_freq_a",
+      "label": "Freq A",
+      "label_hw": "POLY-MOD FREQ A",
+      "section": "poly_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 8
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-8",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "pmod_pw_a",
+      "label": "PW A",
+      "label_hw": "POLY-MOD PW A",
+      "section": "poly_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 9
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-8",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "pmod_filter",
+      "label": "Filter",
+      "label_hw": "POLY-MOD FILT",
+      "section": "poly_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 10
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-9",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "lfo_freq",
+      "label": "Frequency",
+      "label_hw": "LFO FREQ",
+      "section": "lfo",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.04,
+        "at_max": 20.0
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 17
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "lfo_saw",
+      "label": "Saw",
+      "label_hw": "LFO SAW",
+      "section": "lfo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 11
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "lfo_tri",
+      "label": "Triangle",
+      "label_hw": "LFO TRI",
+      "section": "lfo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "program": {
+        "byte": 12
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "lfo_square",
+      "label": "Square",
+      "label_hw": "LFO SQUARE",
+      "section": "lfo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 13
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-8",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_source_mix",
+      "label": "Source Mix",
+      "label_hw": "W-MOD SOURCE MIX",
+      "section": "wheel_mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "noise fraction (0 = LFO, 1 = noise)",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 18
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-7",
+        "SD334",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_freq_a",
+      "label": "Freq A",
+      "label_hw": "W-MOD FREQ A",
+      "section": "wheel_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 16
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_freq_b",
+      "label": "Freq B",
+      "label_hw": "W-MOD FREQ B",
+      "section": "wheel_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 17
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_pw_a",
+      "label": "PW A",
+      "label_hw": "W-MOD PW A",
+      "section": "wheel_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 18
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_pw_b",
+      "label": "PW B",
+      "label_hw": "W-MOD PW B",
+      "section": "wheel_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 19
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "wmod_filter",
+      "label": "Filter",
+      "label_hw": "W-MOD FILT",
+      "section": "wheel_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 20
+      },
+      "sources": [
+        "S3 2-9",
+        "SD334",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_a_freq",
+      "label": "Frequency",
+      "label_hw": "OSC A FREQ",
+      "section": "osc_a",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "semitones above C0 at key C0",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 48
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 21
+      },
+      "sources": [
+        "S3 2-4",
+        "S2 2-8",
+        "S2 4-3",
+        "D-005",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-007"
+    },
+    {
+      "id": "osc_a_sync",
+      "label": "Sync",
+      "label_hw": "OSC A SYNC",
+      "section": "osc_a",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 2
+      },
+      "sources": [
+        "S3 2-4",
+        "S2 2-8",
+        "SD431",
+        "S2 9-5"
+      ],
+      "unverified": true,
+      "decision": "D-011"
+    },
+    {
+      "id": "osc_a_saw",
+      "label": "Saw",
+      "label_hw": "OSC A SAW",
+      "section": "osc_a",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "program": {
+        "byte": 1
+      },
+      "sources": [
+        "S3 2-4",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_a_pulse",
+      "label": "Pulse",
+      "label_hw": "OSC A PULSE",
+      "section": "osc_a",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 0
+      },
+      "sources": [
+        "S3 2-4",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_a_pw",
+      "label": "Pulse Width",
+      "label_hw": "OSC A PW",
+      "section": "osc_a",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "% duty",
+        "curve": "linear",
+        "at_min": 1,
+        "at_max": 99,
+        "note": "pulse can vanish at the extremes (S3 2-4)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 13
+      },
+      "sources": [
+        "S3 2-4",
+        "S5 p2",
+        "SD431",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_freq",
+      "label": "Frequency",
+      "label_hw": "OSC B FREQ",
+      "section": "osc_b",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "semitones above C0 at key C0",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 48
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 22
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 2-8",
+        "S2 4-4",
+        "D-005",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-007",
+      "notes": "with LO FREQ on: -7.5 V offset and doubled knob range (0.09-46 Hz, D-005)"
+    },
+    {
+      "id": "osc_b_fine",
+      "label": "Fine",
+      "label_hw": "OSC B FINE",
+      "section": "osc_b",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "semitones",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 23
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 4-4",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-007"
+    },
+    {
+      "id": "osc_b_saw",
+      "label": "Saw",
+      "label_hw": "OSC B SAW",
+      "section": "osc_b",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 3
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_tri",
+      "label": "Triangle",
+      "label_hw": "OSC B TRI",
+      "section": "osc_b",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 4
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 2-8",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_pulse",
+      "label": "Pulse",
+      "label_hw": "OSC B PULSE",
+      "section": "osc_b",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 5
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_pw",
+      "label": "Pulse Width",
+      "label_hw": "OSC B PW",
+      "section": "osc_b",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "% duty",
+        "curve": "linear",
+        "at_min": 1,
+        "at_max": 99
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 11
+      },
+      "sources": [
+        "S3 2-5",
+        "S5 p2",
+        "SD431",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_lo_freq",
+      "label": "Lo Freq",
+      "label_hw": "OSC B LO FREQ",
+      "section": "osc_b",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 21
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 2-8",
+        "S2 4-4",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "osc_b_kbd",
+      "label": "Keyboard",
+      "label_hw": "OSC B KBD",
+      "section": "osc_b",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "program": {
+        "byte": 6
+      },
+      "sources": [
+        "S3 2-5",
+        "S2 2-7",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix_osc_a",
+      "label": "Osc A",
+      "label_hw": "MIX OSC A",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 12
+      },
+      "sources": [
+        "S3 2-6",
+        "S2 2-9",
+        "SD431",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix_osc_b",
+      "label": "Osc B",
+      "label_hw": "MIX OSC B",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 10
+      },
+      "sources": [
+        "S3 2-6",
+        "S2 2-9",
+        "SD431",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix_noise",
+      "label": "Noise",
+      "label_hw": "MIX NOISE",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 14
+      },
+      "sources": [
+        "S3 2-6",
+        "SD430",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "filter_cutoff",
+      "label": "Cutoff",
+      "label_hw": "FILTER CUTOFF",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 8.175798915643707,
+        "at_max": 8372.018089619156,
+        "note": "cutoff with no keyboard tracking or modulation; 1 code = 1 semitone"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 8
+      },
+      "sources": [
+        "S2 4-14",
+        "S2 4-11",
+        "D-005",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-005"
+    },
+    {
+      "id": "filter_resonance",
+      "label": "Resonance",
+      "label_hw": "FILT RESONANCE",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "self-oscillation from about 0.7 (knob 7)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 15
+      },
+      "sources": [
+        "S3 2-7",
+        "S2 4-6",
+        "SD431",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "filter_env_amount",
+      "label": "Env Amount",
+      "label_hw": "FILT ENV AMT",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "octaves at envelope peak",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 8
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 9
+      },
+      "sources": [
+        "S3 2-7",
+        "S2 2-9",
+        "SD431",
+        "D-008",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "filter_kbd",
+      "label": "Keyboard",
+      "label_hw": "FILT KBD",
+      "section": "filter",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 14
+      },
+      "sources": [
+        "S3 2-7",
+        "S2 2-9",
+        "S2 9-5"
+      ],
+      "unverified": false,
+      "notes": "on/off only; on = 100 % (1 V/oct) tracking"
+    },
+    {
+      "id": "filter_attack",
+      "label": "Attack",
+      "label_hw": "FILT ATK",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 0
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "filter_decay",
+      "label": "Decay",
+      "label_hw": "FILT DEC",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 1
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "filter_sustain",
+      "label": "Sustain",
+      "label_hw": "FILT SUS",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 2
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 2-9",
+        "SD430",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "filter_release",
+      "label": "Release",
+      "label_hw": "FILT REL",
+      "section": "filter",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 3
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "amp_attack",
+      "label": "Attack",
+      "label_hw": "AMP ATK",
+      "section": "amplifier",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 4
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "amp_decay",
+      "label": "Decay",
+      "label_hw": "AMP DEC",
+      "section": "amplifier",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 5
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "amp_sustain",
+      "label": "Sustain",
+      "label_hw": "AMP SUS",
+      "section": "amplifier",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 6
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 2-9",
+        "SD430",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "amp_release",
+      "label": "Release",
+      "label_hw": "AMP REL",
+      "section": "amplifier",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.0015135612484362087,
+        "at_max": 47.86300923226385
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 7
+      },
+      "sources": [
+        "S3 2-8",
+        "S2 4-6",
+        "SD430",
+        "D-006",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-006"
+    },
+    {
+      "id": "glide",
+      "label": "Glide",
+      "label_hw": "GLIDE",
+      "section": "performance",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "octaves per second",
+        "curve": "exp",
+        "at_min": 25118.864315095823,
+        "at_max": 1.0,
+        "note": "glide acts in UNISON only"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": 121,
+        "note": "7-bit pot code 0-120 in 83.3 mV DAC steps (D-007)"
+      },
+      "program": {
+        "byte": 16
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 4-5",
+        "SD334",
+        "D-010",
+        "S2 9-5",
+        "D-007"
+      ],
+      "unverified": true,
+      "decision": "D-010"
+    },
+    {
+      "id": "unison",
+      "label": "Unison",
+      "label_hw": "UNISON",
+      "section": "performance",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 7
+      },
+      "sources": [
+        "S3 2-9",
+        "S2 2-7",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "label_hw": "RELEASE",
+      "section": "performance",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "program": {
+        "byte": 15
+      },
+      "sources": [
+        "S3 2-9",
+        "S3 1-4",
+        "S2 9-5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "master_tune",
+      "label": "Master Tune",
+      "label_hw": "MASTER TUNE",
+      "section": "master",
+      "kind": "knob",
+      "scope": "global",
+      "programmable": false,
+      "panel": {
+        "min": -5,
+        "max": 5,
+        "default": 0
+      },
+      "value": {
+        "unit": "semitones",
+        "curve": "linear",
+        "at_min": -3,
+        "at_max": 3
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog, not read by the computer"
+      },
+      "sources": [
+        "S2 2-7",
+        "SD334",
+        "D-008"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "label_hw": "VOLUME",
+      "section": "master",
+      "kind": "knob",
+      "scope": "global",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 7
+      },
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog VOLUME VCA"
+      },
+      "sources": [
+        "S2 2-4",
+        "S2 2-10",
+        "SD334",
+        "D-008"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "a440",
+      "label": "A-440",
+      "label_hw": "A-440",
+      "section": "master",
+      "kind": "switch",
+      "scope": "global",
+      "programmable": false,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "S2 2-20",
+        "S3 1-3"
+      ],
+      "unverified": false,
+      "notes": "439.99 Hz square reference summed into the output"
+    },
+    {
+      "id": "retune",
+      "label": "Retune",
+      "label_hw": "TUNE",
+      "section": "master",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "sources": [
+        "S2 2-19",
+        "S3 1-4"
+      ],
+      "unverified": false,
+      "notes": "re-measures the modelled oscillator offsets; voice assignment restarts at voice 1 (D-009)"
+    },
+    {
+      "id": "pitch_wheel",
+      "label": "Pitch",
+      "label_hw": "PITCH wheel",
+      "section": "wheels",
+      "kind": "wheel",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "detent": 0
+      },
+      "value": {
+        "unit": "semitones",
+        "curve": "linear",
+        "at_min": -7,
+        "at_max": 7,
+        "note": "centre deadband per D-008"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog"
+      },
+      "sources": [
+        "S3 1-3",
+        "S2 4-5",
+        "SD334",
+        "D-008"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "mod_wheel",
+      "label": "Mod",
+      "label_hw": "MOD wheel",
+      "section": "wheels",
+      "kind": "wheel",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "wheel-mod amount",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog"
+      },
+      "sources": [
+        "S3 1-3",
+        "S3 2-9",
+        "SD334",
+        "D-008"
+      ],
+      "unverified": true,
+      "decision": "D-008"
+    },
+    {
+      "id": "release_pedal",
+      "label": "Release Pedal",
+      "label_hw": "RELEASE FOOTSWITCH",
+      "section": "wheels",
+      "kind": "pedal",
+      "scope": "performance",
+      "programmable": false,
+      "default_on": false,
+      "taper": "momentary",
+      "sources": [
+        "S3 1-4"
+      ],
+      "unverified": false,
+      "notes": "active only when RELEASE is off: pressed = programmed release, up = minimum"
+    }
+  ]
+}

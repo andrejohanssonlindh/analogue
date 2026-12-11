@@ -202,6 +202,9 @@ listening tests in the relevant DSP phase, each change logged here):
 - Noise ICs: modelled as seeded white noise (audio) and white noise through a 159 Hz
   one-pole (wheel-mod), from the component values [SD334; SD430].
 - Output: one voice, saw, filter open, sustain 10 → −12 dBFS; five voices sum linearly.
+- VOLUME knob and MOD wheel: linear in amplitude (pot tapers not documented).
+- Poly-mod amount knobs and filter envelope amount: linear in depth (OTA gain linear in CV,
+  [S2 2-9]); the maximum depths above are the knob-10 values.
 
 ## D-009 Voice assignment details (P1.6, 2026-12-11)
 Options considered: rules stated in the manuals only; plus least-recently-used allocation.
