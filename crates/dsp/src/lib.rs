@@ -17,6 +17,7 @@ pub mod denormal;
 pub mod drift;
 pub mod expconv;
 pub mod fastmath;
+pub mod filter;
 #[rustfmt::skip]
 mod minblep_table;
 pub mod osc;

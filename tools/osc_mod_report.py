@@ -103,7 +103,7 @@ def polymod_report() -> dict:
     worst = max(v for w in THRESHOLD_WAVES for k, v in alias[w].items()
                 if int(k.split(":")[2].rstrip("%")) <= 50)
     result = {"mode": "polymod", "alias_db": alias, "worst_saw_pulse_db": worst,
-              "threshold_scope": "depth <= 50 %, f0 <= 2 kHz, saw and pulse",
+              "threshold_scope": "depth <= 50 %, f0 <= 2 kHz, saw and pulse carriers: P-MOD FREQ A modulates only OSC A, which has saw and pulse outputs only (SPEC 2.2, S3 2-4); the triangle carrier is a diagnostic (D-016)",
               "reference": "total harmonic power in 20 Hz-16 kHz (D-016)"}
     (ROOT / "reports" / "osc-polymod.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")

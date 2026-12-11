@@ -5,7 +5,14 @@
 //! new real-time path is added.
 
 use alloc_guard::{GuardAlloc, count_allocations, is_installed};
+use dsp::blep::PolyBlep4;
+use dsp::blosc::{BlOsc, FmBreak, Os2Osc, VoiceOsc};
+use dsp::drift::OscDrift;
+use dsp::expconv::{BiasTable, ExpConverter};
+use dsp::filter::Ladder4;
 use dsp::oversample::{Factor, Oversampler};
+use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
+use dsp::rng::ToleranceProfile;
 use dsp::rng::{RandomWalk, WhiteNoise};
 use dsp::smooth::{Smoother, Steps};
 use engine::{BLOCK_FRAMES, Engine, Event};
@@ -79,6 +86,58 @@ fn realtime_paths_do_not_allocate() {
         for _ in 0..100 {
             noise.fill_uniform(&mut block);
             block[0] += noise.gaussian() + walk.next_value();
+        }
+    });
+
+    // Oscillators (Phase 4): every step variant of the chosen VoiceOsc and the candidates.
+    let mut a: VoiceOsc = BlOsc::new(48_000.0, 0.3, 2.5);
+    let mut b: VoiceOsc = BlOsc::new(48_000.0, 0.7, 2.5);
+    let mut p4: BlOsc<PolyBlep4> = BlOsc::new(48_000.0, 0.1, 2.5);
+    let mut os2 = Os2Osc::new(48_000.0, 0.2, 2.5);
+    let brk = [FmBreak {
+        x: 0.4,
+        before_hz: 600.0,
+        after_hz: 300.0,
+    }];
+    guarded("oscillators", &mut results, || {
+        let mut acc = 0.0f32;
+        for i in 0..20_000 {
+            let ob = b.step(173.0, 2.5);
+            let fa = 440.0 + (i % 50) as f32;
+            let oa = a.step_sync(fa, 1.0 + (i % 3) as f32, b.last_reset());
+            let of = a.step_full(fa, 2.5, Some(0.5), if i % 9 == 0 { &brk } else { &[] });
+            acc += ob.saw + oa.tri + of.pulse;
+            acc += p4.step(fa, 2.5).saw + os2.step(fa, 2.5).pulse;
+        }
+        block[0] = acc;
+    });
+
+    // Pitch path (Phase 4): panel CVs, drift, converter with TUNE biases.
+    let profile = ToleranceProfile::generate(5, 0);
+    let conv = ExpConverter::new(&profile, 0, 1.0);
+    let table = BiasTable::calibrate(|cv| conv.hz(cv));
+    let mut drift = OscDrift::new(5, 0, 0, 1.0, 375.0);
+    guarded("pitch path", &mut results, || {
+        let mut acc = 0.0f32;
+        for i in 0..10_000 {
+            let key = (i % 61) as f32 / 12.0;
+            let mode = OscBMode {
+                keyboard: i % 2 == 0,
+                lo_freq: i % 3 == 0,
+            };
+            let cv = osc_a_cv(key, (i % 121) as u8) + drift.next_v();
+            acc += conv.hz(osc_b_cv(key, 60, 7, mode));
+            acc += conv.hz(cv + table.bias_v(cv));
+        }
+        block[0] = acc;
+    });
+
+    // Filter core (P5.1).
+    let mut lad = Ladder4::new();
+    guarded("filter ladder", &mut results, || {
+        for i in 0..20_000 {
+            lad.set(200.0 + (i % 100) as f32 * 50.0, 96_000.0, 3.0);
+            block[0] = lad.process(if i % 50 < 25 { 1.0 } else { -1.0 });
         }
     });
 

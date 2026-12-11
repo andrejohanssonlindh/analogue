@@ -70,3 +70,5 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P4.8 exponential FM (SPEC 3.1) with piecewise-linear frequency + exact-time FmBreak jumps/corners (BLAMP) (D-016, 3rd approach): poly-mod worst saw/pulse alias -73.1 dB at <=50 % (thr -60), -67.8 at 100 %; osc.sync_polymod.alias_db -72.75
 2026-12-11 P4.9 OSC B LO FREQ (-7.5 V, knob 0-9 V linear) and KEYBOARD off (keyboard CV removed) in dsp::pitch (D-017); BlOsc TwoSum phase accumulation: rendered frequency within 3e-8 at 0.090-8372 Hz; LO FREQ 0.090-46.2 Hz (stated 0.1-40)
 2026-12-11 P4.10 per-oscillator drift walk (1.5 c RMS x slop, tau 60 s, retune zeroes) + seeded start phase (0 at slop 0) (D-018): drift RMS 1.449 c at slop 1, 0 at slop 0, max 6.1 c/1 h; rendered pitch tracks drift within 0.001 c
+2026-12-11 P4.12 alloc guard extended to oscillator steps (step/step_sync/step_full, PolyBlep4, Os2Osc), pitch path (pitch, drift, expconv+bias), filter ladder: realtime.allocations_in_process 0
+2026-12-11 P4.13 D-016 FM threshold scope: saw/pulse only because OSC A has no triangle output [S3 2-4]

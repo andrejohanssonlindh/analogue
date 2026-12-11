@@ -384,7 +384,10 @@ worst saw/pulse carrier at depth ≤ 50 % for OSC B at 110, 440 and 1760 Hz (car
 3520 Hz, stricter than "f0 ≤ 2 kHz"): −72.69 dB after the P4.9 phase fix. Every carrier,
 the triangle included, with carrier ≤ 2 kHz and depth ≤ 50 %: worst −84.9 dB. The triangle
 carrier at 3520 Hz (OSC B 1760 Hz, triangle modulator, 50 %) reads −58.3 dB, above −60
-but outside both scopes. Not measured: the likely cause is the curvature jump at the
+but outside both scopes. The hardware reason the scope is saw/pulse: P-MOD FREQ A
+modulates only OSC A, and OSC A has saw and pulse outputs only [S3 2-4; SD431; SPEC §2.2],
+so a frequency-modulated triangle never reaches the audio path; the triangle-carrier
+rows are a diagnostic of the corrector. Not measured: the likely cause is the curvature jump at the
 triangle's corners under FM (its slope reverses while the frequency is changing), a
 third-order discontinuity that BLAMP does not correct.
 

@@ -54,7 +54,9 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P4.8 FM input (poly-mod/wheel-mod path per SPEC) (deps: P4.6) — poly-mod alias threshold met
 - [x] P4.9 Osc B Lo Freq and keyboard-off modes (deps: P4.6) — range tests per controls.json
 - [x] P4.10 Drift, random start phase, tolerances (slop) (deps: P4.6, P3.4) — drift magnitude within spec at slop 1; zero at slop 0
-- [ ] P4.11 Phase 4 report (alias plots per PLAN §5 P4) + verifier sign-off (deps: P4.7, P4.8, P4.9, P4.10) — verifier PASS logged
+- [ ] P4.11 Phase 4 report (alias plots per PLAN §5 P4) + verifier sign-off (deps: P4.7, P4.8, P4.9, P4.10, P4.12, P4.13) — verifier PASS logged
+- [x] P4.12 Verifier fix: allocation-guard test covers the Phase 4 real-time paths (oscillator steps, pitch path, drift, converter) (deps: P4.10) — realtime.allocations_in_process 0
+- [x] P4.13 Verifier fix: D-016 FM threshold scope states the hardware reason (OSC A has no triangle) (deps: P4.8) — D-016 and osc-polymod.json updated
 
 ## Phase 5 — Filter
 - [ ] P5.1 Linear ZDF 4-pole with global feedback (deps: P3.7, P1.9) — linear response threshold met
