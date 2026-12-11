@@ -120,7 +120,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P10.4 Web MIDI (where supported) + computer keyboard + on-screen keyboard (deps: P10.2) — Playwright tests for keyboard input; MIDI tested with a virtual input if available, else BLOCKERS note
 - [x] P10.5 CPU meter in worklet (deps: P10.2) — reports values; WASM desktop CPU threshold met
 - [x] P10.6 Native/WASM parity test (deps: P10.2) — parity threshold met
-- [ ] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6, P10.8) — verifier PASS logged
+- [x] P10.7 Phase 10 verifier sign-off (deps: P10.3, P10.4, P10.5, P10.6, P10.8) — verifier PASS logged
 
 ## Phase 11 — UI
 - [ ] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)

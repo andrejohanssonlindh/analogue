@@ -57,3 +57,11 @@ Options for the user:
     re-measured against every filter threshold. Uncertain gain, perhaps 1.5–2×.
 Blocks: P9.6 and everything after it. Nothing else is runnable meanwhile, except the
 HUMAN tasks.
+
+## P10.4 Web MIDI with a virtual input (2026-12-11) — NOTE, not blocking
+- The dev PC has no virtual MIDI port: no loopMIDI-style driver, and none is installed
+  without the user's say. So web/tests/input.spec.ts replaces navigator.requestMIDIAccess
+  with an API-level fake input. That covers parsing, the channel filter and routing in
+  web/src/input/midi.ts. It does not cover the browser's MIDI stack.
+- A real device is checked by the user (H3 / P14.4).
+

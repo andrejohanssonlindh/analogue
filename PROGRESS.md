@@ -122,3 +122,4 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P10.6 native/WASM parity max abs diff 0.0 (bit-exact) in 3 cases: 48k/4x live sets, 44.1k/2x/8 voices/slop 2 patch load, 96k unison
 2026-12-11 P10.3 lifecycle (gesture start, iOS unlock, resume on visibility/gesture): 5 tests pass in Chromium locally and 13/13 audio tests in WebKit on Linux CI (run 48808628536) at 44.1/48/96 kHz
 2026-12-11 P10.8 service-worker COOP/COEP shim for Pages: static build isolated after one reload, audio via SAB; with service workers blocked the message-port fallback plays (Playwright pages-chromium)
+2026-12-11 P10.7 verifier PASS (check.py exit 0; WASM 3.94-4.08x; parity 0.0 incl. verifier's own Chromium worklet cross-check at 44.1/48/96 kHz; WebKit CI run on HEAD 48812381356 13/13, supersedes the run cited for P10.3)

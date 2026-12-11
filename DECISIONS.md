@@ -53,6 +53,7 @@ and golden-file regenerations need an entry here first.
 - D-045 WASM interface, delivery and worklet event transport; audio tests in Chromium locally, WebKit in CI (P10.1–P10.3)
 - D-046 WASM built for speed (opt-level 3); CPU meter and browser benchmark (P10.1, P10.5)
 - D-047 Long-run stability criteria (P13.2)
+- D-048 Native/WASM parity measured in Node's V8; Chromium cross-check (P10.6, P10.7)
 
 ---
 
@@ -1417,7 +1418,8 @@ Choice and reason:
   output and patch buffers, controls by index with their ids readable from memory.
   - No allocator and no imports: tools/wasm_report.py `--no-imports` fails the build
     if the module imports anything from the host, so the audio path cannot allocate,
-    log or do I/O. Module 187,299 bytes with simd128 (reports/wasm-size.json).
+    log or do I/O. Module 187,299 bytes with simd128 at opt-level "s"; now built at opt-level 3
+    (D-046), current size in reports/wasm-size.json.
   - Native unit tests drive the exports and match direct engine calls sample for
     sample.
 - Delivery (b): tools/build_wasm.py builds the module and copies it to
@@ -1490,3 +1492,22 @@ Choice and reason:
   reports/stability-longrun.json must pass the current thresholds, and a 2-minute run
   checks that the tool still works (tests/python/test_p13_stability.py).
 Evidence: reports/stability-longrun.json.
+
+## D-048 Native/WASM parity measured in Node's V8; Chromium cross-check (P10.6, P10.7, 2026-12-11)
+Options considered:
+- PLAN §5 P10 describes parity "in headless Chromium (OfflineAudioContext)".
+- (a) Run the parity cases through the worklet in Chromium.
+- (b) Run the same module in Node (V8, the engine Chromium uses), calling the exports
+  directly (tools/node/wasm_render.mjs).
+Evidence:
+- (b): max abs diff 0.0 in all three cases (reports/parity.json). Events fall on odd
+  frames there: the script splits quanta at events exactly as the render CLI does.
+- The Phase 10 verifier also cross-checked (a): the real AudioWorklet in headless
+  Chromium (OfflineAudioContext, sab and message modes) against the native CLI, at
+  44.1/48/96 kHz, gave max abs diff 0.0.
+Choice and reason: (b) in check.py.
+- It covers events at any frame, whereas the worklet applies events at 128-frame
+  boundaries.
+- It needs no browser, and it runs the same module bytes on the same JS engine.
+- The worklet path itself is covered by the bit-identical sab/message test
+  (engine.spec.ts) and by the verifier's cross-check above.
