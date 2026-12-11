@@ -129,7 +129,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P11.4 Settings sheet + Retune button (deps: P11.1, P9.3, P9.4) — Playwright tests
 - [x] P11.5 Mobile layout: prototype swipe-sections vs zoom/pan, choose, DECISIONS entry (deps: P11.2) — screenshots at mobile viewports; touch targets ≥ 44 px
 - [x] P11.6 Accessibility: focus, roles, labels, value announcements (deps: P11.2) — automated a11y check (axe) passes
-- [ ] P11.7 Control-to-engine wiring test for every control (deps: P11.2) — Playwright + debug hook: each control changes its parameter
+- [x] P11.7 Control-to-engine wiring test for every control (deps: P11.2) — Playwright + debug hook: each control changes its parameter
 - [ ] P11.8 Phase 11 verifier sign-off (deps: P11.3, P11.4, P11.5, P11.6, P11.7) — verifier PASS logged
 
 ## Phase 12 — Presets
