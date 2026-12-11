@@ -1,4 +1,4 @@
-//! P0.4: the render CLI turns patch JSON + events JSON into a WAV and a metrics JSON.
+//! P0.4, P9.1: the render CLI turns patch JSON + events JSON into a WAV and a metrics JSON.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -23,7 +23,7 @@ fn run(args: &[&std::ffi::OsStr]) -> std::process::Output {
 }
 
 #[test]
-fn renders_silent_wav_with_correct_header_and_length() {
+fn renders_wav_with_correct_header_and_length() {
     let patch = write("patch.json", r#"{ "version": 1 }"#);
     let events = write(
         "events.json",
@@ -59,13 +59,18 @@ fn renders_silent_wav_with_correct_header_and_length() {
     assert_eq!(spec.sample_format, hound::SampleFormat::Float);
     assert_eq!(spec.bits_per_sample, 32);
     assert_eq!(reader.duration(), 66_150); // 1.5 s * 44.1 kHz
-    assert!(reader.samples::<f32>().all(|s| s.unwrap() == 0.0));
+    let x: Vec<f32> = reader.samples::<f32>().map(|s| s.unwrap()).collect();
+    assert!(x.iter().all(|v| v.is_finite() && v.abs() < 1.0));
+    // The note sounds (0..1 s) and is gone after its release.
+    let rms = |s: &[f32]| (s.iter().map(|v| v * v).sum::<f32>() / s.len() as f32).sqrt();
+    assert!(rms(&x[4_410..44_100]) > 0.01);
+    assert!(rms(&x[50_000..]) < 1e-3);
 
     let m: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&metrics).expect("metrics written")).unwrap();
     assert_eq!(m["sample_rate"], 44_100);
     assert_eq!(m["frames"], 66_150);
-    assert_eq!(m["peak"], 0.0);
+    assert!(m["peak"].as_f64().unwrap() > 0.01);
     assert_eq!(m["non_finite"], 0);
 }
 
@@ -114,4 +119,71 @@ fn missing_arguments_print_usage() {
     let o = run(&[]);
     assert!(!o.status.success());
     assert!(String::from_utf8_lossy(&o.stderr).contains("--patch"));
+}
+
+fn render_rms(name: &str, patch: &str, events: &str) -> Result<f64, String> {
+    let patch = write(&format!("{name}.patch.json"), patch);
+    let events = write(&format!("{name}.events.json"), events);
+    let out = scratch(&format!("{name}.wav"));
+    let o = run(&[
+        "--patch".as_ref(),
+        patch.as_os_str(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    if !o.status.success() {
+        return Err(String::from_utf8_lossy(&o.stderr).into_owned());
+    }
+    let x: Vec<f32> = hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    Ok((x.iter().map(|&v| f64::from(v * v)).sum::<f64>() / x.len() as f64).sqrt())
+}
+
+const NOTE: &str = r#"{ "duration_s": 0.5, "events": [
+    { "t": 0.0, "type": "note_on", "note": 60 } ] }"#;
+
+#[test]
+fn patch_params_and_set_events_apply() {
+    let open = render_rms(
+        "open",
+        r#"{ "version": 1, "params": { "filter_cutoff": 10 } }"#,
+        NOTE,
+    )
+    .unwrap();
+    let shut = render_rms(
+        "shut",
+        r#"{ "version": 1, "params": { "filter_cutoff": 0, "osc_a_saw": true } }"#,
+        NOTE,
+    )
+    .unwrap();
+    assert!(shut < 0.1 * open, "cutoff 0 rms {shut} vs 10 {open}");
+    // The same change as a timed event at t = 0.
+    let set = render_rms(
+        "set",
+        r#"{ "version": 1 }"#,
+        r#"{ "duration_s": 0.5, "events": [
+            { "t": 0.0, "type": "set", "id": "filter_cutoff", "value": 0 },
+            { "t": 0.0, "type": "note_on", "note": 60 },
+            { "t": 0.25, "type": "retune" } ] }"#,
+    )
+    .unwrap();
+    assert!(set < 0.1 * open, "set event rms {set}");
+}
+
+#[test]
+fn rejects_unknown_controls() {
+    let e = render_rms("unk", r#"{ "version": 1, "params": { "cutof": 3 } }"#, NOTE).unwrap_err();
+    assert!(e.contains("unknown control id"), "{e}");
+    let e = render_rms(
+        "unkev",
+        "{}",
+        r#"{ "duration_s": 0.1, "events": [ { "t": 0.0, "type": "set", "id": "nope", "value": 1 } ] }"#,
+    )
+    .unwrap_err();
+    assert!(e.contains("unknown control id"), "{e}");
 }

@@ -10,8 +10,10 @@ Usage:
 Exit 0 when every case passes, 1 otherwise. Failing cases keep their inputs in
 --work-dir so they can be re-rendered by hand.
 
-Patches are generic JSON objects until the patch model exists; generating them from
-spec/controls.json is task P9.2a.
+Patches set every control in spec/controls.json (P9.1): knobs and wheels uniform in their
+panel range or at an end, switches on or off. Some cases also change controls during the
+render with "set" events, and some retune. Validation against the versioned patch model
+is P9.2a.
 """
 
 from __future__ import annotations
@@ -35,7 +37,10 @@ DC_WINDOW_S = 0.1  # trailing window for the DC check
 DC_MAX = 0.1  # |mean| over the trailing window
 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
-KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty")
+KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty",
+              "sweep")
+CONTROLS = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))["controls"]
+SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
 
 
 # ------------------------------------------------------------- case generation
@@ -86,14 +91,37 @@ def make_events(rng: random.Random, kind: str, duration: float) -> list[dict]:
         ev.append(_note_off(duration, 0))
         ev.append(_note_on(duration, 64, 127))
         ev.append(_note_off(0.0, 127))  # note-off before/without a matching note-on
+    elif kind == "sweep":
+        # Held chord while controls change, plus a retune.
+        notes = rng.sample(range(24, 109), rng.randint(1, 6))
+        ev += [_note_on(0.0, n, 100) for n in notes]
+        for _ in range(rng.randint(5, 40)):
+            c = rng.choice(SETTABLE)
+            ev.append({"t": _t(rng, duration), "type": "set", "id": c["id"],
+                       "value": control_value(rng, c)})
+        if rng.random() < 0.5:
+            ev.append({"t": _t(rng, duration), "type": "retune"})
+        ev += [_note_off(_t(rng, duration), n) for n in notes]
     else:
         raise ValueError(f"unknown kind {kind}")
     return ev
 
 
+def control_value(rng: random.Random, c: dict) -> float | bool:
+    """Random value for one control: switches on/off; ranges uniform or at an end."""
+    if c["kind"] in ("switch", "pedal"):
+        return rng.random() < 0.5
+    lo, hi = float(c["panel"]["min"]), float(c["panel"]["max"])
+    r = rng.random()
+    if r < 0.15:
+        return lo
+    if r < 0.3:
+        return hi
+    return round(rng.uniform(lo, hi), 4)
+
+
 def make_patch(rng: random.Random) -> dict:
-    params = {f"p{k}": rng.choice((0.0, 1.0, rng.random())) for k in range(rng.randint(0, 40))}
-    return {"version": 1, "params": params}
+    return {"version": 1, "params": {c["id"]: control_value(rng, c) for c in SETTABLE}}
 
 
 def make_case(rng: random.Random, index: int, duration: float) -> dict:

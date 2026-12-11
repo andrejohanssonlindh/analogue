@@ -363,6 +363,10 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   thumps [S2 2-9; S2 4-6].
 - Final VCA input: filter output via 20 kΩ with 20 kΩ to ground; Iabc from the amp envelope
   via 3.3 kΩ/2N4250 (gain linear in envelope voltage) [SD431].
+- Filter output coupling: OUT D (U469 pin 10) through C4164 2.2 µF tantalum into the
+  TL082 + input, R4460 68 kΩ to ground: a 1.06 Hz high-pass before the TL082 (gain 3.4)
+  and the final VCA. It removes the DC-coupled saw mean (§5.3) and the filter's DC before
+  the VCA, so gating does not step a DC level [SD431; D-039].
 - Final VCA details [SD431]: input from the TL082 (gain 3.4) through R4548 20 kΩ to the
   + input, − input to ground through R4547 20 kΩ with BALANCE through 200 kΩ; Id from
   +15 V through R4546 68 kΩ; Q410 (2N4250) has its base grounded, the AMP ENV GEN output
@@ -415,7 +419,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - VOLUME VCA (3280) controlled by the VOLUME pot (fed by +5 V or AMPLIFIER CV IN); non-polar coupling; NE5534
   output buffer with 560 Ω series resistor [SD430; S2 2-10].
 - A-440 reference: 2.5 MHz / 5682 = 439.99 Hz square wave summed into the output stage
-  [S2 2-20; SD430].
+  [S2 2-20; SD430]. Its level is not in the scans: UNVERIFIED [D-039].
 - Output stage details [SD430]: VOLUME VCA U479 with Id active (R4561 68 kΩ from
   +15 V) and 15 kΩ inputs; its Iabc comes from the VOLUME CV through Q411 (2N4250) with
   4.7 kΩ on each side (the final VCA's converter, so a dead zone below V_EB); the OTA
@@ -528,6 +532,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
 | Mixer output scale in voice units, noise level | 5.3 | [D-034] |
+| A-440 reference level | 5.5 | [D-039] |
 | Output calibration, VOLUME taper and headroom, hiss level | 5.5 | [D-033] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |

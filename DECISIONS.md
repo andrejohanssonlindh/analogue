@@ -44,6 +44,7 @@ and golden-file regenerations need an entry here first.
 - D-036 Glide integration and the pitch-wheel dead-zone knee (P8.4)
 - D-037 Wheel-mod source mix from SD354; noise input level placeholder (P8.2)
 - D-038 Poly-mod sources from SD431; cutoff smoother against audio-rate FM alias (P8.3)
+- D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1)
 
 ---
 
@@ -1149,3 +1150,46 @@ Choice and reason:
   modulation.
 - The voice (P9) must use the smoother between filter_cv and the ladder, as both
   measurements do.
+
+## D-039 Engine wiring: MIDI key mapping, unison CV, filter coupling, warm-up, A-440 level (P9.1, 2026-12-11)
+Options considered:
+- Key mapping: (a) MIDI 12 = keyboard CV 0 V (the instrument's key names, C0 = 0 V, D-005);
+  (b) MIDI 36 = 0 V; (c) fold notes outside the 61 keys into range.
+- Unison keyboard CV: (a) in the master summers without tuning bias (SPEC §2.6);
+  (b) through the S/Hs with bias, as in poly mode.
+- Start-up: (a) render from cold, coupling capacitors empty; (b) a warm-up before t = 0.
+Evidence:
+- The keyboard spans 0–5 V, 61 keys C to C [S2 2-8]. With (a), MIDI 60 at the default
+  FREQ knob (5 → +24 semitones) sounds C6, two octaves above its name. With (b), the 61 keys
+  are MIDI 36–96, the usual 61-key controller range, and MIDI 60 sounds C4 (261.6 Hz,
+  +7 cents from MASTER TUNE's centre, D-012).
+- In UNISON the keyboard CV leaves the OSC S/Hs and enters the master summers through the
+  glide circuit [S2 2-6; S2 2-7; SD354], so it is not part of the computer's biased CV.
+- SD431 (S1 PDF p.50, read for this entry): OUT D → C4164 2.2 µF → TL082 + input, R4460
+  68 kΩ to ground. This 1.06 Hz high-pass removes the mixer's DC-coupled saw mean (D-034)
+  before the final VCA.
+  - Rendered from cold, that capacitor charges over the first notes (τ = 0.15 s). Before
+    the warm-up was added, a note off left a decaying DC step of −34 dBFS, and the measured
+    pitch read a constant −0.4 Hz low (zero crossings moved by the decaying DC).
+  - With 1 s of warm-up, a 0.2 s note leaves only the output coupling (0.6 Hz, D-033)
+    discharging the burst's mean: −66 dBFS of slow DC, no tone.
+- A-440: 439.99 Hz square into the output stage [S2 2-20; SD430]. Its level is not
+  stated in the scans.
+Choice and reason:
+- Keys: (b). MIDI note n gives keyboard CV (n − 36)/12 V. Notes outside 36–96 extend the
+  same line (the DAC range of the real keyboard is not modelled); oscillator and filter
+  converters extrapolate as for knob offsets.
+- Velocity is ignored: rev3 has none. It becomes a global setting in P9.3.
+- Unison: (a). The S/H CVs carry the knobs with key 0 V and get their bias for that CV; the
+  glided unison CV adds in A SUM, in B SUM when OSC B KBD is on and in the filter summer
+  when FILT KBD is on.
+  - Tests at slop 0 show unison pitch within 1 cent; at slop > 0 the converters'
+    tracking errors are not corrected for the key, as on the instrument.
+- Start-up: (b). `Engine::settle(seconds)` runs the engine with the output discarded. The
+  render CLI calls it for `SETTLE_S` = 1 s after loading the patch (`--settle-s`). A patch
+  change while playing recharges the capacitor as on the instrument (inaudible while the
+  VCA is closed).
+- A-440 level 0.5 voice units peak into the voice sum (before VOLUME): UNVERIFIED,
+  provisional.
+- Control-rate work (envelope knobs, drift steps) runs every BLOCK_FRAMES = 128 samples;
+  everything else per sample, the filter at 4x with the D-038 cutoff smoother.

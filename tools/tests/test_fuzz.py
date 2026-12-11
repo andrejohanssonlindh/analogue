@@ -36,8 +36,10 @@ def test_generated_events_are_valid():
         assert math.isclose(ev["duration_s"], 0.5)
         assert isinstance(case["patch"], dict)
         for e in ev["events"]:
-            assert e["type"] in {"note_on", "note_off"}
+            assert e["type"] in {"note_on", "note_off", "set", "retune"}
             assert 0.0 <= e["t"] <= ev["duration_s"]
+            if e["type"] in {"set", "retune"}:
+                continue
             assert 0 <= e["note"] <= 127
             if e["type"] == "note_on":
                 assert 0 <= e["velocity"] <= 127
@@ -46,7 +48,25 @@ def test_generated_events_are_valid():
 def test_generator_covers_edge_cases():
     rng = random.Random(3)
     kinds = {fuzz.make_case(rng, i, 1.0)["kind"] for i in range(100)}
-    assert {"random", "chord_overflow", "burst", "edges", "empty"} <= kinds
+    assert {"random", "chord_overflow", "burst", "edges", "empty", "sweep"} <= kinds
+
+
+def test_patches_set_every_control_within_range():
+    rng = random.Random(5)
+    ids = {c["id"] for c in fuzz.CONTROLS if c["kind"] != "button"}
+    ends = set()
+    for i in range(50):
+        params = fuzz.make_case(rng, i, 1.0)["patch"]["params"]
+        assert set(params) == ids
+        for c in fuzz.SETTABLE:
+            v = params[c["id"]]
+            if c["kind"] in ("switch", "pedal"):
+                assert isinstance(v, bool)
+            else:
+                assert c["panel"]["min"] <= v <= c["panel"]["max"]
+                if v in (c["panel"]["min"], c["panel"]["max"]):
+                    ends.add(c["id"])
+    assert len(ends) > len(ids) // 2  # extremes are exercised
 
 
 # ------------------------------------------------------------- checks
@@ -73,8 +93,9 @@ def test_check_audio_flags_nan_inf_peak_and_dc():
 
 @pytest.fixture(scope="module")
 def render_bin():
-    subprocess.run(["cargo", "build", "-q", "-p", "render"], cwd=ROOT, check=True)
-    exe = ROOT / "target" / "debug" / ("render.exe" if sys.platform == "win32" else "render")
+    # Release: the full voice chain is too slow to fuzz in a debug build.
+    subprocess.run(["cargo", "build", "-q", "-p", "render", "--release"], cwd=ROOT, check=True)
+    exe = ROOT / "target" / "release" / ("render.exe" if sys.platform == "win32" else "render")
     assert exe.is_file()
     return exe
 

@@ -8,6 +8,7 @@ description = "Voices, allocation, modulation routing and patch model."
 
 [dependencies]
 dsp = { path = "../dsp" }
+libm = "0.2"
 
 [lints]
 workspace = true

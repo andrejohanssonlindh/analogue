@@ -4,18 +4,24 @@
 //! ```json
 //! { "duration_s": 2.0,
 //!   "events": [ { "t": 0.0, "type": "note_on", "note": 60, "velocity": 100 },
+//!               { "t": 0.5, "type": "set", "id": "filter_cutoff", "value": 4.0 },
+//!               { "t": 0.9, "type": "retune" },
 //!               { "t": 1.0, "type": "note_off", "note": 60 } ] }
 //! ```
-//! The patch file must be a JSON object; its schema arrives with the patch model (P9.2).
+//! Patch file: `{ "version": 1, "params": { "<controls.json id>": value, ... } }`; switches
+//! take true/false or a number (> 0.5 = on). Unknown ids are an error. After loading the
+//! patch the engine warms up for `--settle-s` seconds (default `engine::SETTLE_S`) before
+//! t = 0. The versioned patch model replaces this format check in P9.2.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use engine::{BLOCK_FRAMES, Engine, Event};
+use engine::{BLOCK_FRAMES, Engine, Event, Options, SETTLE_S, SetResult};
 use serde::{Deserialize, Serialize};
 
 const USAGE: &str = "usage: render --patch <json> --events <json> --out <wav> \
-[--sample-rate <hz>] [--metrics <json>]";
+[--sample-rate <hz>] [--metrics <json>] [--voices <n>] [--seed <u64>] [--slop <x>] \
+[--settle-s <s>]";
 
 /// Longest render accepted, to catch unit mistakes (ms instead of s).
 const MAX_DURATION_S: f64 = 4.0 * 3600.0;
@@ -40,6 +46,31 @@ enum TimedEvent {
         t: f64,
         note: u8,
     },
+    Set {
+        t: f64,
+        id: String,
+        value: ParamValue,
+    },
+    Retune {
+        t: f64,
+    },
+}
+
+/// A control value: a number, or true/false for switches.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(untagged)]
+enum ParamValue {
+    Bool(bool),
+    Num(f64),
+}
+
+impl ParamValue {
+    fn get(self) -> f64 {
+        match self {
+            ParamValue::Bool(b) => f64::from(u8::from(b)),
+            ParamValue::Num(x) => x,
+        }
+    }
 }
 
 fn default_velocity() -> u8 {
@@ -49,13 +80,22 @@ fn default_velocity() -> u8 {
 impl TimedEvent {
     fn time(&self) -> f64 {
         match self {
-            TimedEvent::NoteOn { t, .. } | TimedEvent::NoteOff { t, .. } => *t,
+            TimedEvent::NoteOn { t, .. }
+            | TimedEvent::NoteOff { t, .. }
+            | TimedEvent::Set { t, .. }
+            | TimedEvent::Retune { t } => *t,
         }
     }
-    fn event(&self) -> Event {
-        match *self {
-            TimedEvent::NoteOn { note, velocity, .. } => Event::NoteOn { note, velocity },
-            TimedEvent::NoteOff { note, .. } => Event::NoteOff { note },
+    fn apply(&self, engine: &mut Engine) {
+        match self {
+            &TimedEvent::NoteOn { note, velocity, .. } => {
+                engine.handle(Event::NoteOn { note, velocity })
+            }
+            &TimedEvent::NoteOff { note, .. } => engine.handle(Event::NoteOff { note }),
+            TimedEvent::Set { id, value, .. } => {
+                engine.set(id, value.get() as f32);
+            }
+            TimedEvent::Retune { .. } => engine.handle(Event::Retune),
         }
     }
 }
@@ -77,11 +117,15 @@ struct Args {
     out: PathBuf,
     metrics: PathBuf,
     sample_rate: u32,
+    options: Options,
+    settle_s: f64,
 }
 
 fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     let (mut patch, mut events, mut out, mut metrics) = (None, None, None, None);
     let mut sample_rate = 48_000u32;
+    let mut options = Options::default();
+    let mut settle_s = SETTLE_S;
     while let Some(flag) = it.next() {
         let mut value = || it.next().ok_or_else(|| format!("{flag} needs a value"));
         match flag.as_str() {
@@ -98,6 +142,31 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                     ));
                 }
             }
+            "--voices" => {
+                let v = value()?;
+                options.voices = v.parse().map_err(|_| format!("bad --voices {v}"))?;
+                if !(1..=engine::alloc::MAX_VOICES).contains(&options.voices) {
+                    return Err(format!("--voices {v} out of range 1..=10"));
+                }
+            }
+            "--seed" => {
+                let v = value()?;
+                options.seed = v.parse().map_err(|_| format!("bad --seed {v}"))?;
+            }
+            "--slop" => {
+                let v = value()?;
+                options.slop = v.parse().map_err(|_| format!("bad --slop {v}"))?;
+                if !(0.0..=4.0).contains(&options.slop) {
+                    return Err(format!("--slop {v} out of range 0..=4"));
+                }
+            }
+            "--settle-s" => {
+                let v = value()?;
+                settle_s = v.parse().map_err(|_| format!("bad --settle-s {v}"))?;
+                if !(0.0..=60.0).contains(&settle_s) {
+                    return Err(format!("--settle-s {v} out of range 0..=60"));
+                }
+            }
             "-h" | "--help" => return Err(String::new()),
             other => return Err(format!("unknown argument {other}")),
         }
@@ -109,6 +178,8 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
         metrics: metrics.unwrap_or_else(|| out.with_extension("metrics.json")),
         out,
         sample_rate,
+        options,
+        settle_s,
     })
 }
 
@@ -134,11 +205,13 @@ fn load_events(path: &Path) -> Result<EventsFile, String> {
                 path.display()
             ));
         }
-        let note = match *ev {
-            TimedEvent::NoteOn { note, .. } | TimedEvent::NoteOff { note, .. } => note,
-        };
-        if note > 127 {
-            return Err(format!("{}: event {i} note {note} > 127", path.display()));
+        match ev {
+            &TimedEvent::NoteOn { note, .. } | &TimedEvent::NoteOff { note, .. } if note > 127 => {
+                return Err(format!("{}: event {i} note {note} > 127", path.display()));
+            }
+            TimedEvent::Set { id, value, .. } => check_param(id, value.get())
+                .map_err(|e| format!("{}: event {i}: {e}", path.display()))?,
+            _ => {}
         }
     }
     // Stable sort keeps file order for simultaneous events.
@@ -146,14 +219,44 @@ fn load_events(path: &Path) -> Result<EventsFile, String> {
     Ok(f)
 }
 
-fn render(args: &Args) -> Result<Metrics, String> {
-    let patch: serde_json::Value = read_json(&args.patch)?;
-    if !patch.is_object() {
-        return Err(format!(
-            "{}: patch must be a JSON object",
-            args.patch.display()
-        ));
+/// A known id with a finite value.
+fn check_param(id: &str, value: f64) -> Result<(), String> {
+    if !value.is_finite() {
+        return Err(format!("{id}: value {value} not finite"));
     }
+    let (mut patch, mut live) = (engine::Patch::default(), engine::Live::default());
+    match engine::params::set(&mut patch, &mut live, id, value as f32) {
+        SetResult::Unknown => Err(format!("unknown control id {id:?}")),
+        SetResult::Retune => Err("retune is an action: use a \"retune\" event".into()),
+        _ => Ok(()),
+    }
+}
+
+/// Patch params as (id, value) pairs, checked.
+fn load_patch(path: &Path) -> Result<Vec<(String, f64)>, String> {
+    let patch: serde_json::Value = read_json(path)?;
+    let err = |m: String| format!("{}: {m}", path.display());
+    let obj = patch
+        .as_object()
+        .ok_or_else(|| err("patch must be a JSON object".into()))?;
+    let mut out = Vec::new();
+    if let Some(params) = obj.get("params") {
+        let params = params
+            .as_object()
+            .ok_or_else(|| err("params must be an object".into()))?;
+        for (id, v) in params {
+            let value = serde_json::from_value::<ParamValue>(v.clone())
+                .map_err(|_| err(format!("{id}: value must be a number or boolean")))?
+                .get();
+            check_param(id, value).map_err(err)?;
+            out.push((id.clone(), value));
+        }
+    }
+    Ok(out)
+}
+
+fn render(args: &Args) -> Result<Metrics, String> {
+    let params = load_patch(&args.patch)?;
     let events = load_events(&args.events)?;
 
     let sr = args.sample_rate;
@@ -167,7 +270,11 @@ fn render(args: &Args) -> Result<Metrics, String> {
     let mut writer = hound::WavWriter::create(&args.out, spec)
         .map_err(|e| format!("{}: {e}", args.out.display()))?;
 
-    let mut engine = Engine::new(f64::from(sr));
+    let mut engine = Engine::with_options(f64::from(sr), args.options);
+    for (id, v) in &params {
+        engine.set(id, *v as f32);
+    }
+    engine.settle(args.settle_s);
     let mut buf = [0.0f32; BLOCK_FRAMES];
     let mut next_event = 0;
     let (mut peak, mut sum, mut sum_sq, mut non_finite) = (0.0f64, 0.0f64, 0.0f64, 0u64);
@@ -179,7 +286,7 @@ fn render(args: &Args) -> Result<Metrics, String> {
             if at > pos {
                 break;
             }
-            engine.handle(ev.event());
+            ev.apply(&mut engine);
             next_event += 1;
         }
         let until_event = events

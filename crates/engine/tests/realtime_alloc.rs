@@ -15,7 +15,7 @@ use dsp::pitch::{OscBMode, osc_a_cv, osc_b_cv};
 use dsp::rng::ToleranceProfile;
 use dsp::rng::{RandomWalk, WhiteNoise};
 use dsp::smooth::{Smoother, Steps};
-use engine::{BLOCK_FRAMES, Engine, Event};
+use engine::{BLOCK_FRAMES, Engine, Event, Options};
 
 #[global_allocator]
 static ALLOC: GuardAlloc = GuardAlloc;
@@ -45,6 +45,73 @@ fn realtime_paths_do_not_allocate() {
             engine.process(&mut block);
         }
         engine.handle(Event::NoteOff { note: 60 });
+        engine.process(&mut block);
+    });
+
+    // Full engine (P9.1): every control set by id, chords, unison and glide, wheels,
+    // A-440, Retune (recalibrates the oscillators) and the warm-up.
+    let mut engine = Engine::with_options(
+        96_000.0,
+        Options {
+            voices: 10,
+            ..Options::default()
+        },
+    );
+    guarded("engine full patch", &mut results, || {
+        for (id, v) in [
+            ("osc_a_pulse", 1.0),
+            ("osc_a_sync", 1.0),
+            ("osc_b_saw", 1.0),
+            ("osc_b_tri", 1.0),
+            ("osc_b_pulse", 1.0),
+            ("mix_osc_b", 7.0),
+            ("mix_noise", 3.0),
+            ("filter_resonance", 9.0),
+            ("filter_env_amount", 6.0),
+            ("filter_kbd", 1.0),
+            ("pmod_osc_b", 5.0),
+            ("pmod_filt_env", 5.0),
+            ("pmod_freq_a", 1.0),
+            ("pmod_pw_a", 1.0),
+            ("pmod_filter", 1.0),
+            ("wmod_freq_a", 1.0),
+            ("wmod_freq_b", 1.0),
+            ("wmod_pw_a", 1.0),
+            ("wmod_pw_b", 1.0),
+            ("wmod_filter", 1.0),
+            ("wmod_source_mix", 5.0),
+            ("lfo_saw", 1.0),
+            ("lfo_square", 1.0),
+            ("mod_wheel", 0.7),
+            ("pitch_wheel", -0.6),
+            ("master_tune", 2.0),
+            ("a440", 1.0),
+            ("release", 1.0),
+            ("release_pedal", 1.0),
+            ("osc_b_lo_freq", 1.0),
+        ] {
+            engine.set(id, v);
+        }
+        engine.settle(0.01);
+        for k in [36u8, 40, 43, 47, 50, 55, 60, 64, 67, 71, 74] {
+            engine.handle(Event::NoteOn {
+                note: k,
+                velocity: 100,
+            });
+        }
+        for _ in 0..20 {
+            engine.process(&mut block);
+        }
+        engine.set("unison", 1.0);
+        engine.set("glide", 6.0);
+        engine.handle(Event::NoteOn {
+            note: 30,
+            velocity: 100,
+        });
+        engine.process(&mut block);
+        engine.handle(Event::NoteOff { note: 30 });
+        engine.handle(Event::Retune);
+        engine.set("retune", 1.0);
         engine.process(&mut block);
     });
 
