@@ -1,4 +1,4 @@
-// P10.2: the AudioWorkletProcessor hosting the WASM engine (crates/wasm, ABI 2).
+// P10.2: the AudioWorkletProcessor hosting the WASM engine (crates/wasm, ABI 3).
 //
 // Construction (processorOptions): the module bytes, the event ring buffer (shared in
 // SAB mode; absent in message mode), the seed and the warm-up time. Events arrive
@@ -23,11 +23,14 @@ export type PortCommand =
   | { type: "patch"; values: Float32Array }
   | { type: "settings"; voices: number; slop: number; quality: number; stepped: boolean; a4Hz: number; velocity: boolean; midiChannel: number }
   /** Test aid (P13.4): spin for `ms` in every quantum to simulate a slow device. */
-  | { type: "burn"; ms: number };
+  | { type: "burn"; ms: number }
+  /** Debug hook (P11.4/P11.7): read back every control value and the settings. */
+  | { type: "debug" };
 
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
   | { type: "ack"; what: string }
+  | { type: "debug"; values: number[]; settings: number[] }
   | { type: "error"; message: string };
 
 /** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
@@ -61,11 +64,13 @@ interface Exports {
   fivefold_note_off(note: number): void;
   fivefold_retune(): void;
   fivefold_set_settings(v: number, slop: number, q: number, st: number, a4: number, vel: number, ch: number): void;
+  fivefold_get(i: number): number;
+  fivefold_setting(k: number): number;
   fivefold_out_ptr(): number;
   fivefold_process(frames: number): number;
 }
 
-const ABI = 2;
+const ABI = 3;
 
 class FivefoldProcessor extends AudioWorkletProcessor {
   private readonly x: Exports;
@@ -153,6 +158,16 @@ class FivefoldProcessor extends AudioWorkletProcessor {
         case "burn":
           this.burnMs = Math.max(0, c.ms);
           break;
+        case "debug": {
+          // Not on the audio path: a port message, answered between quanta.
+          const values: number[] = [];
+          for (let i = 0; i < x.fivefold_param_count(); i++) values.push(x.fivefold_get(i));
+          const settings: number[] = [];
+          for (let k = 0; k < 7; k++) settings.push(x.fivefold_setting(k));
+          const reply: PortReply = { type: "debug", values, settings };
+          this.port.postMessage(reply);
+          return;
+        }
       }
       const ack: PortReply = { type: "ack", what: c.type };
       this.port.postMessage(ack);

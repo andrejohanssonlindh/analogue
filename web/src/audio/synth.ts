@@ -143,6 +143,26 @@ export class Synth {
     return this.command({ type: "settings", ...s });
   }
 
+  /** Debug hook (P11.4/P11.7): the engine's current control values by id (actions
+   * omitted) and its settings after clamping. */
+  debug(): Promise<{ values: Record<string, number>; settings: Settings }> {
+    return new Promise((resolve, reject) => {
+      this.pendingAcks.push((r) => {
+        if (r.type !== "debug") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
+        const values: Record<string, number> = {};
+        r.values.forEach((v, i) => {
+          if (!Number.isNaN(v)) values[this.params[i]] = v;
+        });
+        const [voices, slop, quality, stepped, a4Hz, velocity, midiChannel] = r.settings;
+        resolve({
+          values,
+          settings: { voices, slop, quality: quality === 2 ? 2 : 4, stepped: stepped !== 0, a4Hz, velocity: velocity !== 0, midiChannel },
+        });
+      });
+      this.node.port.postMessage({ type: "debug" } satisfies PortCommand);
+    });
+  }
+
   /** Test aid (P13.4): make every quantum take at least `ms` (simulated slow device). */
   burn(ms: number): Promise<void> {
     return this.command({ type: "burn", ms });

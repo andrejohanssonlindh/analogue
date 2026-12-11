@@ -126,7 +126,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P11.1 Panel generated from controls.json, original styling, rev3 layout logic (deps: P10.7) — every control present (Playwright)
 - [x] P11.2 Knob interaction: drag, fine mode, double-tap default, wheel, arrows, value readout (deps: P11.1) — Playwright interaction tests
 - [x] P11.3 Programs list replacing bank/group/record (save, rename, duplicate, import/export, edited flag) (deps: P11.1, P9.2) — Playwright tests
-- [ ] P11.4 Settings sheet + Retune button (deps: P11.1, P9.3, P9.4) — Playwright tests
+- [x] P11.4 Settings sheet + Retune button (deps: P11.1, P9.3, P9.4) — Playwright tests
 - [ ] P11.5 Mobile layout: prototype swipe-sections vs zoom/pan, choose, DECISIONS entry (deps: P11.2) — screenshots at mobile viewports; touch targets ≥ 44 px
 - [ ] P11.6 Accessibility: focus, roles, labels, value announcements (deps: P11.2) — automated a11y check (axe) passes
 - [ ] P11.7 Control-to-engine wiring test for every control (deps: P11.2) — Playwright + debug hook: each control changes its parameter

@@ -1,0 +1,108 @@
+/* P11.4 settings sheet: same palette as the panel. */
+.settings-open {
+  min-height: 36px;
+  padding: 4px 12px;
+  margin: 0 0 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  color: #efe6d2;
+  font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+dialog.settings {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  border: 1px solid #2c3e4a;
+  border-radius: 10px;
+  background: #1d2a33;
+  color: #efe6d2;
+  font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+dialog.settings::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+dialog.settings form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+dialog.settings h2 {
+  margin: 0;
+  font-size: 16px;
+}
+dialog.settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+dialog.settings small {
+  font-weight: 400;
+  color: #a9b4b9;
+}
+dialog.settings select,
+dialog.settings input[type="number"] {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #10171c;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+dialog.settings input[type="number"] {
+  width: 7em;
+}
+.settings-range,
+.settings-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+.settings-range input {
+  flex: 1;
+  min-height: 32px;
+  accent-color: #e0a23a;
+}
+.settings-range output {
+  min-width: 7.5em;
+  font-variant-numeric: tabular-nums;
+}
+dialog.settings .settings-check {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.settings-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: #e0a23a;
+}
+.settings-check small {
+  flex-basis: 100%;
+}
+.settings-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.settings-buttons button {
+  min-height: 40px;
+  padding: 4px 14px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.settings-buttons button[value="close"] {
+  background: #e0a23a;
+  color: #1d2a33;
+  font-weight: 600;
+}

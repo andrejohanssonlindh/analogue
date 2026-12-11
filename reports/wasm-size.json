@@ -1,7 +1,8 @@
 {
-  "bytes": 202106,
+  "bytes": 205162,
   "exports": [
     "fivefold_abi_version",
+    "fivefold_get",
     "fivefold_init",
     "fivefold_load_patch",
     "fivefold_note_off",
@@ -16,6 +17,7 @@
     "fivefold_retune",
     "fivefold_set",
     "fivefold_set_settings",
+    "fivefold_setting",
     "fivefold_settle",
     "memory"
   ],
@@ -23,15 +25,15 @@
   "module": "wasm.wasm",
   "sections": {
     "1": 340,
-    "10": 98719,
+    "10": 101666,
     "11": 96240,
-    "3": 116,
+    "3": 119,
     "4": 5,
     "5": 3,
     "6": 9,
-    "7": 341,
+    "7": 375,
     "9": 12,
-    "custom:name": 6046,
+    "custom:name": 6118,
     "custom:producers": 78,
     "custom:target_features": 157
   },

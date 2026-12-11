@@ -2,7 +2,7 @@
 //! over one engine instance per module instance (one per AudioWorklet), with static
 //! buffers in linear memory: no allocator, no wasm-bindgen in the audio path.
 //!
-//! Interface (ABI 2):
+//! Interface (ABI 3):
 //! - `fivefold_init(rate, seed_lo, seed_hi)` builds the engine with default settings, then
 //!   `fivefold_settle(seconds)` warms it up (D-039).
 //! - Controls by index: `fivefold_param_count()`, and for each index
@@ -17,6 +17,10 @@
 //!   `fivefold_retune()`.
 //! - Settings: `fivefold_set_settings(voices, slop, quality, stepped, a4_hz, velocity,
 //!   midi_channel)`, quality 2 or 4.
+//! - Read-back (debug hook, P11.4/P11.7): `fivefold_get(i)` is the engine's current
+//!   (target) value of control `i`, NaN for an action or unknown index;
+//!   `fivefold_setting(k)` is setting `k` after clamping: 0 voices, 1 slop, 2 quality
+//!   (2 or 4), 3 stepped, 4 A4 Hz, 5 velocity, 6 MIDI channel; NaN for other `k`.
 //! - Audio: `fivefold_process(frames)` renders up to `MAX_FRAMES` mono frames into
 //!   `fivefold_out_ptr()`; returns the number rendered.
 
@@ -92,7 +96,7 @@ fn param_id(i: u32) -> Option<&'static str> {
 /// ABI version of the exported interface; bumped when exports change.
 #[unsafe(no_mangle)]
 pub extern "C" fn fivefold_abi_version() -> u32 {
-    2
+    3
 }
 
 /// Build the engine (default settings). Returns 1 on success, 0 for a bad rate.
@@ -197,6 +201,38 @@ pub extern "C" fn fivefold_retune() {
     with_engine((), |e| e.handle(Event::Retune));
 }
 
+/// Read-back of control `i` (debug hook): the engine's current target value.
+#[unsafe(no_mangle)]
+pub extern "C" fn fivefold_get(i: u32) -> f32 {
+    let Some(id) = param_id(i) else {
+        return f32::NAN;
+    };
+    with_engine(f32::NAN, |e| {
+        params::get(e.patch(), e.live(), id).unwrap_or(f32::NAN)
+    })
+}
+
+/// Read-back of setting `k` (debug hook); see the module docs for the order.
+#[unsafe(no_mangle)]
+pub extern "C" fn fivefold_setting(k: u32) -> f32 {
+    with_engine(f32::NAN, |e| {
+        let s = e.settings();
+        match k {
+            0 => s.voices as f32,
+            1 => s.slop,
+            2 => match s.quality {
+                Quality::Standard => 2.0,
+                Quality::High => 4.0,
+            },
+            3 => f32::from(u8::from(s.stepped)),
+            4 => s.a4_hz,
+            5 => f32::from(u8::from(s.velocity)),
+            6 => f32::from(s.midi_channel),
+            _ => f32::NAN,
+        }
+    })
+}
+
 /// Global settings (P9.3); values are clamped to their ranges.
 #[unsafe(no_mangle)]
 pub extern "C" fn fivefold_set_settings(
@@ -288,7 +324,7 @@ mod tests {
     #[test]
     fn abi_and_control_table() {
         let _g = LOCK.lock().unwrap();
-        assert_eq!(fivefold_abi_version(), 2);
+        assert_eq!(fivefold_abi_version(), 3);
         assert!(!engine::DSP_VERSION.is_empty());
         let n = fivefold_param_count();
         assert_eq!(n as usize, NP + NL + NA);
@@ -391,5 +427,22 @@ mod tests {
             (None, false)
         );
         assert_eq!(fivefold_set(index("retune"), 1.0), 1);
+    }
+
+    #[test]
+    fn read_back_controls_and_settings() {
+        let _g = LOCK.lock().unwrap();
+        assert_eq!(fivefold_init(48_000.0, 1, 0), 1);
+        let cut = (0..fivefold_param_count())
+            .find(|&i| id(i) == "filter_cutoff")
+            .unwrap();
+        assert_eq!(fivefold_set(cut, 3.5), 1);
+        assert!((fivefold_get(cut) - 3.5).abs() < 1e-6);
+        assert!(fivefold_get(fivefold_param_count() - 1).is_nan()); // retune: an action
+        assert!(fivefold_get(9999).is_nan());
+        fivefold_set_settings(3, 0.5, 2, 1, 500.0, 1, 7);
+        let got: Vec<f32> = (0..7).map(|k| fivefold_setting(k)).collect();
+        assert_eq!(got, vec![3.0, 0.5, 2.0, 1.0, 466.0, 1.0, 7.0]); // A4 clamped
+        assert!(fivefold_setting(7).is_nan());
     }
 }

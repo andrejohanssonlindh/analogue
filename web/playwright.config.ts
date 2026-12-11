@@ -23,7 +23,7 @@ export default defineConfig({
     // D-045.
     {
       name: "webkit",
-      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/, /cpu\.spec\.ts/, /fallback\.spec\.ts/],
+      testIgnore: [/pages\.spec\.ts/, /engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/, /cpu\.spec\.ts/, /fallback\.spec\.ts/, /settings-audio\.spec\.ts/],
       use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
     },
     // Audio tests in WebKit: Linux only (CI). The CPU threshold is for desktop Chromium.
@@ -31,7 +31,7 @@ export default defineConfig({
       ? [
           {
             name: "webkit-audio",
-            testMatch: [/engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/, /fallback\.spec\.ts/],
+            testMatch: [/engine\.spec\.ts/, /lifecycle\.spec\.ts/, /input\.spec\.ts/, /fallback\.spec\.ts/, /settings-audio\.spec\.ts/],
             use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${devPort}/` },
           },
         ]

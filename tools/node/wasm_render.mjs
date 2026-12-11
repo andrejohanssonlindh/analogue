@@ -19,7 +19,7 @@ const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.fivefold_abi_version() !== 2) throw new Error("ABI 2 expected");
+if (x.fivefold_abi_version() !== 3) throw new Error("ABI 3 expected");
 if (!x.fivefold_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
 x.fivefold_set_settings(opt.voices, opt.slop, opt.quality, 0, 440, 0, 0);
 const ids = [];

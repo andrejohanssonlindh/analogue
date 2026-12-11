@@ -77,6 +77,8 @@ export class AudioRuntime {
       const resumed = ctx.resume();
       ctx.onstatechange = () => this.fromContext();
       this.synth = await Synth.create(ctx, { mode: this.opts.mode });
+      // Settings chosen before audio started (P11.4); the engine starts at the defaults.
+      await this.synth.setSettings(this.settings);
       this.synth.onMeter = (m) => {
         this.governor.observe(m);
         this.opts.onMeter?.(m);

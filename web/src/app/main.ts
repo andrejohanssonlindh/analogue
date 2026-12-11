@@ -8,6 +8,7 @@ import { NoteRouter } from "../input/notes";
 import { Panel } from "../ui/panel";
 import { ProgramStore } from "../programs/store";
 import { ProgramsView } from "../ui/programs";
+import { loadSettings, SettingsSheet } from "../ui/settings";
 
 ensureIsolation();
 
@@ -46,6 +47,7 @@ const runtime = new AudioRuntime({
     cpu.dataset.load = String(m.load);
   },
   onFallback: () => {
+    settingsSheet.refresh();
     qualityNote.textContent = "Quality lowered to Standard (2× filter oversampling) to keep up with this device.";
     qualityNote.hidden = false;
   },
@@ -61,6 +63,17 @@ const router = new NoteRouter();
 const keyboard = new ComputerKeyboard(router);
 keyboard.attach();
 const midi = new MidiInput(router);
+
+// Settings sheet (P11.4): stored settings apply now (MIDI) and when audio starts (engine).
+runtime.settings = loadSettings();
+midi.channel = runtime.settings.midiChannel;
+const settingsSheet = new SettingsSheet(
+  () => runtime.settings,
+  (s) => {
+    midi.channel = s.midiChannel;
+    void runtime.setSettings(s);
+  },
+);
 const qualityNote = document.createElement("p");
 qualityNote.id = "quality-note";
 qualityNote.setAttribute("role", "status");
@@ -120,7 +133,7 @@ style.textContent = `
 `;
 document.head.append(style);
 
-app.append(heading, statusLine, start, audioStatus, cpu, qualityNote, midiStatus, programs.root, panel.root, help, osk);
+app.append(heading, statusLine, start, settingsSheet.button, settingsSheet.dialog, audioStatus, cpu, qualityNote, midiStatus, programs.root, panel.root, help, osk);
 
 declare global {
   interface Window {
