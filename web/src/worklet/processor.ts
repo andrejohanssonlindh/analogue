@@ -170,7 +170,9 @@ class FivefoldProcessor extends AudioWorkletProcessor {
     const frames = out[0].length;
     this.x.fivefold_process(frames);
     if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
-    for (const ch of out) {
+    // Indexed loops: no iterator objects on the audio thread (P10.7 note).
+    for (let c = 0; c < out.length; c++) {
+      const ch = out[c];
       for (let i = 0; i < frames; i++) ch[i] = this.out[i];
     }
     if (this.burnMs > 0) while (now() - t0 < this.burnMs) {

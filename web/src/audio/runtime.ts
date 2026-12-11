@@ -7,8 +7,9 @@
 //   Bluetooth changes): on `visibilitychange` to visible, on `pageshow`, and on the
 //   next user gesture if the browser refused to resume without one.
 // - Any rate the device gives works (44.1, 48 and 96 kHz tested); a rate can be forced
-//   for tests. If the device's rate changes, the browser makes a new context, which
-//   needs a new `start()`; the state is reported as "closed".
+//   for tests. A context keeps the rate it was created with: the engine is initialised
+//   at ctx.sampleRate and the browser resamples to the device. If the browser closes
+//   the context (state "closed"), `start()` creates a new one at the current rate.
 
 import type { MeterReport } from "../worklet/processor";
 import { QualityGovernor } from "./fallback";
