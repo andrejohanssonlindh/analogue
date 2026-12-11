@@ -14,6 +14,7 @@ mod halfband_coefs;
 pub mod blep;
 pub mod blosc;
 pub mod denormal;
+pub mod drift;
 pub mod expconv;
 pub mod fastmath;
 #[rustfmt::skip]

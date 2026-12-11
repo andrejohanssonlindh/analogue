@@ -214,6 +214,11 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 - Each VCO has its own CV, so the computer fine-tunes each one individually [S2 2-4].
 - VCOs need warm-up (about 20 minutes) and drift with temperature; TUNE corrects initial
   frequency and scale [S3 1-4; S2 2-19].
+- CEM3340 oscillator drift: ±50 typ, ±200 max, in ppm (multiplier output grounded)
+  [S5 p2]; the temperature basis and the instrument's total drift are UNVERIFIED. Modelled
+  as an independent slow random walk per oscillator, 1.5 cents RMS × slop, correlation
+  time 60 s, zeroed by TUNE; free-running oscillators start at a seeded random phase
+  [D-018].
 - Exponential scale error of the CEM3340: 0.05 % typical, 0.3 % maximum after trimming,
   over generator currents 50 nA–100 µA; most of it occurs at the range extremes [S5 p2].
 - Generator current per Hz is 2·Vcc·C_F/3 = 10 nA/Hz with 1000 pF, so C0 ≈ 0.16 µA and
@@ -444,6 +449,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Oscillator tracking-error magnitudes (offset, scale, bulk resistance, leakage) | 3.6 | [D-013] |
 | Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |
 | OSC B LO FREQ knob step size; keyboard-off reference | 3.3 | [D-017] |
+| Oscillator drift magnitude and time scale | 3.6 | [D-018] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

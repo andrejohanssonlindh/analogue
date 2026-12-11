@@ -151,6 +151,11 @@ impl RandomWalk {
     pub fn value(&self) -> f32 {
         self.x
     }
+
+    /// Sets the current value (e.g. 0 on retune); the walk continues from there.
+    pub fn set(&mut self, x: f32) {
+        self.x = x;
+    }
 }
 
 /// Number of independent tolerance values per voice.
@@ -161,7 +166,8 @@ pub const TOLERANCE_SLOTS: usize = 32;
 /// models that use them; each scales `get(slot)` by its own sigma.
 ///
 /// Slot registry: 0..8 `expconv` (OSC A, OSC B: offset, scale, r_bulk, leak);
-/// 8..10 `osc` reset time (OSC A, OSC B).
+/// 8..10 `osc` reset time (OSC A, OSC B). Drift and start phase use their own streams
+/// (`drift`), not profile slots.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToleranceProfile {
     values: [f32; TOLERANCE_SLOTS],

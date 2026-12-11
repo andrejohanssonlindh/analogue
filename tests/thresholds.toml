@@ -34,6 +34,11 @@ segment_time_error_pct = { max = 5.0, unit = "%", note = "Envelope segment times
 [tuning]
 pitch_error_cents = { max = 1.0, unit = "cents", note = "Pitch accuracy with slop = 0, C0-C8; absolute error" }
 
+[drift]
+rms_cents_slop1 = { min = 0.5, max = 3.0, unit = "cents", note = "Oscillator pitch drift at slop 1, RMS over 10 oscillators x 1 h: 'a few cents' (PLAN section 7, D-018)" }
+rms_cents_slop0 = { max = 0.0, unit = "cents", note = "Oscillator pitch drift at slop 0: none" }
+tracking_error_cents = { max = 0.05, unit = "cents", note = "Rendered pitch per 1 s window vs the drift applied, 10 min at 440 Hz" }
+
 [stability]
 fuzz_failures = { max = 0, unit = "cases", note = "Fuzz cases producing NaN, Inf or runaway (peak/DC)" }
 

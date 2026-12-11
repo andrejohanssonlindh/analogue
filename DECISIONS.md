@@ -23,6 +23,7 @@ and golden-file regenerations need an entry here first.
 - D-015 Oscillator band-limiting method: minimum-phase BLEP/BLAMP tables (P4.6)
 - D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8)
 - D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9)
+- D-018 Oscillator drift model and start phase (P4.10)
 
 ---
 
@@ -393,3 +394,28 @@ CV is removed rather than held. The unison keyboard CV in B SUM follows the same
 Choice and reason: (b) and (a), the simplest readings that meet the stated ranges. FINE
 adds 0–1 semitone in both modes. Implemented in crates/dsp/src/pitch.rs; the ranges are
 checked by tests/python/test_p4_osc_b_modes.py against spec/controls.json.
+
+## D-018 Oscillator drift model and start phase (P4.10, 2026-12-11)
+Options considered: drift as (a) an independent mean-reverting random walk per
+oscillator; (b) a shared "temperature" walk times a per-oscillator tempco; (c) (a)+(b).
+Magnitude: (i) from the chip's drift spec alone; (ii) the PLAN §7 target "a few cents at
+slop 1". Start phase: (a) seeded random always; (b) seeded random at slop > 0, 0 at slop 0.
+Evidence: CEM3340 "Oscillator Drift" ±50 typ, ±200 max, units column "ppm", with the
+multiplier output grounded (note 4) [S5 p2]; the column header does not say per °C, so the
+temperature basis is UNVERIFIED. Read as ppm/°C that is 0.09 (typ) to 0.35 (max) cent/°C
+(1 cent = 578 ppm). The manuals say the VCOs need about 20 minutes' warm-up and drift with
+temperature, and TUNE corrects them [S3 1-4; S2 2-19]; no drift magnitude for the
+instrument is stated. Other drift sources (summer op-amps, S/H droop, scale resistors) are
+not specified. Measured (crates/dsp/examples/osc_drift.rs, 10 oscillators × 1 h at the
+128-sample control rate): RMS 1.449 cents at slop 1, max |drift| 6.1 cents; 2.90 / 12.3
+at slop 2; exactly 0 at slop 0. A 10-minute 440 Hz render follows the applied drift within
+0.001 cent per 1 s window.
+Choice and reason: (a)+(ii) and start phase (b). An independent walk per oscillator, RMS
+1.5 cents × slop, correlation time 60 s: slow enough to sound like warm-up drift, short
+enough to be heard within a take. 1.5 cents RMS corresponds to a few °C at the chip's
+maximum drift spec, which is plausible inside a warm instrument with the other sources
+added. Option (b) needs a temperature model with no data behind it. Slop 0 is the ideal
+instrument, so its oscillators start at phase 0. Retune zeroes the walk. New thresholds
+drift.rms_cents_slop1 (0.5–3 cents), drift.rms_cents_slop0 (0) and
+drift.tracking_error_cents (0.05) encode the PLAN target; they are additions, not
+loosened values. All provisional: refine against recordings (Phase 13).
