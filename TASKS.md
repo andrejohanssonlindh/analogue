@@ -153,6 +153,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P14.3 REPORT.md (PLAN §5 P14) (deps: P14.2) — file exists with all sections
 - [ ] P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (deps: P14.3) [HUMAN]
 - [ ] P14.5 User final listening session (deps: P14.3) [HUMAN]
+- [x] P14.6 Computer keyboard key map as a setting: learn keys by position in the settings sheet, swap on conflict, persist, used by the listening page (user request for a non-standard layout) (deps: P11.4, P10.4) — Playwright tests (keymap.spec.ts), axe clean
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes

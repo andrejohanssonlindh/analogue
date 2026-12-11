@@ -1,22 +1,20 @@
 // P10.4: computer keyboard ("musical typing") and the on-screen keyboard.
 //
-// Computer keys, by physical position (KeyboardEvent.code, so it works on any layout):
+// Computer keys, by physical position (KeyboardEvent.code, so it works on any layout).
+// Default (P14.6 makes it a setting, input/keymap.ts):
 // A W S E D F T G Y H U J K O L P ; = C C# D D# E F F# G G# A A# B C C# D D# E
 // starting at C of the current octave (default C3 = MIDI 48), Z / X = octave down / up.
 // Key repeat is ignored; focus loss releases every key.
 
+import { copyKeyMap, DEFAULT_KEYMAP, type KeyMap } from "./keymap";
 import type { NoteRouter } from "./notes";
-
-const CODES = [
-  "KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ",
-  "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon",
-];
 
 export const DEFAULT_BASE = 48;
 const VELOCITY = 100;
 
 export class ComputerKeyboard {
   base = DEFAULT_BASE;
+  private keymap: KeyMap = copyKeyMap(DEFAULT_KEYMAP);
   private readonly down = new Map<string, number>();
   private readonly onDown = (e: KeyboardEvent) => this.keyDown(e);
   private readonly onUp = (e: KeyboardEvent) => this.keyUp(e);
@@ -37,6 +35,16 @@ export class ComputerKeyboard {
     this.releaseAll();
   }
 
+  get map(): KeyMap {
+    return copyKeyMap(this.keymap);
+  }
+
+  /** Use another key map; keys held under the old one are released. */
+  setMap(m: KeyMap): void {
+    this.releaseAll();
+    this.keymap = copyKeyMap(m);
+  }
+
   private typing(e: KeyboardEvent): boolean {
     const t = e.target as HTMLElement | null;
     return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
@@ -44,13 +52,14 @@ export class ComputerKeyboard {
 
   private keyDown(e: KeyboardEvent): void {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.typing(e)) return;
-    if (e.code === "KeyZ" || e.code === "KeyX") {
-      const next = this.base + (e.code === "KeyZ" ? -12 : 12);
+    const m = this.keymap;
+    if (e.code === m.octaveDown || e.code === m.octaveUp) {
+      const next = this.base + (e.code === m.octaveDown ? -12 : 12);
       if (next >= 0 && next <= 108) this.base = next;
       e.preventDefault();
       return;
     }
-    const i = CODES.indexOf(e.code);
+    const i = m.notes.indexOf(e.code);
     if (i < 0 || this.down.has(e.code)) return;
     const note = this.base + i;
     this.down.set(e.code, note);

@@ -3,11 +3,13 @@
 import { AudioRuntime, type RuntimeState } from "../audio/runtime";
 import { ensureIsolation } from "./coi";
 import { ComputerKeyboard, KeyboardStrip } from "../input/keyboard";
+import { loadKeyMap } from "../input/keymap";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
 import { Panel } from "../ui/panel";
 import { ProgramStore } from "../programs/store";
 import { ProgramsView } from "../ui/programs";
+import { KeyMapEditor, keyHelp } from "../ui/keymap";
 import { loadSettings, SettingsSheet } from "../ui/settings";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
 import "./app.css";
@@ -64,6 +66,7 @@ const runtime = new AudioRuntime({
 // Note input (P10.4): every source goes through one router to the engine.
 const router = new NoteRouter();
 const keyboard = new ComputerKeyboard(router);
+keyboard.setMap(loadKeyMap());
 keyboard.attach();
 const midi = new MidiInput(router);
 
@@ -124,7 +127,14 @@ start.addEventListener("click", async () => {
 
 const help = document.createElement("p");
 help.className = "help";
-help.textContent = "Computer keyboard: A W S E D F T G Y H U J K … play, Z / X octave down / up.";
+help.textContent = keyHelp(keyboard.map);
+// Key map (P14.6): learned in the settings sheet, applied at once.
+const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
+  keyboard.setMap(m);
+  help.textContent = keyHelp(m);
+});
+settingsSheet.addSection(keyMapEditor.root);
+settingsSheet.dialog.addEventListener("close", () => keyMapEditor.stop());
 const strip = new KeyboardStrip(router);
 
 // Layout (P11.5): top bar, status line, programs, section strip + panel, keyboard strip.

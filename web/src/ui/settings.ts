@@ -129,6 +129,11 @@ export class SettingsSheet {
     });
   }
 
+  /** Add a section (e.g. the key map editor) above the buttons. */
+  addSection(el: HTMLElement): void {
+    this.dialog.querySelector(".settings-buttons")!.before(el);
+  }
+
   /** Reflect settings changed elsewhere (e.g. the quality fallback). */
   refresh(): void {
     if (this.dialog.open) this.show(this.current());

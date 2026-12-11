@@ -106,3 +106,81 @@ dialog.settings .settings-check {
   color: #1d2a33;
   font-weight: 600;
 }
+/* P14.6 key map editor. */
+dialog.settings fieldset.keymap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 8px;
+}
+fieldset.keymap legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.keymap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.keymap-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 2px 4px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #10171c;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.keymap-key[data-slot="17"],
+.keymap-key[data-slot="18"] {
+  grid-column: span 2;
+}
+.keymap-note {
+  font-size: 11px;
+  color: #a9b4b9;
+}
+.keymap-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.keymap-code {
+  font-weight: 600;
+  font-size: 15px;
+}
+.keymap-key.listening {
+  border-color: #e0a23a;
+  box-shadow: 0 0 0 2px #e0a23a;
+}
+.keymap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.keymap-actions button {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.keymap-prompt {
+  min-height: 1.3em;
+  margin: 0;
+  color: #e0a23a;
+}

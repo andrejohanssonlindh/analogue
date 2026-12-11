@@ -5,6 +5,7 @@
 import { AudioRuntime } from "../audio/runtime";
 import { ensureIsolation } from "../app/coi";
 import { ComputerKeyboard, KeyboardStrip } from "../input/keyboard";
+import { loadKeyMap } from "../input/keymap";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
 import { initParams, type Params } from "../programs/patch";
@@ -39,7 +40,9 @@ const list = document.querySelector<HTMLElement>("#aud-list")!;
 
 const runtime = new AudioRuntime();
 const router = new NoteRouter();
-new ComputerKeyboard(router).attach();
+const keyboard = new ComputerKeyboard(router);
+keyboard.setMap(loadKeyMap()); // the key map learned in the app's settings (P14.6)
+keyboard.attach();
 const midi = new MidiInput(router);
 const strip = new KeyboardStrip(router);
 document.querySelector("#aud-keys")!.append(strip.root);
