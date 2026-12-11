@@ -28,6 +28,7 @@ and golden-file regenerations need an entry here first.
 - D-020 Filter nonlinearity: structure, provisional scales, Newton-Raphson solver (P5.2)
 - D-021 Filter solver choice: Newton-Raphson; how solver error is measured (P5.4)
 - D-022 Resonance law, self-oscillation level and trim, internal noise; stage saturation scale (P5.5)
+- D-023 Filter section asymmetry for second-harmonic pass-band distortion (P5.5a)
 
 ---
 
@@ -557,3 +558,33 @@ Choice and reason:
   This agrees with "frequencies lower than cutoff become decreasingly audible" [S3 2-7].
   The coupling capacitor in the feedback (2.2 µF [SD431]) would restore gain below a
   sub-audio corner that cannot be computed without its bias resistor; it is not modelled.
+
+## D-023 Filter section asymmetry for second-harmonic pass-band distortion (P5.5a, 2026-12-11)
+Options considered: (a) a biased tanh in each section, S·t/(1 + a·t) with t = tanh(in/S).
+It has unit slope at 0, so the linear core is unchanged, and uneven limits +S/(1+a) and
+−S/(1−a). (b) A separate asymmetric clipper on each section output (the buffers). (c) No
+asymmetry (D-020 as built).
+Evidence: V3320 pass-band THD "predominantly second harmonic" [S10 p4]; section buffers
+source up to 10 mA but sink about 500 µA [S10 p6]. Sweep with a 220 Hz sine, cutoff 1 and
+2 kHz, drive 0.5–8× nominal, at 4× (tools/filter_thd_report.py, reports/filter-thd.json):
+- With a = 0, H2 is absent and H3 reaches −51 dB at drive 8.
+- Smallest margin of H2 over H3 at RESONANCE 0 for |a| = 0.05 / 0.06 / 0.07 / 0.10:
+  4.2 / 5.8 / 7.1 / 10.2 dB.
+- Self-oscillation THD at RESONANCE 10, 440 Hz, for the same values: 0.78 / 0.88 / 0.98 /
+  1.30 % (V3320 typ 0.5 %, max 1.5 %).
+- With resonance up (RESONANCE 5), H3 dominates at every a: the symmetric resonance-OTA
+  saturator, F = 0.8, gives H3 −24 dB at drive 2 with a 1 kHz cutoff.
+Choice and reason: (a) with a = −0.07. Option (a) is one constant in the existing solver;
+(b) would add a fifth nonlinearity per section with no level data behind it. a = −0.07
+keeps H2 at least 7 dB above H3 in the pass band at every drive and cutoff tested, and
+self-oscillation THD within the datasheet maximum. A smaller |a| leaves under 6 dB of H2
+dominance; a larger one moves self-oscillation THD toward the maximum. The negative sign
+makes the negative excursion the weaker one, as the weak sink current would.
+UNVERIFIED:
+- The datasheet's pass-band condition is taken as RESONANCE 0. The H3 found with
+  resonance up is left to the listening task (P5.11) and the SPICE cross-check (P5.8).
+- The asymmetry sits in the cell nonlinearity, standing in for the buffer.
+Effects measured after the change:
+- Self-oscillation pitch error 1.10 cents at 4×; the trim is unchanged, +0.01 cent at 440 Hz.
+- NR solver error worst −86.9 / −84.5 / −80.7 dB (2× / 4× / 8×); linearised −15.7 / −21.0 /
+  −26.6 dB; total error vs the 8× reference NR −32.6 / −46.6 dB (2× / 4×). D-021 stands.

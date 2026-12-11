@@ -67,9 +67,15 @@ impl Ladder4 {
 }
 
 /// Saturation scale of each section's input (P5.2), in the normalised signal units of the
-/// voice (nominal oscillator peak 1.0). Set so the self-oscillation THD at RESONANCE 10 is
-/// the V3320 typical 0.5 % [S10 p4]; UNVERIFIED (D-020, D-022).
+/// voice (nominal oscillator peak 1.0). Set (before the asymmetry) so the self-oscillation
+/// THD at RESONANCE 10 is the V3320 typical 0.5 % [S10 p4]; UNVERIFIED (D-020, D-022, D-023).
 pub const STAGE_SAT: f32 = 7.0;
+/// Section asymmetry `a` (P5.5a): each section's saturator is S t / (1 + a t) with
+/// t = tanh(in / S), i.e. a tanh biased by atanh(a) and renormalised to unit slope at 0.
+/// Limits +S/(1 + a) and -S/(1 - a): uneven, so even harmonics appear, as the V3320's
+/// "predominantly second harmonic" distortion [S10 p4]; negative, as the section
+/// buffers sink far less current than they source [S10 p6]. UNVERIFIED (D-023).
+pub const STAGE_ASYM: f32 = -0.07;
 /// Saturation scale of the resonance feedback OTA (P5.2). Provisional (D-020).
 pub const FB_SAT: f32 = 0.8;
 /// Self-oscillation threshold of the ladder: loop gain k = 4 (linear core and small-signal
@@ -124,6 +130,7 @@ pub struct NlLadder4 {
     g: f32,
     k: f32,
     stage_sat: f32,
+    stage_asym: f32,
     fb_sat: f32,
     tol: f32,
     max_iter: u32,
@@ -141,6 +148,7 @@ impl Default for NlLadder4 {
             g: 0.0,
             k: 0.0,
             stage_sat: STAGE_SAT,
+            stage_asym: STAGE_ASYM,
             fb_sat: FB_SAT,
             tol: NR_TOL,
             max_iter: NR_MAX_ITER,
@@ -169,6 +177,11 @@ impl NlLadder4 {
     pub fn set_saturation(&mut self, stage: f32, fb: f32) {
         self.stage_sat = stage.max(1.0e-3);
         self.fb_sat = fb.max(1.0e-3);
+    }
+
+    /// Section asymmetry (see [`STAGE_ASYM`]), clamped to +-0.9.
+    pub fn set_asymmetry(&mut self, a: f32) {
+        self.stage_asym = a.clamp(-0.9, 0.9);
     }
 
     pub fn reset(&mut self) {
@@ -210,8 +223,12 @@ impl NlLadder4 {
         } else {
             x
         };
-        let (g, k, ss, fs) = (self.g, self.k, self.stage_sat, self.fb_sat);
+        let (g, k, ss, fs, asym) = (self.g, self.k, self.stage_sat, self.fb_sat, self.stage_asym);
         let sat = |a: f32, scale: f32| scale * fastmath::tanh(a / scale);
+        let stage = |a: f32| {
+            let t = fastmath::tanh(a / ss);
+            ss * t / (1.0 + asym * t)
+        };
         let mut y = self.y;
         let mut iters = 0;
         let mut res_max;
@@ -225,8 +242,9 @@ impl NlLadder4 {
             let mut d = [0.0f32; 4];
             for i in 0..4 {
                 let t = fastmath::tanh(a[i] / ss);
-                f[i] = ss * t;
-                d[i] = 1.0 - t * t;
+                let den = 1.0 / (1.0 + asym * t);
+                f[i] = ss * t * den;
+                d[i] = (1.0 - t * t) * den * den;
             }
             let r = [
                 y[0] - self.s[0] - g * f[0],
@@ -271,7 +289,7 @@ impl NlLadder4 {
         let fb = sat(y[3], fs);
         let a = [x - k * fb - y[0], y[0] - y[1], y[1] - y[2], y[2] - y[3]];
         for i in 0..4 {
-            self.s[i] = y[i] + g * sat(a[i], ss);
+            self.s[i] = y[i] + g * stage(a[i]);
         }
         self.y = y;
         self.last_iters = iters;
@@ -291,8 +309,14 @@ fn secant_gain(a: f32, scale: f32) -> f32 {
     }
 }
 
+/// Secant gain of the asymmetric section saturator S t / (1 + a t), t = tanh(x / S).
+#[inline]
+fn stage_secant(x: f32, scale: f32, asym: f32) -> f32 {
+    secant_gain(x, scale) / (1.0 + asym * fastmath::tanh(x / scale))
+}
+
 /// Linearised nonlinear ladder (P5.3, Mystran-style): the same model as [`NlLadder4`],
-/// but each saturator is replaced by its secant gain tanh(a/S)/(a/S) evaluated at the
+/// but each saturator is replaced by its secant gain (saturator output / input) at the
 /// previous sample's operating point, so every sample is one linear zero-delay solve in
 /// closed form (no iteration). Cheaper; less accurate when the operating point moves fast.
 #[derive(Clone, Debug)]
@@ -304,6 +328,7 @@ pub struct LinNlLadder4 {
     g: f32,
     k: f32,
     stage_sat: f32,
+    stage_asym: f32,
     fb_sat: f32,
 }
 
@@ -316,6 +341,7 @@ impl Default for LinNlLadder4 {
             g: 0.0,
             k: 0.0,
             stage_sat: STAGE_SAT,
+            stage_asym: STAGE_ASYM,
             fb_sat: FB_SAT,
         }
     }
@@ -339,6 +365,11 @@ impl LinNlLadder4 {
         self.fb_sat = fb.max(1.0e-3);
     }
 
+    /// Section asymmetry (see [`STAGE_ASYM`]), clamped to +-0.9.
+    pub fn set_asymmetry(&mut self, a: f32) {
+        self.stage_asym = a.clamp(-0.9, 0.9);
+    }
+
     pub fn reset(&mut self) {
         self.s = [0.0; 4];
         self.a = [0.0; 4];
@@ -353,7 +384,7 @@ impl LinNlLadder4 {
         let mut gi = [0.0f32; 4];
         let mut hi = [0.0f32; 4];
         for i in 0..4 {
-            let gt = g * secant_gain(self.a[i], self.stage_sat);
+            let gt = g * stage_secant(self.a[i], self.stage_sat, self.stage_asym);
             hi[i] = 1.0 / (1.0 + gt);
             gi[i] = gt * hi[i];
         }

@@ -287,7 +287,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   0.5 % / 1.5 % [S10 p4]. Section buffers source up to 10 mA but sink about 500 µA
   [S10 p6].
 - Nonlinearity model (tanh per section input and in the resonance feedback) and its
-  scales are UNVERIFIED [D-020].
+  scales are UNVERIFIED [D-020]. The asymmetry per section, which produces the
+  second-harmonic character, is UNVERIFIED [D-023].
 
 ### 4.4 Keyboard tracking and envelope amount
 - FILT KBD is an on/off switch (no half setting); on = the keyboard CV is applied exactly as
@@ -465,6 +466,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Oscillator drift magnitude and time scale | 3.6 | [D-018] |
 | Filter nonlinearity structure and saturation scales | 4.3 | [D-020, D-022] |
 | Resonance knob law, self-oscillation level, internal noise level | 4.3 | [D-022] |
+| Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |
