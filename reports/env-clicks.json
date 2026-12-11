@@ -1,0 +1,245 @@
+{
+  "task": "P6.4",
+  "fs": 48000,
+  "source": "sine, 0.5 peak",
+  "cases": {
+    "moderate_110": {
+      "count": 1,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -61.1
+        }
+      ],
+      "worst_re_programme_db": -61.1
+    },
+    "moderate_440": {
+      "count": 1,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -60.4
+        }
+      ],
+      "worst_re_programme_db": -60.4
+    },
+    "moderate_880": {
+      "count": 1,
+      "clicks": [
+        {
+          "time_s": 0.6,
+          "re_programme_db": -66.7
+        }
+      ],
+      "worst_re_programme_db": -66.7
+    },
+    "retrigger_in_release_110": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -61.1
+        },
+        {
+          "time_s": 0.6098,
+          "re_programme_db": -63.7
+        }
+      ],
+      "worst_re_programme_db": -61.1
+    },
+    "retrigger_in_release_440": {
+      "count": 3,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -60.4
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -65.0
+        },
+        {
+          "time_s": 0.6098,
+          "re_programme_db": -58.3
+        }
+      ],
+      "worst_re_programme_db": -58.3
+    },
+    "retrigger_in_release_880": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.6,
+          "re_programme_db": -59.3
+        },
+        {
+          "time_s": 0.6098,
+          "re_programme_db": -59.7
+        }
+      ],
+      "worst_re_programme_db": -59.3
+    },
+    "retrigger_in_attack_110": {
+      "count": 0,
+      "clicks": [],
+      "worst_re_programme_db": -194.0
+    },
+    "retrigger_in_attack_440": {
+      "count": 0,
+      "clicks": [],
+      "worst_re_programme_db": -194.0
+    },
+    "retrigger_in_attack_880": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.15,
+          "re_programme_db": -66.3
+        },
+        {
+          "time_s": 0.5,
+          "re_programme_db": -67.3
+        }
+      ],
+      "worst_re_programme_db": -66.3
+    },
+    "release_switch_off_110": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -61.1
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -60.1
+        }
+      ],
+      "worst_re_programme_db": -60.1
+    },
+    "release_switch_off_440": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.112,
+          "re_programme_db": -60.4
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -48.0
+        }
+      ],
+      "worst_re_programme_db": -48.0
+    },
+    "release_switch_off_880": {
+      "count": 7,
+      "clicks": [
+        {
+          "time_s": 0.5551,
+          "re_programme_db": -62.8
+        },
+        {
+          "time_s": 0.5671,
+          "re_programme_db": -61.9
+        },
+        {
+          "time_s": 0.5819,
+          "re_programme_db": -61.9
+        },
+        {
+          "time_s": 0.5864,
+          "re_programme_db": -62.9
+        },
+        {
+          "time_s": 0.5909,
+          "re_programme_db": -63.9
+        },
+        {
+          "time_s": 0.5954,
+          "re_programme_db": -65.0
+        },
+        {
+          "time_s": 0.5983,
+          "re_programme_db": -42.2
+        }
+      ],
+      "worst_re_programme_db": -42.2
+    },
+    "fastest_attack_110": {
+      "count": 1,
+      "clicks": [
+        {
+          "time_s": 0.1001,
+          "re_programme_db": -49.8
+        }
+      ],
+      "worst_re_programme_db": -49.8
+    },
+    "fastest_attack_440": {
+      "count": 1,
+      "clicks": [
+        {
+          "time_s": 0.1001,
+          "re_programme_db": -50.0
+        }
+      ],
+      "worst_re_programme_db": -50.0
+    },
+    "fastest_attack_880": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.1001,
+          "re_programme_db": -44.8
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -60.2
+        }
+      ],
+      "worst_re_programme_db": -44.8
+    },
+    "instant_gate_110": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.1,
+          "re_programme_db": -36.8
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -36.8
+        }
+      ],
+      "worst_re_programme_db": -36.8
+    },
+    "instant_gate_440": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.1,
+          "re_programme_db": -24.8
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -24.8
+        }
+      ],
+      "worst_re_programme_db": -24.8
+    },
+    "instant_gate_880": {
+      "count": 2,
+      "clicks": [
+        {
+          "time_s": 0.1,
+          "re_programme_db": -18.8
+        },
+        {
+          "time_s": 0.6,
+          "re_programme_db": -18.8
+        }
+      ],
+      "worst_re_programme_db": -18.8
+    }
+  }
+}

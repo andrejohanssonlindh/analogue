@@ -82,7 +82,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P6.1 CEM3310 ADSR model with overshoot target, retrigger from current level (deps: P3.7, P1.9) — envelope threshold met
 - [x] P6.2 Release switch behaviour (if present per SPEC) (deps: P6.1) — test per SPEC
 - [x] P6.3 VCA curve, bleed, saturation (deps: P3.7, P1.9) — tests per SPEC values
-- [ ] P6.4 Click behaviour matches SPEC (clicks only where hardware clicks) (deps: P6.1, P6.3) — click test passes
+- [x] P6.4 Click behaviour matches SPEC (clicks only where hardware clicks) (deps: P6.1, P6.3) — click test passes
 - [ ] P6.5 Phase 6 verifier sign-off (deps: P6.2, P6.4) — verifier PASS logged
 
 ## Phase 7 — Mixer, noise, output

@@ -37,6 +37,7 @@ and golden-file regenerations need an entry here first.
 - D-029 Filter CPU: Padé tanh, linearised predictor, NR tolerance 1e-5, lane version; target not met (P5.9a)
 - D-030 Audio-rate cutoff FM test: resonance cases relative to the self-oscillation threshold (P5.12a)
 - D-031 Final VCA model: control dead zone, diode-linearised limit, provisional headroom and bleed (P6.3)
+- D-032 Click criteria for the envelope and final VCA (P6.4)
 
 ---
 
@@ -872,4 +873,37 @@ Provisional values (UNVERIFIED, SPEC §7):
 Tests: crates/dsp/src/vca.rs (gain linear in envelope voltage within 1e-3; closed below
 turn-on apart from the bleed, no step at turn-on; small signals within 0.01 dB of
 linear; output bounded; odd symmetry). Revisit if S8 or S7 is found.
+
+## D-032 Click criteria for the envelope and final VCA (P6.4, 2026-12-11)
+Sources: S3 2-9 (read for this entry, PDF page 20): with the RELEASE switch off "the
+filter and amplifier release times are programmed to a minimal setting so there will be
+no release but also no audible 'whack' which would be caused by the instantaneous
+closing of the VCA". PLAN Phase 6: the hardware clicks with very fast attack and release
+on some signals; no clicks where it would not. There are no hardware recordings
+(refs/recordings is empty), so the criteria compare the model with itself.
+Method: crates/dsp/examples/env_clicks.rs, tools/env_click_report.py. A 0.5-peak sine
+(the detector's valid source, D-002) at 110 / 440 / 880 Hz goes through the ADSR and the
+final VCA at 48 kHz, and tools/measure_clicks.py runs on each case. Levels are given in
+dB re the programme peak (reports/env-clicks.json).
+Measured (worst per case, 110 / 440 / 880 Hz):
+- instantaneous VCA open and close: −36.8 / −24.8 / −18.8 dB, detected at both edges;
+- minimal release (RELEASE off): −60.1 / −48.0 / −42.2 dB, i.e. 23.2 / 23.2 / 23.4 dB
+  below the instantaneous close;
+- fastest attack (knob 0, 1.5 ms): −49.8 / −50.0 / −44.8 dB;
+- knob 2 or slower, including retriggers in attack and in release: at most −58.3 dB.
+  These detections sit at the envelope's slope corners: the attack cut off at the peak,
+  the start of a release, and the VCA's turn-on point (D-031). The CEM3310 and Q410
+  circuits have the same corners.
+Options considered for the minimal release:
+1. An absolute bound, −45 dB re programme. Tried first: it fails at 880 Hz (−42.2 dB).
+   The level follows from the 1.5 ms minimum release of D-006 (S3 gives "about 1 ms"),
+   which the hardware shares. Not used.
+2. Relative to the whack S3 describes: at least 20 dB below the instantaneous close.
+Choice and reason:
+- Option 2, because it is the comparison the source makes.
+- Smooth settings: at most −55 dB re programme, about 3 dB above the worst measured
+  corner and well below both kinds of click.
+- The fastest attack is reported but not bounded.
+- These are judgements of audibility, not hardware facts. Revisit with listening notes or
+  a recording.
 
