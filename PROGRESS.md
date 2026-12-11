@@ -123,3 +123,4 @@ which HUMAN tasks are waiting. -->
 2026-12-11 P10.3 lifecycle (gesture start, iOS unlock, resume on visibility/gesture): 5 tests pass in Chromium locally and 13/13 audio tests in WebKit on Linux CI (run 48808628536) at 44.1/48/96 kHz
 2026-12-11 P10.8 service-worker COOP/COEP shim for Pages: static build isolated after one reload, audio via SAB; with service workers blocked the message-port fallback plays (Playwright pages-chromium)
 2026-12-11 P10.7 verifier PASS (check.py exit 0; WASM 3.94-4.08x; parity 0.0 incl. verifier's own Chromium worklet cross-check at 44.1/48/96 kHz; WebKit CI run on HEAD 48812381356 13/13, supersedes the run cited for P10.3)
+2026-12-11 P13.4 quality governor: mean load > 0.7 or a quantum over real time for 2 meter reports (1 s) drops 4x -> 2x and tells the user; Playwright: simulated 2.5 ms/quantum overload triggers it, idle does not (Chromium; WebKit CI project)
