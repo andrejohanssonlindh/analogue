@@ -166,7 +166,8 @@ pub const TOLERANCE_SLOTS: usize = 32;
 /// models that use them; each scales `get(slot)` by its own sigma.
 ///
 /// Slot registry: 0..8 `expconv` (OSC A, OSC B: offset, scale, r_bulk, leak);
-/// 8..10 `osc` reset time (OSC A, OSC B). Drift and start phase use their own streams
+/// 8..10 `osc` reset time (OSC A, OSC B); 10..13 `filter` (cutoff offset, cutoff
+/// scale, resonance scale). Drift and start phase use their own streams
 /// (`drift`), not profile slots.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToleranceProfile {

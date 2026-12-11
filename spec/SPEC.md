@@ -279,8 +279,10 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   with the filter self-oscillating [S2 4-14, Waveform 4-0].
 - V3320 output noise −86 dB typ (−76 dB max) re maximum output, 20 kHz band; output swing
   at clipping 12 V pp typ [S10 p4].
-- Knob-to-loop-gain law (linear, k = 4 at 7), self-oscillation level, internal noise level
-  in voice units: UNVERIFIED [D-022].
+- Knob-to-loop-gain law (linear, k = 4 at a nominal 8, inside the service window), self-
+  oscillation level, internal noise level in voice units: UNVERIFIED [D-022, D-026].
+- Per-voice filter tolerances (cutoff offset, CV scale, resonance scale) and their spreads:
+  UNVERIFIED [D-026].
 
 - V3320 distortion: pass band 0.1 % typ / 0.3 % max at 3 dB below clipping, predominantly
   second harmonic; band reject 0.3 % / 1 % at 6 dB below clipping; self-oscillation sine
@@ -468,6 +470,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Filter nonlinearity structure and saturation scales | 4.3 | [D-020, D-022] |
 | Resonance knob law, self-oscillation level, internal noise level | 4.3 | [D-022] |
 | Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
+| Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

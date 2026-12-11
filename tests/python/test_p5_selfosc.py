@@ -27,7 +27,7 @@ def test_selfosc_pitch_level_and_passband():
     assert s4["thd_pct_range"][1] <= 1.5
     lo, hi = s4["rms_range"]
     assert 0.3 < lo and hi / lo < 1.05
-    # Passband loss: 1/(1+k) below self-oscillation (k = 4 knob / 7).
+    # Passband loss: 1/(1+k) below self-oscillation (k = 4 knob / 8, D-026).
     for knob, db in r["passband_db_vs_knob"].items():
-        k = 4.0 * float(knob) / 7.0
+        k = 4.0 * float(knob) / 8.0
         assert abs(db - 20 * math.log10(1 / (1 + k))) < 0.1, (knob, db)

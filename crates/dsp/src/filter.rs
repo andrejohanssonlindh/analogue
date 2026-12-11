@@ -88,9 +88,11 @@ pub const FB_SAT: f32 = 0.8;
 /// Self-oscillation threshold of the ladder: loop gain k = 4 (linear core and small-signal
 /// nonlinear model alike).
 pub const K_SELF_OSC: f32 = 4.0;
-/// RESONANCE knob setting where self-oscillation begins: "about 7" [S3 2-7]; the
-/// service test allows 7 to 9.5 [S2 4-6]. Linear knob-to-k law; UNVERIFIED (D-022).
-pub const RES_KNOB_SELF_OSC: f32 = 7.0;
+/// RESONANCE knob setting where self-oscillation begins, nominal: 8, inside the service
+/// window 7 to 9.5 with voices within 1.5 marks of each other [S2 4-6] and near the
+/// owner's manual's "about 7" [S3 2-7], leaving room for the per-voice spread
+/// (`FilterTolerance`). Linear knob-to-k law; UNVERIFIED (D-022, D-026).
+pub const RES_KNOB_SELF_OSC: f32 = 8.0;
 
 /// Loop gain k for a RESONANCE knob setting 0-10 (D-022).
 #[inline]
@@ -108,14 +110,70 @@ pub const SELF_NOISE_RMS: f32 = 1.0e-4;
 pub const CAL_CV_V: f32 = 5.75;
 /// Offset (cents) applied to the cutoff so the self-oscillation at RESONANCE 10 lands on
 /// the control law, as the INIT FREQ / SCALE trim does on the hardware [S2 4-14].
-/// Measured from this model at 4x (D-022); the scale trim is 1 (measured A3-A4 interval
-/// error below 0.01 cent).
-pub const SELF_OSC_TRIM_CENTS: f32 = 47.80;
+/// Measured from this model at 4x (D-022; re-measured for the threshold at 8, D-026); the
+/// scale trim is 1 (measured A3-A4 interval error below 0.01 cent).
+pub const SELF_OSC_TRIM_CENTS: f32 = 25.19;
 
 /// Cutoff parameter (Hz) for a total filter CV (volts, 1 V/oct), including the trim.
 #[inline]
 pub fn cutoff_hz(cv_v: f32) -> f32 {
     440.0 * libm::exp2f(cv_v - CAL_CV_V + SELF_OSC_TRIM_CENTS / 1200.0)
+}
+
+/// Tolerance-profile slots of the filter: [cutoff offset, cutoff scale, resonance scale].
+pub const TOLERANCE_SLOTS: [usize; 3] = [10, 11, 12];
+/// Per-voice spreads at slop 1, one sigma (P5.7, D-026), UNVERIFIED:
+/// cutoff offset after the trim, cents;
+pub const CUTOFF_OFFSET_SIGMA_CENTS: f32 = 10.0;
+/// cutoff CV scale (1 V/oct error), relative;
+pub const CUTOFF_SCALE_SIGMA: f32 = 0.003;
+/// resonance loop-gain scale, relative: 0.39 knob mark at the threshold (8), so five
+/// voices fall within 1.5 marks of each other 95 % of the time [S2 4-6].
+pub const RES_SCALE_SIGMA: f32 = 0.39 / 8.0;
+
+/// One voice's static filter tolerances (P5.7): seeded from its tolerance profile and
+/// scaled by slop (0 = ideal, 1 = typical, 2 = worn). The trims (INIT FREQ and SCALE,
+/// [S2 4-14]) leave an offset and a scale error about the trim point; the resonance
+/// control path scales the loop gain.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FilterTolerance {
+    pub offset_cents: f32,
+    pub cv_scale: f32,
+    pub res_scale: f32,
+}
+
+impl FilterTolerance {
+    pub const IDEAL: Self = Self {
+        offset_cents: 0.0,
+        cv_scale: 1.0,
+        res_scale: 1.0,
+    };
+
+    pub fn new(profile: &crate::rng::ToleranceProfile, slop: f32) -> Self {
+        let [a, b, c] = TOLERANCE_SLOTS;
+        Self {
+            offset_cents: slop * profile.offset(a, CUTOFF_OFFSET_SIGMA_CENTS),
+            cv_scale: 1.0 + slop * profile.offset(b, CUTOFF_SCALE_SIGMA),
+            res_scale: (1.0 + slop * profile.offset(c, RES_SCALE_SIGMA)).max(0.0),
+        }
+    }
+
+    /// Cutoff parameter (Hz) for a total filter CV, with this voice's errors.
+    #[inline]
+    pub fn cutoff_hz(&self, cv_v: f32) -> f32 {
+        cutoff_hz(CAL_CV_V + (cv_v - CAL_CV_V) * self.cv_scale + self.offset_cents / 1200.0)
+    }
+
+    /// Loop gain for a RESONANCE knob setting, with this voice's error.
+    #[inline]
+    pub fn resonance_k(&self, knob: f32) -> f32 {
+        resonance_k(knob) * self.res_scale
+    }
+
+    /// RESONANCE knob setting where this voice starts to self-oscillate.
+    pub fn self_osc_knob(&self) -> f32 {
+        RES_KNOB_SELF_OSC / self.res_scale
+    }
 }
 
 /// Newton-Raphson iteration cap and tolerance (P5.2).
@@ -607,7 +665,7 @@ mod tests {
     fn resonance_and_cutoff_laws() {
         assert_eq!(resonance_k(0.0), 0.0);
         assert!((resonance_k(RES_KNOB_SELF_OSC) - K_SELF_OSC).abs() < 1e-6);
-        assert!((resonance_k(10.0) - 40.0 / 7.0).abs() < 1e-5);
+        assert!((resonance_k(10.0) - 5.0).abs() < 1e-5);
         assert_eq!(resonance_k(12.0), resonance_k(10.0));
         let trim = libm::exp2f(SELF_OSC_TRIM_CENTS / 1200.0);
         assert!((cutoff_hz(CAL_CV_V) - 440.0 * trim).abs() < 1e-2);
@@ -643,6 +701,100 @@ mod tests {
         let mut f = NlLadder4::new();
         f.set(1000.0, FS, resonance_k(10.0));
         assert!((0..20_000).all(|_| f.process(0.0) == 0.0));
+    }
+
+    /// P5.7: spreads scale with slop (0 = none, 2 = twice slop 1), match their sigmas over
+    /// many voices, and pass the service resonance test at slop 1: thresholds between 7
+    /// and 9.5, five voices within 1.5 marks of each other in about 95 % of sets [S2 4-6].
+    #[test]
+    fn tolerance_spread_follows_slop() {
+        use crate::rng::ToleranceProfile;
+        let n = 4000;
+        let stats = |slop: f32| {
+            let (mut o2, mut c2, mut r2) = (0.0f64, 0.0f64, 0.0f64);
+            for v in 0..n {
+                let t = FilterTolerance::new(&ToleranceProfile::generate(0xf17e, v), slop);
+                o2 += (t.offset_cents as f64).powi(2);
+                c2 += ((t.cv_scale - 1.0) as f64).powi(2);
+                r2 += ((t.res_scale - 1.0) as f64).powi(2);
+            }
+            let r = |x: f64| (x / n as f64).sqrt() as f32;
+            (r(o2), r(c2), r(r2))
+        };
+        assert_eq!(stats(0.0), (0.0, 0.0, 0.0));
+        let (o, c, r) = stats(1.0);
+        assert!((o / CUTOFF_OFFSET_SIGMA_CENTS - 1.0).abs() < 0.05, "{o}");
+        assert!((c / CUTOFF_SCALE_SIGMA - 1.0).abs() < 0.05, "{c}");
+        assert!((r / RES_SCALE_SIGMA - 1.0).abs() < 0.05, "{r}");
+        let (o2, c2, r2) = stats(2.0);
+        assert!((o2 / o - 2.0).abs() < 1e-3 && (c2 / c - 2.0).abs() < 1e-3);
+        assert!((r2 / r - 2.0).abs() < 1e-3);
+        assert_eq!(
+            FilterTolerance::new(&ToleranceProfile::generate(1, 0), 0.0),
+            FilterTolerance::IDEAL
+        );
+        // Service test at slop 1.
+        let sets = 2000;
+        let (mut in_window, mut tight) = (0, 0);
+        for set in 0..sets {
+            let th: [f32; 5] = core::array::from_fn(|v| {
+                FilterTolerance::new(&ToleranceProfile::generate(set, v as u32), 1.0)
+                    .self_osc_knob()
+            });
+            in_window += th.iter().filter(|&&t| (7.0..=9.5).contains(&t)).count();
+            let (lo, hi) = th
+                .iter()
+                .fold((f32::MAX, f32::MIN), |m, &t| (m.0.min(t), m.1.max(t)));
+            tight += usize::from(hi - lo <= 1.5);
+        }
+        let win = in_window as f32 / (5 * sets) as f32;
+        let tig = tight as f32 / sets as f32;
+        eprintln!("service test at slop 1: in 7-9.5 {win}, sets within 1.5 marks {tig}");
+        assert!(win >= 0.99, "{win}");
+        assert!((0.9..=0.99).contains(&tig), "{tig}");
+    }
+
+    /// P5.7, measured: a voice's self-oscillation pitch moves by its predicted cutoff error
+    /// (offset plus scale about the trim point) through the real filter.
+    #[test]
+    fn tolerance_moves_self_oscillation_pitch() {
+        use crate::rng::ToleranceProfile;
+        let fs = 192_000.0;
+        let pitch = |t: &FilterTolerance, cv: f32| {
+            let mut f = NlLadder4::new();
+            f.set_noise(5, SELF_NOISE_RMS);
+            f.set(t.cutoff_hz(cv), fs, t.resonance_k(10.0));
+            let (mut prev, mut first, mut last, mut cross) = (0.0f32, 0.0f64, 0.0f64, 0usize);
+            for i in 0..(fs as usize) {
+                let y = f.process(0.0);
+                if i > fs as usize / 2 && prev < 0.0 && y >= 0.0 {
+                    let tt = (i - 1) as f64 + (-prev / (y - prev)) as f64;
+                    if cross == 0 {
+                        first = tt;
+                    }
+                    last = tt;
+                    cross += 1;
+                }
+                prev = y;
+            }
+            (cross - 1) as f64 * fs as f64 / (last - first)
+        };
+        for v in 0..4 {
+            let t = FilterTolerance::new(&ToleranceProfile::generate(3, v), 1.0);
+            let flat = FilterTolerance {
+                res_scale: t.res_scale,
+                ..FilterTolerance::IDEAL
+            };
+            for cv in [CAL_CV_V - 2.0, CAL_CV_V + 2.0] {
+                let got = 1200.0 * (pitch(&t, cv) / pitch(&flat, cv)).log2();
+                let want =
+                    t.offset_cents as f64 + 1200.0 * ((cv - CAL_CV_V) * (t.cv_scale - 1.0)) as f64;
+                assert!(
+                    (got - want).abs() < 0.5,
+                    "voice {v} cv {cv}: {got} vs {want}"
+                );
+            }
+        }
     }
 
     /// Seeded fuzz (P5.2): random cutoffs (fixed and audio-rate modulated), resonance up to

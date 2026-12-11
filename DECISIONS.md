@@ -31,6 +31,7 @@ and golden-file regenerations need an entry here first.
 - D-023 Filter section asymmetry for second-harmonic pass-band distortion (P5.5a)
 - D-024 Filter cutoff control law; scope of the audio-rate cutoff FM bound (P5.6)
 - D-025 Soft cutoff knee at 0.3 fs for the nonlinear ladder (P5.6a)
+- D-026 Per-voice filter tolerances; nominal self-oscillation threshold at 8 (P5.7)
 
 ---
 
@@ -659,3 +660,37 @@ Measured effects:
 - NR solver error worst −86.9 / −84.6 / −80.7 dB (2× / 4× / 8×), unchanged; D-021 stands.
 - The NR-vs-linear small-signal unit test now sets the plain clamp, so it compares
   solvers only. A separate test checks the knee formula.
+
+## D-026 Per-voice filter tolerances; nominal self-oscillation threshold at 8 (P5.7, 2026-12-11)
+Options considered: tolerance terms (a) cutoff offset and resonance scale only (PLAN §5
+P5 stage 5); (b) (a) plus a cutoff CV-scale error. For the nominal threshold, (c) keep 7
+(D-022), or (d) move it inside the service window so a spread of voices passes the
+service test.
+Evidence:
+- Filters are trimmed for offset and scale at 440 and 880 Hz with no computer correction
+  and no temperature compensation; tuning "can degrade as soon as five minutes after
+  tuning" [S2 4-14].
+- Service filter test: all filters oscillate between 7 and 9.5 on the dial and within
+  1.5 marks of each other [S2 4-6]; owner's manual: "about 7" [S3 2-7].
+- No published per-unit spreads.
+- With the nominal threshold at 7, half the voices of any spread fall below 7 and fail
+  the service window.
+Choice and reason: (b) and (d).
+- Per-voice values come from tolerance-profile slots 10–12, scaled by slop
+  (filter::FilterTolerance), all UNVERIFIED:
+  - cutoff offset σ 10 cents (trim accuracy against a scope plus short-term drift);
+  - CV scale σ 0.3 % (residual after the two-point trim; 3.6 cents per octave from A3);
+  - resonance loop-gain scale σ 0.39/8 = 4.9 %, chosen so five voices are within
+    1.5 marks of each other in 95 % of sets.
+- Nominal threshold RESONANCE 8: inside the window and close to "about 7". k(10) is now 5
+  (was 5.71). The trim was re-measured as +25.19 cents (was +47.80).
+Measured:
+- At slop 1 over 4000 voices, each spread's RMS is within 5 % of its σ; slop 0 is exact
+  and slop 2 is exactly twice slop 1.
+- Service test at slop 1 (2000 five-voice sets): 99.8 % of voices oscillate between 7
+  and 9.5; 94.6 % of sets are within 1.5 marks.
+- Through the real filter, four voices' self-oscillation pitch moves by the predicted
+  offset plus scale error within 0.5 cent, at the trim point ±2 octaves.
+- With the threshold at 8: self-oscillation pitch error
+  0.179 cents at 4× (4.566 at 2×); THD 0.629–0.687 %
+  (V3320 typ 0.5, max 1.5); passband loss −13.5 dB at RESONANCE 6.5 becomes −12.6 dB.
