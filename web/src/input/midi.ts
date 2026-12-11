@@ -1,0 +1,77 @@
+// P10.4: Web MIDI input (Chromium-based browsers; others fall back to the keyboards).
+// Notes (note-on velocity 0 = note-off), pitch bend → PITCH wheel (−1..1), CC1 → MOD
+// wheel (0..1), CC64 → release footswitch, CC120/123 → all notes off. Channel filter:
+// 0 = omni, else 1–16 (global setting, D-041).
+
+import type { NoteRouter } from "./notes";
+
+export interface MidiStatus {
+  supported: boolean;
+  inputs: string[];
+  error?: string;
+}
+
+/** Handle one MIDI message (exported for tests). */
+export function handleMidi(router: NoteRouter, data: Uint8Array, channel: number): void {
+  if (data.length < 1) return;
+  const status = data[0] & 0xf0;
+  const ch = (data[0] & 0x0f) + 1;
+  if (status < 0x80 || status > 0xe0) return; // system messages
+  if (channel !== 0 && ch !== channel) return;
+  const d1 = data[1] ?? 0;
+  const d2 = data[2] ?? 0;
+  switch (status) {
+    case 0x90:
+      if (d2 > 0) router.on(d1, d2, "midi");
+      else router.off(d1, "midi");
+      break;
+    case 0x80:
+      router.off(d1, "midi");
+      break;
+    case 0xe0: {
+      const v = ((d2 << 7) | d1) - 8192;
+      router.control("pitch_wheel", Math.max(-1, Math.min(1, v / 8191)));
+      break;
+    }
+    case 0xb0:
+      if (d1 === 1) router.control("mod_wheel", d2 / 127);
+      else if (d1 === 64) router.control("release_pedal", d2 >= 64);
+      else if (d1 === 120 || d1 === 123) router.allOff("midi");
+      break;
+  }
+}
+
+export class MidiInput {
+  private access?: MIDIAccess;
+  channel = 0;
+
+  constructor(private readonly router: NoteRouter) {}
+
+  /** Ask for MIDI access (the browser may prompt). Resolves with what is available. */
+  async start(): Promise<MidiStatus> {
+    if (typeof navigator.requestMIDIAccess !== "function") return { supported: false, inputs: [] };
+    try {
+      this.access = await navigator.requestMIDIAccess({ sysex: false });
+    } catch (err) {
+      return { supported: true, inputs: [], error: String(err) };
+    }
+    const bind = () => {
+      for (const input of this.access!.inputs.values()) {
+        input.onmidimessage = (e: MIDIMessageEvent) => {
+          if (e.data) handleMidi(this.router, e.data, this.channel);
+        };
+      }
+    };
+    bind();
+    this.access.onstatechange = () => {
+      bind();
+      // A device unplugged with keys down: release them.
+      if ([...this.access!.inputs.values()].length === 0) this.router.allOff("midi");
+    };
+    return { supported: true, inputs: this.inputs() };
+  }
+
+  inputs(): string[] {
+    return this.access ? [...this.access.inputs.values()].map((i) => i.name ?? i.id) : [];
+  }
+}
