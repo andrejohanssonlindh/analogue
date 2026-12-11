@@ -34,7 +34,13 @@ pub const MAX_RATIO: usize = 4;
 /// and the amp envelope for the back half.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FilterIn {
+    /// Filter input per sub-sample (from [`Voice::filter_in`]; the engine's lanes fill it
+    /// from `base` and `noise` otherwise).
     pub x: [f32; MAX_RATIO],
+    /// Mixer output at the base rate, before upsampling (P13.3).
+    pub base: f32,
+    /// The ladder's input noise per sub-sample, added after upsampling.
+    pub noise: [f32; MAX_RATIO],
     pub fc_hz: [f32; MAX_RATIO],
     pub k: f32,
     pub amp: f32,
@@ -239,6 +245,19 @@ impl Voice {
     /// cutoff CV (interpolated across the sub-samples, then smoothed, D-038).
     #[inline]
     pub fn filter_in(&mut self, p: &Patch, s: &Shared) -> FilterIn {
+        let mut f = self.filter_cv_in(p, s);
+        let r = self.factor.ratio();
+        self.up.upsample(&[f.base], &mut f.x[..r]);
+        for j in 0..r {
+            f.x[j] += f.noise[j];
+        }
+        f
+    }
+
+    /// As [`Self::filter_in`] without the upsampling: `base` and `noise` instead of `x`,
+    /// for the engine's lane-wise resamplers (P13.3).
+    #[inline]
+    pub fn filter_cv_in(&mut self, p: &Patch, s: &Shared) -> FilterIn {
         let fe = self.fenv.process();
         let ae = self.aenv.process();
         // Keyboard CV: per voice through the S/Hs (biased), or the unison CV in the master
@@ -328,11 +347,11 @@ impl Voice {
         }
         let r = self.factor.ratio();
         let mut f = FilterIn {
+            base: x,
             k: self.ftol.resonance_k(p.filter_resonance),
             amp: ae,
             ..FilterIn::default()
         };
-        self.up.upsample(&[x], &mut f.x[..r]);
         // The CV is linear across the sub-samples, so the cutoff in Hz is geometric: one
         // exp per output sample, then a constant ratio per sub-sample.
         let hz_end = self.ftol.cutoff_hz(cv);
@@ -351,7 +370,7 @@ impl Voice {
             self.fc_hz = self.smooth.process(hz);
             f.fc_hz[j] = self.fc_hz;
             // Uniform noise scaled to the RMS (uniform [-1, 1) has RMS 1/sqrt(3)).
-            f.x[j] += SELF_NOISE_RMS * 1.732_050_8 * self.fnoise.uniform();
+            f.noise[j] = SELF_NOISE_RMS * 1.732_050_8 * self.fnoise.uniform();
         }
         self.prev_cv = cv;
         self.prev_hz = hz_end;
@@ -363,8 +382,14 @@ impl Voice {
     pub fn filter_out(&mut self, filtered: &[f32], amp: f32) -> f32 {
         let mut y = [0.0f32; 1];
         self.down.downsample(filtered, &mut y);
+        self.post(y[0], amp)
+    }
+
+    /// After downsampling: the coupling high-pass and the final VCA.
+    #[inline]
+    pub fn post(&mut self, y: f32, amp: f32) -> f32 {
         // Coupling into the final VCA (one-pole high-pass, f64 state as in output.rs).
-        let x = f64::from(y[0]);
+        let x = f64::from(y);
         let v = (x - self.hp_s) * self.hp_g;
         let lp = v + self.hp_s;
         self.hp_s = lp + v;

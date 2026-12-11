@@ -231,6 +231,170 @@ impl Oversampler {
     }
 }
 
+/// Lane-wise history: as [`History`], one `[f32; N]` per time step.
+#[derive(Clone)]
+struct HistoryN<const N: usize> {
+    buf: [[f32; N]; 2 * MAX_SIDE],
+    idx: usize,
+}
+
+impl<const N: usize> HistoryN<N> {
+    const fn new() -> Self {
+        Self {
+            buf: [[0.0; N]; 2 * MAX_SIDE],
+            idx: 0,
+        }
+    }
+
+    #[inline]
+    fn push(&mut self, x: [f32; N]) {
+        self.idx = if self.idx == 0 {
+            MAX_SIDE - 1
+        } else {
+            self.idx - 1
+        };
+        self.buf[self.idx] = x;
+        self.buf[self.idx + MAX_SIDE] = x;
+    }
+
+    #[inline]
+    fn recent(&self, n: usize) -> &[[f32; N]] {
+        &self.buf[self.idx..self.idx + n]
+    }
+}
+
+/// Lane-wise dot product. Each lane adds its terms in the same order, from the same
+/// start value, as [`dot`] (`Iterator::sum`), so every lane equals the scalar result
+/// bit for bit; the lanes go together in one vector (P13.3).
+#[inline(always)]
+fn dot_n<const N: usize>(w: &[[f32; N]], c: &[f32]) -> [f32; N] {
+    let mut acc = [-0.0f32; N];
+    for (x, &k) in w.iter().zip(c) {
+        for l in 0..N {
+            acc[l] += x[l] * k;
+        }
+    }
+    acc
+}
+
+#[derive(Clone)]
+struct UpStageN<const N: usize> {
+    side: &'static [f32],
+    hist: HistoryN<N>,
+}
+
+impl<const N: usize> UpStageN<N> {
+    const fn new(side: &'static [f32]) -> Self {
+        Self {
+            side,
+            hist: HistoryN::new(),
+        }
+    }
+
+    #[inline]
+    fn push(&mut self, x: [f32; N]) -> ([f32; N], [f32; N]) {
+        self.hist.push(x);
+        let w = self.hist.recent(self.side.len());
+        let k = self.side.len() / 2;
+        let d = dot_n(w, self.side);
+        (core::array::from_fn(|l| 2.0 * d[l]), w[k - 1])
+    }
+}
+
+#[derive(Clone)]
+struct DownStageN<const N: usize> {
+    side: &'static [f32],
+    even: HistoryN<N>,
+    odd: HistoryN<N>,
+}
+
+impl<const N: usize> DownStageN<N> {
+    const fn new(side: &'static [f32]) -> Self {
+        Self {
+            side,
+            even: HistoryN::new(),
+            odd: HistoryN::new(),
+        }
+    }
+
+    #[inline]
+    fn push(&mut self, v0: [f32; N], v1: [f32; N]) -> [f32; N] {
+        let k = self.side.len() / 2;
+        self.even.push(v0);
+        let d = dot_n(self.even.recent(self.side.len()), self.side);
+        let o = self.odd.recent(k)[k - 1];
+        let y = core::array::from_fn(|l| d[l] + 0.5 * o[l]);
+        self.odd.push(v1);
+        y
+    }
+}
+
+/// [`Oversampler`] for `N` channels in lanes (P13.3: the engine's voices, four per
+/// vector, as the ladders). Lane `l` gives exactly the output of an [`Oversampler`] fed
+/// lane `l`'s samples. One sample per lane at a time.
+#[derive(Clone)]
+pub struct OversamplerN<const N: usize> {
+    factor: Factor,
+    up1: UpStageN<N>,
+    up2: UpStageN<N>,
+    down1: DownStageN<N>,
+    down2: DownStageN<N>,
+}
+
+impl<const N: usize> OversamplerN<N> {
+    pub fn new(factor: Factor) -> Self {
+        Self {
+            factor,
+            up1: UpStageN::new(&STAGE1),
+            up2: UpStageN::new(&STAGE2),
+            down1: DownStageN::new(&STAGE1),
+            down2: DownStageN::new(&STAGE2),
+        }
+    }
+
+    pub fn factor(&self) -> Factor {
+        self.factor
+    }
+
+    /// Clears all filter state.
+    pub fn reset(&mut self) {
+        *self = Self::new(self.factor);
+    }
+
+    /// One base-rate sample per lane in; `out[..ratio]` receives the sub-samples.
+    #[inline]
+    pub fn upsample(&mut self, x: [f32; N], out: &mut [[f32; N]; 4]) {
+        match self.factor {
+            Factor::X1 => out[0] = x,
+            Factor::X2 => {
+                let (a, b) = self.up1.push(x);
+                out[0] = a;
+                out[1] = b;
+            }
+            Factor::X4 => {
+                let (a, b) = self.up1.push(x);
+                let (a0, a1) = self.up2.push(a);
+                let (b0, b1) = self.up2.push(b);
+                *out = [a0, a1, b0, b1];
+            }
+        }
+    }
+
+    /// `ratio` sub-samples per lane in (`v[..ratio]`), one base-rate sample per lane out.
+    #[inline]
+    pub fn downsample(&mut self, v: &[[f32; N]; 4]) -> [f32; N] {
+        match self.factor {
+            Factor::X1 => v[0],
+            Factor::X2 => self.down1.push(v[0], v[1]),
+            Factor::X4 => {
+                let u0 = self.down2.push(v[0], v[1]);
+                let u1 = self.down2.push(v[2], v[3]);
+                self.down1.push(u0, u1)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -336,5 +500,48 @@ mod tests {
         os.reset();
         os.upsample(&[0.0; 16], &mut out);
         assert!(out.iter().all(|&v| v == 0.0));
+    }
+
+    /// P13.3: each lane of the lane-wise oversampler is bit-identical to a scalar one.
+    #[test]
+    fn lanes_match_scalar_bit_for_bit() {
+        for f in [Factor::X1, Factor::X2, Factor::X4] {
+            let r = f.ratio();
+            let mut lanes = OversamplerN::<4>::new(f);
+            let mut scalar: [Oversampler; 4] = core::array::from_fn(|_| Oversampler::new(f));
+            let mut seed = 1u32;
+            let mut rnd = || {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (seed >> 8) as f32 / (1u32 << 23) as f32 - 1.0
+            };
+            for _ in 0..2_000 {
+                let x: [f32; 4] = core::array::from_fn(|_| rnd());
+                let mut up = [[0.0f32; 4]; 4];
+                lanes.upsample(x, &mut up);
+                // Process the sub-samples (any change will do), then come back down.
+                for s in up.iter_mut().take(r) {
+                    for v in s.iter_mut() {
+                        *v = libm::tanhf(*v * 1.7);
+                    }
+                }
+                let y = lanes.downsample(&up);
+                for l in 0..4 {
+                    let mut su = [0.0f32; 4];
+                    scalar[l].upsample(&[x[l]], &mut su[..r]);
+                    // The lanes hold tanh(up): the same map on the scalar sub-samples.
+                    let sp: [f32; 4] = core::array::from_fn(|j| libm::tanhf(su[j] * 1.7));
+                    for j in 0..r {
+                        assert_eq!(
+                            sp[j].to_bits(),
+                            up[j][l].to_bits(),
+                            "{f:?} up lane {l} sub {j}"
+                        );
+                    }
+                    let mut sy = [0.0f32; 1];
+                    scalar[l].downsample(&sp[..r], &mut sy);
+                    assert_eq!(sy[0].to_bits(), y[l].to_bits(), "{f:?} down lane {l}");
+                }
+            }
+        }
     }
 }

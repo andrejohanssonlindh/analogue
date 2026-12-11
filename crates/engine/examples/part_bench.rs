@@ -10,7 +10,7 @@ use dsp::filter_cv::{CutoffSmoother, FilterCvIn, filter_cv};
 use dsp::lfo::{Lfo, Shapes};
 use dsp::mixer::{self, Waves};
 use dsp::noise::{AudioNoise, WheelNoise, wheel_rms};
-use dsp::oversample::{Factor, Oversampler};
+use dsp::oversample::{Factor, Oversampler, OversamplerN};
 use dsp::perf::{Glide, pitch_bend_semis};
 use dsp::pmod::{self, OscBWaves};
 use dsp::rng::ToleranceProfile;
@@ -114,6 +114,14 @@ fn main() {
         up.upsample(&[((i % 97) as f32 / 48.0) - 1.0], &mut b);
         down.downsample(&b, &mut y);
         y[0]
+    });
+    // P13.3: the same work for four voices in lanes (one call = four voices).
+    let mut os4 = OversamplerN::<4>::new(Factor::X4);
+    time("lane oversampler 4x (4 voices)", |i| {
+        let x = ((i % 97) as f32 / 48.0) - 1.0;
+        let mut b = [[0.0f32; 4]; 4];
+        os4.upsample([x, -x, 0.5 * x, 0.25], &mut b);
+        os4.downsample(&b)[0]
     });
     let vca = FinalVca::new();
     time("final vca", |i| {

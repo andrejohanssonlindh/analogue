@@ -681,3 +681,87 @@ fn lane_ladders_match_scalar_ladders() {
         );
     }
 }
+
+/// P13.3: the lane-wise resamplers give the same output, bit for bit, as each voice's
+/// own resamplers. Both qualities, full modulation, 5 and 7 voices (a partly filled
+/// second lane group), a quality switch and a slop change on the way.
+#[test]
+fn lane_resamplers_match_voice_resamplers_bit_for_bit() {
+    for voices in [5usize, 7] {
+        let mk = |per_voice: bool| {
+            let mut e = with(Settings {
+                quality: Quality::High,
+                voices,
+                ..Settings::default()
+            });
+            e.voice_resamplers = per_voice;
+            for (id, v) in [
+                ("osc_a_saw", 1.0),
+                ("osc_a_pulse", 1.0),
+                ("osc_a_sync", 1.0),
+                ("osc_b_saw", 1.0),
+                ("osc_b_tri", 1.0),
+                ("mix_osc_b", 7.0),
+                ("mix_noise", 3.0),
+                ("filter_cutoff", 5.0),
+                ("filter_resonance", 7.5),
+                ("filter_env_amount", 5.0),
+                ("pmod_osc_b", 4.0),
+                ("pmod_filt_env", 4.0),
+                ("pmod_freq_a", 1.0),
+                ("pmod_filter", 1.0),
+                ("wmod_filter", 1.0),
+                ("lfo_freq", 6.0),
+                ("mod_wheel", 0.4),
+            ] {
+                e.set(id, v);
+            }
+            e.settle(0.1);
+            let notes = [48u8, 55, 60, 64, 67, 71, 74];
+            for &k in &notes[..voices] {
+                e.handle(Event::NoteOn {
+                    note: k,
+                    velocity: 100,
+                });
+            }
+            let mut y = render(&mut e, 0.3);
+            let s = *e.settings();
+            e.set_settings(&Settings {
+                quality: Quality::Standard,
+                ..s
+            });
+            for &k in &notes[..voices] {
+                e.handle(Event::NoteOn {
+                    note: k,
+                    velocity: 100,
+                });
+            }
+            y.extend(render(&mut e, 0.3));
+            e.set_settings(&Settings {
+                quality: Quality::High,
+                slop: 0.5,
+                ..s
+            });
+            for &k in &notes[..voices] {
+                e.handle(Event::NoteOn {
+                    note: k,
+                    velocity: 100,
+                });
+            }
+            y.extend(render(&mut e, 0.3));
+            y
+        };
+        let (a, b) = (mk(false), mk(true));
+        assert_eq!(a.len(), b.len());
+        let peak = b.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        assert!(peak > 0.05, "{voices} voices: silent ({peak})");
+        let first = a
+            .iter()
+            .zip(&b)
+            .position(|(x, y)| x.to_bits() != y.to_bits());
+        assert_eq!(
+            first, None,
+            "{voices} voices: first difference at sample {first:?}"
+        );
+    }
+}
