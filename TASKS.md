@@ -74,7 +74,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
 - [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN] — open https://andrejohanssonlindh.github.io/analogue/audition/filter.html (or `npm --prefix web run dev`, then http://localhost:5173/audition/filter.html); 13 clips with spectrograms and what to listen for; write notes under one heading per clip id.
 - [x] P5.12a Verifier finding: audio-rate cutoff FM test lost its near-self-oscillation coverage when D-026 moved the threshold to 8; test RESONANCE relative to RES_KNOB_SELF_OSC (deps: P5.6a, P5.7) — FM threshold met at 95 % of threshold; DECISIONS entry
-- [ ] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10, P5.12a) — verifier PASS logged
+- [x] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10, P5.12a) — verifier PASS logged
 - [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
 
 ## Phase 6 — Envelopes and VCAs
