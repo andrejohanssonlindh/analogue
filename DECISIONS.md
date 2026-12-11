@@ -19,6 +19,7 @@ and golden-file regenerations need an entry here first.
 - D-011 Hard sync model (P1.3)
 - D-012 Wheel-mod and master-summer circuit: follow rev 3.2 (sheet SD354) (P1.10)
 - D-013 Oscillator tracking-error model and provisional magnitudes (P4.1)
+- D-014 Oscillator core shapes: reset time, triangle phase, pulse polarity (P4.2)
 
 ---
 
@@ -293,9 +294,26 @@ C3–C9, extrapolates C0–C2 and interpolates per semitone, at 1/128-semitone r
 [S2 2-8; S2 2-19; S2 2-20]. Report reports/osc-tuning.json (5 voices × 2 oscillators,
 C0–C8): slop 0 max 0.0003 cent; slop 1 untuned 72 cents, tuned 3.2 cents (worst in the
 extrapolated low octaves), ≤ 0.39 cent at the measured points; slop 2 tuned 5.2 cents.
+With the core reset time of D-014 included (P4.2): slop 1 tuned 3.7, slop 2 tuned 3.8 cents.
 Choice and reason: (c), in dsp::expconv. Per oscillator, at slop 1: offset σ 30 mV and
 scale σ 0.2 % (both removed by TUNE, so they only matter untuned); bulk resistance 0.75 Ω
 ± 20 % (chosen so that 100 µA = 10 kHz is −5 cents, "significant"); leakage 0.2 nA ± 50 %
 (≈ +2 cents at C0, left partly uncorrected by the C0–C2 extrapolation, as on the hardware).
 Comparator delay is left to the saw core's reset time (P4.2). Slop 0 is exactly 1 V/oct.
 Provisional: refine against recordings if any become available.
+
+## D-014 Oscillator core shapes: reset time, triangle phase, pulse polarity (P4.2, 2026-12-11)
+Options considered: reset time (a) instant, (b) a fixed time per cycle scaled by slop;
+triangle (a) folded saw with peaks at the saw reset, (b) separate triangle core; pulse
+(a) high while the saw is below the threshold, (b) high while above.
+Evidence: the datasheet gives levels (saw 0–10 V, triangle 0–5 V with 45–55 % symmetry,
+PWM 0 V = 0 %, 5 V = 100 %) [S5 p2] and names comparator delay as a cause of flat top
+octaves above 5 kHz [S5 p4], but no reset time, phase diagram values or comparator
+polarity that we can read; the waveform figure [S5 p4] is too small to read phase from.
+Choice and reason: reset (b), 0.6 µs ± 20 % at slop 1, 0 at slop 0. It is chosen so that
+5 kHz is −5 cents untuned (the same "significant" level as D-013's bulk resistance);
+TUNE removes it at C3–C9. During the reset the saw falls linearly. Triangle (a): one
+core and the triangle is |2·saw − 1| × 5 V, peaking at the saw reset, which needs no
+extra state and keeps 50 % symmetry. Pulse (a): rising edge at the saw reset. The phase
+choices only matter when waveforms are mixed or used for sync and poly-mod; revisit if a
+recording or scope capture of a rev 3 voice becomes available.

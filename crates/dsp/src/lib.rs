@@ -14,6 +14,7 @@ mod halfband_coefs;
 pub mod denormal;
 pub mod expconv;
 pub mod fastmath;
+pub mod osc;
 pub mod oversample;
 pub mod rng;
 pub mod smooth;

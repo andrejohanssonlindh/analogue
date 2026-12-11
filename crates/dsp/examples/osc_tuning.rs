@@ -1,8 +1,9 @@
 //! P4.1 tuning report: plays every semitone C0..C8 through dsp::expconv for 10
-//! oscillators (5 voices x A/B) at slop 0, 1 and 2, with and without TUNE, and prints
+//! oscillators (5 voices x A/B; converter + core reset time) at slop 0, 1 and 2, with and without TUNE, and prints
 //! JSON with the pitch errors in cents (read by tests/python/test_p4_tuning.py).
 
 use dsp::expconv::{BiasTable, C0_HZ, ExpConverter, FIRST_MEASURED_OCTAVE, cents_error, nominal};
+use dsp::osc;
 use dsp::rng::ToleranceProfile;
 
 const SEED: u64 = 0x5eed_0401;
@@ -13,13 +14,16 @@ fn main() {
         let (mut tuned, mut untuned, mut at_points) = (0.0f64, 0.0f64, 0.0f64);
         for voice in 0..5u32 {
             let profile = ToleranceProfile::generate(SEED, voice);
-            for osc in 0..2 {
-                let conv = ExpConverter::new(&profile, osc, slop);
-                let table = BiasTable::calibrate(|cv| conv.hz(cv));
+            for idx in 0..2 {
+                let conv = ExpConverter::new(&profile, idx, slop);
+                let reset = osc::reset_time(&profile, idx, slop);
+                // The full oscillator: converter, then the core's reset time (P4.2).
+                let hz = |cv: f32| osc::effective_hz(conv.hz(cv), reset);
+                let table = BiasTable::calibrate(hz);
                 for s in 0..=96 {
                     let cv = s as f32 / 12.0;
-                    let e_t = cents_error(conv.hz(cv + table.bias_v(cv)), cv);
-                    let e_u = cents_error(conv.hz(cv), cv);
+                    let e_t = cents_error(hz(cv + table.bias_v(cv)), cv);
+                    let e_u = cents_error(hz(cv), cv);
                     tuned = tuned.max(e_t.abs());
                     untuned = untuned.max(e_u.abs());
                     if s % 12 == 0 && s / 12 >= FIRST_MEASURED_OCTAVE as i32 {
@@ -27,7 +31,7 @@ fn main() {
                     }
                 }
                 // C9 is measured by TUNE too.
-                let e9 = cents_error(conv.hz(9.0 + table.bias_v(9.0)), 9.0);
+                let e9 = cents_error(hz(9.0 + table.bias_v(9.0)), 9.0);
                 at_points = at_points.max(e9.abs());
             }
         }

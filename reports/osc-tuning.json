@@ -11,17 +11,17 @@
   },
   "slop_1": {
     "slop": 1,
-    "tuned_max_abs_cents": 3.215,
-    "untuned_max_abs_cents": 71.6298,
-    "tuned_at_measured_points_max_abs_cents": 0.3877,
+    "tuned_max_abs_cents": 3.7401,
+    "untuned_max_abs_cents": 71.613,
+    "tuned_at_measured_points_max_abs_cents": 0.3893,
     "bulk_only_c3_cents": -0.0652,
     "bulk_only_c9_cents": -4.181
   },
   "slop_2": {
     "slop": 2,
-    "tuned_max_abs_cents": 5.2435,
-    "untuned_max_abs_cents": 142.6392,
-    "tuned_at_measured_points_max_abs_cents": 0.3869,
+    "tuned_max_abs_cents": 3.8095,
+    "untuned_max_abs_cents": 142.6038,
+    "tuned_at_measured_points_max_abs_cents": 0.3843,
     "bulk_only_c3_cents": -0.1307,
     "bulk_only_c9_cents": -8.3618
   }

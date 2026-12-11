@@ -154,6 +154,11 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   feedback 52.3 kΩ [SD431].
 - OSC B triangle is level-shifted to be symmetric about ground for modulation use
   [S2 2-8; S3 2-5].
+- The pulse output only sources current [S5 p2]; on the voice board it is loaded by a
+  10 kΩ resistor to ground, so its low level is 0 V [SD431].
+- Saw-to-pulse mixer currents are equal: 10 V / 150 kΩ ≈ 13.5 V / 200 kΩ [SD431; S5 p2].
+- Phase of the triangle against the saw, the pulse comparator polarity and the saw reset
+  time are UNVERIFIED [D-014].
 
 ### 3.3 Frequency range and controls
 - Voice oscillator range 9 octaves: keyboard 0–5 V plus OSC FREQ knob 0–4 V [S2 2-8].
@@ -431,6 +436,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Wheel-mod and poly-mod source levels (depths in spec/routing.json), filter env depth, LFO shape levels, pitch wheel range and deadband, noise IC details, output level | 2.5, 3.5, 4.4, 5.4, 5.5 | [D-008] |
 | Which revision of the wheel-mod and master-summer circuit | 1, 2.5 | [D-012] |
 | Oscillator tracking-error magnitudes (offset, scale, bulk resistance, leakage) | 3.6 | [D-013] |
+| Oscillator core: reset time, triangle phase, pulse polarity | 3.2 | [D-014] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |

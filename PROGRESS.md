@@ -61,3 +61,4 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P1.13 wheel-mod PW 3.487 V/V -> 38.4 %; master tune -0.676..+0.818 st (TUNE ref 2.21 MOhm); routing tests 7 pass; check.py exit 0
 2026-12-11 P1.9 PASS Phase 1 verifier third run (after P1.10-P1.13): 18 P1 tests pass, 19+ cited facts checked against sheets, check.py exit 0
 2026-12-11 P4.1 dsp::expconv converter + TUNE bias table; slop0 max 0.0003 cent (thr 1); slop1 untuned 72 / tuned 3.2 cents, <=0.39 at C3-C9; D-013
+2026-12-11 P4.2 dsp::osc naive core: saw 0-10 V, tri 0-5 V folded, pulse 0/13.5 V comparator, finite reset 0.6 us at slop 1 (D-014); 8 shape tests; tuning report now tunes converter+core (slop1 tuned 3.7 c)
