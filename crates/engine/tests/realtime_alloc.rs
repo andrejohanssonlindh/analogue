@@ -186,6 +186,22 @@ fn realtime_paths_do_not_allocate() {
                 + dsp::perf::pitch_bend_semis((i % 201) as f32 / 100.0 - 1.0);
         }
     });
+    // Wheel-mod source mix, wheel VCA and routing (P8.2).
+    let wm = dsp::wmod::WheelMod::new(dsp::noise::wheel_rms());
+    let mut wnoise = dsp::noise::WheelNoise::new(9, 48_000.0);
+    let dest = dsp::wmod::Dest {
+        freq_a: true,
+        freq_b: true,
+        pw_a: true,
+        pw_b: true,
+        filter: true,
+    };
+    guarded("wheel-mod", &mut results, || {
+        for i in 0..20_000 {
+            let bus = wm.process((i % 3) as f32 - 1.0, wnoise.process(), (i % 11) as f32, 0.7);
+            block[0] = dsp::wmod::route(bus, dest).freq_a_oct;
+        }
+    });
     // LFO (P8.1).
     let mut lfo = dsp::lfo::Lfo::new(48_000.0, 0.1);
     let all = dsp::lfo::Shapes {

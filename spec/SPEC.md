@@ -88,6 +88,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 ### 2.5 Modulation routing
 - **WHEEL-MOD:** sources LFO and pink noise, crossfaded by SOURCE MIX (0 = all LFO, 10 = all
   noise) with one CV driving the two VCAs in opposite directions [S3 2-9; S2 2-7; SD354].
+- Source mix circuit: the LFO and the wheel noise (R3119 20 kΩ into R3120 330 Ω) each
+  drive a 3280 with Id off (U378). The W MOD SRC MIX CV sets the noise OTA's current
+  through PNP Q307 (base grounded, R3116 8.2 kΩ from the CV: 0 below 0.6 V, 1.15 mA at
+  10 V), and the LFO OTA's through PNP Q308 (base at the CV, emitter from R3128 10 kΩ /
+  R3130 20 kΩ: 1.41 mA at 0 V, 0 from 9.4 V). The currents sum into R3113 10 kΩ, then
+  R3172 75 kΩ into R3173 330 Ω at the wheel VCA [SD354; D-037].
+- The noise level at its OTA input relative to the LFO is UNVERIFIED (5837 output level
+  not in the scans) [D-037].
 - The mixed WHEEL-MOD signal is scaled by a VCA (3280, U381) whose control current follows
   the MOD wheel (pot from +15 V, summed by U374, Q310), then buffered; rev 3.0 used a passive
   pot instead [SD354; SD334; S2 8-4; D-012].

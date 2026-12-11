@@ -33,6 +33,7 @@ pub mod pitch;
 pub mod rng;
 pub mod smooth;
 pub mod vca;
+pub mod wmod;
 
 #[cfg(test)]
 mod tests {
