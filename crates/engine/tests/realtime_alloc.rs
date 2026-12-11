@@ -178,6 +178,14 @@ fn realtime_paths_do_not_allocate() {
             block[0] = env.process();
         }
     });
+    // Output stage (P7.3), hiss on.
+    let mut out = dsp::output::OutputStage::new(48_000.0);
+    out.set_hiss(Some(4));
+    guarded("output stage", &mut results, || {
+        for i in 0..20_000 {
+            block[0] = out.process((i % 7) as f32 - 3.0, (i % 11) as f32);
+        }
+    });
     // Noise sources (P7.2).
     let mut an = dsp::noise::AudioNoise::new(1, 48_000.0);
     let mut wn = dsp::noise::WheelNoise::new(2, 48_000.0);

@@ -24,6 +24,7 @@ pub mod filter_cv;
 mod minblep_table;
 pub mod noise;
 pub mod osc;
+pub mod output;
 pub mod oversample;
 pub mod pitch;
 pub mod rng;

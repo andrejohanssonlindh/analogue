@@ -383,6 +383,14 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   output buffer with 560 Ω series resistor [SD430; S2 2-10].
 - A-440 reference: 2.5 MHz / 5682 = 439.99 Hz square wave summed into the output stage
   [S2 2-20; SD430].
+- Output stage details [SD430]: VOLUME VCA U479 with Id active (R4561 68 kΩ from
+  +15 V) and 15 kΩ inputs; its Iabc comes from the VOLUME CV through Q411 (2N4250) with
+  4.7 kΩ on each side (the final VCA's converter, so a dead zone below V_EB); the OTA
+  output develops across R4562 20 kΩ, then C4189 2.2 µF non-polar into R4543 100 kΩ:
+  high-pass at 0.603 Hz; NE5534 follower U481, R4545 560 Ω to the jack, R4544 1 kΩ to
+  ground at its output.
+- Absolute output level, VOLUME pot taper, the VOLUME VCA's headroom and any hiss level
+  are UNVERIFIED; the digital calibration and hiss placeholder are in [D-033].
 - Absolute output level and voice-sum headroom are UNVERIFIED [D-008].
 
 ## 6. Digital side
@@ -486,6 +494,7 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
 | Filter section asymmetry (second-harmonic character) | 4.3 | [D-023] |
 | Per-voice filter tolerance spreads; nominal self-oscillation threshold | 4.3 | [D-026] |
 | Final VCA: envelope peak voltage, headroom in voice units, limit knee, bleed | 5.2 | [D-031] |
+| Output calibration, VOLUME taper and headroom, hiss level | 5.5 | [D-033] |
 | Voice assignment details | 6.5 | [D-009] |
 | Glide rate law | 6.7 | [D-010] |
 | Sync reset edge | 3.4 | [D-011] |
