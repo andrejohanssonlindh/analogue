@@ -55,6 +55,7 @@ and golden-file regenerations need an entry here first.
 - D-047 Long-run stability criteria (P13.2)
 - D-048 Native/WASM parity measured in Node's V8; Chromium cross-check (P10.6, P10.7)
 - D-049 Mobile layout: swipe pages per section, not zoom/pan (P11.5)
+- D-050 Profiling; filter resamplers in SIMD lanes across voices (P13.3)
 
 ---
 
@@ -1542,4 +1543,52 @@ Choice and reason: (a).
   - Black keys are at least 44 px wide.
   - Octave − / + buttons stay within C0–C8.
 - Section order is the same as on the desktop panel.
+
+## D-050 Profiling; filter resamplers in SIMD lanes across voices (P13.3, 2026-12-11)
+Profile (crates/engine/examples/part_bench.rs, ns per call, release, dev PC; absolute
+figures move about 20 % with machine load, so before/after uses back-to-back runs):
+- Per voice at 4x: front half (`filter_in`) 242–279 ns. Within it:
+  - the oscillator pair with sync, about 50 ns;
+  - oscillator frequency (bias, expo, reset), 24 ns per oscillator;
+  - poly-mod 30 ns; mixer 21 ns;
+  - 4x up and downsampling 51–61 ns, plus cutoff CV, smoother and noise.
+- Back half (`filter_out`): 43–52 ns, mostly downsampling.
+- Ladders: already four voices per vector (D-042), 77–88 ns per 4-lane sub-sample.
+- Shared per sample: LFO 51 ns, wheel-mod 22 ns, glide 48 ns (unison only), 28 knob
+  smoothers 29 ns.
+Options considered for SIMD across voices:
+- (a) The halfband resamplers in the ladder lanes. Each `dot` is a serial chain of 28
+  (stage 1) or 10 (stage 2) multiply-adds per voice. As written, the compiler cannot
+  vectorise it within one voice without reordering the sum.
+- (b) Oscillators in lanes. Rejected: per-voice minBLEP events, sync and reset branches
+  differ per lane, so lanes would need masked event handling and a restructured BLEP
+  buffer. That is a large change for the ~50 ns per voice part.
+- (c) Reassociating the scalar dot products (several accumulators). Rejected: it
+  changes the output bit pattern (rounding). (a) keeps it bit for bit.
+Choice (a): `dsp::oversample::OversamplerN<4>`.
+- Each lane adds in the scalar order from the same start value, so it equals a scalar
+  `Oversampler` bit for bit (test `lanes_match_scalar_bit_for_bit`, 1x/2x/4x).
+- The engine upsamples each lane group's base-rate mixer output, adds each voice's
+  ladder noise, runs the lane ladders, and downsamples in lanes.
+- The voice keeps the coupling high-pass and the VCA (`Voice::post`).
+- The voice's scalar path (`filter_in`/`filter_out`) is unchanged, for the reference
+  tests.
+- Lane resamplers reset on the voice resamplers' events: a slop rebuild or a quality
+  change. They also reset on a voice-count change, which releases every voice.
+- Test `lane_resamplers_match_voice_resamplers_bit_for_bit`: identical output, bit for
+  bit. Runs at 5 and 7 voices (a partly filled second group), with full modulation, a
+  4x → 2x switch and a slop change.
+Before/after (back-to-back runs of the same benchmark, two runs each, dev PC):
+- Native engine_bench, 5 voices, full modulation:
+  - High (4x): 7.20× → 7.79× real time (2,890 → 2,677 ns per output sample, −7.4 %);
+  - Standard (2x): 10.00× → 10.46× (2,083 → 1,990 ns, −4.5 %).
+- WASM in Node (tools/node/wasm_bench.mjs, V8 as Chromium):
+  - High: 3.94× → 4.18× (+6 %);
+  - Standard: 5.56× → 5.78× (+4 %).
+- Lane oversampler, 4x up+down: 78 ns for four voices, against 51 ns per voice.
+- WASM module: 205,162 → 227,622 bytes (the lane code is generic and inlined). No
+  size threshold; D-046 already favours speed.
+Remaining cost is per-voice oscillator and modulation code (front half) and the
+ladders. A further step would be (b) or a cheaper ladder solver. Neither is needed for
+the thresholds (native ≥ 5×, WASM ≥ 3×, D-043).
 

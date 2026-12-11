@@ -19,6 +19,7 @@ use dsp::lfo::{self, Lfo};
 use dsp::noise::{AudioNoise, WheelNoise, wheel_rms};
 use dsp::osc::{PULSE_HIGH_V, PW_FULL_V};
 use dsp::output::OutputStage;
+use dsp::oversample::{Factor, OversamplerN};
 use dsp::perf::{Glide, pitch_bend_semis};
 use dsp::rng::Rng;
 use dsp::smooth::{Smoother, Steps};
@@ -136,9 +137,15 @@ pub struct Engine {
     live_smooth: LiveSmooth,
     /// The voices' ladders, four voices per SIMD vector (D-042).
     lanes: [NlLadder4x4; LANE_GROUPS],
+    /// The voices' filter resamplers in the same lanes (P13.3). Lane `l` of group `g`
+    /// holds what voice `4g + l`'s own resamplers would; they reset on the same events.
+    lane_os: [OversamplerN<LANES>; LANE_GROUPS],
     /// Tests: run each voice's scalar ladder instead of the lanes (reference for D-042).
     #[cfg(test)]
     scalar_ladders: bool,
+    /// Tests: the lanes take each voice's own (scalar) resamplers, as before P13.3.
+    #[cfg(test)]
+    voice_resamplers: bool,
 }
 
 /// Voices per ladder vector, and vectors for `MAX_VOICES`.
@@ -191,8 +198,11 @@ impl Engine {
             ctl_left: 0,
             knobs: core::array::from_fn(|i| smoother(fs, knobs[i])),
             lanes: core::array::from_fn(|_| NlLadder4x4::new()),
+            lane_os: core::array::from_fn(|_| OversamplerN::new(Factor::X4)),
             #[cfg(test)]
             scalar_ladders: false,
+            #[cfg(test)]
+            voice_resamplers: false,
 
             live_smooth: LiveSmooth {
                 master_tune: smoother(fs, live.master_tune),
@@ -232,6 +242,11 @@ impl Engine {
             for l in &mut self.lanes {
                 l.reset();
             }
+            // New voices (slop) start with fresh resamplers; on a voice-count change the
+            // lanes restart too (released voices, restarted assignment).
+            for o in &mut self.lane_os {
+                o.reset();
+            }
         }
         self.apply_quality_and_steps();
     }
@@ -240,6 +255,12 @@ impl Engine {
         let f = self.settings.quality.factor();
         for v in &mut self.voices {
             v.set_factor(f);
+        }
+        // As `Voice::set_factor`: a change of factor resets the resamplers.
+        for o in &mut self.lane_os {
+            if o.factor() != f {
+                *o = OversamplerN::new(f);
+            }
         }
         for (k, &ci) in self.knobs.iter_mut().zip(PATCH_KNOBS.iter()) {
             let c = &PATCH_CONTROLS[ci];
@@ -469,15 +490,37 @@ impl Engine {
                 *o = self.output.process(sum, volume);
                 continue;
             }
+            #[cfg(test)]
+            let per_voice = self.voice_resamplers;
+            #[cfg(not(test))]
+            let per_voice = false;
             let mut fin = [FilterIn::default(); MAX_VOICES];
             for (f, v) in fin.iter_mut().zip(self.voices[..n].iter_mut()) {
-                *f = v.filter_in(&ps, &shared);
+                *f = if per_voice {
+                    v.filter_in(&ps, &shared)
+                } else {
+                    v.filter_cv_in(&ps, &shared)
+                };
             }
-            for (g, lane) in self.lanes[..n.div_ceil(LANES)].iter_mut().enumerate() {
+            // Per lane group: upsample, ladder per sub-sample, downsample (P13.3: the
+            // resamplers run four voices per vector, as the ladders do, D-042).
+            let mut down = [0.0f32; MAX_VOICES];
+            for (g, (lane, os)) in self.lanes[..n.div_ceil(LANES)]
+                .iter_mut()
+                .zip(self.lane_os.iter_mut())
+                .enumerate()
+            {
                 let base = g * LANES;
                 let live = (n - base).min(LANES);
                 let k: [f32; LANES] =
                     core::array::from_fn(|l| if l < live { fin[base + l].k } else { 0.0 });
+                let mut up = [[0.0f32; LANES]; 4];
+                if !per_voice {
+                    let xb: [f32; LANES] =
+                        core::array::from_fn(|l| if l < live { fin[base + l].base } else { 0.0 });
+                    os.upsample(xb, &mut up);
+                }
+                let mut ys = [[0.0f32; LANES]; 4];
                 for j in 0..ratio {
                     let fc: [f32; LANES] = core::array::from_fn(|l| {
                         if l < live {
@@ -486,18 +529,34 @@ impl Engine {
                             1000.0
                         }
                     });
-                    let x: [f32; LANES] =
-                        core::array::from_fn(|l| if l < live { fin[base + l].x[j] } else { 0.0 });
+                    let x: [f32; LANES] = core::array::from_fn(|l| {
+                        if l >= live {
+                            0.0
+                        } else if per_voice {
+                            fin[base + l].x[j]
+                        } else {
+                            up[j][l] + fin[base + l].noise[j]
+                        }
+                    });
                     lane.set(fc, rate, k);
                     let y = lane.process(x);
                     for l in 0..live {
                         fin[base + l].x[j] = y[l];
                     }
+                    ys[j] = y;
+                }
+                if !per_voice {
+                    let d = os.downsample(&ys);
+                    down[base..base + live].copy_from_slice(&d[..live]);
                 }
             }
             let mut sum = 0.0;
-            for (f, v) in fin.iter().zip(self.voices[..n].iter_mut()) {
-                sum += v.filter_out(&f.x[..ratio], f.amp);
+            for ((f, v), &d) in fin.iter().zip(self.voices[..n].iter_mut()).zip(down.iter()) {
+                sum += if per_voice {
+                    v.filter_out(&f.x[..ratio], f.amp)
+                } else {
+                    v.post(d, f.amp)
+                };
             }
             let ref_tone = self.a440.step(A440_HZ, 0.5 * PW_FULL_V);
             if live.a440 {
