@@ -351,6 +351,10 @@ because the kernel passes up to about 26 kHz (folding to 22–24 kHz). Inaudible
 the alias band, but it raises peak levels into the mixer; revisit with a lower cutoff if a
 later stage (filter drive, P5) shows it.
 
+P4.9 note (2026-12-11): compensated (TwoSum) phase accumulation in `BlOsc` removed a
+rounding-jitter floor; minBLEP worst saw/pulse alias is now −113.5 / −120.3 / −113.1 dB in
+the three bands (reports/osc-alias-minblep.json, reports/phase4.md). The choice stands.
+
 ## D-016 Audio-rate FM: frequency model and how its alias is measured (P4.8, 2026-12-11)
 Options considered (frequency model, in order tried; retry budget of CLAUDE.md):
 1. Frequency held per sample, modulator = band-limited OSC B output. Alias (saw/pulse
@@ -375,6 +379,14 @@ with exact breakpoints is the faithful model; the band limit applies to the carr
 waveform, where BLEP/BLAMP put it. The engine must pass OSC B's breakpoints (saw reset,
 pulse edges, triangle corners, scaled by the poly-mod depth) to OSC A (P8/P9); the
 wheel-mod LFO's edges can use the same path.
+Threshold scope (stated for P4.11, 2026-12-11): osc.sync_polymod.alias_db is taken as the
+worst saw/pulse carrier at depth ≤ 50 % for OSC B at 110, 440 and 1760 Hz (carriers up to
+3520 Hz, stricter than "f0 ≤ 2 kHz"): −72.69 dB after the P4.9 phase fix. Every carrier,
+the triangle included, with carrier ≤ 2 kHz and depth ≤ 50 %: worst −84.9 dB. The triangle
+carrier at 3520 Hz (OSC B 1760 Hz, triangle modulator, 50 %) reads −58.3 dB, above −60
+but outside both scopes. Not measured: the likely cause is the curvature jump at the
+triangle's corners under FM (its slope reverses while the frequency is changing), a
+third-order discontinuity that BLAMP does not correct.
 
 ## D-017 OSC B LO FREQ knob mapping and keyboard-off CV (P4.9, 2026-12-11)
 Options considered: with LO FREQ on, the OSC B FREQ knob (a) keeps its 48 semitone steps
