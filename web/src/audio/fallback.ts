@@ -5,7 +5,11 @@
 //
 // Over budget means, for `reports` meter reports in a row (each covers 0.5 s):
 // - mean load above `budget` (default 0.7 of the audio time), or
-// - a quantum that took longer than its own duration (peak > 1: an audible dropout).
+// - a quantum that took longer than its own duration (peak > 1: an audible dropout)
+//   while the mean load is at least `lateFloor` (default 0.5). The engine's cost per
+//   quantum is nearly constant (worst quantum about 1.9x the mean, D-051), so a late
+//   quantum at a lower mean is the host pausing the audio thread, which a lower
+//   quality would not prevent (P13.4a).
 
 import type { MeterReport } from "../worklet/processor";
 import type { Settings } from "./synth";
@@ -13,6 +17,7 @@ import type { Settings } from "./synth";
 export interface GovernorOptions {
   budget?: number;
   reports?: number;
+  lateFloor?: number;
   onFallback?: (m: MeterReport) => void;
 }
 
@@ -21,6 +26,7 @@ export class QualityGovernor {
   private busy = false;
   private readonly budget: number;
   private readonly reports: number;
+  private readonly lateFloor: number;
 
   constructor(
     private readonly current: () => Settings,
@@ -29,6 +35,7 @@ export class QualityGovernor {
   ) {
     this.budget = opts.budget ?? 0.7;
     this.reports = opts.reports ?? 2;
+    this.lateFloor = opts.lateFloor ?? 0.5;
   }
 
   observe(m: MeterReport): void {
@@ -37,7 +44,8 @@ export class QualityGovernor {
       this.over = 0;
       return;
     }
-    this.over = m.load > this.budget || m.peak > 1 ? this.over + 1 : 0;
+    const over = m.load > this.budget || (m.peak > 1 && m.load >= this.lateFloor);
+    this.over = over ? this.over + 1 : 0;
     if (this.over < this.reports) return;
     this.over = 0;
     this.busy = true;

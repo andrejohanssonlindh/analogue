@@ -56,6 +56,7 @@ and golden-file regenerations need an entry here first.
 - D-048 Native/WASM parity measured in Node's V8; Chromium cross-check (P10.6, P10.7)
 - D-049 Mobile layout: swipe pages per section, not zoom/pan (P11.5)
 - D-050 Profiling; filter resamplers in SIMD lanes across voices (P13.3)
+- D-051 Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a)
 
 ---
 
@@ -1591,4 +1592,33 @@ Before/after (back-to-back runs of the same benchmark, two runs each, dev PC):
 Remaining cost is per-voice oscillator and modulation code (front half) and the
 ladders. A further step would be (b) or a cheaper ladder solver. Neither is needed for
 the thresholds (native ≥ 5×, WASM ≥ 3×, D-043).
+
+## D-051 Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a, 2026-12-11)
+Problem: the P13.4 test "no fallback without overload" failed in WebKit CI (Linux, shared
+runner) on 4 of 8 commits: quality fell from 4x to 2x with no simulated load.
+Evidence:
+- Meter reports logged from audio start (P13.4a; load = mean share of audio time, peak =
+  slowest quantum over its own duration), WebKit CI run 48839865463:
+  0.19/0.34 0.19/0.34 0.18/0.34 0.19/0.34 0.17/0.34 0.19/1.03.
+- Same test in local Chromium: 0.20/0.38 in all six reports. The engine's slowest quantum
+  is about 1.9x its mean (fixed voice count, no allocation, no data-dependent loops
+  beyond the Newton solver's few iterations).
+- The P13.4 rule counted any report with peak > 1, so two such reports in a row lowered
+  quality. At mean 0.19 a late quantum needs one quantum costing over 5x the mean: the
+  host paused the audio thread (preemption, GC in the page), and a 28 % cheaper engine
+  (D-043) would not have prevented it.
+Options considered:
+- (a) Drop the peak criterion; use mean load only. Misses a device whose engine cost is
+  bursty enough to drop out at a moderate mean.
+- (b) Count a late quantum only when the mean load is at least 0.5 at the same time. At
+  0.5, the engine's own variation (1.9x) can reach a full quantum, so lowering the cost
+  helps.
+- (c) Add a late-quantum count to the meter report and require several per report.
+  Changes the worklet message for the same effect; jitter can also come in clusters.
+- (d) More reports in a row. Slower to react to real overload, and does not separate
+  host pauses from engine cost.
+Choice and reason: (b), `lateFloor` 0.5 in web/src/audio/fallback.ts. Mean load above the
+0.7 budget still lowers quality on its own. web/tests/governor.spec.ts checks the rule
+against the logged CI reports and against overload cases; the fallback test applies the
+same rule to the reports it logs. The test thresholds did not change.
 

@@ -39,7 +39,7 @@ test("no fallback without overload", async ({ page }) => {
   const meters = await page.evaluate(() => window.fivefoldRuntime.meterLog);
   console.log(`meter reports: ${meters.map((m) => `${m.load.toFixed(2)}/${m.peak.toFixed(2)}`).join(" ")}`);
   expect(meters.length).toBeGreaterThanOrEqual(4);
-  const over = meters.map((m) => m.load > 0.7 || m.peak > 1);
+  const over = meters.map((m) => m.load > 0.7 || (m.peak > 1 && m.load >= 0.5)); // the governor's rule (D-051)
   const overloaded = over.some((o, i) => o && over[i + 1]);
   if (overloaded) {
     test.info().annotations.push({ type: "overloaded", description: "the runner itself was over budget" });

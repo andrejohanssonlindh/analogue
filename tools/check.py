@@ -270,6 +270,8 @@ def all_steps() -> list[Step]:
         ),
         # Preset renders for the listening page (P14.1), into web/public/audition/presets/.
         Step("audition-build", [py, "tools/build_audition.py"]),
+        # REPORT.md and its plots from the records (P14.3); commit what it changes.
+        Step("report", [py, "tools/make_report.py"]),
         Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),
         Step("thresholds", func=threshold_step),
     ]
