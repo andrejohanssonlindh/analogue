@@ -9,7 +9,7 @@
 //! Usage: filter_fm <dir> <rate>. Writes <dir>/<case>.f32 (settled output, whole periods)
 //! and prints JSON per case: peak |y|, worst Newton iterations, all finite.
 
-use dsp::filter::{NR_MAX_ITER, NlLadder4, cutoff_hz, resonance_k};
+use dsp::filter::{NR_MAX_ITER, NlLadder4, RES_KNOB_SELF_OSC, cutoff_hz, resonance_k};
 use dsp::filter_cv::{FilterCvIn, PMOD_BUS_MAX_V, PMOD_FILTER_GAIN, filter_cv};
 use std::io::Write;
 
@@ -31,7 +31,10 @@ fn main() {
     for fm_target in [190.0f64, 770.0, 1920.0] {
         let nm = (fm_target / g).round().max(1.0) as usize;
         for depth_oct in [1.0f32, 3.0, 0.5 * full_oct, full_oct] {
-            for knob in [0.0f32, 3.5, 6.5] {
+            // RESONANCE relative to the nominal self-oscillation knob (P5.12a): 0, 45 %,
+            // 80 % and 95 % of it (k = 0, 1.8, 3.2, 3.8 at threshold 8).
+            for frac in [0.0f32, 0.45, 0.8, 0.95] {
+                let knob = frac * RES_KNOB_SELF_OSC;
                 let name = format!("fm{fm_target}_d{depth_oct:.2}_r{knob}");
                 let mut f = NlLadder4::new();
                 if let Some((r, soft)) = limit {

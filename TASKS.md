@@ -73,7 +73,8 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P5.9a Filter CPU: NR ladder at 4x is 648 ns per voice per 48 kHz output sample (D-028); cut per-sample coefficient cost, saturator cost, SIMD across voices (deps: P5.9) — 4x filter <= 42 ns per voice per output sample in a native benchmark (40 % of the cpu.native_realtime_factor budget) with all filter thresholds still met, or DECISIONS entry with measured trade-offs
 - [x] P5.10 Build web/audition/filter.html with rendered examples (deps: P5.6) — page loads in Playwright, all audio files present
 - [ ] P5.11 User listens to filter audition, writes refs/listening-notes.md (deps: P5.10) [HUMAN] — open https://andrejohanssonlindh.github.io/analogue/audition/filter.html (or `npm --prefix web run dev`, then http://localhost:5173/audition/filter.html); 13 clips with spectrograms and what to listen for; write notes under one heading per clip id.
-- [ ] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10) — verifier PASS logged
+- [x] P5.12a Verifier finding: audio-rate cutoff FM test lost its near-self-oscillation coverage when D-026 moved the threshold to 8; test RESONANCE relative to RES_KNOB_SELF_OSC (deps: P5.6a, P5.7) — FM threshold met at 95 % of threshold; DECISIONS entry
+- [ ] P5.12 Phase 5 verifier sign-off (deps: P5.7, P5.8, P5.9, P5.10, P5.12a) — verifier PASS logged
 - [ ] P5.13 Apply listening notes from refs/listening-notes.md; re-run Phase 5 metrics (deps: P5.11, P5.12) — each note answered in DECISIONS; thresholds still met
 
 ## Phase 6 — Envelopes and VCAs
@@ -92,7 +93,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 ## Phase 8 — Modulation and performance
 - [ ] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests
 - [ ] P8.2 Wheel-mod routing (deps: P8.1, P7.2) — routing tests per controls.json
-- [ ] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold
+- [ ] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold (re-measure cutoff FM at 95 % of the self-oscillation threshold; margin 0.4 dB, D-030)
 - [ ] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
 - [ ] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
 - [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5) — verifier PASS logged

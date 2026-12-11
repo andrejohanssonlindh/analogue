@@ -35,6 +35,7 @@ and golden-file regenerations need an entry here first.
 - D-027 Large-signal cross-check against the continuous-time model instead of ngspice (P5.8)
 - D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9)
 - D-029 Filter CPU: Padé tanh, linearised predictor, NR tolerance 1e-5, lane version; target not met (P5.9a)
+- D-030 Audio-rate cutoff FM test: resonance cases relative to the self-oscillation threshold (P5.12a)
 
 ---
 
@@ -810,3 +811,28 @@ Choice and reason:
   - the 2× fallback (D-028).
 - The 40× native budget looks at risk with this filter at 4×. P9.5 will measure it on
   the whole voice, with these levers available.
+
+## D-030 Audio-rate cutoff FM test: resonance cases relative to the self-oscillation threshold (P5.12a, 2026-12-11)
+Finding (Phase 5 verifier): the FM test (crates/dsp/examples/filter_fm.rs) ran at
+RESONANCE 0 / 3.5 / 6.5. D-024 chose 6.5 because the filter then self-oscillated at 7
+(6.5 = k 3.71, 93 % of the self-oscillation loop gain). D-026 moved the nominal threshold
+to 8, which made 6.5 into k 3.25. The committed metric then moved from −62.57 to
+−79.44 dB (commit e75cf37) with no DSP change behind it, and no entry said so. Knobs 6.5–8
+were untested.
+Options considered: (a) fixed knobs re-chosen for threshold 8; (b) knobs as fractions of
+RES_KNOB_SELF_OSC, so a later threshold change keeps the coverage.
+Evidence: 4×, all depths up to 10.93 octaves, modulator 190 / 770 / 1920 Hz:
+- verifier scratch runs: RESONANCE 7.0 −69.13, 7.5 −61.12, 7.8 −60.35, 7.9 −61.10 dB;
+- (b) with 0 / 45 / 80 / 95 % of the threshold (knobs 0, 3.6, 6.4, 7.6; k 0, 1.8, 3.2,
+  3.8): worst −60.46 dB (depth ≤ 50 %: −73.52 dB), worst Newton iterations 2, no cap hits;
+- 2×: −57.08 dB (still fails, as D-028 says).
+Choice and reason:
+- (b). filter.fm.alias_db is −60.46 dB; the bound (−60) holds and is unchanged. The real
+  margin at 4× is about 0.4 dB, not 19 dB. D-028's statement that 4× meets all filter
+  thresholds stands.
+- The cutoff knee stays at 0.3 fs. A soft knee at 0.2 fs measured −82.2 dB at full depth
+  (D-025), at a higher audio-band cutoff cost than 0.3. The 0.2 fs cost was not measured.
+- The margin is thin, so P8.3 (poly-mod at audio rate in the full voice) must re-measure at
+  95 % of the threshold. If it breaches −60 dB there, lower the knee towards 0.2 fs and
+  measure the cost to the cutoff law.
+

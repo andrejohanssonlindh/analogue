@@ -2,7 +2,8 @@
 CV modulated per sample by a sine through the poly-mod path (crates/dsp/examples/
 filter_fm.rs). Modulator about 190 / 770 / 1920 Hz (f0 <= 2 kHz, as the osc.sync_polymod
 bound), depth 1, 3, 5.46 (poly-mod amount 5) and 10.93 octaves (amount 10), RESONANCE
-0 / 3.5 / 6.5 (below self-oscillation, whose own pitch is not on the input grid), centre
+0 / 3.6 / 6.4 / 7.6 (0, 45, 80, 95 % of the nominal self-oscillation knob 8, P5.12a;
+self-oscillation itself is excluded: its own pitch is not on the input grid), centre
 cutoff 1 kHz, saw input. The bound applies at every depth since the cutoff knee (P5.6a,
 D-025); the depth <= 50 % summary (the D-024 scope) is kept for comparison.
 
