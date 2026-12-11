@@ -88,16 +88,16 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P6.5 Phase 6 verifier sign-off (deps: P6.2, P6.4, P6.4b) — verifier PASS logged
 
 ## Phase 7 — Mixer, noise, output
-- [ ] P7.1 Mixer with rev3 stage saturation (deps: P3.7, P1.9) — drive-level tests per SPEC
-- [ ] P7.2 Noise source spectrum per schematic (deps: P3.4, P1.9) — spectrum test
-- [ ] P7.3 Output AC coupling, level calibration, optional hiss (deps: P3.7, P1.9) — DC test, level test
+- [x] P7.1 Mixer with rev3 stage saturation (deps: P3.7, P1.9) — drive-level tests per SPEC
+- [x] P7.2 Noise source spectrum per schematic (deps: P3.4, P1.9) — spectrum test
+- [x] P7.3 Output AC coupling, level calibration, optional hiss (deps: P3.7, P1.9) — DC test, level test
 - [ ] P7.4 Phase 7 verifier sign-off (deps: P7.1, P7.2, P7.3) — verifier PASS logged
 
 ## Phase 8 — Modulation and performance
-- [ ] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests
+- [x] P8.1 LFO: rate range, shapes, shape combinations per SPEC (deps: P4.11) — range/shape tests
 - [ ] P8.2 Wheel-mod routing (deps: P8.1, P7.2) — routing tests per controls.json
 - [ ] P8.3 Poly-mod routing at audio rate (deps: P4.11, P5.12, P6.5) — routing tests + alias threshold (re-measure cutoff FM at 95 % of the self-oscillation threshold; margin 0.4 dB, D-030)
-- [ ] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
+- [x] P8.4 Pitch bend, glide (exponential RC in CV) (deps: P4.11) — glide time tests
 - [ ] P8.5 Voice assignment + unison per SPEC (deps: P1.9, P3.7) — scripted note sequences give expected voice indices
 - [ ] P8.6 Phase 8 verifier sign-off (deps: P8.2, P8.3, P8.4, P8.5) — verifier PASS logged
 

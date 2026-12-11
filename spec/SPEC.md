@@ -474,7 +474,8 @@ UNVERIFIED and point at the DECISIONS.md entry that settles the value we use.
   rate spans about 4.4 decades over the knob [SD354].
 - GLIDE 0: the keyboard CV steps instantly; service test: GLIDE 6 medium, GLIDE 10 slowest
   (about 5 s, interval illegible) [S3 2-9; S2 4-5].
-- Rate law used: [D-010].
+- Rate law used: [D-010]; integration as the OTA's tanh slew law [D-036].
+- Pitch-wheel dead-zone knee half-width 0.05 of half travel is UNVERIFIED [D-036].
 
 ### 6.8 Programs and other digital features
 - A program is 24 bytes: 7-bit pot value plus 1 switch bit per byte [S2 2-21; S2 9-4].

@@ -38,6 +38,10 @@ and golden-file regenerations need an entry here first.
 - D-030 Audio-rate cutoff FM test: resonance cases relative to the self-oscillation threshold (P5.12a)
 - D-031 Final VCA model: control dead zone, diode-linearised limit, provisional headroom and bleed (P6.3)
 - D-032 Click criteria for the envelope and final VCA (P6.4)
+- D-033 Output stage: AC coupling, digital level calibration, hiss placeholder (P7.3)
+- D-034 Mixer: OTA without linearising diodes, triangle shifter gain 2, voice-unit scale (P7.1)
+- D-035 LFO shapes and levels from SD354; triangle (not saw) is level-shifted (P8.1)
+- D-036 Glide integration and the pitch-wheel dead-zone knee (P8.4)
 
 ---
 
@@ -944,3 +948,114 @@ Amendment (P6.4a/b, 2026-12-11), after the Phase 6 verifier FAIL:
   Like the original bound, these are audibility judgements, revisited with listening notes
   or a recording.
 
+## D-033 Output stage: AC coupling from the schematic; digital level calibration; hiss placeholder (P7.3, 2026-12-11)
+Sources: SD430 output section (read for this entry; values in SPEC §5.5).
+Options considered for the level calibration:
+(a) a single nominal voice at a fixed dBFS;
+(b) the largest output the model can produce at −1 dBFS;
+(c) leave unscaled (voice units) and clip at the end.
+Evidence:
+- Each voice is bounded by its final VCA at ±HEADROOM_VU = ±1.39 voice units (D-031).
+- The summer weights the voices equally (39 kΩ each).
+- So the largest possible output is five voices at that bound, in phase, at VOLUME 10.
+- With (b), one nominal voice (peak 1) lands at −17.8 dBFS (test level_calibration).
+- The coupling high-pass is 1/(2π · (20 kΩ + 100 kΩ) · 2.2 µF) = 0.603 Hz. Measured in
+  dc_is_blocked: −3.01 dB at that frequency, and a DC step decays to < 1e-3 within 3 s.
+Choice and reason: (b).
+- The digital output never clips for five voices whatever the patch, without a limiter.
+- Ten voices (the voice-count setting) can exceed full scale by up to 6 dB. The engine
+  phase (P9) decides whether to scale by voice count.
+Supersedes D-008's output line (one voice, saw, filter open, sustain 10 → −12 dBFS): with
+(b) that voice is about −17.8 dBFS, and five voices in phase cannot clip.
+Provisional values (UNVERIFIED):
+- VOLUME: the pot is taken as linear, 0–5 V. The VOLUME VCA's own limit is not modelled.
+- Hiss: off by default; when enabled, seeded white at −90 dBFS RMS. This is a placeholder:
+  the hardware noise floor re full scale is not known.
+D-001 asked to revisit the fuzz peak (2.0) and DC limits at P7.3 with measured preset
+peaks. There is no engine or preset render until P9, so that revisit is task P9.1a.
+
+## D-034 Mixer: OTA without linearising diodes, triangle shifter gain 2, voice-unit scale (P7.1, 2026-12-11)
+Sources: SD431 mixer and OSC B sections (S1 PDF p.50), read for this entry.
+Findings:
+- Each oscillator section is a CA3280 with Id tied to −15 V (diodes off). Saw goes through
+  150 kΩ into 330 Ω on the + input. Pulse goes through 200 kΩ into 330 Ω on the − input.
+- OSC B triangle: U451 (TL082) has + = the switched triangle (1 MΩ / 1 MΩ bias from TRI
+  REF), − = R4254 100 kΩ from the "5-V TRI REF" and R4255 100 kΩ feedback. So
+  out = 2·tri − V_ref, i.e. the 0–5 V triangle becomes ±5 V. It goes through R4285
+  150 kΩ to the − node of the OSC B mixer OTA (R4371 330 Ω).
+- The test-point annotations next to U451 (2.27 V, 2.17 V) suggest V_ref is a little
+  under 5 V. The model uses the label's 5 V, which centres the triangle exactly.
+- SPEC §5.3 said the triangle reaches the OTA at 11 mV p-p, 6 dB below the saw. That
+  omitted the shifter's gain of 2. Corrected: 22 mV p-p, equal to the saw.
+Options considered for the output scale:
+(a) volts or currents throughout;
+(b) voice units with 1 vu = 11 mV small-signal at full knob, so a full saw spans
+    0 … 1.89 vu, matching the ±1 vu nominal oscillator the filter audition used (P5.10a).
+Choice and reason:
+- (b), consistent with D-022 and the filter's voice-unit input. The DC-coupled saw
+  brings a mean of about 0.94 vu into the filter (the hardware is DC-coupled too).
+- The engine (P9) wires this; the filter tests keep their bipolar drive.
+Provisional values (UNVERIFIED):
+- The voice-unit scale itself.
+- The noise level: 0.5 vu RMS at NOISE 10. This is a placeholder. The noise enters the
+  filter input as a current through R4367 100 kΩ, while the oscillator OTAs deliver
+  Iabc-limited currents; the full-scale Iabc is not in the scans, so the ratio cannot
+  be derived. Revisit at P5.11/P5.13 listening.
+Measured in tests (crates/dsp/src/mixer.rs):
+- Compression at ±11 mV: 1.5 %. Full saw peak: 1.889 vu.
+- The triangle comes out 0.37 dB louder than the saw at equal input, because the
+  unipolar saw compresses more.
+- Level is linear in the knob.
+
+## D-035 LFO shapes and levels from SD354; triangle (not saw) is level-shifted (P8.1, 2026-12-11)
+Sources: SD354 LFO section (S2 PDF p.108), read for this entry; CEM3340 pin functions as
+on OSC B in SD431 (pin 8 ramp, pin 10 triangle, pin 4 pulse).
+Findings:
+- Saw from pin 8: 4016 switch, R3133 160 kΩ.
+- Square from pin 4 (R3127 10 kΩ pull-down): 4016, R3132 200 kΩ. PW MOD is held at
+  2.5 V (R3110 10 kΩ from +15 V, R3111 2 kΩ), i.e. 50 %.
+- Triangle from pin 10: 4016 into U380, a non-inverting stage with R3148 100 kΩ from a
+  reference (R3146 10 kΩ / R3145 5.1 kΩ from +15 V, annotated 4.97 V) and R3147
+  100 kΩ feedback, so out = 2·tri − V_ref. Then R3131 160 kΩ.
+- All three meet at R3140 330 Ω, the + input of the source-mix OTA U378.
+- SPEC §3.5 had the triangle at 160 kΩ and the saw "via level shifter". The pin
+  numbers and the OSC B section of SD431 (same chip, same shifter) show the reverse.
+  Corrected.
+- The 4016 on-resistance (hundreds of ohms against 160–200 kΩ) is neglected.
+Choice:
+- Output in triangle-peak units at the node: triangle ±1 (offset +0.006 from the
+  4.97 V reference), saw 0…2, square 0…2.16. Shapes add.
+- Rate: 0.04–20 Hz exponential over the knob, as in spec/controls.json (S3 2-9 range,
+  0.91 oct/V input). The 3340's own rate tolerance is not modelled (one LFO, tuned by
+  ear on the hardware).
+- Start phase is the caller's (seeded); the LFO free-runs.
+Supersedes D-008's "LFO shapes: each at equal peak-to-peak amplitude": peak-to-peak is
+saw 2, triangle 2, square 2.16 units, nearly equal, but saw and square are unipolar.
+Consequences:
+- Saw and square wheel modulation moves pitch and cutoff one way only. The triangle
+  is centred.
+- With saw and square both on, the node reaches 4.16 units (about 43 mV), well into
+  the source-mix OTA's tanh. That is P8.2's stage.
+
+## D-036 Glide integration and the pitch-wheel dead-zone knee (P8.4, 2026-12-11)
+Options considered:
+- Glide: (a) D-010 as two regimes switched at 0.05 oct; (b) the OTA's own law,
+  dv/dt = r·tanh(e/E) with E = 0.05 oct. Large errors then slew at r and small errors
+  decay with τ = E/r, which is D-010 without a switch.
+- Discretisation: explicit Euler is unstable at GLIDE 0 (r/E·dt ≈ 10). Instead, each
+  sample takes the smaller of the clamped slew r·dt·|tanh(e/E)| and the exact
+  linear-region step |e|·(1 − e^(−r·dt/E)). This is stable at any rate and never
+  overshoots.
+- Dead-zone knee: D-008 gives a 20 % dead zone with "a smooth knee", width unstated.
+Evidence (crates/dsp/src/perf.rs tests):
+- GLIDE 10: 5 octaves reach the clamp in 4.95 s; doubling the interval adds 1.00 s.
+- Knob law: 2.75× per knob unit.
+- Small steps reach 1 − 1/e at τ within 0.01.
+- GLIDE 0: a 3-octave step lands in 0.12 ms.
+- Pitch wheel: ±7.000 semitones at the ends; < 0.05 semitone at 10 % travel; 3.5 ± 0.1
+  at 60 %; monotonic and odd.
+Choice and reason:
+- Glide (b) with the stable step: one law, physically the OTA, matching D-010's numbers.
+- Knee: hyperbolic soft-ReLU with half-width 0.05 of half travel. This is a placeholder
+  for the 1N914 curvature: with the inferred ±2.9 V wiper swing (D-008), a diode's
+  0.5–0.7 V knee spans about ±0.05 of half travel. UNVERIFIED.
