@@ -18,6 +18,8 @@ export interface PanelOptions {
 
 const SWEEP = 270; // knob travel, degrees
 const DRAG_PX = 200; // vertical pixels for the full range
+const TAP_MS = 350; // double-tap window
+const TOUCH_TIP_MS = 1500; // how long the readout stays after a touch
 
 interface Entry {
   def: ControlDef;
@@ -29,10 +31,12 @@ interface Entry {
 export class Panel {
   readonly root: HTMLElement;
   private readonly entries = new Map<string, Entry>();
+  private readonly tip: Tip;
 
   constructor(private readonly opts: PanelOptions = {}) {
     this.root = document.createElement("div");
     this.root.className = "panel";
+    this.tip = new Tip(this.root, (id) => this.get(id) as number);
     for (const s of SECTIONS) {
       const sec = document.createElement("section");
       sec.className = `panel-section sec-${s.id}`;
@@ -64,6 +68,7 @@ export class Panel {
     if (value === e.value) return;
     e.value = value;
     e.render();
+    this.tip.refresh(e.el, e.def);
     if (notify) this.opts.onChange?.(id, value);
   }
 
@@ -106,38 +111,85 @@ export class Panel {
     const span = c.max! - c.min!;
     const step = span / (c.levels ? c.levels - 1 : 100);
     const nudge = (d: number) => this.set(c.id, (this.get(c.id) as number) + d, true);
+    const reset = () => this.set(c.id, c.default as number, true);
+
+    // Keyboard: arrows one stored step, Shift+arrows and PageUp/PageDown ten, Home/End.
     el.addEventListener("keydown", (ev) => {
       const big = ev.shiftKey ? 10 : 1;
       if (ev.key === "ArrowUp" || ev.key === "ArrowRight") nudge(step * big);
       else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") nudge(-step * big);
+      else if (ev.key === "PageUp") nudge(step * 10);
+      else if (ev.key === "PageDown") nudge(-step * 10);
       else if (ev.key === "Home") this.set(c.id, c.min!, true);
       else if (ev.key === "End") this.set(c.id, c.max!, true);
       else return;
       ev.preventDefault();
     });
+    // Mouse wheel: two stored steps per notch, one with Shift.
     el.addEventListener("wheel", (ev) => {
       ev.preventDefault();
       nudge(-Math.sign(ev.deltaY) * step * (ev.shiftKey ? 1 : 2));
     }, { passive: false });
-    el.addEventListener("dblclick", () => this.set(c.id, c.default as number, true));
+    el.addEventListener("dblclick", reset);
+
+    // Drag: vertical, DRAG_PX for the full range. Fine (x0.1) with Shift or with two
+    // fingers on the control; then only the first finger's movement counts. A second
+    // tap within TAP_MS (little movement) restores the default.
+    const pointers = new Map<number, number>(); // id -> last clientY
+    let first = -1;
+    let moved = 0;
+    let lastTap = 0;
     el.addEventListener("pointerdown", (ev) => {
-      el.setPointerCapture(ev.pointerId);
-      el.focus();
-      const y0 = ev.clientY;
-      const v0 = this.get(c.id) as number;
-      const move = (m: PointerEvent) => this.set(c.id, v0 + ((y0 - m.clientY) / DRAG_PX) * span, true);
-      const up = () => {
-        el.removeEventListener("pointermove", move);
-        el.removeEventListener("pointerup", up);
-        el.removeEventListener("pointercancel", up);
-        // The pitch wheel springs back to its centre detent.
-        if (c.detent !== undefined) this.set(c.id, c.detent, true);
-      };
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
+      try {
+        el.setPointerCapture(ev.pointerId);
+      } catch {
+        // synthetic or already-released pointer: capture is a nicety
+      }
+      if (pointers.size === 0) {
+        first = ev.pointerId;
+        moved = 0;
+        el.focus({ preventScroll: true });
+      }
+      pointers.set(ev.pointerId, ev.clientY);
+      this.tip.show(el, c, true);
       ev.preventDefault();
     });
+    el.addEventListener("pointermove", (ev) => {
+      const last = pointers.get(ev.pointerId);
+      if (last === undefined) return;
+      pointers.set(ev.pointerId, ev.clientY);
+      if (ev.pointerId !== first) return;
+      const dy = last - ev.clientY;
+      moved += Math.abs(dy);
+      const fine = ev.shiftKey || pointers.size >= 2 ? 0.1 : 1;
+      nudge((dy / DRAG_PX) * span * fine);
+      this.tip.show(el, c, true);
+    });
+    const up = (ev: PointerEvent) => {
+      if (!pointers.delete(ev.pointerId)) return;
+      if (pointers.size > 0) {
+        if (ev.pointerId === first) first = pointers.keys().next().value!;
+        return;
+      }
+      const t = performance.now();
+      if (moved < 4) {
+        if (t - lastTap < TAP_MS) {
+          reset();
+          lastTap = 0;
+        } else lastTap = t;
+      }
+      // The pitch wheel springs back to its centre detent.
+      if (c.detent !== undefined) this.set(c.id, c.detent, true);
+      this.tip.release(el, ev.pointerType === "touch");
+    };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerenter", (ev) => {
+      if (ev.pointerType === "mouse") this.tip.show(el, c, false);
+    });
+    el.addEventListener("pointerleave", () => this.tip.left(el));
+    el.addEventListener("focus", () => this.tip.show(el, c, false));
+    el.addEventListener("blur", () => this.tip.blurred(el));
   }
 
   private knob(c: ControlDef, label: string): HTMLElement {
@@ -243,4 +295,60 @@ function arcPath(a: number, b: number): string {
   const p = (t: number) => `${(24 + r * Math.cos(ang(t))).toFixed(2)} ${(24 + r * Math.sin(ang(t))).toFixed(2)}`;
   if (hi - lo < 1e-4) return `M ${p(lo)}`;
   return `M ${p(lo)} A ${r} ${r} 0 ${(hi - lo) * SWEEP > 180 ? 1 : 0} 1 ${p(hi)}`;
+}
+
+/** The value readout bubble (P11.2): label and value in physical units, shown on hover,
+ * focus, drag and touch. One per panel. */
+class Tip {
+  private readonly el: HTMLElement;
+  private owner?: HTMLElement;
+  private held = false;
+  private timer = 0;
+
+  constructor(root: HTMLElement, private readonly value: (id: string) => number) {
+    this.el = document.createElement("div");
+    this.el.className = "ctl-tip";
+    this.el.hidden = true;
+    this.el.setAttribute("aria-hidden", "true"); // the slider announces its own value
+    root.append(this.el);
+  }
+
+  show(owner: HTMLElement, c: ControlDef, held: boolean): void {
+    clearTimeout(this.timer);
+    this.owner = owner;
+    this.held = this.held || held;
+    this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id))}`;
+    const r = owner.getBoundingClientRect();
+    const p = this.el.parentElement!.getBoundingClientRect();
+    this.el.style.left = `${r.left - p.left + r.width / 2}px`;
+    this.el.style.top = `${r.top - p.top}px`;
+    this.el.hidden = false;
+  }
+
+  refresh(owner: HTMLElement, c: ControlDef): void {
+    if (this.owner === owner && !this.el.hidden) this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id))}`;
+  }
+
+  /** End of a press: hide (after a pause for touch, so the value can be read). */
+  release(owner: HTMLElement, touch: boolean): void {
+    this.held = false;
+    if (this.owner !== owner) return;
+    if (touch) this.timer = window.setTimeout(() => this.hide(), TOUCH_TIP_MS);
+    else if (!owner.matches(":hover")) this.hide();
+  }
+
+  /** Pointer left: keep while pressed or focused. */
+  left(owner: HTMLElement): void {
+    if (this.owner === owner && !this.held && document.activeElement !== owner) this.hide();
+  }
+
+  /** Focus lost: keep while pressed or hovered. */
+  blurred(owner: HTMLElement): void {
+    if (this.owner === owner && !this.held && !owner.matches(":hover")) this.hide();
+  }
+
+  private hide(): void {
+    this.el.hidden = true;
+    this.owner = undefined;
+  }
 }

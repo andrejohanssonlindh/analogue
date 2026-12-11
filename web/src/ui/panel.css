@@ -157,3 +157,26 @@
   border-radius: 2px;
   background: var(--accent);
 }
+
+/* Value readout bubble (P11.2) */
+.panel {
+  position: relative;
+}
+.ctl-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #f3ead6;
+  color: #1d2a33;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.ctl-tip[hidden] {
+  display: none;
+}
+
