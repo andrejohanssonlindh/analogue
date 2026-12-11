@@ -112,3 +112,5 @@ One line per completed task: `YYYY-MM-DD ID result key-metrics`.
 2026-12-11 P9.2a fuzz patches built from controls.json and validated by the patch model (incl. min/max extremes, set and retune events)
 2026-12-11 P9.3 global settings (D-041): slop, stepped knobs, quality 2x/4x, voices 1-10, A4 415-466 Hz, MIDI channel, velocity; one test each; knob smoothing 5 ms; fuzz with random settings 1000 cases 0 failures
 2026-12-11 P9.4 Retune: drift to 0, TUNE, assignment restart; after 8 s of slop-2 drift C4 back within 1 cent
+2026-12-11 P5.8a ngspice 47 behavioural ladder: SPICE vs DOP853 worst -68.8 dB (median -94); NR 4x vs SPICE worst -48.46 dB (D-027 -48.5 confirmed); reports/filter-spice.json
+2026-12-11 P9.5 BLOCKED: engine 5.00x -> 7.36x at 4x (10.26x at 2x) after 3 approaches (SIMD lane ladders, per-sample cuts, smoother skip; D-042); threshold 40x unreachable, ladder alone > budget; options in BLOCKERS.md

@@ -30,3 +30,30 @@ the user's approval (asked in chat 2026-12-11, no answer yet). D-027 explains wh
 behavioural netlist would mostly re-encode the same equations.
 Needed to unblock: user says yes to installing ngspice, or no (close this entry).
 
+## P9.5 Native CPU threshold not met (2026-12-11) — needs a user decision
+Threshold: cpu.native_realtime_factor ≥ 40× (5 voices, 4x filter, full modulation, one
+core). Measured with crates/engine/examples/engine_bench.rs (reports/cpu-bench.json):
+- before P9.5: 5.00× (4,167 ns per output sample);
+- after three approaches: 7.36× at 4x, 10.26× at 2x (2,829 / 2,030 ns). Details in
+  D-042.
+Tried:
+1. ladders in SIMD lanes, four voices per vector (5.0 → 6.5×; matches the scalar
+   ladders to −97 dB);
+2. per-sample math cuts (poly-mod constants, one exp per output sample for the cutoff;
+   coefficient interpolation reached 7.7× but was rejected: −37 dB under 5 kHz cutoff
+   FM, against the −60 dB solver threshold);
+3. skipping settled knob smoothers (no gain under full modulation).
+Why it cannot be met as specified: the 40× budget is 521 ns per output sample. The
+ladder calls alone cost about 600 ns (two 4-lane vectors × 4 sub-samples × 76 ns).
+cpu.wasm_desktop_realtime_factor ≥ 15× is out of reach for the same reason, since
+WASM runs slower than native.
+Options for the user:
+(a) Re-base the CPU thresholds on what playing needs, e.g. native ≥ 5× and WASM desktop
+    ≥ 3× at 4x. Keep the phone test (H3, 2x ≤ 50 % of the audio quantum) as the real
+    gate. Needs a DECISIONS entry.
+(b) Make 2x the default quality (10.3× native). This trades the filter accuracy chosen
+    in D-028.
+(c) A new task for a cheaper ladder solver (e.g. predictor-only, no Newton step), to be
+    re-measured against every filter threshold. Uncertain gain, perhaps 1.5–2×.
+Blocks: P9.6 and everything after it. Nothing else is runnable meanwhile, except the
+HUMAN tasks.

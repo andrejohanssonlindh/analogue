@@ -745,6 +745,14 @@ most 3 dB, and 4× beats 2× by at least 9 dB in every case. A hardware-level ch
 still not possible from published sources. If ngspice is installed later, a netlist
 of these equations would be expected to agree with (b) to its timestep accuracy.
 The numbers are input to P5.9.
+Addendum (P5.8a, 2026-12-11): after the user approved the install, ngspice 47 ran the
+same equations as a behavioural netlist (tools/filter_spice_report.py,
+reports/filter-spice.json): trapezoidal rule, reltol 1e-7, step ≤ 1.3 µs.
+- SPICE vs DOP853: −68.8 dB worst (6 kHz, RESONANCE 7, drive 0.5), −94 dB median.
+- Newton 4× vs SPICE: −48.46 dB worst, −64.0 dB median. Against DOP853: −48.47 /
+  −63.7 dB.
+So the SPICE run confirms the reference and the 4× error figures above. It still checks
+the discretisation, not the hardware.
 
 ## D-028 Filter oversampling: 4× by default; 2× only as the overload fallback (P5.9, 2026-12-11)
 Options considered: (a) 2× by default with 4× as "high quality" (the PLAN §5 P5 stage 7

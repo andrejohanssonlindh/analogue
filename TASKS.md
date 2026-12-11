@@ -110,7 +110,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P9.2 Patch model generated from controls.json, versioned JSON, init patch (deps: P9.1) — round-trip test
 - [x] P9.3 Global settings (PLAN §5 P9) (deps: P9.1) — each setting has a test
 - [x] P9.4 Retune action (deps: P9.1) — drift reset test
-- [ ] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
+- [!] P9.5 Native CPU benchmark (deps: P9.1, P5.9a) — native CPU threshold met
 - [ ] P9.6 Phase 9 verifier sign-off (deps: P9.2, P9.3, P9.4, P9.5, P9.2a) — verifier PASS logged
 
 ## Phase 10 — Web runtime
@@ -165,4 +165,4 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P8.6a D-038 amendment: D-030's prescribed knee fallback measured (0.2 fs soft knee, no smoother: −42.82 dB) and recorded as the reason for the smoother (deps: P8.3) — D-038 states it
 - [x] P8.6b D-038: 2x is the shipped overload fallback (D-028, P13.4, H3); record the smoother's 2x effect on sine FM (−57.08 → −50.84) and the P-MOD path (−27.31 → −51.76) and the choice to keep it (deps: P8.3) — D-038 states it
 - [x] P8.6c SPEC §7 register rows for wheel-mod noise level (D-037), P-MOD swing/env limits and cutoff smoother (D-038), bend knee (D-036) (deps: P8.2, P8.3, P8.4) — rows present
-- [ ] P5.8a Real ngspice run (user approved installing ngspice, 2026-12-11): install ngspice from the official release, build a behavioural OTA-cascade netlist and compare with the continuous-time model of D-027 (deps: P5.8) — comparison report in reports/, or DECISIONS entry if not credible
+- [x] P5.8a Real ngspice run (user approved installing ngspice, 2026-12-11): install ngspice from the official release, build a behavioural OTA-cascade netlist and compare with the continuous-time model of D-027 (deps: P5.8) — comparison report in reports/, or DECISIONS entry if not credible

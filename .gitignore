@@ -41,3 +41,6 @@ reports/fastmath-speed.json
 reports/osc-speed-*.json
 reports/filter-solver-speed.json
 reports/filter-oversampling-speed.json
+
+# Local tool installs (ngspice, P5.8a)
+.tools/
