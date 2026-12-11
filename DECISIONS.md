@@ -10,6 +10,13 @@ and golden-file regenerations need an entry here first.
 - D-002 Click detector scope: smooth sources only (P2.5)
 - D-003 Parameter smoother: linear input ramp per control block before the one-pole (P3.1)
 - D-004 Denormal protection: offset injection (P3.3)
+- D-005 Absolute pitch reference: 0 V oscillator CV = C0 = 16.352 Hz (P1.3)
+- D-006 Envelope time law and segment shapes (P1.5)
+- D-007 Knob codes and code-to-value mappings (P1.6)
+- D-008 Provisional modulation depths, levels and ranges (P1.2–P1.5)
+- D-009 Voice assignment details (P1.6)
+- D-010 Glide rate law (P1.6)
+- D-011 Hard sync model (P1.3)
 
 ---
 
@@ -129,3 +136,101 @@ per-sample compare-and-select slows the loop. Offset injection keeps lowpass-typ
 state normal; a structure that blocks DC (a highpass) can still decay into subnormals,
 so such a stage uses `flush` on its own state. The WASM cost is not measured here; it
 is covered by the P10 CPU benchmarks.
+
+## D-005 Absolute pitch reference: 0 V oscillator CV = C0 = 16.352 Hz (P1.3, 2026-12-11)
+Options considered: (a) take the reference from the manuals as stated; (b) infer it from the
+tune system and keyboard CV; (c) free choice.
+Evidence: no manual states Hz per volt. TUNE measures every VCO at C0–C9, "the ten C's across
+the VCOs' full range" [S2 2-19], i.e. at the ten integer-volt points of the 0–9 V range
+[S2 2-8]. The keyboard CV is C0 = 0 V (plus a trimmed offset), C5 = +5.000 V [S2 4-11]. The
+A-440 reference is 2.5 MHz/5682 = 439.99 Hz [S2 2-20] and the instrument is tuned to it
+[S3 1-3]. Cross-checks: OSC B LO FREQ (−7.5 V offset, knob 0–9 V) gives 0.09–46 Hz, matching
+0.1–40 Hz [S2 4-4]; filter calibration 440 Hz at 5.75 V total filter CV [S2 4-14] is A3 key +
+2.0 V, also consistent with C at integer volts.
+Choice and reason: (b). f = 16.352 Hz · 2^V (A4 = 440 Hz, 12-TET), V = total oscillator CV.
+OSC FREQ knob at 0 and key C0 sound C0. Master tune at centre adds 0 V.
+
+## D-006 Envelope time law and segment shapes (P1.5, 2026-12-11)
+Options considered: (a) exponential through the owner's manual endpoints 1 ms – 30 s;
+(b) exponential through the two mid-range anchors (5 → 0.5 s, 6 → 1 s); (c) least-squares
+exponential in log time through all anchors; (d) derive from CEM3310 data (datasheet not
+found, spec/sources.md S7).
+Evidence: anchors: 0 → ≈1 ms, 10 → ≈30 s, 5 → ≈0.5 s [S3 2-8]; ATK/DEC/REL 6 → ≈1 s,
+REL 10 > 20 s [S2 4-6]. (a) gives 5 → 0.17 s, 6 → 0.47 s (×2–3 short of both mid anchors).
+(b) gives 0 → 16 ms, 10 → 16 s (fails REL 10 > 20 s). (c) log10 t = −2.82 + 0.450·k:
+0 → 1.5 ms, 5 → 0.27 s, 6 → 0.60 s, 10 → 47 s; max anchor error ×1.9. The timing-CV network
+(24.3 kΩ / 13 kΩ / 806 Ω, [SD430]) compresses 0–10 V into ≈0.30 V at the chip, ≈5 decades at
+the usual ≈60 mV/decade exponential scale, which supports a 4.5–5 decade span.
+Choice and reason: (c), the only law that satisfies all four statements within ×2.
+Definitions for measurement: attack time = 0 → peak; decay time = time for the level to
+cover 90 % of the drop to sustain; release time = time to fall to 10 % of the level at
+key-up. Shapes: decay and release are RC exponentials; attack is an RC rise toward a target
+of 1.5 × peak, cut off at the peak (provisional, typical of analog ADSR chips); on retrigger
+the attack starts from the current level (gate edge into T through 0.01 µF [SD431], no reset
+path on the schematic). Revisit if a CEM3310 datasheet is found.
+
+## D-007 Knob codes and code-to-value mappings (P1.6, 2026-12-11)
+Options considered: (a) 128 levels 0–127 per knob; (b) 121 levels 0–120 (10 V limit).
+Evidence: pots are 0–5 V and are matched against Vdac/2 in 83.3 mV DAC steps [S2 2-16;
+S2 2-17]; most CVs are limited to 10 V by the software [S2 2-16]; CUTOFF at 10 reads 10.000 V
+"as close as the 83-mV steps allow" [S2 4-11], i.e. code 120. The program byte has room for
+0–127 [S2 9-4].
+Choice and reason: (b). Knob k (0–10) → code round(12·k), value = code/12 on the 0–10 scale
+(0.0833 per step). OSC A/B FREQ: semitone = round(code·48/120), 0–48 semitones (4 octaves)
+[S3 2-4]. OSC B FINE: 0–1 semitone linear in code (121 steps, 0.83 cent each) [S3 2-5].
+The exact firmware tables are not documented; these are the simplest mappings consistent
+with the stated ranges.
+
+## D-008 Provisional modulation depths, levels and ranges (P1.2–P1.5, 2026-12-11)
+Options considered: (a) derive from component values; (b) take from the manuals where
+stated; (c) choose values typical of the instrument's published behaviour and mark them
+provisional.
+Evidence: summing-resistor ratios are known [SD334; SD431] but source amplitudes depend on
+OTA bias currents and gains that the schematics do not pin down. Stated values: pitch wheel
+"about a 5th" [S3 1-3], "at least a fifth" [S2 4-5]; LFO 0.04–20 Hz [S3 2-9].
+Choice and reason (all provisional, to be refined by measurement against recordings or
+listening tests in the relevant DSP phase, each change logged here):
+- Pitch wheel: ±7 semitones at the ends; centre deadband ±4 % of travel (diode pair).
+- Master tune: ±3 semitones (0–5 V wiper through 1 MΩ into a 100 kΩ summer = 0.5 V span).
+- Wheel-mod at full wheel with LFO at full level: FREQ A/B ±0.3 octave; FILTER ±2 octaves;
+  PW A/B ±40 % duty. (The 182 kΩ vs 13.3 kΩ summing resistors [SD334] make the filter path
+  ≈13.7× the pitch path per volt of source, which these values respect within ×2.)
+- Poly-mod at amount 10: OSC B → FREQ A ±2 octaves; FILT ENV → FREQ A +4 octaves; to FILTER
+  ×1.82 of those (resistor ratio [SD431]); to PW A ±45 % duty.
+- Filter envelope amount 10: +8 octaves at envelope peak.
+- LFO shapes: each at equal peak-to-peak amplitude; several on = sum.
+- Noise ICs: modelled as seeded white noise (audio) and white noise through a 159 Hz
+  one-pole (wheel-mod), from the component values [SD334; SD430].
+- Output: one voice, saw, filter open, sustain 10 → −12 dBFS; five voices sum linearly.
+
+## D-009 Voice assignment details (P1.6, 2026-12-11)
+Options considered: rules stated in the manuals only; plus least-recently-used allocation.
+Evidence: voices are assigned 1, 2, 3, ... in order; after five, the earliest-used voice
+is reassigned; repeated notes key the same voice; a sixth held key steals the oldest
+[S2 2-4; S3 1-4]; after TUNE the first voice is voice 1 [S2 4-1].
+Choice and reason: keep a per-voice "last assigned" counter. New note: if a voice already
+holds (or last held) that key number, reuse it; otherwise take the free voice (gate off)
+assigned longest ago; if none is free, steal the voice assigned longest ago. Released
+voices keep their release segment until reassigned. After Retune, assignment restarts at
+voice 1. This is the simplest rule that matches every stated example.
+
+## D-010 Glide rate law (P1.6, 2026-12-11)
+Options considered: constant time per glide; constant rate (octaves/s) with exponential
+knob law.
+Evidence: OTA slew limiter with diode-clamped input → constant slew for large steps,
+exponential approach within the clamp [SD334]; GLIDE CV via 100 kΩ/2.7 kΩ into an
+exponential current source → ≈4.4 decades of rate over 0–10 V [SD334]; GLIDE 0 steps
+instantly [S3 2-9]; GLIDE 10 slowest, ≈5 s (interval illegible) [S2 4-5].
+Choice and reason: constant rate r(k) = 1 oct/s · 10^(0.44·(10 − k)) for large steps
+(k = knob). Within the last 0.05 octave of the target the approach becomes exponential with
+time constant τ = 0.05 oct / r (the OTA leaving its clamped region). Knob 10 = 1 oct/s
+(5 octaves in 5 s, the most plausible reading of the service test).
+
+## D-011 Hard sync model (P1.3, 2026-12-11)
+Options considered: ideal hard sync (reset OSC A on OSC B cycle start); soft/partial reset
+via the 3340 soft-sync input.
+Evidence: the manuals describe hard sync: OSC A "tunes only to harmonic frequencies of OSC B"
+[S3 2-4; S2 2-8]. The circuit uses OSC B's saw through a 200 pF differentiator and PNP Q401
+at OSC A's sync pins; the 3340 hard-sync pin is unconnected [SD431].
+Choice and reason: ideal hard sync, OSC A phase reset at each OSC B saw reset (B's
+falling edge), band-limited in the DSP phase. Revisit if recordings show partial resets.

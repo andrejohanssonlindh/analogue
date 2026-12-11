@@ -16,11 +16,11 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 
 ## Phase 1 — Specification
 - [x] P1.1 Obtain sources (PLAN §3) into refs/, log in spec/sources.md (deps: P0.8) — sources.md lists each item with status found/not found
-- [ ] P1.2 SPEC.md: per-voice signal flow and CV routing (deps: P1.1) — section complete, every claim cites a source or a DECISIONS entry
-- [ ] P1.3 SPEC.md: oscillators (CEM3340 config, sync, FM path, tracking) (deps: P1.1) — as P1.2
-- [ ] P1.4 SPEC.md: filter (CEM3320 config, feedback, cutoff range, kbd tracking) (deps: P1.1) — as P1.2
-- [ ] P1.5 SPEC.md: envelopes, VCA, mixer, noise, output stage (deps: P1.1) — as P1.2
-- [ ] P1.6 SPEC.md: digital side — knob resolution, CV mux/S&H scanning, voice assignment, unison, autotune (deps: P1.1) — as P1.2
+- [x] P1.2 SPEC.md: per-voice signal flow and CV routing (deps: P1.1) — section complete, every claim cites a source or a DECISIONS entry
+- [x] P1.3 SPEC.md: oscillators (CEM3340 config, sync, FM path, tracking) (deps: P1.1) — as P1.2
+- [x] P1.4 SPEC.md: filter (CEM3320 config, feedback, cutoff range, kbd tracking) (deps: P1.1) — as P1.2
+- [x] P1.5 SPEC.md: envelopes, VCA, mixer, noise, output stage (deps: P1.1) — as P1.2
+- [x] P1.6 SPEC.md: digital side — knob resolution, CV mux/S&H scanning, voice assignment, unison, autotune (deps: P1.1) — as P1.2
 - [ ] P1.7 spec/controls.json: every panel control with range, taper, resolution, scope; schema + validator test (deps: P1.2, P1.3, P1.4, P1.5, P1.6) — validator passes; no UNVERIFIED without a DECISIONS entry
 - [ ] P1.8 Optional user skim of SPEC.md (deps: P1.7) [HUMAN]
 - [ ] P1.9 Phase 1 verifier sign-off (deps: P1.7) — verifier PASS logged
