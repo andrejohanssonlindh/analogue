@@ -4,6 +4,8 @@
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod alloc;
+
 /// Version of the DSP core this engine is built against.
 pub const DSP_VERSION: &str = dsp::VERSION;
 

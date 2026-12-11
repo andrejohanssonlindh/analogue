@@ -186,6 +186,21 @@ fn realtime_paths_do_not_allocate() {
                 + dsp::perf::pitch_bend_semis((i % 201) as f32 / 100.0 - 1.0);
         }
     });
+    // Voice assignment and unison (P8.5).
+    let mut va = engine::alloc::Allocator::new(5);
+    guarded("voice assignment", &mut results, || {
+        for i in 0..20_000u32 {
+            let k = (i * 7 % 61) as u8 + 30;
+            if i % 1000 == 0 {
+                va.set_unison(i % 2000 == 0);
+            }
+            if i % 3 == 0 {
+                va.note_off(k);
+            } else {
+                va.note_on(k);
+            }
+        }
+    });
     // Poly-mod bus, routing and the cutoff smoother (P8.3).
     let mut sm = dsp::filter_cv::CutoffSmoother::new(192_000.0, 1000.0);
     let pw = dsp::pmod::OscBWaves {
