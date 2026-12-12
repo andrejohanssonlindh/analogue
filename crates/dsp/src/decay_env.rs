@@ -1,4 +1,4 @@
-//! Attack-decay envelope for percussion voices (Kettle K2.3, D-060).
+//! Attack-decay envelope for percussion voices (D-060).
 //!
 //! A trigger starts an attack from the current level toward the step's peak, then the
 //! envelope decays toward 0. There is no gate and no sustain. Segments are RC
@@ -19,7 +19,7 @@
 pub const ATTACK_TARGET: f64 = 1.5;
 /// Below this level the envelope is idle at exactly 0.
 pub const FLOOR: f64 = 1.0e-6;
-/// Decay-time multiplier at velocity 0 (1 at velocity 1): "slightly" [KV], value D-060.
+/// Decay-time multiplier at velocity 0 (1 at velocity 1): "slightly", value D-060.
 pub const VELOCITY_DECAY_MIN: f32 = 0.8;
 
 /// Decay-time multiplier for velocity `v` (0..1): linear from `VELOCITY_DECAY_MIN` to 1.
@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn decay_times_over_the_spec_range() {
-        // VCF decay about 10 ms to 10 s [KV]; VCO decay down to 1 ms (D-058).
+        // 1 ms to 10 s: the range the percussion voice needs (D-058).
         for &d in &[0.001f32, 0.01, 0.1, 1.0, 10.0] {
             let (_, t, _) = measure(0.0, d, 1.0);
             assert!(within(t, f64::from(d), 0.02), "decay {d}: {t}");
@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn vca_attack_fast_and_slow() {
-        // VCA EG attack FAST 1 ms / SLOW 100 ms [KV][KS].
+        // Fast and slow attacks of a percussion VCA (D-060).
         for &a in &[0.001f32, 0.1] {
             let (rise, _, peak) = measure(a, 0.5, 1.0);
             assert!(within(rise, f64::from(a), 0.02), "attack {a}: {rise}");

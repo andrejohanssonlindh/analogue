@@ -16,5 +16,7 @@ pub mod instrument;
 
 pub mod instrument_wasm;
 pub mod params;
+pub mod patchbay;
+pub mod stepseq;
 
 pub use instrument::Instrument;

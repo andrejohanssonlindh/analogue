@@ -27,6 +27,9 @@ web/<id>/index.html    one page per instrument
 | `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 4) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
 | `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
 | `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
+| `stepseq::StepSeq<N>` | Step sequencer clock: `N` steps, internal rate (may change every sample), run/stop (start with or without playing the current step), advance, trigger, external clock edges; each step's start reported with its sub-sample time. | The engine owns the step values (pitch, velocity, ...). |
+| `patchbay::PatchBay<I, O>` | Cables from `O` outputs to `I` inputs: one cable per input, fan-out allowed; an unpatched input reads its normal. Inputs read the outputs of the previous sample, so any cable (feedback too) evaluates. | The engine supplies each input's normal and fills the outputs array each sample. |
+| `params` | `ControlInfo`, `Kind` and `quantise`, shared by the generated parameter tables. | |
 
 ### Rust: `crates/dsp`
 

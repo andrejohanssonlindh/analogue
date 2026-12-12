@@ -1,5 +1,5 @@
 //! Triangle/square VCO with exponential 1 V/oct pitch, linear FM and hard sync, for
-//! percussion voices (Kettle K2.2, D-061).
+//! percussion voices (D-061).
 //!
 //! Built on the band-limited core of `blosc` (polyBLEP/BLAMP corrections at every corner,
 //! edge and sync reset). Run it at the voice's oversampled rate. Outputs are bipolar,
@@ -14,7 +14,7 @@ use crate::blep::PolyBlep4;
 use crate::blosc::BlOsc;
 use crate::osc::{PULSE_HIGH_V, PW_FULL_V, TRI_PEAK_V};
 
-/// Output peak, volts (the original's VCO jacks are ±5 V [KV]).
+/// Output peak, volts (D-061).
 pub const OUT_PEAK_V: f32 = 5.0;
 /// C0, Hz: 0 V at the pitch input.
 pub const C0_HZ: f32 = 16.351_598;

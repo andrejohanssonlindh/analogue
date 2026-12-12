@@ -1,4 +1,4 @@
-//! Pink noise (−3 dB/octave), and a white/pink noise source (Kettle K2.2, D-061).
+//! Pink noise (−3 dB/octave), and a white/pink noise source (D-061).
 //!
 //! White noise through Paul Kellet's "refined" filter: five one-poles plus a direct
 //! term and two high-frequency correction terms. The one-pole corners are kept in hertz

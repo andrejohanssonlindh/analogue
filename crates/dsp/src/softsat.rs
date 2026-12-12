@@ -1,8 +1,8 @@
-//! Soft saturation of a summed signal before a filter input (Kettle mixer, K2.2, D-061).
+//! Soft saturation of a summed signal before a filter input (D-061).
 //!
 //! `saturate(x, limit) = limit * tanh(x / limit)`: linear for small signals, bounded by
 //! ±`limit`. The sources say only that mixer levels at maximum "mildly" saturate the
-//! filter [KS]; `MIXER_LIMIT_V` is chosen so that one full-level ±5 V source loses about
+//! filter (D-061); `MIXER_LIMIT_V` is chosen so that one full-level ±5 V source loses about
 //! 9 % of its peak and all three together stay below 9 V (D-061, UNVERIFIED).
 
 /// Saturation limit of the percussion mixer, volts (D-061).

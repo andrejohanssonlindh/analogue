@@ -198,7 +198,10 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (deps: K1.2) — decay times ±10 % of spec; velocity 0 silent
 - [x] K2.4 crates/kettle engine + kit::Instrument + WASM crate (deps: K2.1, K2.2, K2.3, K0.2) — render CLI hit; allocation guard green; WASM real-time factor ≥ 10
 - [x] K2.4a Render-level envelope measurement: tools/measure_env.py on Kettle renders (VCA gain, VCF and VCO envelope traces) for decay ends and both VCA attacks (deps: K2.4) — times within ±10 % of spec/D-058
-- [ ] K2.5 Phase K2 verifier sign-off, hardware mode (deps: K2.4) — verifier PASS logged
+- [x] K2.5 Phase K2 verifier sign-off, hardware mode (deps: K2.4) — verifier PASS logged
+- [x] K2.6 Verifier follow-ups: SPEC output level and §5 rows (noise level, ladder drive, noise-mod depth), noise-mod depth independent of the host rate, dsp modules no longer name the instrument or cite its sources, engine test that velocity scales all three envelopes, D-058/D-060/D-062/D-063 wording (deps: K2.5) — kettle tests green
+- [ ] K2.7 Measurement gaps: envelope range ends on renders (VCO 1 ms and 6 s, VCF and VCA 10 s); Welch PSD slope of the real pink output at 192 kHz (deps: K2.5) — within ±10 % and −3±0.5 dB/oct
+- [ ] K2.8 Output headroom: the worst-case patch (all levels full, both squares, HP, VCF EG +8 oct, FM full) peaks at 1.30 full scale; set the output scale or a soft limit so no patch clips (deps: K2.5) — fuzz peak ≤ 1.0 over 500 cases
 
 ## Kettle — Phase K3: sequencer and clock
 - [ ] K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (deps: K2.4) — steps on the grid ±1 sample at 120 BPM and at 700 Hz

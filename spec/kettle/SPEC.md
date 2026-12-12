@@ -60,7 +60,7 @@ The rest are summing CV inputs with nothing normalled. That is inferred from the
 
 ## 4. Outside the model
 
-- Output level in volts: not stated. The VCA jack is ±5 V [KV]; audio is calibrated to Fivefold's level in K2.4.
+- Output level in volts: not stated. The VCA jack is ±5 V [KV]. Kettle's audio output is 0.1 full scale per volt (D-063).
 - Power, format and connectors (60 HP Eurorack [KV][KT], +12 V only [KV][KS]): not modelled.
 - MIDI out of step pitch/velocity: optional (PLAN K5.4).
 
@@ -75,7 +75,9 @@ Every unknown, with the value Kettle uses and where it is settled.
 | VCO and VCF EG amount depths | ±5 and ±8 octaves | D-058 |
 | 1→2 FM depth; FM not through-zero | index 4 at C4 at depth 10 | D-058, D-061 |
 | Resonance law | LP self-oscillation from 0.8 of the travel, k 4.4 at full | D-058, D-062 |
-| Noise / VCF mod depth | ±2 octaves at 10 | D-058, K2.4 |
+| Noise / VCF mod depth | 2 octaves per unit RMS of noise at 10, rate-independent | D-058, D-063 |
+| Noise level | 2.5 V RMS in band at full level | D-063 |
+| Ladder drive | tanh scale 10 V | D-062 |
 | VCA decay range | 10 ms–10 s | D-058 |
 | HP derivation from the ladder; HP resonance window | binomial tap mix; onset only near 1 kHz | D-062 |
 | Envelope curves, VCO/VCF attack, retrigger | RC, 1 ms, from the current level | D-060 |

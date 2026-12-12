@@ -37,7 +37,8 @@ pub const OUT_PER_V: f32 = 0.1;
 /// Full-level noise into the mixer: volts per unit of the noise source (unit RMS over
 /// the band at 48 kHz) (D-063).
 pub const NOISE_V: f32 = 2.5;
-/// NOISE / VCF MOD at 10: cutoff swing in octaves per unit of noise (D-058).
+/// NOISE / VCF MOD at 10: cutoff swing in octaves per unit RMS of the noise per sample,
+/// the same at every host rate (D-058, D-063).
 pub const NOISE_MOD_OCT: f32 = 2.0;
 /// VCA attack, seconds: FAST and SLOW [KV][KS].
 pub const VCA_ATTACK_FAST_S: f32 = 0.001;
@@ -183,6 +184,8 @@ pub struct Engine {
     env_vcf: DecayEnv,
     env_vca: DecayEnv,
     down: Oversampler,
+    /// Scales the oversampled noise to unit RMS per sample for the cutoff modulation.
+    noise_mod_norm: f32,
     /// Output coupling: low-pass state and coefficient (output = input - low-pass).
     dc: f32,
     dc_a: f32,
@@ -223,6 +226,7 @@ impl Engine {
             env_vcf: DecayEnv::new(fs_os),
             env_vca: DecayEnv::new(fs_os),
             down: Oversampler::new(factor),
+            noise_mod_norm: libm::sqrtf(48_000.0 / fs_os),
             dc: 0.0,
             dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
             step_v: 0.0,
@@ -324,7 +328,8 @@ impl Engine {
         let n = self.noise.process(p.noise_pink);
 
         let mix = saturate(t.l1 * s1 + t.l2 * s2 + t.ln * NOISE_V * n, MIXER_LIMIT_V);
-        let cutoff_v = t.cutoff_v + t.vcf_eg * ef + t.noise_mod * NOISE_MOD_OCT * n;
+        let cutoff_v =
+            t.cutoff_v + t.vcf_eg * ef + t.noise_mod * NOISE_MOD_OCT * self.noise_mod_norm * n;
         let mode = if p.vcf_hp {
             Mode::HighPass
         } else {
@@ -515,6 +520,41 @@ mod tests {
         let tail = &x[x.len() - 4410..];
         let mean = tail.iter().map(|v| f64::from(*v)).sum::<f64>() / tail.len() as f64;
         assert!(mean.abs() < 0.01, "DC {mean}");
+    }
+
+    #[test]
+    fn velocity_scales_all_three_envelopes() {
+        let peaks = |vel: u8| {
+            let mut e = Engine::new(48_000.0, 1);
+            e.note_on(60, vel);
+            let mut m = [0.0f32; 3];
+            let mut buf = [0.0f32; 1];
+            for _ in 0..480 {
+                e.process(&mut buf);
+                for (m, l) in m.iter_mut().zip(e.envelopes()) {
+                    *m = m.max(l);
+                }
+            }
+            m
+        };
+        let (full, half, zero) = (peaks(127), peaks(64), peaks(0));
+        for i in 0..3 {
+            assert!(full[i] > 0.9, "{i}: {full:?}");
+            assert!(
+                (half[i] / full[i] - 64.0 / 127.0).abs() < 0.02,
+                "{i}: {half:?} vs {full:?}"
+            );
+            assert_eq!(zero[i], 0.0, "{i}");
+        }
+    }
+
+    #[test]
+    fn noise_mod_depth_is_the_same_at_every_rate() {
+        for fs in [8_000.0f32, 48_000.0, 384_000.0] {
+            let e = Engine::new(fs, 1);
+            let os_rms = libm::sqrtf(e.fs_os / 48_000.0);
+            assert!((e.noise_mod_norm * os_rms - 1.0).abs() < 1e-6, "{fs}");
+        }
     }
 
     #[test]

@@ -1,11 +1,11 @@
-//! Transistor-ladder filter, four poles, low-pass or high-pass (Kettle K2.1, D-062).
+//! Transistor-ladder filter, four poles, low-pass or high-pass (D-062).
 //!
 //! The classic bipolar ladder: each stage integrates the difference of two tanh
 //! saturators, dy_i/dt = wc (tanh(in_i / V) - tanh(y_i / V)) V, with in_1 the input minus
 //! the resonance feedback k y_4 and in_i = y_(i-1) after that. `V` (`SCALE_V`) sets how
 //! hard volts drive the transistors. Small signals reduce to the linear ladder
 //! H(s) = 1 / ((1 + s/wc)^4 + k): DC gain 1 / (1 + k) (the "bass-lightening" of high
-//! resonance [KS]) and self-oscillation at k = 4, a sine at the cutoff [KV][KS].
+//! resonance) and self-oscillation at k = 4, a sine at the cutoff.
 //!
 //! Discretisation: trapezoidal integrators with the cutoff prewarped, zero-delay
 //! feedback. Each tanh is replaced by its secant gain at the previous sample's operating
@@ -13,15 +13,15 @@
 //! form: no iteration, cost independent of the signal. Run it oversampled (4x at 48 kHz).
 //!
 //! High-pass (D-062, UNVERIFIED): the four-pole HP is the binomial mix of the ladder
-//! taps, u - 4 y1 + 6 y2 - 4 y3 + y4 (24 dB/oct [KV]). The source says the resonance
+//! taps, u - 4 y1 + 6 y2 - 4 y3 + y4 (24 dB/oct). The modelled original's resonance
 //! "scales differently" in HP and self-oscillates only with the cutoff around 1 kHz at
-//! maximum resonance [KV]; elsewhere it is "rather underwhelming" [KS]. Modelled as a
+//! maximum resonance and is weak elsewhere (D-062). Modelled as a
 //! feedback gain that peaks at `HP_RES_CENTRE_HZ` and falls off by octaves around it.
 
 /// Drive scale, volts: tanh(v / SCALE_V) per transistor pair (D-062).
 pub const SCALE_V: f32 = 10.0;
 /// Resonance at which the LP self-oscillates, as a fraction of the travel: past about
-/// 3 o'clock [KV] (D-058).
+/// 3 o'clock on the modelled original (D-058).
 pub const LP_OSC_POINT: f32 = 0.8;
 /// LP feedback gain at full resonance (D-062): k rises linearly to 4 at
 /// `LP_OSC_POINT`, then more gently to this, so full resonance stays a clean sine near the
@@ -29,7 +29,7 @@ pub const LP_OSC_POINT: f32 = 0.8;
 pub const LP_K_MAX: f32 = 4.4;
 /// HP feedback at full resonance and cutoff `HP_RES_CENTRE_HZ`: just past the onset (D-062).
 pub const HP_K_MAX: f32 = 4.2;
-/// Cutoff at which the HP resonance is strongest [KV] (D-062).
+/// Cutoff at which the HP resonance is strongest (D-062).
 pub const HP_RES_CENTRE_HZ: f32 = 1000.0;
 /// Width of the HP resonance window, octaves (D-062).
 pub const HP_RES_WIDTH_OCT: f32 = 1.0;

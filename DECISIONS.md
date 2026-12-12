@@ -69,6 +69,7 @@ and golden-file regenerations need an entry here first.
 - D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2)
 - D-062 Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1)
 - D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4)
+- D-064 Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1)
 
 ---
 
@@ -1860,7 +1861,7 @@ Choice and reason (provisional, revisit when the manual or recordings arrive). E
 - VCO frequency: C-1 to C9 (8.18 Hz–8.37 kHz, 10 octaves), exponential, C4 at noon.
 - VCO decay: 1 ms to 6 s, exponential.
 - VCO EG amounts ±5 octaves, VCF EG amount ±8 octaves, bipolar, linear in octaves.
-- 1→2 FM: the depth at 10 is set in K2.2 and recorded there with the measured modulation index.
+- 1→2 FM: the depth at 10 is set in K2.2 (D-061). The index there (4 at C4) follows from the chosen constant, not from a measurement.
 - Resonance: normalised 0..1. K2.1 sets the feedback law so that LP self-oscillation starts at 0.8 of the travel (3 o'clock on a 300° pot).
 - Noise / VCF mod depth: up to ±2 octaves of cutoff at 10, set in K2.1.
 - VCA decay: the VCF decay's 10 ms–10 s.
@@ -1884,7 +1885,7 @@ Choice and reason (all UNVERIFIED, provisional until the manual or recordings, K
 - Times: attack = 0 to peak; decay = peak to 10 % (D-006's definition).
 - VCO and VCF envelopes use the 1 ms fast attack.
 - Velocity sets the peak linearly and multiplies the decay time by 0.8 + 0.2 v (−20 % at velocity 0).
-- A retrigger starts from the current level (no click).
+- A retrigger starts from the current level (no click). A softer retrigger during a decay keeps the level but takes its own decay scale: a velocity-0 retrigger shortens the remaining decay by 20 %.
 
 ## D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2, 2026-12-12)
 Options considered:
@@ -1931,6 +1932,7 @@ Choice and reason:
 - HP: (a), with the same feedback from the fourth stage.
 - HP resonance: the feedback is 4.2 r / (1 + (log2(fc / 1 kHz))²), so it reaches the onset only with the cutoff within about ±0.2 octave of 1 kHz at full resonance, and is weak elsewhere.
 - All of the HP and law details are UNVERIFIED. Revisit with the manual or recordings (K1.1).
+- The law constants live in `dsp::ladder_bjt` while Kettle is the only user. They become a configuration struct when a second instrument uses the ladder.
 
 ## D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4, 2026-12-12)
 Options considered:
@@ -1946,8 +1948,17 @@ Evidence:
 Choice and reason:
 - Rate: the voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as the ladder's alias acceptance assumes 4x at 48 kHz.
 - Levels: volts, as the sources state them (±5 V VCOs).
-- Noise: 2.5 V RMS in band at full level, close to a full-level triangle's 2.9 V.
+- Noise: 2.5 V RMS in band at full level, close to a full-level triangle's 2.9 V (UNVERIFIED).
+- NOISE / VCF MOD: 2 octaves per unit of noise at 10, where the noise is scaled to unit RMS per sample at the oversampled rate. The depth is then the same at every host rate (K2.6; it was rate-dependent before).
 - Output scale: 0.1 full scale per volt at the VCA, so a ±5 V hit peaks near −6 dBFS.
 - Output coupling: AC at 5 Hz, as an audio output usually is. UNVERIFIED for the original.
 - Note-on: a hit until K3. The note sets the step pitch (C4 = 0 V, routed by SEQ PITCH MOD), and the velocity sets the envelope peaks.
+
+## D-064 Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1, 2026-12-12)
+Options considered: strict one cable per jack on both sides (the hardware), or one per input with fan-out; evaluating cables in signal order, or with a one-sample delay.
+Evidence: kit::patchbay tests (normal kept unpatched, broken when patched, restored when unpatched; replacing cables; fan-out; bad jacks refused).
+Choice and reason:
+- One cable per input, since a jack takes one plug.
+- An output may feed several inputs. Stackable cables do this on the hardware, and it saves a multiple in the UI.
+- Inputs read the previous sample's outputs, at the engine's internal rate (oversampled for Kettle). That handles any patch, feedback loops included, with no ordering, at a delay of under 6 µs at 4x 48 kHz.
 
