@@ -1,11 +1,12 @@
 {
-  "bytes": 242620,
+  "bytes": 242666,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
     "inst_get",
     "inst_init",
     "inst_load_patch",
+    "inst_midi_realtime",
     "inst_note_off",
     "inst_note_on",
     "inst_out_ptr",
@@ -26,15 +27,15 @@
   "module": "wasm.wasm",
   "sections": {
     "1": 342,
-    "10": 116746,
+    "10": 116749,
     "11": 117176,
-    "3": 141,
+    "3": 142,
     "4": 5,
     "5": 3,
     "6": 9,
-    "7": 335,
+    "7": 356,
     "9": 17,
-    "custom:name": 7570,
+    "custom:name": 7591,
     "custom:producers": 78,
     "custom:target_features": 157
   },

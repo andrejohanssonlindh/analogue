@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 65 design decisions recorded with alternatives and evidence (section 4).
+- 66 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -161,6 +161,7 @@ measured evidence and the reason for the choice.
 | D-063 | Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4, 2026-12-12) |
 | D-064 | Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1, 2026-12-12) |
 | D-065 | Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1, 2026-12-12) |
+| D-066 | Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2, 2026-12-12) |
 
 ## 5. Open items
 
@@ -174,7 +175,6 @@ measured evidence and the reason for the choice.
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K2.7 Measurement gaps: envelope range ends on renders (VCO 1 ms and 6 s, VCF and VCA 10 s); Welch PSD slope of the real pink output at 192 kHz (open)
 - K2.8 Output headroom: the worst-case patch (all levels full, both squares, HP, VCF EG +8 oct, FM full) peaks at 1.30 full scale; set the output scale or a soft limit so no patch clips (open)
-- K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (open)
 - K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (open)
 - K3.4 Phase K3 verifier sign-off (open)
 - K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (open)
