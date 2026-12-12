@@ -76,6 +76,7 @@ and golden-file regenerations need an entry here first.
 - D-068 Kettle output stage: soft limit above 0.9 full scale (K2.8)
 - D-069 Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1)
 - D-070 Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a)
+- D-071 Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2)
 
 ---
 
@@ -2053,4 +2054,9 @@ Choice and reason:
 - Version 1 files still load, with no cables. Fivefold stays at version 1 and refuses a `cables` key.
 - The engine API is kit-level and default-empty: `Instrument::JACKS_IN`/`JACKS_OUT`, `set_cable`, `cable`. The WASM exports `inst_jack_in_count`, `inst_jack_out_count`, `inst_set_cable` and `inst_cable` make this ABI 7, and the event ring gains a `Cable` record.
 - `load_patch` keeps its float array, so hosts set cables after loading a program.
+
+## D-071 Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2, 2026-12-12)
+Options considered: drag only; a matrix of input × output checkboxes; jack buttons with drag plus select-then-target, and a cable list.
+Evidence: web/tests/kettle-patchbay.spec.ts covers mouse drag, tap, keyboard and a 390 px touch phone in Chromium and WebKit, plus the save, reload, export and import round trip; kettle-audio.spec.ts reads the engine's cables back through the debug hook; screenshots look right at 1440 and 390 px.
+Choice and reason: jack buttons work the same for a pointer, a tap and a key, with no hidden mode. Dragging is the familiar patching gesture. The cable list ("VCO 2 → VCF Mod", Remove) is the phone fallback named in the PLAN, and it is always shown. A tap on a patched input removes its cable, as the PLAN asks. The bay sits below the keyboard strip, so the phone-landscape panel and keyboard still fit one screen.
 

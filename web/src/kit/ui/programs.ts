@@ -2,15 +2,22 @@
 // the current program's name with an "edited" flag, and Save / Save as / Rename /
 // Duplicate / Export / Import. Replaces bank/group/number and Record.
 
-import { differs, initParams, PatchError, patchControls, toDict, type Params } from "../programs/patch";
+import { cablesDiffer, differs, initParams, PatchError, patchControls, toDict, type Cables, type Params } from "../programs/patch";
 import { ProgramStore, type Program } from "../programs/store";
 import type { Panel } from "./panel";
 import "./programs.css";
+
+/** Where the page keeps its patch bay cables (instruments with jacks, K4.2). */
+export interface CableHost {
+  get(): Cables;
+  set(cables: Cables): void;
+}
 
 export class ProgramsView {
   readonly root: HTMLElement;
   private current?: Program;
   private stored: Params = initParams();
+  private storedCables: Cables = {};
   private readonly listEl: HTMLElement;
   private readonly nameEl: HTMLElement;
   private readonly editedEl: HTMLElement;
@@ -22,7 +29,8 @@ export class ProgramsView {
   constructor(
     private readonly store: ProgramStore,
     private readonly panel: Panel,
-    private readonly onLoad: (params: Params) => void,
+    private readonly onLoad: (params: Params, cables: Cables) => void,
+    private readonly bay?: CableHost,
   ) {
     this.root = document.createElement("section");
     this.root.id = "programs";
@@ -85,8 +93,10 @@ export class ProgramsView {
   select(p: Program): void {
     this.current = p;
     this.stored = { ...p.params };
+    this.storedCables = { ...p.cables };
     for (const c of patchControls()) this.panel.set(c.id, p.params[c.id]);
-    this.onLoad(p.params);
+    this.bay?.set(p.cables);
+    this.onLoad(p.params, p.cables);
     this.nameInput.value = p.name;
     this.status("");
     this.renderList();
@@ -97,19 +107,27 @@ export class ProgramsView {
     return Object.fromEntries(patchControls().map((c) => [c.id, this.panel.get(c.id)]));
   }
 
+  private panelCables(): Cables {
+    return this.bay?.get() ?? {};
+  }
+
+  private keep(p: Program): void {
+    this.current = p;
+    this.stored = { ...p.params };
+    this.storedCables = { ...p.cables };
+  }
+
   private save(): void {
     if (!this.current || this.current.factory) throw new Error("factory programs are read-only: use Save as");
-    this.current = this.store.save(this.current.id, this.panelParams());
-    this.stored = { ...this.current.params };
+    this.keep(this.store.save(this.current.id, this.panelParams(), this.panelCables()));
     this.status(`Saved “${this.current.name}”.`);
     this.refresh();
   }
 
   private saveAs(): void {
     const name = this.nameInput.value.trim() || this.current?.name || "Untitled";
-    const p = this.store.saveAs(name, this.panelParams());
-    this.current = p;
-    this.stored = { ...p.params };
+    const p = this.store.saveAs(name, this.panelParams(), this.panelCables());
+    this.keep(p);
     this.nameInput.value = p.name;
     this.status(`Saved as “${p.name}”.`);
     this.renderList();
@@ -127,9 +145,8 @@ export class ProgramsView {
   /** A new user program from what the panel shows (unsaved edits included). */
   private duplicate(): void {
     if (!this.current) throw new Error("select a program first");
-    const p = this.store.saveAs(`${this.current.name} copy`, this.panelParams());
-    this.current = p;
-    this.stored = { ...p.params };
+    const p = this.store.saveAs(`${this.current.name} copy`, this.panelParams(), this.panelCables());
+    this.keep(p);
     this.nameInput.value = p.name;
     this.renderList();
     this.refresh();
@@ -137,7 +154,7 @@ export class ProgramsView {
 
   private exportCurrent(): void {
     const name = this.current?.name ?? "Init";
-    const json = JSON.stringify(toDict(name, this.panelParams()), null, 2) + "\n";
+    const json = JSON.stringify(toDict(name, this.panelParams(), this.panelCables()), null, 2) + "\n";
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -168,7 +185,8 @@ export class ProgramsView {
 
   private refresh(): void {
     this.nameEl.textContent = this.current?.name ?? "Init";
-    this.editedEl.hidden = !differs(this.stored, this.panelParams());
+    this.editedEl.hidden =
+      !differs(this.stored, this.panelParams()) && !cablesDiffer(this.storedCables, this.panelCables());
     const user = !!this.current && !this.current.factory;
     this.buttons.Save.disabled = !user;
     this.buttons.Rename.disabled = !user;

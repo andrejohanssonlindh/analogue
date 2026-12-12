@@ -1,5 +1,5 @@
 // App entry: the panel with step lights, transport, audio start and status, note inputs
-// (play mode, K3.3), MIDI clock (K3.2). Built from the kit like Fivefold's page.
+// (play mode, K3.3), MIDI clock (K3.2), the patch bay (K4.2). Built from the kit like Fivefold's page.
 
 import { INDICATOR, KETTLE, STEPS } from "./instrument"; // registers the instrument: first
 import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
@@ -11,6 +11,7 @@ import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
+import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
 import { SETTINGS_FORM, type Settings } from "./settings";
@@ -125,18 +126,31 @@ if (stepKnobs) {
   showStep(0);
 }
 
-programs = new ProgramsView(new ProgramStore(), panel, (params) => {
-  const s = runtime.synth;
-  if (!s) return;
-  const values = new Float32Array(s.patchCount);
-  s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
-  void s.loadPatch(values);
+// The patch bay (K4.2): cables go to the engine as they change and are part of programs.
+const bay = new PatchBayView(KETTLE.jacks ?? [], (cables) => {
+  runtime.synth?.setCables(cables);
+  programs?.changed();
 });
+
+programs = new ProgramsView(
+  new ProgramStore(),
+  panel,
+  (params, cables) => {
+    const s = runtime.synth;
+    if (!s) return;
+    const values = new Float32Array(s.patchCount);
+    s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
+    void s.loadPatch(values);
+    s.setCables(cables);
+  },
+  bay,
+);
 
 start.addEventListener("click", async () => {
   await runtime.start();
   router.attach(runtime.synth);
   for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
+  runtime.synth?.setCables(bay.get());
   const m = await midi.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
@@ -165,17 +179,19 @@ topbar.append(heading, start, settingsSheet.button, audioStatus);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
 statusbar.append(statusLine, cpu, midiStatus, stepReadout);
-app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, help);
+app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, bay.root, help);
 
 declare global {
   interface Window {
     kettleRuntime: AudioRuntime<Settings>;
     kettleInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput };
     kettlePanel: Panel;
+    kettleBay: PatchBayView;
   }
 }
 window.kettleRuntime = runtime;
 window.kettleInput = { router, keyboard, midi };
 window.kettlePanel = panel;
+window.kettleBay = bay;
 
 export {};

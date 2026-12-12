@@ -271,6 +271,16 @@ body {
   background: linear-gradient(180deg, #342b21, var(--panel-bg));
 }
 
+/* Kettle's patch bay colours (the kit patch bay reads these variables, K4.2). */
+.patchbay {
+  --pb-bg: #2a231b;
+  --pb-edge: #4a3f31;
+  --pb-legend: #f1e9d8;
+  --pb-dim: #b9ae9b;
+  --pb-accent: #5fbfa9;
+  --pb-socket: #0f0c08;
+}
+
 /* Steps: lights, pitch and velocity in eight columns. */
 .sec-steps .panel-controls {
   display: grid;

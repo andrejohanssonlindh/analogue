@@ -70,10 +70,11 @@ registers it first with `useInstrument(def)`.
 | `audio/fallback.ts` | `QualityGovernor`: lowers settings when the CPU meter stays over budget | `settings.lower` |
 | `app/coi.ts` | cross-origin isolation through a service worker (for GitHub Pages) | — |
 | `input/notes.ts`, `keyboard.ts`, `keymap.ts`, `midi.ts` | note routing, computer keyboard with a learnable key map, on-screen key strip, Web MIDI in (notes, pitch bend, CC1 mod wheel, CC64 footswitch, all-notes-off, channel filter) | — |
-| `programs/patch.ts`, `programs/store.ts` | versioned patch format `<id>-patch`, validation and snapping; user programs in localStorage, factory programs read-only | `controls`, `factory()` |
+| `programs/patch.ts`, `programs/store.ts` | versioned patch format `<id>-patch`, validation and snapping; with jacks, version 2 adds a `cables` map (D-070); user programs in localStorage, factory programs read-only | `controls`, `jacks`, `factory()` |
 | `ui/panel.ts` + `panel.css` | the front panel from the control table: knobs, switches, wheels, buttons; sections; swipe pages on phones; readouts | `controls`, `sections` |
 | `ui/format.ts` | readouts in physical units from each control's value curve | unit strings (below) |
-| `ui/programs.ts` | program list: search, load, save, rename, import/export | — |
+| `ui/programs.ts` | program list: search, load, save, rename, import/export; cables too when given a `CableHost` | — |
+| `ui/patchbay.ts` + `patchbay.css` | the patch bay: jacks as buttons, cables drawn between them and listed; drag, tap (select, then target) and keyboard (Enter, Escape, Delete); `--pb-*` colour variables | `jacks` (controls.json `jacks`, generated into `JACKS`) |
 | `ui/settings.ts` | the settings sheet (dialog, storage, Reset) | a `SettingsForm<S>`: field HTML, `read`, `show` |
 | `ui/keymap.ts`, `ui/extended.ts` | key map editor; Extended features toggle (shows sections marked `extended`) | — |
 

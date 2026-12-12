@@ -214,7 +214,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 ## Kettle — Phase K4: patch bay (feature, kit)
 - [x] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
 - [x] K4.1a Cables in the patch: format v2 `cables` map in the Python, Rust and web patch models; kit Instrument jack API (JACKS_IN/OUT, set_cable, cable) with WASM ABI 7; render CLI and the WASM parity renderer apply them (deps: K4.1) — round trips, bad cables refused, a cable in a patch file changes the render, native = WASM
-- [ ] K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (deps: K4.1, K4.1a, K5.1) — Playwright desktop and phone; patch round trip
+- [x] K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (deps: K4.1, K4.1a, K5.1) — Playwright desktop and phone; patch round trip
 - [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
 
 ## Kettle — Phase K5: page, presets, ship

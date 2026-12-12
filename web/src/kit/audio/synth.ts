@@ -131,6 +131,16 @@ export class Synth<S = unknown> {
     this.event(EventKind.Cable, inp, out ?? -1);
   }
 
+  /** Set every input's cable from a {input id: output id} map (InstrumentDef.jacks);
+   * inputs not in the map are unpatched. */
+  setCables(cables: Record<string, string>): void {
+    const jacks = instrument<S>().jacks ?? [];
+    const outs = jacks.filter((j) => j.direction === "out").map((j) => j.id);
+    jacks
+      .filter((j) => j.direction === "in")
+      .forEach((j, i) => this.cable(i, cables[j.id] ? outs.indexOf(cables[j.id]) : undefined));
+  }
+
   /** Run an action control (a button such as "retune"). */
   action(id: string): void {
     this.event(EventKind.Action, this.indexOf(id), 0);
@@ -163,7 +173,7 @@ export class Synth<S = unknown> {
 
   /** Debug hook (P11.4/P11.7): the engine's current control values by id (actions
    * omitted) and its settings after clamping. */
-  debug(): Promise<{ values: Record<string, number>; settings: S }> {
+  debug(): Promise<{ values: Record<string, number>; settings: S; cables: Record<string, string> }> {
     return new Promise((resolve, reject) => {
       this.pendingAcks.push((r) => {
         if (r.type !== "debug") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
@@ -171,7 +181,15 @@ export class Synth<S = unknown> {
         r.values.forEach((v, i) => {
           if (!Number.isNaN(v)) values[this.params[i]] = v;
         });
-        resolve({ values, settings: instrument<S>().settings.decode(r.settings) });
+        // Cables by jack id (input -> output), as a patch file writes them.
+        const jacks = instrument<S>().jacks ?? [];
+        const ins = jacks.filter((j) => j.direction === "in");
+        const outs = jacks.filter((j) => j.direction === "out");
+        const cables: Record<string, string> = {};
+        r.cables.forEach((o, i) => {
+          if (o >= 0 && ins[i] && outs[o]) cables[ins[i].id] = outs[o].id;
+        });
+        resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables });
       });
       this.node.port.postMessage({ type: "debug" } satisfies PortCommand);
     });

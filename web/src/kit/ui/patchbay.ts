@@ -1,0 +1,279 @@
+// K4.2: the patch bay view (kit). Jacks come from InstrumentDef.jacks: outputs and
+// inputs as buttons, cables drawn as curves between them, and a text list of the cables,
+// each with a Remove button (the list is also the phone fallback, PLAN risk).
+//
+// Pointer: drag from a jack to a jack of the other direction to connect. Tap a patched
+// input to remove its cable.
+// Tap and keyboard: activate a jack to select it, then a jack of the other direction to
+// connect. Escape cancels. Delete or Backspace on a patched input removes its cable.
+//
+// An input holds one cable, and a new one replaces it. An output feeds any number of
+// inputs. A patched input breaks its normal (the engine's kit::patchbay).
+
+import type { JackDef } from "../instrument";
+import type { Cables } from "../programs/patch";
+import "./patchbay.css";
+
+const SVG = "http://www.w3.org/2000/svg";
+const DRAG_PX = 6;
+/** Cable colours, by input jack index (our own palette). */
+const COLOURS = ["#e0a23a", "#5fbfa9", "#d9644a", "#8fa8e0", "#c9c25a", "#c77fc0", "#7fcf6a", "#e08a8a"];
+
+export class PatchBayView {
+  readonly root: HTMLElement;
+  private cables: Cables = {};
+  private selected?: JackDef;
+  private readonly byId = new Map<string, JackDef>();
+  private readonly buttons = new Map<string, HTMLButtonElement>();
+  private readonly field: HTMLElement;
+  private readonly svg: SVGSVGElement;
+  private readonly listEl: HTMLElement;
+  private readonly statusEl: HTMLElement;
+  private drag?: { from: JackDef; pointer: number; x0: number; y0: number; moved: boolean; path?: SVGPathElement };
+  private suppressClick = false;
+
+  constructor(
+    private readonly jacks: readonly JackDef[],
+    private readonly onChange: (cables: Cables) => void,
+  ) {
+    this.root = document.createElement("section");
+    this.root.id = "patchbay";
+    this.root.className = "patchbay";
+    this.root.setAttribute("aria-label", "Patch bay");
+    this.root.innerHTML = `
+      <h2>Patch bay</h2>
+      <p class="pb-help">Drag from an output to an input, or select one jack and then the other.
+        Tap a patched input to remove its cable.</p>
+      <div class="pb-field">
+        <div class="pb-group" role="group" aria-label="Outputs"><h3>Out</h3><div class="pb-jacks"></div></div>
+        <div class="pb-group" role="group" aria-label="Inputs"><h3>In</h3><div class="pb-jacks"></div></div>
+      </div>
+      <ul class="pb-list" aria-label="Cables"></ul>
+      <p class="pb-status" role="status"></p>`;
+    this.field = this.root.querySelector(".pb-field")!;
+    this.listEl = this.root.querySelector(".pb-list")!;
+    this.statusEl = this.root.querySelector(".pb-status")!;
+    this.svg = document.createElementNS(SVG, "svg");
+    this.svg.classList.add("pb-cables");
+    this.svg.setAttribute("aria-hidden", "true");
+    this.field.append(this.svg);
+    const [outs, ins] = [...this.root.querySelectorAll<HTMLElement>(".pb-jacks")];
+    for (const j of jacks) {
+      this.byId.set(j.id, j);
+      const b = this.jackButton(j);
+      (j.direction === "out" ? outs : ins).append(b.parentElement!);
+    }
+    new ResizeObserver(() => this.draw()).observe(this.field);
+    this.render();
+  }
+
+  /** The cables now (input id -> output id), in jack order. */
+  get(): Cables {
+    return { ...this.cables };
+  }
+
+  /** Show `cables` (a program load). Does not call onChange. */
+  set(cables: Cables): void {
+    this.cables = Object.fromEntries(this.inputs().filter((j) => cables[j.id]).map((j) => [j.id, cables[j.id]]));
+    this.select(undefined);
+    this.render();
+  }
+
+  connect(input: string, output: string): void {
+    if (this.byId.get(input)?.direction !== "in" || this.byId.get(output)?.direction !== "out") return;
+    this.cables[input] = output;
+    this.set(this.cables);
+    this.say(`Patched ${this.label(output)} to ${this.label(input)}.`);
+    this.onChange(this.get());
+  }
+
+  disconnect(input: string): void {
+    if (!(input in this.cables)) return;
+    const out = this.cables[input];
+    delete this.cables[input];
+    this.render();
+    this.say(`Removed the cable from ${this.label(out)} to ${this.label(input)}.`);
+    this.onChange(this.get());
+  }
+
+  private inputs(): JackDef[] {
+    return this.jacks.filter((j) => j.direction === "in");
+  }
+
+  private label(id: string): string {
+    const j = this.byId.get(id)!;
+    return `${j.label} ${j.direction === "in" ? "input" : "output"}`;
+  }
+
+  private jackButton(j: JackDef): HTMLButtonElement {
+    const cell = document.createElement("div");
+    cell.className = "pb-jack";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pb-socket";
+    b.dataset.jack = j.id;
+    b.dataset.direction = j.direction;
+    b.setAttribute("aria-label", this.label(j.id));
+    b.setAttribute("aria-pressed", "false");
+    if (j.normal) b.title = `Unpatched: ${j.normal}`;
+    const name = document.createElement("span");
+    name.className = "pb-name";
+    name.textContent = j.label;
+    name.setAttribute("aria-hidden", "true");
+    cell.append(b, name);
+    this.buttons.set(j.id, b);
+
+    b.addEventListener("click", () => {
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        return;
+      }
+      this.activate(j);
+    });
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.selected) {
+        e.preventDefault();
+        this.select(undefined);
+        this.say("Selection cleared.");
+      } else if ((e.key === "Delete" || e.key === "Backspace") && j.direction === "in") {
+        e.preventDefault();
+        this.disconnect(j.id);
+      }
+    });
+    b.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      b.setPointerCapture(e.pointerId);
+      this.drag = { from: j, pointer: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false };
+    });
+    b.addEventListener("pointermove", (e) => {
+      const d = this.drag;
+      if (!d || d.pointer !== e.pointerId) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_PX) return;
+      d.moved = true;
+      const f = this.field.getBoundingClientRect();
+      const a = this.centre(j.id);
+      d.path ??= this.svg.appendChild(this.path("pb-cable pb-dragging", COLOURS[0]));
+      d.path.setAttribute("d", curve(a.x, a.y, e.clientX - f.left, e.clientY - f.top));
+    });
+    const end = (e: PointerEvent, drop: boolean) => {
+      const d = this.drag;
+      if (!d || d.pointer !== e.pointerId) return;
+      this.drag = undefined;
+      d.path?.remove();
+      if (!d.moved) return;
+      this.suppressClick = true;
+      // A click may not follow (pointer released elsewhere); clear the flag after it would have.
+      setTimeout(() => (this.suppressClick = false), 0);
+      if (!drop) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-jack]");
+      const to = el ? this.byId.get(el.dataset.jack!) : undefined;
+      if (!to || to.direction === d.from.direction) return;
+      const [inp, out] = d.from.direction === "in" ? [d.from, to] : [to, d.from];
+      this.connect(inp.id, out.id);
+    };
+    b.addEventListener("pointerup", (e) => end(e, true));
+    b.addEventListener("pointercancel", (e) => end(e, false));
+    return b;
+  }
+
+  /** Tap or keyboard activation. */
+  private activate(j: JackDef): void {
+    const s = this.selected;
+    if (!s) {
+      if (j.direction === "in" && j.id in this.cables) return this.disconnect(j.id);
+      this.select(j);
+      this.say(`${this.label(j.id)} selected: now choose ${j.direction === "in" ? "an output" : "an input"}.`);
+      return;
+    }
+    if (s.id === j.id) {
+      this.select(undefined);
+      this.say("Selection cleared.");
+      return;
+    }
+    if (s.direction === j.direction) {
+      this.select(j);
+      this.say(`${this.label(j.id)} selected.`);
+      return;
+    }
+    const [inp, out] = j.direction === "in" ? [j, s] : [s, j];
+    this.connect(inp.id, out.id);
+  }
+
+  private select(j: JackDef | undefined): void {
+    this.selected = j;
+    for (const [id, b] of this.buttons) b.setAttribute("aria-pressed", String(id === j?.id));
+    this.root.classList.toggle("pb-choosing", !!j);
+  }
+
+  private say(text: string): void {
+    this.statusEl.textContent = text;
+  }
+
+  private render(): void {
+    const used = new Set(Object.values(this.cables));
+    for (const [id, b] of this.buttons) {
+      const j = this.byId.get(id)!;
+      const on = j.direction === "in" ? id in this.cables : used.has(id);
+      b.classList.toggle("patched", on);
+      b.dataset.patched = String(on);
+    }
+    const items = Object.entries(this.cables).map(([inp, out]) => {
+      const li = document.createElement("li");
+      const text = `${this.byId.get(out)!.label} → ${this.byId.get(inp)!.label}`;
+      const span = document.createElement("span");
+      span.textContent = text;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", `Remove cable ${text}`);
+      rm.addEventListener("click", () => this.disconnect(inp));
+      li.dataset.cable = inp;
+      li.append(span, rm);
+      return li;
+    });
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "pb-empty";
+      li.textContent = "No cables: every input reads its normal.";
+      items.push(li);
+    }
+    this.listEl.replaceChildren(...items);
+    this.draw();
+  }
+
+  private centre(id: string): { x: number; y: number } {
+    const f = this.field.getBoundingClientRect();
+    const r = this.buttons.get(id)!.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - f.left, y: r.top + r.height / 2 - f.top };
+  }
+
+  private path(cls: string, colour: string): SVGPathElement {
+    const p = document.createElementNS(SVG, "path");
+    p.setAttribute("class", cls);
+    p.setAttribute("stroke", colour);
+    return p;
+  }
+
+  /** Redraw the cables (after a change or a layout change). */
+  draw(): void {
+    const f = this.field.getBoundingClientRect();
+    this.svg.setAttribute("viewBox", `0 0 ${f.width} ${f.height}`);
+    const ins = this.inputs().map((j) => j.id);
+    const paths = Object.entries(this.cables).map(([inp, out]) => {
+      const a = this.centre(out);
+      const b = this.centre(inp);
+      const p = this.path("pb-cable", COLOURS[ins.indexOf(inp) % COLOURS.length]);
+      p.setAttribute("d", curve(a.x, a.y, b.x, b.y));
+      p.dataset.cable = inp;
+      return p;
+    });
+    const dragging = this.drag?.path;
+    this.svg.replaceChildren(...paths, ...(dragging ? [dragging] : []));
+  }
+}
+
+/** A hanging cable from (x1, y1) to (x2, y2): sags by a share of its length. */
+function curve(x1: number, y1: number, x2: number, y2: number): string {
+  const sag = Math.min(120, 20 + Math.hypot(x2 - x1, y2 - y1) * 0.25);
+  return `M ${x1} ${y1} C ${x1} ${y1 + sag}, ${x2} ${y2 + sag}, ${x2} ${y2}`;
+}

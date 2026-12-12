@@ -32,7 +32,7 @@ export type PortCommand =
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
   | { type: "ack"; what: string }
-  | { type: "debug"; values: number[]; settings: number[] }
+  | { type: "debug"; values: number[]; settings: number[]; cables: number[] }
   | { type: "error"; message: string };
 
 /** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
@@ -195,7 +195,9 @@ class InstrumentProcessor extends AudioWorkletProcessor {
           for (let i = 0; i < x.inst_param_count(); i++) values.push(x.inst_get(i));
           const settings: number[] = [];
           for (let k = 0; k < x.inst_setting_count(); k++) settings.push(x.inst_setting(k));
-          const reply: PortReply = { type: "debug", values, settings };
+          const cables: number[] = [];
+          for (let i = 0; i < x.inst_jack_in_count(); i++) cables.push(x.inst_cable(i));
+          const reply: PortReply = { type: "debug", values, settings, cables };
           this.port.postMessage(reply);
           return;
         }
