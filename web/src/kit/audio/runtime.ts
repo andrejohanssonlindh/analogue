@@ -23,6 +23,8 @@ export interface RuntimeOptions {
   mode?: Mode | "auto";
   onState?: (s: RuntimeState, detail?: string) => void;
   onMeter?: (m: MeterReport) => void;
+  /** Indicator values from the engine (kit::Instrument::INDICATORS order), on change. */
+  onIndicators?: (values: readonly number[]) => void;
   /** Called when the CPU governor lowers the settings (P13.4; InstrumentDef.settings.lower). */
   onFallback?: (m: MeterReport) => void;
 }
@@ -78,6 +80,7 @@ export class AudioRuntime<S = unknown> {
         this.governor.observe(m);
         this.opts.onMeter?.(m);
       };
+      this.synth.onIndicators = (v) => this.opts.onIndicators?.(v);
       this.output = ctx.createGain();
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;

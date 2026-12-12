@@ -1,0 +1,181 @@
+// App entry: the panel with step lights, transport, audio start and status, note inputs
+// (play mode, K3.3), MIDI clock (K3.2). Built from the kit like Fivefold's page.
+
+import { INDICATOR, KETTLE, STEPS } from "./instrument"; // registers the instrument: first
+import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
+import { ensureIsolation } from "../../kit/app/coi";
+import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../../kit/input/keyboard";
+import { loadKeyMap } from "../../kit/input/keymap";
+import { MidiInput } from "../../kit/input/midi";
+import { NoteRouter } from "../../kit/input/notes";
+import { Panel } from "../../kit/ui/panel";
+import { ProgramStore } from "../../kit/programs/store";
+import { ProgramsView } from "../../kit/ui/programs";
+import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
+import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
+import { SETTINGS_FORM, type Settings } from "./settings";
+// Last, so the page layout (and its small-screen rules) wins over component CSS.
+import "./app.css";
+
+ensureIsolation();
+
+const app = document.querySelector<HTMLElement>("#app");
+if (!app) throw new Error("#app missing");
+
+const heading = document.createElement("h1");
+heading.textContent = KETTLE.name;
+const statusLine = document.createElement("p");
+statusLine.textContent = globalThis.crossOriginIsolated
+  ? "Cross-origin isolated: shared-memory audio path available."
+  : "Not cross-origin isolated: message-port audio path will be used.";
+
+const start = document.createElement("button");
+start.type = "button";
+start.textContent = "Start audio";
+start.className = "start-audio";
+const audioStatus = document.createElement("p");
+audioStatus.id = "audio-status";
+audioStatus.textContent = "Audio: off";
+
+const forced = Number(new URLSearchParams(location.search).get("rate")) || undefined;
+const labels: Record<RuntimeState, string> = {
+  idle: "off",
+  starting: "starting…",
+  running: "running",
+  suspended: "suspended (tap to resume)",
+  interrupted: "interrupted (tap to resume)",
+  closed: "stopped",
+  error: "error",
+};
+
+// Step lights (K5.1): one per step above the step knobs, lit at the current step. The
+// engine reports the step and the run state as indicators.
+const lights: HTMLElement[] = [];
+const stepReadout = document.createElement("p");
+stepReadout.id = "current-step";
+stepReadout.className = "visually-hidden";
+function showStep(step: number): void {
+  lights.forEach((l, i) => l.classList.toggle("on", i === step));
+  stepReadout.textContent = `Step ${step + 1}`;
+}
+
+const runtime = new AudioRuntime<Settings>({
+  sampleRate: forced,
+  onMeter: (m) => {
+    cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
+    cpu.dataset.load = String(m.load);
+  },
+  onState: (s, detail) => {
+    const ctx = runtime.ctx;
+    const extra = ctx && s === "running" ? ` · ${ctx.sampleRate / 1000} kHz · ${runtime.synth?.mode ?? ""}` : "";
+    audioStatus.textContent = `Audio: ${labels[s]}${extra}${detail ? ` (${detail})` : ""}`;
+    audioStatus.dataset.state = s;
+  },
+  onIndicators: (v) => {
+    showStep(v[INDICATOR.step]);
+    // MIDI start/stop and the RUN/STOP jack move the run state: show it on the button.
+    panel.set("run", v[INDICATOR.running] === 1);
+  },
+});
+const router = new NoteRouter();
+const keyboard = new ComputerKeyboard(router);
+keyboard.setMap(loadKeyMap());
+keyboard.attach();
+const midi = new MidiInput(router);
+
+runtime.settings = loadSettings<Settings>();
+midi.channel = runtime.settings.midiChannel;
+const settingsSheet = new SettingsSheet(
+  () => runtime.settings,
+  (s) => {
+    midi.channel = s.midiChannel;
+    void runtime.setSettings(s);
+  },
+  SETTINGS_FORM,
+);
+const cpu = document.createElement("p");
+cpu.id = "cpu-meter";
+cpu.textContent = "CPU: –";
+const midiStatus = document.createElement("p");
+midiStatus.id = "midi-status";
+midiStatus.textContent = "MIDI: not started";
+
+let programs: ProgramsView | undefined;
+const panel = new Panel({
+  onChange: (id, v) => {
+    router.control(id, v);
+    programs?.changed();
+  },
+  onAction: (id) => runtime.synth?.action(id),
+});
+
+const stepKnobs = panel.root.querySelector<HTMLElement>('[data-control="pitch_1"]');
+if (stepKnobs) {
+  const row = document.createElement("div");
+  row.className = "step-lights";
+  row.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < STEPS; i++) {
+    const l = document.createElement("span");
+    l.className = "step-light";
+    l.dataset.step = String(i);
+    lights.push(l);
+  }
+  row.append(...lights);
+  stepKnobs.before(row);
+  showStep(0);
+}
+
+programs = new ProgramsView(new ProgramStore(), panel, (params) => {
+  const s = runtime.synth;
+  if (!s) return;
+  const values = new Float32Array(s.patchCount);
+  s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
+  void s.loadPatch(values);
+});
+
+start.addEventListener("click", async () => {
+  await runtime.start();
+  router.attach(runtime.synth);
+  for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
+  const m = await midi.start();
+  midiStatus.textContent = !m.supported
+    ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
+    : m.error
+      ? `MIDI: not available (${m.error})`
+      : `MIDI: ${m.inputs.length ? m.inputs.join(", ") : "no inputs connected"}`;
+});
+
+const help = document.createElement("p");
+help.className = "help";
+const helpText = (m: Parameters<typeof keyHelp>[0]) =>
+  `${keyHelp(m)} Keys and MIDI notes play the voice while the sequencer is stopped.`;
+help.textContent = helpText(keyboard.map);
+const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
+  keyboard.setMap(m);
+  help.textContent = helpText(m);
+});
+settingsSheet.addSection(keyMapEditor.root);
+settingsSheet.dialog.addEventListener("close", () => keyMapEditor.stop());
+const strip = new KeyboardStrip(router);
+linkKeyboards(keyboard, strip);
+
+const topbar = document.createElement("header");
+topbar.className = "topbar";
+topbar.append(heading, start, settingsSheet.button, audioStatus);
+const statusbar = document.createElement("div");
+statusbar.className = "statusbar";
+statusbar.append(statusLine, cpu, midiStatus, stepReadout);
+app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, help);
+
+declare global {
+  interface Window {
+    kettleRuntime: AudioRuntime<Settings>;
+    kettleInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput };
+    kettlePanel: Panel;
+  }
+}
+window.kettleRuntime = runtime;
+window.kettleInput = { router, keyboard, midi };
+window.kettlePanel = panel;
+
+export {};

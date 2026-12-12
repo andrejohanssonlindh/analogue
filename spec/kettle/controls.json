@@ -74,6 +74,7 @@
       },
       "value": {
         "unit": "seq pitch target",
+        "choices": ["VCO 1 & 2", "Off", "VCO 2"],
         "curve": "stepped",
         "at_min": 0,
         "at_max": 2,

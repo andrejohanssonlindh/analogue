@@ -146,3 +146,18 @@ fn a_running_sequence_renders_the_same_twice() {
     assert_eq!(render(5), render(5));
     assert_ne!(render(5), render(6));
 }
+
+#[test]
+fn indicators_show_the_step_and_the_run_state() {
+    let mut e = midi_engine(3.0);
+    assert_eq!(Engine::INDICATORS, ["step", "running"]);
+    assert_eq!((e.indicator(0), e.indicator(1)), (0.0, 0.0));
+    e.midi_realtime(START);
+    for _ in 0..13 {
+        tick(&mut e);
+    }
+    assert_eq!((e.indicator(0), e.indicator(1)), (2.0, 1.0));
+    e.midi_realtime(STOP);
+    assert_eq!(e.indicator(1), 0.0);
+    assert!(e.indicator(2).is_nan());
+}

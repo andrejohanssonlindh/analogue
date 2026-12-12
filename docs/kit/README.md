@@ -24,7 +24,7 @@ web/<id>/index.html    one page per instrument
 | Part | What it is | Variants / extension points |
 |---|---|---|
 | `Instrument` trait (`instrument.rs`) | The contract a WASM host drives: `new(rate, seed)`, parameters by index (`param_id`, `set`, `get`, `load_patch`), notes, a settings array (`SETTINGS` names), `process(&mut [f32])` mono out. | Implement it for any engine. Action controls (buttons such as Retune) are parameters set to 1. |
-| `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 5; 5 added `inst_midi_realtime`) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
+| `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 6; 5 added `inst_midi_realtime`, 6 the indicators `inst_indicator_count`/`inst_indicator`) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
 | `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
 | `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
 | `stepseq::StepSeq<N>` | Step sequencer clock: `N` steps, internal rate (may change every sample), run/stop (start with or without playing the current step), advance, trigger, external clock edges; each step's start reported with its sub-sample time. | The engine owns the step values (pitch, velocity, ...). |
@@ -66,7 +66,7 @@ registers it first with `useInstrument(def)`.
 |---|---|---|
 | `instrument.ts` | `InstrumentDef`: id, name, controls, sections, `wasmUrl()`, settings codec, factory programs; `storageKey(name)` | — |
 | `audio/runtime.ts` | `AudioRuntime<S>`: AudioContext lifecycle (gesture start, iOS unlock, resume), meter, CPU fallback | `settings.defaults`, `settings.lower` (optional) |
-| `audio/synth.ts`, `audio/ring.ts`, `worklet/processor.ts` | the AudioWorklet host of any ABI 5 module: SharedArrayBuffer event ring or message-port fallback, `set`, `noteOn/Off`, `action(id)`, `realtime(status)` (MIDI clock/start/stop/continue, from `input/midi.ts` through the router), `setSettings`, `debug()` | `wasmUrl()`, `settings.encode/decode` |
+| `audio/synth.ts`, `audio/ring.ts`, `worklet/processor.ts` | the AudioWorklet host of any ABI 6 module: SharedArrayBuffer event ring or message-port fallback, `set`, `noteOn/Off`, `action(id)`, `realtime(status)` (MIDI clock/start/stop/continue, from `input/midi.ts` through the router), `setSettings`, `debug()` | `wasmUrl()`, `settings.encode/decode` |
 | `audio/fallback.ts` | `QualityGovernor`: lowers settings when the CPU meter stays over budget | `settings.lower` |
 | `app/coi.ts` | cross-origin isolation through a service worker (for GitHub Pages) | — |
 | `input/notes.ts`, `keyboard.ts`, `keymap.ts`, `midi.ts` | note routing, computer keyboard with a learnable key map, on-screen key strip, Web MIDI in (notes, pitch bend, CC1 mod wheel, CC64 footswitch, all-notes-off, channel filter) | — |
@@ -80,12 +80,17 @@ registers it first with `useInstrument(def)`.
 **Readout units** (`ui/format.ts`): `Hz`, `s`, `semitones`, `semitones above …`, `octaves…`,
 `octaves per second…`, `% duty`, `gain`, `level`, `normalised`, `fraction…`, `wheel…`,
 `noise fraction…`, `arp pattern`, `note division`, `octave span`, `BPM`, `% of step`,
-`% swing`. A new unit is one more line in `formatValue`.
+`% swing`. A new unit is one more line in `formatValue`. A stepped control whose
+positions have names lists them in its value block, `"choices": ["A", "B", "C"]`, and the
+readout shows the name (the validator checks one name per step).
 
 **Control kinds** (`ui/panel.ts`): `knob`, `switch`, `wheel`, `pedal`, `button`. Variants:
 a new kind is a new `build` branch in `Panel`. Sequencer step rows, for example, would be
 a section whose controls are knobs. A widget that is not a control (a step-position
-light) belongs in the instrument's page code.
+light) belongs in the instrument's page code. It reads the engine's **indicators**:
+`kit::Instrument::INDICATORS` names read-only states (`indicator(k)`), the worklet posts
+them when they change (at most 60 times a second), and `RuntimeOptions.onIndicators`
+receives them. Kettle's step lights and RUN button use this (`instruments/kettle/main.ts`).
 
 ### Tests you get for free
 

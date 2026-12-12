@@ -192,7 +192,7 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
             if levels:
                 e["levels"] = levels
             if val:
-                e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max") if k in val}
+                e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max", "choices") if k in val}
         elif c["kind"] in BOOL_KINDS:
             e["default"] = bool(c.get("default_on"))
             eff = c.get("effect") or {}

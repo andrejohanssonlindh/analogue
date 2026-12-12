@@ -25,4 +25,14 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
     path: "fivefold/",
     links: [{ label: "Listening page", path: "audition/" }],
   },
+  {
+    id: "kettle",
+    name: "Kettle",
+    kind: "Percussion synthesizer with an 8-step sequencer",
+    blurb:
+      "Two oscillators with linear FM and sync, white or pink noise, a transistor-ladder " +
+      "low-pass/high-pass and three decay envelopes, driven by an 8-step pitch and " +
+      "velocity sequencer. Follows MIDI clock; keys play it while the sequencer is stopped.",
+    path: "kettle/",
+  },
 ];

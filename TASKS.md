@@ -217,7 +217,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
 
 ## Kettle — Phase K5: page, presets, ship
-- [ ] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (deps: K3.1, K0.3, K5.0) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
+- [x] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source; slop deferred, D-069) (deps: K3.1, K0.3, K5.0) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
 - [ ] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
 - [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
 - [ ] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output

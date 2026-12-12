@@ -669,6 +669,7 @@ impl kit::Instrument for Engine {
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
     const SETTINGS: &'static [&'static str] = &["midi_channel", "clock_source"];
+    const INDICATORS: &'static [&'static str] = &["step", "running"];
 
     fn new(sample_rate: f32, seed: u64) -> Option<Self> {
         (8_000.0..=384_000.0)
@@ -761,6 +762,14 @@ impl kit::Instrument for Engine {
 
     fn midi_realtime(&mut self, status: u8) {
         Engine::midi_realtime(self, status);
+    }
+
+    fn indicator(&self, k: usize) -> f32 {
+        match k {
+            0 => self.current_step() as f32,
+            1 => f32::from(u8::from(self.live.run)),
+            _ => f32::NAN,
+        }
     }
 
     fn process(&mut self, out: &mut [f32]) {

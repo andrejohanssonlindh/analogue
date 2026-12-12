@@ -4,9 +4,11 @@
 import type { ControlDef, SectionDef } from "../../src/kit/instrument";
 import { INSTRUMENTS as LANDER, type LanderEntry } from "../../src/lander/instruments";
 import * as fivefold from "../../src/instruments/fivefold/controls.generated";
+import * as kettle from "../../src/instruments/kettle/controls.generated";
 
 const TABLES: Record<string, { CONTROLS: readonly ControlDef[]; SECTIONS: readonly SectionDef[] }> = {
   fivefold,
+  kettle,
 };
 
 export interface TestInstrument extends LanderEntry {

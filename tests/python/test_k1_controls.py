@@ -33,8 +33,11 @@ def test_validator_still_catches_errors():
     bad = json.loads(json.dumps(DATA))
     bad["controls"][0]["sources"] = ["KX"]
     bad["jacks"][1]["id"] = bad["jacks"][0]["id"]
+    seq = next(c for c in bad["controls"] if c["id"] == "seq_pitch_mod")
+    seq["value"]["choices"] = seq["value"]["choices"][:2]
     errs = "\n".join(ctl.validate(bad, KETTLE / "sources.md", program_slots=False))
     assert "unknown source KX" in errs and "duplicate jack" in errs
+    assert "seq_pitch_mod: choices need a stepped curve with one name per step" in errs
 
 
 def test_panel_matches_plan():

@@ -44,11 +44,19 @@ export interface MeterReport {
   quanta: number;
 }
 
+/** Indicator values (kit::Instrument::INDICATORS order), posted when one changes, at
+ * most every INDICATOR_SECONDS. */
+export interface IndicatorReport {
+  type: "indicators";
+  values: number[];
+}
+
 // `performance` is not in every AudioWorkletGlobalScope; Date.now() is coarse (1 ms)
 // but its rounding averages out over a window of many quanta.
 const perf = (globalThis as { performance?: { now(): number } }).performance;
 const now: () => number = perf ? () => perf.now() : () => Date.now();
 const METER_SECONDS = 0.5;
+const INDICATOR_SECONDS = 1 / 60;
 
 interface Exports {
   memory: WebAssembly.Memory;
@@ -66,6 +74,8 @@ interface Exports {
   inst_note_on(note: number, velocity: number): void;
   inst_note_off(note: number): void;
   inst_midi_realtime(status: number): void;
+  inst_indicator_count(): number;
+  inst_indicator(k: number): number;
   inst_setting_count(): number;
   inst_settings_in_ptr(): number;
   inst_apply_settings(): void;
@@ -74,7 +84,7 @@ interface Exports {
   inst_process(frames: number): number;
 }
 
-const ABI = 5;
+const ABI = 6;
 
 class InstrumentProcessor extends AudioWorkletProcessor {
   private readonly x: Exports;
@@ -87,6 +97,8 @@ class InstrumentProcessor extends AudioWorkletProcessor {
   private burnMs = 0;
   private meterFrames = 0;
   private readonly meter: MeterReport = { type: "meter", load: 0, peak: 0, quanta: 0 };
+  private readonly indicators: IndicatorReport;
+  private indicatorFrames = 0;
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -97,6 +109,7 @@ class InstrumentProcessor extends AudioWorkletProcessor {
     if (x.inst_abi_version() !== ABI) throw new Error(`WASM ABI ${x.inst_abi_version()}, expected ${ABI}`);
     if (!x.inst_init(sampleRate, o.seedLo, o.seedHi)) throw new Error(`sample rate ${sampleRate} refused`);
     x.inst_settle(o.settleSeconds);
+    this.indicators = { type: "indicators", values: new Array<number>(x.inst_indicator_count()).fill(NaN) };
     this.out = this.view();
     const mode = o.ring ? "sab" : "message";
     this.ring = new EventRing(o.ring ?? new ArrayBuffer(ringBytes()));
@@ -209,6 +222,20 @@ class InstrumentProcessor extends AudioWorkletProcessor {
     this.meterQuanta++;
     this.meterFrames += frames;
     if (ms > this.meterPeak) this.meterPeak = ms;
+    this.indicatorFrames += frames;
+    if (this.indicators.values.length > 0 && this.indicatorFrames >= sampleRate * INDICATOR_SECONDS) {
+      this.indicatorFrames = 0;
+      const v = this.indicators.values;
+      let changed = false;
+      for (let k = 0; k < v.length; k++) {
+        const cur = this.x.inst_indicator(k);
+        if (cur !== v[k]) {
+          v[k] = cur;
+          changed = true;
+        }
+      }
+      if (changed) this.port.postMessage(this.indicators);
+    }
     if (this.meterFrames >= sampleRate * METER_SECONDS) {
       const quantumMs = (frames * 1000) / sampleRate;
       this.meter.load = this.meterMs / ((this.meterFrames * 1000) / sampleRate);

@@ -7,7 +7,7 @@
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { instrument } from "../instrument";
 import { EventKind, EventRing, ringBytes } from "./ring";
-import type { MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
+import type { IndicatorReport, MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
 
 export type Mode = "sab" | "message";
 
@@ -32,6 +32,9 @@ export class Synth<S = unknown> {
   /** Latest CPU meter report from the worklet (P10.5). */
   meter?: MeterReport;
   onMeter?: (m: MeterReport) => void;
+  /** Latest indicator values (kit::Instrument::INDICATORS order), when the engine has any. */
+  indicators: readonly number[] = [];
+  onIndicators?: (values: readonly number[]) => void;
 
   private constructor(
     readonly node: AudioWorkletNode,
@@ -44,11 +47,16 @@ export class Synth<S = unknown> {
   ) {
     this.index = new Map(params.map((id, i) => [id, i]));
     if (ring) this.ring = new EventRing(ring);
-    node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
+    node.port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
       const r = e.data;
       if (r.type === "meter") {
         this.meter = r;
         this.onMeter?.(r);
+        return;
+      }
+      if (r.type === "indicators") {
+        this.indicators = r.values;
+        this.onIndicators?.(r.values);
         return;
       }
       if (r.type === "error") console.error(`${instrument().id} worklet: ${r.message}`);
@@ -85,8 +93,8 @@ export class Synth<S = unknown> {
     });
     const ready = await new Promise<PortReply>((resolve, reject) => {
       node.onprocessorerror = () => reject(new Error("worklet failed to start"));
-      node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
-        if (e.data.type !== "meter") resolve(e.data);
+      node.port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
+        if (e.data.type !== "meter" && e.data.type !== "indicators") resolve(e.data);
       };
     });
     if (ready.type !== "ready") throw new Error(`worklet: ${ready.type === "error" ? ready.message : ready.type}`);

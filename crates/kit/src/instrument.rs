@@ -25,6 +25,9 @@ pub trait Instrument: Sized {
     /// Global settings in index order (e.g. "voices", "slop"): the host sends them as
     /// one array of numbers, see [`Instrument::set_settings`].
     const SETTINGS: &'static [&'static str];
+    /// Read-only states the page shows (e.g. "step", "running"), in index order; see
+    /// [`Instrument::indicator`]. Default: none.
+    const INDICATORS: &'static [&'static str] = &[];
 
     /// Build the engine at `sample_rate` with every random element from `seed`. `None`
     /// for a rate the engine does not support.
@@ -62,6 +65,10 @@ pub trait Instrument: Sized {
     /// A MIDI system real-time message: 0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop
     /// (others ignored). Default: ignored.
     fn midi_realtime(&mut self, _status: u8) {}
+    /// Indicator `k` now (`INDICATORS` order); NaN past the end.
+    fn indicator(&self, _k: usize) -> f32 {
+        f32::NAN
+    }
     /// Global settings, `SETTINGS.len()` values in `SETTINGS` order; clamped by the engine.
     fn set_settings(&mut self, values: &[f32]);
     /// Setting `k` after clamping; NaN past the end.

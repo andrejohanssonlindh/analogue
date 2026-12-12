@@ -63,7 +63,12 @@ export const CONTROLS: readonly ControlDef[] = [
       "unit": "seq pitch target",
       "curve": "stepped",
       "at_min": 0,
-      "at_max": 2
+      "at_max": 2,
+      "choices": [
+        "VCO 1 & 2",
+        "Off",
+        "VCO 2"
+      ]
     }
   },
   {

@@ -11,6 +11,8 @@ export interface ValueCurve {
   curve: string;
   at_min: number;
   at_max: number;
+  /** Names of the positions of a stepped control, shown as its readout. */
+  choices?: readonly string[];
 }
 
 /** A switch that re-maps a knob: volts = offset_v + knob / max * knob_range_v. */

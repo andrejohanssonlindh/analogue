@@ -98,6 +98,7 @@
             "curve": {"enum": ["linear", "exp", "stepped"]},
             "at_min": {"type": "number"},
             "at_max": {"type": "number"},
+            "choices": {"type": "array", "items": {"type": "string"}, "minItems": 2},
             "note": {"type": "string"}
           }
         },

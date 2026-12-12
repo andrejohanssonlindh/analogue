@@ -1,7 +1,7 @@
 // P10.6: render a patch + events file with the WASM module, the way crates/render does it
 // natively (same order: init, settings, patch, settle; events applied at the frame
 // round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE mono.
-// Any instrument module built with kit::export_wasm! (ABI 5).
+// Any instrument module built with kit::export_wasm! (ABI 6).
 // Usage: node tools/node/wasm_render.mjs <module.wasm> <patch.json> <events.json> <out.f32>
 //          [--rate 48000] [--seed 0] [--settle 0.5] [--init <init_patch.json>]
 //          [--settings v0,v1,...]      every setting, in the engine's SETTINGS order
@@ -29,7 +29,7 @@ const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.inst_abi_version() !== 5) throw new Error("ABI 5 expected");
+if (x.inst_abi_version() !== 6) throw new Error("ABI 6 expected");
 if (!x.inst_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
 // Settings: the engine's defaults, then --settings, then the shorthands.
 const settings = Array.from({ length: x.inst_setting_count() }, (_, k) => x.inst_setting(k));

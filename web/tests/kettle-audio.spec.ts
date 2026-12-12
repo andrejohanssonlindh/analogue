@@ -1,0 +1,103 @@
+// K5.1, K3.2, K3.3: the Kettle page with audio. Step lights follow the engine's current
+// step (indicators, ABI 6); MIDI start and clock drive the sequencer when the clock
+// source is MIDI; with the sequencer stopped, computer keys and MIDI notes on the set
+// channel play the voice. Web MIDI is a fake access object (as input.spec.ts).
+import { expect, test, type Page } from "@playwright/test";
+
+async function start(page: Page) {
+  await page.addInitScript(() => {
+    const listeners: ((e: { data: Uint8Array }) => void)[] = [];
+    const input = {
+      id: "fake-1",
+      name: "Test MIDI input",
+      set onmidimessage(f: (e: { data: Uint8Array }) => void) {
+        listeners.length = 0;
+        if (f) listeners.push(f);
+      },
+    };
+    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map(), onstatechange: null };
+    Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
+    (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
+      listeners.forEach((f) => f({ data: new Uint8Array(b) }));
+  });
+  await page.goto("./kettle/");
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
+  await expect(page.locator("#midi-status")).toHaveText("MIDI: Test MIDI input");
+}
+
+const midi = (page: Page, bytes: number[]) =>
+  page.evaluate((b) => (window as unknown as { midiSend: (b: number[]) => void }).midiSend(b), bytes);
+const lit = (page: Page) => page.locator(".step-light.on").getAttribute("data-step");
+const level = (page: Page) =>
+  page.evaluate(async () => {
+    let peak = 0;
+    for (let i = 0; i < 10; i++) {
+      peak = Math.max(peak, window.kettleRuntime.level());
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return peak;
+  });
+const quiet = async (page: Page) => expect.poll(() => level(page), { timeout: 5000 }).toBeLessThan(0.002);
+
+test("RUN steps the lights through all eight steps; stopping holds the step", async ({ page }) => {
+  await start(page);
+  await expect(page.locator(".step-light")).toHaveCount(8);
+  expect(await lit(page)).toBe("0");
+  const seen = new Set<string>();
+  await page.locator('[data-control="run"]').click();
+  await expect(page.locator('[data-control="run"]')).toHaveAttribute("aria-pressed", "true");
+  for (let i = 0; i < 60 && seen.size < 8; i++) {
+    seen.add((await lit(page)) ?? "");
+    await page.waitForTimeout(25);
+  }
+  expect([...seen].sort()).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"]);
+  expect(await level(page)).toBeGreaterThan(0.01);
+  await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(150);
+  const held = await lit(page);
+  await page.waitForTimeout(400);
+  expect(await lit(page)).toBe(held);
+  await expect(page.locator("#current-step")).toHaveText(`Step ${Number(held) + 1}`);
+});
+
+test("ADVANCE moves the light; TRIGGER sounds without moving it", async ({ page }) => {
+  await start(page);
+  await page.locator('[data-control="advance"]').click();
+  await expect.poll(() => lit(page)).toBe("1");
+  await quiet(page);
+  await page.locator('[data-control="trigger"]').click();
+  expect(await level(page)).toBeGreaterThan(0.01);
+  expect(await lit(page)).toBe("1");
+});
+
+test("MIDI clock source: start and 24-ppqn clock drive the steps and the RUN button", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Settings" }).locator('select[name="clockSource"]').selectOption("midi");
+  await page.keyboard.press("Escape");
+  // Clock Scale 1/16 (default): a step every 6 ticks.
+  await midi(page, [0xfa]);
+  await expect(page.locator('[data-control="run"]')).toHaveAttribute("aria-pressed", "true");
+  for (let i = 0; i < 6 * 3 + 1; i++) await midi(page, [0xf8]);
+  await expect.poll(() => lit(page)).toBe("3");
+  await midi(page, [0xfc]);
+  await expect(page.locator('[data-control="run"]')).toHaveAttribute("aria-pressed", "false");
+  for (let i = 0; i < 12; i++) await midi(page, [0xf8]);
+  await page.waitForTimeout(100);
+  expect(await lit(page)).toBe("3");
+});
+
+test("play mode: keys and MIDI notes on the set channel play the stopped voice", async ({ page }) => {
+  await start(page);
+  await quiet(page);
+  await page.keyboard.down("a");
+  expect(await level(page)).toBeGreaterThan(0.01);
+  await page.keyboard.up("a");
+  await quiet(page);
+  await page.evaluate(() => (window.kettleInput.midi.channel = 3));
+  await midi(page, [0x90, 60, 100]); // channel 1: ignored
+  expect(await level(page)).toBeLessThan(0.002);
+  await midi(page, [0x92, 60, 100]); // channel 3
+  expect(await level(page)).toBeGreaterThan(0.01);
+});

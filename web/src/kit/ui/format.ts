@@ -58,6 +58,8 @@ export function formatValue(c: ControlDef, v: number, get?: Lookup): string {
   const p = physical(c, v);
   const unit = c.value?.unit ?? "";
   if (p === undefined) return v.toFixed(1);
+  const choices = c.value?.choices;
+  if (choices && c.value) return choices[Math.min(choices.length - 1, Math.max(0, p - c.value.at_min))];
   if (unit === "Hz") return hz(p);
   if (unit === "s") return seconds(p);
   if (unit.startsWith("semitones above")) return `${signed(p - 24, 0)} st`;

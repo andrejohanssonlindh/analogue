@@ -74,6 +74,7 @@ and golden-file regenerations need an entry here first.
 - D-066 Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2)
 - D-067 Kettle play mode: notes play only while the sequencer is stopped (K3.3)
 - D-068 Kettle output stage: soft limit above 0.9 full scale (K2.8)
+- D-069 Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1)
 
 ---
 
@@ -2020,4 +2021,20 @@ dsp::softsat::soft_limit is exact below the knee, has slope 1 at the knee, and i
 Choice and reason:
 - The limit. Lowering the level would cost every patch about 2.3 dB for a few extreme ones, and a new extreme could exceed it again.
 - The bend acts only above 0.9 full scale (+5.1 dB over one full source), like an output stage running into its rails.
+
+## D-069 Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1, 2026-12-12)
+Options considered:
+- Step lights: drive them from a page-side clock copy, or read the engine's step.
+- Settings: PLAN K5.1 lists slop.
+- Readouts of stepped switches: per-unit code in format.ts, or names in controls.json.
+Evidence: web/tests/kettle.spec.ts and kettle-audio.spec.ts:
+- the lights step through all 8 steps and hold on stop;
+- MIDI start and clock move them and the RUN button;
+- ADVANCE moves a light; TRIGGER sounds without moving it;
+- play mode works with the channel filter.
+The generic instrument-ui specs pass for Kettle at all sizes.
+Choice and reason:
+- The engine's step, read through a new kit channel: `Instrument::INDICATORS`, `inst_indicator_count`/`inst_indicator` (WASM ABI 6), posted by the worklet on change. A page-side copy would drift from MIDI clock, the ADV/CLOCK jack and RUN/STOP gates.
+- No slop setting. Kettle's engine has no component tolerances or drift yet, and a setting that did nothing would mislead. Adding it is a model task for later.
+- A `choices` list in the value block names the positions of a stepped control (Seq Pitch: VCO 1 & 2 / Off / VCO 2), so no kit code knows an instrument's switch.
 

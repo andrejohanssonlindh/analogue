@@ -111,6 +111,8 @@ def validate(data: dict, sources_md: Path = ROOT / "spec" / "sources.md",
         v = c.get("value", {})
         if v.get("curve") == "exp" and not (v["at_min"] * v["at_max"] > 0):
             errors.append(f"{cid}: exp curve needs non-zero ends of equal sign")
+        if "choices" in v and (v.get("curve") != "stepped" or len(v["choices"]) != v["at_max"] - v["at_min"] + 1):
+            errors.append(f"{cid}: choices need a stepped curve with one name per step")
         if c.get("programmable") and program_slots:
             if c["kind"] == "knob" and not (c.get("resolution") or {}).get("stored_levels"):
                 errors.append(f"{cid}: programmable knob without stored_levels")
