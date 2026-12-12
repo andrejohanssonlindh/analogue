@@ -170,7 +170,6 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
-- K2.4a Render-level envelope measurement: tools/measure_env.py on Kettle renders (VCA gain, VCF and VCO envelope traces) for decay ends and both VCA attacks (open)
 - K2.5 Phase K2 verifier sign-off, hardware mode (open)
 - K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (open)
 - K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (open)
