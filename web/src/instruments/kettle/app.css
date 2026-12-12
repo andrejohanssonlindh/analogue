@@ -406,6 +406,10 @@ body {
     width: 38px;
     height: 38px;
   }
+  .lever-hit {
+    min-width: 28px;
+    min-height: 34px;
+  }
   .toggle,
   .action {
     padding: 4px 6px;
@@ -418,9 +422,8 @@ body {
     grid-template-columns: repeat(8, minmax(48px, 1fr));
     gap: 0 2px;
   }
-  /* Patch bay: six jack columns, outputs above inputs, so it is no taller than the panel. */
+  /* Patch bay: the original's 3 × 8 grid (D-075), beside the panel. */
   .patchbay {
-    width: 300px;
     padding: 6px 8px;
   }
   .patchbay h2 {
@@ -430,25 +433,14 @@ body {
     display: none;
   }
   .pb-field {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 4px;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
-  .pb-group {
-    flex: none;
+  .pb-grid {
+    gap: 3px 4px;
   }
-  .pb-jacks {
-    grid-template-columns: repeat(6, 1fr);
-    gap: 4px 2px;
-  }
-  .pb-socket {
-    width: 32px;
-    height: 32px;
-  }
-  .pb-name {
-    max-width: 46px;
-    font-size: 9.5px;
+  .pb-grid-mode .pb-socket {
+    width: 28px;
+    height: 28px;
   }
   .pb-list {
     flex-direction: column;

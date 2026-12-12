@@ -1,6 +1,7 @@
 // Kettle's global settings (crates/kettle `SETTINGS` order: midi_channel, clock_source):
 // their type, the engine encoding, ranges and the settings-sheet fields (D-066, D-069).
-// `midiOut` is the page's own (MIDI out of the hits, K5.4): the engine does not see it.
+// `midiOut` is the page's own (MIDI out of the hits, K5.4), and so are the panel's
+// `showValues` and `tempoBpm` (D-075): the engine does not see them.
 
 import type { EngineSettings } from "../../kit/instrument";
 import type { SettingsForm } from "../../kit/ui/settings";
@@ -13,9 +14,20 @@ export interface Settings {
   midiOut: boolean;
   /** The output to send to by name; "" = every output. */
   midiOutPort: string;
+  /** Values under the knobs (else only in the bubble on hover, focus and drag). */
+  showValues: boolean;
+  /** Tempo readout in BPM (four steps a beat) instead of steps per second. */
+  tempoBpm: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { midiChannel: 0, clockSource: "internal", midiOut: false, midiOutPort: "" };
+export const DEFAULT_SETTINGS: Settings = {
+  midiChannel: 0,
+  clockSource: "internal",
+  midiOut: false,
+  midiOutPort: "",
+  showValues: false,
+  tempoBpm: true,
+};
 
 const finite = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
 
@@ -25,6 +37,8 @@ export function clampSettings(s: Settings): Settings {
     clockSource: s.clockSource === "midi" ? "midi" : "internal",
     midiOut: s.midiOut === true,
     midiOutPort: typeof s.midiOutPort === "string" ? s.midiOutPort.slice(0, 200) : "",
+    showValues: s.showValues === true,
+    tempoBpm: s.tempoBpm !== false,
   };
 }
 
@@ -42,6 +56,8 @@ export const ENGINE_SETTINGS: EngineSettings<Settings> = {
     clockSource: clock === 1 ? "midi" : "internal",
     midiOut: false,
     midiOutPort: "",
+    showValues: DEFAULT_SETTINGS.showValues,
+    tempoBpm: DEFAULT_SETTINGS.tempoBpm,
   }),
   clamp: clampSettings,
 };
@@ -64,18 +80,26 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
         <label><input type="checkbox" name="midiOut" /> MIDI out
           <small>While the sequencer runs, each hit goes to the MIDI outputs as a note (step pitch, velocity) on the MIDI channel (1 when Omni).</small></label>
         <label>MIDI out port <select name="midiOutPort"></select>
-          <small>The list fills once audio (and MIDI) has started.</small></label>`,
+          <small>The list fills once audio (and MIDI) has started.</small></label>
+        <label><input type="checkbox" name="showValues" /> Values under the knobs
+          <small>Off: a knob's value shows in a bubble while you point at or turn it.</small></label>
+        <label><input type="checkbox" name="tempoBpm" /> Tempo in BPM
+          <small>Four steps a beat. Off: steps per second (Hz).</small></label>`,
   read: (f) =>
     clampSettings({
       midiChannel: Number(el(f, "midiChannel").value),
       clockSource: el(f, "clockSource").value === "midi" ? "midi" : "internal",
       midiOut: el(f, "midiOut").checked,
       midiOutPort: el(f, "midiOutPort").value,
+      showValues: el(f, "showValues").checked,
+      tempoBpm: el(f, "tempoBpm").checked,
     }),
   show: (f, s) => {
     el(f, "midiChannel").value = String(s.midiChannel);
     el(f, "clockSource").value = s.clockSource;
     el(f, "midiOut").checked = s.midiOut;
+    el(f, "showValues").checked = s.showValues;
+    el(f, "tempoBpm").checked = s.tempoBpm;
     const port = el(f, "midiOutPort");
     const names = s.midiOutPort && !outputNames.includes(s.midiOutPort) ? [...outputNames, s.midiOutPort] : outputNames;
     port.replaceChildren(

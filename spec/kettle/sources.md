@@ -13,4 +13,4 @@ features Kettle takes (docs/instruments/kettle/PLAN.md).
 | KG | gearnews hands-on of the clone, https://www.gearnews.com/first-look-behringer-edge-groove-machine | read | pre-release unit; MIDI, clock scale, noise colour, jack names |
 | KB | bonedo review of the clone (26.05.2023), https://www.bonedo.de/artikel/behringer-edge-test/ | read (first part verbatim) | SCALE control, MIDI/USB clock, pink/white noise |
 | KA | synthanatomy on the clone, https://synthanatomy.com/?p=60233 | read | additions over the original: MIDI, USB, MIDI clock, clock divider/multiplier |
-| KM | the original's user manual (PDF) | not obtained | mirror refused automated download (HTTP 403); task K1.1 asks the user for a copy in refs/kettle/ |
+| KM | the original's user manual (PDF, 44 pages), refs/kettle/manual.pdf, from a retailer's download mirror (juno.co.uk) on 2026-12-12 | read (panel drawing p.8: switch positions, bay grid) | the panel facts used so far: lever legends and directions, the 3×8 bay order; the UNVERIFIED values are still to be checked against it (K1.1a) |

@@ -45,3 +45,66 @@ test("transport: Run latches, Trigger and Advance are buttons", async ({ page })
     await expect(page.locator(`[data-control="${id}"]`)).not.toHaveAttribute("aria-pressed");
   }
 });
+
+// D-075: the desktop look: scale knobs, toggle levers in the original's directions, the
+// values under the knobs as a setting, the tempo in BPM, the bay in the original's grid.
+test("levers: switches flip by click with their printed legends; Seq Pitch is a 3-way lever", async ({ page }) => {
+  const wave = page.locator('[data-control="vco1_square"]');
+  const lever = page.locator('.lever:has([data-control="vco1_square"])');
+  await expect(wave).toHaveAttribute("data-position", "down");
+  await expect(lever.locator(".lever-top")).toHaveText("Sqr");
+  await expect(lever.locator(".lever-bottom")).toHaveText("Tri");
+  await wave.click();
+  await expect(wave).toHaveAttribute("aria-pressed", "true");
+  await expect(wave).toHaveAttribute("data-position", "up");
+  // FAST is up on the original: the slow-attack switch is down when on.
+  const slow = page.locator('[data-control="vca_slow_attack"]');
+  await expect(slow).toHaveAttribute("data-position", "up");
+  await slow.click();
+  await expect(slow).toHaveAttribute("data-position", "down");
+
+  const seq = page.locator('[data-control="seq_pitch_mod"]');
+  await expect(seq).toHaveAttribute("data-position", "up");
+  const body = (await seq.boundingBox())!;
+  await page.mouse.click(body.x + body.width / 2, body.y + body.height - 3);
+  await expect(seq).toHaveAttribute("aria-valuetext", "Off");
+  await expect(seq).toHaveAttribute("data-position", "middle");
+  await page.mouse.click(body.x + body.width / 2, body.y + body.height - 3);
+  await expect(seq).toHaveAttribute("aria-valuetext", "VCO 2");
+  await expect(seq).toHaveAttribute("data-position", "down");
+  await page.mouse.click(body.x + body.width / 2, body.y + 3);
+  await expect(seq).toHaveAttribute("aria-valuetext", "Off");
+});
+
+test("knobs have a fixed scale and no value arc; values hidden until the setting is on; tempo in BPM", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const knob = page.locator('[data-control="vcf_cutoff"]');
+  await expect(knob.locator(".knob-mark")).toHaveCount(11);
+  await expect(knob.locator(".knob-arc")).toHaveCount(0);
+  await expect(knob.locator(".ctl-value")).toBeHidden();
+  const tempo = page.locator('[data-control="tempo"]');
+  await expect(tempo).toHaveAttribute("aria-valuetext", /^\d+ BPM$/);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Values under the knobs").check();
+  await page.getByLabel("Tempo in BPM").uncheck();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(knob.locator(".ctl-value")).toBeVisible();
+  await expect(tempo).toHaveAttribute("aria-valuetext", /Hz$/);
+  await page.reload();
+  await expect(page.locator('[data-control="vcf_cutoff"] .ctl-value')).toBeVisible();
+});
+
+test("the patch bay is the original's 3 × 8 grid, outputs marked", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const box = async (id: string) => (await page.locator(`[data-jack="${id}"]`).boundingBox())!;
+  const [a, b, c] = [await box("in_trigger"), await box("in_vca_cv"), await box("out_vca")];
+  expect(Math.abs(a.y - c.y)).toBeLessThan(2);
+  expect(a.x).toBeLessThan(b.x);
+  expect(b.x).toBeLessThan(c.x);
+  const last = await box("out_pitch");
+  expect(last.y).toBeGreaterThan(a.y + 100);
+  expect(Math.abs(last.x - c.x)).toBeLessThan(2);
+  await expect(page.locator(".pb-name.out")).toHaveCount(9);
+});

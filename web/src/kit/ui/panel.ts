@@ -6,7 +6,7 @@
 //
 // Interaction here is the basic set; P11.2 extends and tests it.
 
-import { instrument, type ControlDef } from "../instrument";
+import { instrument, type ControlDef, type SectionDef } from "../instrument";
 import { formatValue } from "./format";
 import "./panel.css";
 
@@ -15,6 +15,17 @@ export type Value = number | boolean;
 export interface PanelOptions {
   onChange?: (id: string, value: Value) => void;
   onAction?: (id: string) => void;
+  /** The controls to show; default the page's instrument. A page with several
+   * instruments (the rack) passes each its own. */
+  def?: { sections: readonly SectionDef[]; controls: readonly ControlDef[] };
+  /** Knob face: "arc" (a coloured arc follows the value) or "scale" (fixed white scale
+   * marks round a dark skirted knob with a pointer line, D-075). Default "arc". */
+  look?: "arc" | "scale";
+  /** Show each value under its control (default true); hidden values still show in the
+   * readout bubble on hover, focus and drag. */
+  values?: boolean;
+  /** Readout override: return text for a control's value, or undefined for the default. */
+  format?: (c: ControlDef, v: number) => string | undefined;
 }
 
 const SWEEP = 270; // knob travel, degrees
@@ -38,13 +49,15 @@ export class Panel {
 
   constructor(private readonly opts: PanelOptions = {}) {
     this.root = document.createElement("div");
-    this.root.className = "panel";
-    this.tip = new Tip(this.root, (id) => this.get(id));
+    this.root.className = `panel look-${opts.look ?? "arc"}`;
+    this.def = opts.def ?? instrument();
+    this.tip = new Tip(this.root, (c) => `${c.label}: ${this.text(c, this.get(c.id) as number)}`);
+    this.showValues(opts.values ?? true);
     this.nav = document.createElement("nav");
     this.nav.className = "panel-nav";
     this.nav.setAttribute("aria-label", "Panel sections");
     const tabs: HTMLButtonElement[] = [];
-    const { sections: SECTIONS, controls: CONTROLS } = instrument();
+    const { sections: SECTIONS, controls: CONTROLS } = this.def;
     for (const s of SECTIONS) {
       const b = document.createElement("button");
       b.type = "button";
@@ -73,6 +86,20 @@ export class Panel {
       },
       { passive: true },
     );
+    // Sections that name a panel row are grouped into one row each (in file order).
+    const rows = new Map<number, HTMLElement>();
+    const holder = (s: SectionDef): HTMLElement => {
+      if (s.row === undefined) return this.root;
+      let r = rows.get(s.row);
+      if (!r) {
+        r = document.createElement("div");
+        r.className = "panel-row";
+        r.dataset.row = String(s.row);
+        rows.set(s.row, r);
+        this.root.append(r);
+      }
+      return r;
+    };
     for (const s of SECTIONS) {
       const sec = document.createElement("section");
       sec.className = `panel-section sec-${s.id}`;
@@ -88,13 +115,30 @@ export class Panel {
       body.className = "panel-controls";
       sec.append(h, body);
       for (const c of CONTROLS.filter((c) => c.section === s.id)) body.append(this.build(c, s.label));
-      this.root.append(sec);
+      holder(s).append(sec);
     }
+  }
+
+  private readonly def: { sections: readonly SectionDef[]; controls: readonly ControlDef[] };
+
+  /** Show or hide the values under the controls. */
+  showValues(on: boolean): void {
+    this.root.classList.toggle("values-off", !on);
+  }
+
+  /** Readout text for a control's value (the page's override first). */
+  private text(c: ControlDef, v: number): string {
+    return this.opts.format?.(c, v) ?? formatValue(c, v, this.peek, this.def.controls);
+  }
+
+  /** Re-render every readout (after a change to the page's readout override). */
+  refresh(): void {
+    for (const e of this.entries.values()) e.render();
   }
 
   /** Show or hide the post-original sections (Settings → Extended features, D-053). */
   showExtended(on: boolean): void {
-    for (const s of instrument().sections.filter((s) => s.extended)) {
+    for (const s of this.def.sections.filter((s) => s.extended)) {
       this.root.querySelector<HTMLElement>(`.panel-section[data-section="${s.id}"]`)!.hidden = !on;
       this.nav.querySelector<HTMLElement>(`button[data-target="${s.id}"]`)!.hidden = !on;
     }
@@ -139,12 +183,12 @@ export class Panel {
   private build(c: ControlDef, sectionLabel: string): HTMLElement {
     switch (c.kind) {
       case "knob":
-        return this.knob(c, sectionLabel);
+        return c.lever ? this.lever(c, sectionLabel) : this.knob(c, sectionLabel);
       case "wheel":
         return this.wheel(c, sectionLabel);
       case "switch":
       case "pedal":
-        return this.toggle(c, sectionLabel);
+        return c.lever ? this.lever(c, sectionLabel) : this.toggle(c, sectionLabel);
       case "button":
         return this.action(c, sectionLabel);
     }
@@ -158,7 +202,7 @@ export class Panel {
     return e;
   }
 
-  private continuous(el: HTMLElement, c: ControlDef, label: string, vertical: boolean): void {
+  private continuous(el: HTMLElement, c: ControlDef, label: string, vertical: boolean, tapReset = true): void {
     el.tabIndex = 0;
     el.setAttribute("role", "slider");
     el.setAttribute("aria-label", `${label} ${c.label}`);
@@ -187,7 +231,7 @@ export class Panel {
       ev.preventDefault();
       nudge(-Math.sign(ev.deltaY) * step * (ev.shiftKey ? 1 : 2));
     }, { passive: false });
-    el.addEventListener("dblclick", reset);
+    if (tapReset) el.addEventListener("dblclick", reset);
 
     // Drag: vertical, DRAG_PX for the full range. Fine (x0.1) with Shift or with two
     // fingers on the control; then only the first finger's movement counts. A second
@@ -229,7 +273,7 @@ export class Panel {
         return;
       }
       const t = performance.now();
-      if (moved < 4 && ev.type === "pointerup") {
+      if (tapReset && moved < 4 && ev.type === "pointerup") {
         if (t - lastTap < TAP_MS) {
           reset();
           lastTap = 0;
@@ -251,31 +295,105 @@ export class Panel {
 
   private knob(c: ControlDef, label: string): HTMLElement {
     const el = document.createElement("div");
-    el.className = "ctl knob";
-    el.innerHTML = `
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <circle class="knob-body" cx="24" cy="24" r="15"/>
-        <path class="knob-track"/><path class="knob-arc"/>
-        <line class="knob-pointer" x1="24" y1="24" x2="24" y2="11"/>
-      </svg>
-      <span class="ctl-label"></span><span class="ctl-value"></span>`;
+    el.className = `ctl knob${c.size === "small" ? " small" : ""}`;
+    el.innerHTML =
+      this.opts.look === "scale"
+        ? `<svg viewBox="0 0 48 48" aria-hidden="true">${scaleMarks(c)}
+            <g class="knob-turn"><circle class="knob-skirt" cx="24" cy="24" r="16"/>
+            <circle class="knob-cap" cx="24" cy="24" r="11"/>
+            <line class="knob-line" x1="24" y1="21" x2="24" y2="9"/></g></svg>
+          <span class="ctl-label"></span><span class="ctl-value"></span>`
+        : `<svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="knob-body" cx="24" cy="24" r="15"/>
+            <path class="knob-track"/><path class="knob-arc"/>
+            <line class="knob-pointer" x1="24" y1="24" x2="24" y2="11"/></svg>
+          <span class="ctl-label"></span><span class="ctl-value"></span>`;
     el.querySelector(".ctl-label")!.textContent = c.label;
-    const [track, arc] = [el.querySelector(".knob-track")!, el.querySelector(".knob-arc")!];
-    const pointer = el.querySelector<SVGLineElement>(".knob-pointer")!;
+    const arc = el.querySelector(".knob-arc");
+    el.querySelector(".knob-track")?.setAttribute("d", arcPath(0, 1));
+    const pointer = el.querySelector(".knob-pointer, .knob-turn")!;
     const readout = el.querySelector(".ctl-value")!;
-    track.setAttribute("d", arcPath(0, 1));
     this.continuous(el, c, label, false);
     this.register(c, el, () => {
       const v = this.get(c.id) as number;
       const t = (v - c.min!) / (c.max! - c.min!);
-      arc.setAttribute("d", arcPath(c.min! < 0 ? 0.5 : 0, t));
+      arc?.setAttribute("d", arcPath(c.min! < 0 ? 0.5 : 0, t));
       pointer.setAttribute("transform", `rotate(${-SWEEP / 2 + t * SWEEP} 24 24)`);
       el.setAttribute("aria-valuenow", String(v));
-      const text = formatValue(c, v, this.peek);
+      const text = this.text(c, v);
       el.setAttribute("aria-valuetext", text);
       readout.textContent = text;
     });
     return el;
+  }
+
+  /** A toggle lever (D-075): a switch (aria-pressed button, a click flips it) or a
+   * stepped knob of 2–3 positions (a slider: click above or below the bushing to move,
+   * keys and drag as for knobs). Printed legends above and below, the middle one beside. */
+  private lever(c: ControlDef, label: string): HTMLElement {
+    const lv = c.lever!;
+    const isSwitch = c.kind !== "knob";
+    // The lever itself is the control (no text inside, so its name is its label); the
+    // printed legends and the label sit round it in a wrapper.
+    const wrap = document.createElement("div");
+    wrap.className = "ctl lever";
+    const el: HTMLElement = document.createElement(isSwitch ? "button" : "div");
+    el.className = "lever-hit";
+    const [top, mid, bottom] = lv.labels.length === 3 ? lv.labels : [lv.labels[0], "", lv.labels[1] ?? ""];
+    el.innerHTML = `<svg viewBox="0 0 24 34" aria-hidden="true">
+        <circle class="lever-nut" cx="12" cy="17" r="7"/><circle class="lever-bush" cx="12" cy="17" r="4.2"/>
+        <line class="lever-bat" x1="12" y1="17" x2="12" y2="4"/><circle class="lever-tip" cx="12" cy="4" r="3"/></svg>`;
+    wrap.innerHTML = `<span class="lever-legend lever-top"></span><span class="lever-body"></span>
+      <span class="lever-legend lever-bottom"></span><span class="ctl-label"></span><span class="ctl-value"></span>`;
+    const body = wrap.querySelector(".lever-body")!;
+    const midEl = document.createElement("span");
+    midEl.className = "lever-legend lever-mid";
+    midEl.textContent = mid;
+    body.append(el, midEl);
+    wrap.querySelector(".lever-top")!.textContent = top;
+    wrap.querySelector(".lever-bottom")!.textContent = bottom;
+    wrap.querySelector(".ctl-label")!.textContent = c.label;
+    const bat = el.querySelector(".lever-bat")!;
+    const tip = el.querySelector(".lever-tip")!;
+    const readout = wrap.querySelector(".ctl-value")!;
+    // Position from the top: 0 (up), 1 (middle of three), last (down).
+    const place = (fromTop: number, count: number) => {
+      const y = count === 3 && fromTop === 1 ? 17 : fromTop === 0 ? 4 : 30;
+      bat.setAttribute("y2", String(y));
+      tip.setAttribute("cy", String(y));
+      el.dataset.position = count === 3 && fromTop === 1 ? "middle" : fromTop === 0 ? "up" : "down";
+    };
+    if (isSwitch) {
+      (el as HTMLButtonElement).type = "button";
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", `${label} ${c.label}`);
+      el.addEventListener("click", () => this.set(c.id, !this.get(c.id), true));
+      this.register(c, el, () => {
+        const on = this.get(c.id) === true;
+        el.setAttribute("aria-pressed", String(on));
+        place(on === (lv.top === "on") ? 0 : 1, 2);
+        readout.textContent = on === (lv.top === "on") ? top : bottom;
+      });
+      return wrap;
+    }
+    const n = c.max! - c.min! + 1;
+    const fromTop = (v: number) => (lv.top === "min" ? v - c.min! : c.max! - v);
+    this.continuous(el, c, label, true, false); // a click moves a lever: no tap reset
+    el.addEventListener("click", (ev) => {
+      const r = el.getBoundingClientRect();
+      const up = ev.clientY < r.top + r.height / 2;
+      const v = this.get(c.id) as number;
+      this.set(c.id, v + (up ? -1 : 1) * (lv.top === "min" ? 1 : -1), true);
+    });
+    this.register(c, el, () => {
+      const v = this.get(c.id) as number;
+      place(fromTop(Math.round(v)), n);
+      el.setAttribute("aria-valuenow", String(v));
+      const text = this.text(c, v);
+      el.setAttribute("aria-valuetext", text);
+      readout.textContent = text;
+    });
+    return wrap;
   }
 
   private wheel(c: ControlDef, label: string): HTMLElement {
@@ -292,7 +410,7 @@ export class Panel {
       const t = (v - c.min!) / (c.max! - c.min!);
       thumb.style.bottom = `${t * 100}%`;
       el.setAttribute("aria-valuenow", String(v));
-      const text = formatValue(c, v, this.peek);
+      const text = this.text(c, v);
       el.setAttribute("aria-valuetext", text);
       readout.textContent = text;
     });
@@ -344,6 +462,21 @@ export class Panel {
   }
 }
 
+/** White scale marks round a "scale" knob (D-075): one per position of a stepped knob
+ * (up to 12), else eleven (0–10); the end and centre marks longer. */
+function scaleMarks(c: ControlDef): string {
+  const n = c.levels && c.levels <= 12 ? c.levels : 11;
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const a = ((-SWEEP / 2 + t * SWEEP - 90) * Math.PI) / 180;
+    const major = i === 0 || i === n - 1 || (c.bipolar && 2 * i === n - 1);
+    const [r0, r1] = major ? [18.5, 23.5] : [19.5, 22.5];
+    out += `<line class="knob-mark${major ? " major" : ""}" x1="${(24 + r0 * Math.cos(a)).toFixed(2)}" y1="${(24 + r0 * Math.sin(a)).toFixed(2)}" x2="${(24 + r1 * Math.cos(a)).toFixed(2)}" y2="${(24 + r1 * Math.sin(a)).toFixed(2)}"/>`;
+  }
+  return out;
+}
+
 /** SVG arc on the knob's 270° travel, from fraction a to b (0 = fully left). */
 function arcPath(a: number, b: number): string {
   const [lo, hi] = a <= b ? [a, b] : [b, a];
@@ -362,7 +495,7 @@ class Tip {
   private held = false;
   private timer = 0;
 
-  constructor(root: HTMLElement, private readonly value: (id: string) => number | boolean) {
+  constructor(root: HTMLElement, private readonly line: (c: ControlDef) => string) {
     this.el = document.createElement("div");
     this.el.className = "ctl-tip";
     this.el.hidden = true;
@@ -374,7 +507,7 @@ class Tip {
     clearTimeout(this.timer);
     this.owner = owner;
     this.held = this.held || held;
-    this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id) as number, this.value)}`;
+    this.el.textContent = this.line(c);
     // Fixed to the viewport: never clipped by the scrolling panel (P11.5).
     const r = owner.getBoundingClientRect();
     this.el.style.left = `${r.left + r.width / 2}px`;
@@ -383,7 +516,7 @@ class Tip {
   }
 
   refresh(owner: HTMLElement, c: ControlDef): void {
-    if (this.owner === owner && !this.el.hidden) this.el.textContent = `${c.label}: ${formatValue(c, this.value(c.id) as number, this.value)}`;
+    if (this.owner === owner && !this.el.hidden) this.el.textContent = this.line(c);
   }
 
   /** End of a press: hide (after a pause for touch, so the value can be read). */

@@ -10,6 +10,7 @@ import { MidiInput } from "../../kit/input/midi";
 import { MidiOutput } from "../../kit/input/midiout";
 import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
+import { physical } from "../../kit/ui/format";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
 import { PatchBayView } from "../../kit/ui/patchbay";
@@ -109,7 +110,8 @@ const settingsSheet = new SettingsSheet(
   (s) => {
     midi.channel = s.midiChannel;
     applyMidiOut(s);
-    void runtime.setSettings(s);
+    void runtime.setSettings(s); // sets runtime.settings now, which the readouts use
+    applyPanel(s);
   },
   SETTINGS_FORM,
 );
@@ -127,7 +129,18 @@ const panel = new Panel({
     programs?.changed();
   },
   onAction: (id) => runtime.synth?.action(id),
+  look: "scale",
+  values: runtime.settings.showValues,
+  format: (c, v) => (c.id === "tempo" && runtime.settings.tempoBpm ? tempoBpm(c, v) : undefined),
 });
+/** The Tempo knob in BPM at four steps a beat (D-075). */
+function tempoBpm(c: Parameters<typeof physical>[0], v: number): string {
+  return `${Math.round((physical(c, v) ?? 0) * 15)} BPM`;
+}
+function applyPanel(s: Settings): void {
+  panel.showValues(s.showValues);
+  panel.refresh();
+}
 
 const stepKnobs = panel.root.querySelector<HTMLElement>('[data-control="pitch_1"]');
 if (stepKnobs) {

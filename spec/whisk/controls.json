@@ -1,0 +1,1338 @@
+{
+  "version": 1,
+  "preview": true,
+  "notes": "Whisk (panel only; no engine yet). Panel facts from the owner's manual (refs/laby/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "sections": [
+    {
+      "id": "osc",
+      "label": "Oscillators",
+      "row": 1
+    },
+    {
+      "id": "mixer",
+      "label": "Mixer",
+      "row": 1
+    },
+    {
+      "id": "vcw",
+      "label": "Wavefolder",
+      "row": 1
+    },
+    {
+      "id": "out",
+      "label": "Blend",
+      "row": 1
+    },
+    {
+      "id": "vcf",
+      "label": "Filter",
+      "row": 2
+    },
+    {
+      "id": "umix",
+      "label": "Utility Mixer",
+      "row": 2
+    },
+    {
+      "id": "transport",
+      "label": "Transport",
+      "row": 3
+    },
+    {
+      "id": "seq",
+      "label": "Sequencer",
+      "row": 3
+    },
+    {
+      "id": "env",
+      "label": "Envelopes",
+      "row": 3
+    }
+  ],
+  "controls": [
+    {
+      "id": "vco_freq",
+      "label": "VCO Frequency",
+      "label_hw": "VCO FREQUENCY",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.12",
+        "p.25"
+      ],
+      "notes": "Sine VCO frequency, ~20 Hz to ~5 kHz (scale printed 20Hz / 5kHz). Default read by eye from the initialized panel drawing (p.12): 12 o'clock."
+    },
+    {
+      "id": "vco_eg1_amt",
+      "label": "VCO EG1 Amt",
+      "label_hw": "EG1 AMT",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.25"
+      ],
+      "notes": "EG1 to VCO frequency; bipolar, positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero)."
+    },
+    {
+      "id": "vco_seq1_amt",
+      "label": "VCO Seq1 Amt",
+      "label_hw": "SEQ1 AMT",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.14",
+        "p.25"
+      ],
+      "notes": "SEQ1 CV to VCO frequency; fully clockwise (printed QTZ) follows the quantized SEQ1 sequence. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "fm_amt",
+      "label": "Mod→VCO FM Amt",
+      "label_hw": "MOD→VCO FM AMT",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.19",
+        "p.26"
+      ],
+      "notes": "Thru-zero FM depth from MOD VCO to VCO. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "mod_vco_freq",
+      "label": "Mod VCO Freq",
+      "label_hw": "MOD VCO FREQUENCY",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 6.5
+      },
+      "sources": [
+        "p.12",
+        "p.26"
+      ],
+      "notes": "Triangle MOD VCO frequency, low (printed LO) to ~1.3 kHz. Default read by eye from the initialized panel drawing (p.12): about 1 o'clock (approximate)."
+    },
+    {
+      "id": "mod_vco_eg1_amt",
+      "label": "Mod EG1 Amt",
+      "label_hw": "EG1 AMT",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.26"
+      ],
+      "notes": "EG1 to MOD VCO frequency; bipolar, positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero)."
+    },
+    {
+      "id": "mod_vco_seq2_amt",
+      "label": "Mod Seq2 Amt",
+      "label_hw": "SEQ2 AMT",
+      "section": "osc",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.26"
+      ],
+      "notes": "SEQ2 CV to MOD VCO frequency; fully clockwise (printed QTZ) follows the quantized SEQ2 sequence. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "vco_level",
+      "label": "VCO Level",
+      "label_hw": "VCO LVL",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.20",
+        "p.27"
+      ],
+      "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): 12 o'clock (clean, p.20)."
+    },
+    {
+      "id": "noise_level",
+      "label": "Noise Level",
+      "label_hw": "NOISE LVL",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.28"
+      ],
+      "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "ring_level",
+      "label": "Ring Mod Level",
+      "label_hw": "RING MOD LVL",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.27"
+      ],
+      "notes": "Ring modulation of VCO and MOD VCO; overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "noise_tone",
+      "label": "Noise Tone",
+      "label_hw": "NOISE TONE",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.28"
+      ],
+      "notes": "Noise spectrum, low frequencies to the left, higher to the right. Default read by eye from the initialized panel drawing (p.12): 12 o'clock."
+    },
+    {
+      "id": "mod_vco_level",
+      "label": "Mod VCO Level",
+      "label_hw": "MOD VCO LVL",
+      "section": "mixer",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.27"
+      ],
+      "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "fold",
+      "label": "VCW Fold",
+      "label_hw": "VCW FOLD",
+      "section": "vcw",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.12",
+        "p.29"
+      ],
+      "notes": "Wavefolding depth, clean fully left to maximum folding fully right. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "fold_eg1_amt",
+      "label": "Fold EG1/CV",
+      "label_hw": "EG1 / CV AMT",
+      "section": "vcw",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.21",
+        "p.29"
+      ],
+      "notes": "EG1 to VCW FOLD, or attenuverter for CV patched to FOLD; bipolar, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero)."
+    },
+    {
+      "id": "fold_seq1_amt",
+      "label": "Fold Seq1",
+      "label_hw": "SEQ1 AMT",
+      "section": "vcw",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.30"
+      ],
+      "notes": "SEQ1 CV (after SEQ1 CV RANGE and quantizer) to VCW FOLD. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "bias",
+      "label": "VCW Bias",
+      "label_hw": "VCW BIAS",
+      "section": "vcw",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.21",
+        "p.30"
+      ],
+      "notes": "DC offset in the wavefolder, negative below and positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero)."
+    },
+    {
+      "id": "order",
+      "label": "Order",
+      "label_hw": "ORDER",
+      "section": "vcw",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "resolution": {
+        "stored_levels": 3
+      },
+      "value": {
+        "unit": "choice",
+        "choices": [
+          "VCW→VCF",
+          "Parallel",
+          "VCF→VCW"
+        ]
+      },
+      "lever": {
+        "labels": [
+          "VCW→VCF",
+          "PARALLEL",
+          "VCF→VCW"
+        ],
+        "top": "min"
+      },
+      "sources": [
+        "p.10",
+        "p.12",
+        "p.22",
+        "p.33"
+      ],
+      "notes": "Routes the two paths: VCW into VCF, both from the mixer, or VCF into VCW (p.33). The switch sits on the line between the wavefolder and filter frames; its ORDER legend is inside the wavefolder frame. Default Parallel (p.12 drawing, p.22)."
+    },
+    {
+      "id": "cutoff",
+      "label": "VCF Cutoff",
+      "label_hw": "VCF CUTOFF",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "sources": [
+        "p.12",
+        "p.31"
+      ],
+      "notes": "Cutoff ~20 Hz to ~20 kHz (scale printed 20Hz / 20kHz). Default read by eye from the initialized panel drawing (p.12): fully clockwise."
+    },
+    {
+      "id": "cutoff_eg1_amt",
+      "label": "Cutoff EG1/CV",
+      "label_hw": "EG1 / CV AMT",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "size": "small",
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.31"
+      ],
+      "notes": "EG1 to VCF CUTOFF, or attenuverter for CV patched to CUTOFF; bipolar, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero)."
+    },
+    {
+      "id": "cutoff_seq2_amt",
+      "label": "Cutoff Seq2",
+      "label_hw": "SEQ2 AMT",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.31"
+      ],
+      "notes": "SEQ2 CV (after SEQ2 CV RANGE and quantizer) to VCF CUTOFF. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "resonance",
+      "label": "Resonance",
+      "label_hw": "RESONANCE",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.12",
+        "p.31"
+      ],
+      "notes": "No resonance to near self-oscillation. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "filter_mode",
+      "label": "Filter Mode",
+      "label_hw": "FILTER MODE",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.12",
+        "p.31"
+      ],
+      "notes": "Continuous morph from lowpass (printed LP, left) to bandpass (printed BP, right). Default read by eye from the initialized panel drawing (p.12): fully counterclockwise (LP)."
+    },
+    {
+      "id": "blend",
+      "label": "Blend",
+      "label_hw": "BLEND",
+      "section": "out",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.12",
+        "p.32"
+      ],
+      "notes": "Crossfader between the VCW path (left, printed VCW) and the VCF path (right, printed VCF). Default read by eye from the initialized panel drawing (p.12): 12 o'clock."
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "label_hw": "VOLUME",
+      "section": "out",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 7.5
+      },
+      "sources": [
+        "p.12",
+        "p.32"
+      ],
+      "notes": "Level at the 1/4 inch output and the VCA jack. Default read by eye from the initialized panel drawing (p.12): 3 o'clock (approximate)."
+    },
+    {
+      "id": "umix1_level",
+      "label": "U Mix 1 Level",
+      "label_hw": "U MIX 1 LVL",
+      "section": "umix",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.12",
+        "p.32"
+      ],
+      "notes": "Level of utility mixer channel 1 (input normalled to the ring modulator); channel 2 is fixed at unity. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "trigger",
+      "label": "Trigger",
+      "label_hw": "TRIGGER",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.34"
+      ],
+      "notes": "Manually triggers EG1 and EG2."
+    },
+    {
+      "id": "run",
+      "label": "Run",
+      "label_hw": "RUN / STOP",
+      "section": "transport",
+      "kind": "switch",
+      "scope": "performance",
+      "programmable": false,
+      "default_on": false,
+      "sources": [
+        "p.12",
+        "p.34"
+      ],
+      "notes": "Starts and stops SEQ1 and SEQ2 (no reset on start); LED beside the button. Push button on the original; on = running."
+    },
+    {
+      "id": "tempo",
+      "label": "Tempo",
+      "label_hw": "TEMPO",
+      "section": "transport",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 7.5
+      },
+      "sources": [
+        "p.12",
+        "p.35"
+      ],
+      "notes": "Internal clock tempo for both sequencers; the manual gives no range. Default read by eye from the initialized panel drawing (p.12): about 2:30 (approximate)."
+    },
+    {
+      "id": "buffer",
+      "label": "Buffer",
+      "label_hw": "BUFFER",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.17",
+        "p.35",
+        "p.37"
+      ],
+      "notes": "Printed (HOLD TO SAVE). Hold 1 s to save the sequencer state; short press reloads it; hold with RESET 1 s clears the sequences."
+    },
+    {
+      "id": "length_1",
+      "label": "Length 1",
+      "label_hw": "LENGTH",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.15",
+        "p.35"
+      ],
+      "notes": "SEQ1 (top row): length minus one step, 1 wraps to 8. With BIT SHIFT 1: quantizer scale down (printed QTZ SCALE arrow, p.37)."
+    },
+    {
+      "id": "bit_shift_1",
+      "label": "Bit Shift 1",
+      "label_hw": "BIT SHIFT",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.15",
+        "p.35",
+        "p.37"
+      ],
+      "notes": "SEQ1: rotate bits one step right. Shift key for the button combos (p.37)."
+    },
+    {
+      "id": "bit_flip_1",
+      "label": "Bit Flip 1",
+      "label_hw": "BIT FLIP",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.13",
+        "p.35"
+      ],
+      "notes": "SEQ1: flip the bit at the write head; a bit flipped on gets a new random voltage. With BIT SHIFT 1: quantizer scale up."
+    },
+    {
+      "id": "reset",
+      "label": "Reset",
+      "label_hw": "RESET",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.36"
+      ],
+      "notes": "Resets the SEQ1 and SEQ2 play heads to bit 1, keeping the write-head offset."
+    },
+    {
+      "id": "chain_seq",
+      "label": "Chain Seq",
+      "label_hw": "CHAIN SEQ",
+      "section": "transport",
+      "kind": "switch",
+      "scope": "performance",
+      "programmable": false,
+      "default_on": false,
+      "sources": [
+        "p.12",
+        "p.18",
+        "p.35"
+      ],
+      "notes": "Chains SEQ1 and SEQ2 into one sequence of up to 16 steps; LED beside the button. Default off is ours."
+    },
+    {
+      "id": "advance",
+      "label": "Advance",
+      "label_hw": "ADVANCE",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.36"
+      ],
+      "notes": "Moves play and write heads of both sequencers one bit ahead; disabled while running."
+    },
+    {
+      "id": "length_2",
+      "label": "Length 2",
+      "label_hw": "LENGTH",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.35"
+      ],
+      "notes": "SEQ2 (bottom row): length minus one step, 1 wraps to 8."
+    },
+    {
+      "id": "bit_shift_2",
+      "label": "Bit Shift 2",
+      "label_hw": "BIT SHIFT",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.35",
+        "p.37"
+      ],
+      "notes": "SEQ2: rotate bits one step right; in chained mode moves the SEQ2 play head (p.35)."
+    },
+    {
+      "id": "bit_flip_2",
+      "label": "Bit Flip 2",
+      "label_hw": "BIT FLIP",
+      "section": "transport",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.12",
+        "p.35"
+      ],
+      "notes": "SEQ2: flip the bit at the write head."
+    },
+    {
+      "id": "corrupt_1",
+      "label": "Corrupt 1",
+      "label_hw": "CORRUPT",
+      "section": "seq",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.16",
+        "p.36"
+      ],
+      "notes": "SEQ1 mutation: below 12 o'clock re-randomizes stored voltages, above it also flips bits (~50% at max, p.16). Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "seq1_cv_range",
+      "label": "Seq1 CV Range",
+      "label_hw": "SEQ1 CV RANGE",
+      "section": "seq",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.14",
+        "p.36"
+      ],
+      "notes": "Attenuates SEQ1's -5 V..+5 V values before the quantizer. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise (p.14)."
+    },
+    {
+      "id": "corrupt_2",
+      "label": "Corrupt 2",
+      "label_hw": "CORRUPT",
+      "section": "seq",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.36"
+      ],
+      "notes": "SEQ2 mutation, as CORRUPT 1. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "seq2_cv_range",
+      "label": "Seq2 CV Range",
+      "label_hw": "SEQ2 CV RANGE",
+      "section": "seq",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.36"
+      ],
+      "notes": "Attenuates SEQ2's -5 V..+5 V values before the quantizer. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "eg_trig_mix",
+      "label": "EG Trig Mix",
+      "label_hw": "EG TRIG MIX",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.12",
+        "p.18",
+        "p.34"
+      ],
+      "notes": "Balance of SEQ1 (left, printed SEQ1) and SEQ2 (right, printed SEQ2) triggers into EG1 and EG2; equal at 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise."
+    },
+    {
+      "id": "eg1_decay",
+      "label": "EG1 Decay",
+      "label_hw": "EG1 DECAY",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 2.5
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.34"
+      ],
+      "notes": "Decay-only envelope, ~10 ms to over 5 s. Default read by eye from the initialized panel drawing (p.12): 9 o'clock."
+    },
+    {
+      "id": "eg2_decay",
+      "label": "EG2 Decay",
+      "label_hw": "EG2 (VCA) DECAY",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 2.5
+      },
+      "size": "small",
+      "sources": [
+        "p.12",
+        "p.34"
+      ],
+      "notes": "Decay-only envelope for the VCW and VCF VCAs, ~10 ms to over 5 s. Default read by eye from the initialized panel drawing (p.12): 9 o'clock."
+    }
+  ],
+  "jacks": [
+    {
+      "id": "in_vco_1voct",
+      "label": "VCO 1V/Oct",
+      "direction": "in",
+      "pos": [
+        1,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.39"
+      ]
+    },
+    {
+      "id": "in_mvco_sync",
+      "label": "M VCO Sync",
+      "direction": "in",
+      "pos": [
+        1,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.39"
+      ]
+    },
+    {
+      "id": "in_mvco_1voct",
+      "label": "M VCO 1V/Oct",
+      "direction": "in",
+      "pos": [
+        1,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.40"
+      ]
+    },
+    {
+      "id": "out_vca",
+      "label": "VCA",
+      "direction": "out",
+      "pos": [
+        1,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.40"
+      ]
+    },
+    {
+      "id": "in_blend",
+      "label": "Blend",
+      "direction": "in",
+      "pos": [
+        2,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.40"
+      ]
+    },
+    {
+      "id": "out_mvco",
+      "label": "M VCO",
+      "direction": "out",
+      "pos": [
+        2,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.40"
+      ]
+    },
+    {
+      "id": "out_noise",
+      "label": "Noise",
+      "direction": "out",
+      "pos": [
+        2,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.40"
+      ]
+    },
+    {
+      "id": "out_mixer",
+      "label": "Mixer",
+      "direction": "out",
+      "pos": [
+        2,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.41"
+      ]
+    },
+    {
+      "id": "in_vcw",
+      "label": "VCW In",
+      "direction": "in",
+      "pos": [
+        3,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.41"
+      ]
+    },
+    {
+      "id": "in_fold",
+      "label": "Fold",
+      "direction": "in",
+      "pos": [
+        3,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.41"
+      ],
+      "normal": "EG1"
+    },
+    {
+      "id": "in_vcw_vca",
+      "label": "VCW VCA CV",
+      "direction": "in",
+      "pos": [
+        3,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.41"
+      ],
+      "normal": "EG2"
+    },
+    {
+      "id": "out_eg1",
+      "label": "EG1",
+      "direction": "out",
+      "pos": [
+        3,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.41"
+      ]
+    },
+    {
+      "id": "in_vcf",
+      "label": "VCF In",
+      "direction": "in",
+      "pos": [
+        4,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.42"
+      ]
+    },
+    {
+      "id": "in_cutoff",
+      "label": "Cutoff",
+      "direction": "in",
+      "pos": [
+        4,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.42"
+      ],
+      "normal": "EG1"
+    },
+    {
+      "id": "in_vcf_vca",
+      "label": "VCF VCA CV",
+      "direction": "in",
+      "pos": [
+        4,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.42"
+      ],
+      "normal": "EG2"
+    },
+    {
+      "id": "out_eg2",
+      "label": "EG2",
+      "direction": "out",
+      "pos": [
+        4,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.42"
+      ]
+    },
+    {
+      "id": "in_umix1",
+      "label": "U Mix 1",
+      "direction": "in",
+      "pos": [
+        5,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.42"
+      ],
+      "normal": "ring modulator"
+    },
+    {
+      "id": "in_umix2",
+      "label": "U Mix 2",
+      "direction": "in",
+      "pos": [
+        5,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.43"
+      ]
+    },
+    {
+      "id": "out_umix",
+      "label": "U Mix 1+2",
+      "direction": "out",
+      "pos": [
+        5,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.43"
+      ]
+    },
+    {
+      "id": "in_eg2_trig",
+      "label": "EG2 Trig",
+      "direction": "in",
+      "pos": [
+        5,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.43"
+      ]
+    },
+    {
+      "id": "in_clock1",
+      "label": "Clock 1",
+      "direction": "in",
+      "pos": [
+        6,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.43"
+      ],
+      "normal": "internal clock (TEMPO), or MIDI clock when present"
+    },
+    {
+      "id": "in_bit_flip1",
+      "label": "Bit Flip 1",
+      "direction": "in",
+      "pos": [
+        6,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.43"
+      ]
+    },
+    {
+      "id": "out_seq1_cv",
+      "label": "Seq1 CV",
+      "direction": "out",
+      "pos": [
+        6,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.44"
+      ]
+    },
+    {
+      "id": "out_seq1_trig",
+      "label": "Seq1 Trig",
+      "direction": "out",
+      "pos": [
+        6,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.44"
+      ]
+    },
+    {
+      "id": "in_clock2",
+      "label": "Clock 2",
+      "direction": "in",
+      "pos": [
+        7,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.44"
+      ],
+      "normal": "CLOCK 1 input"
+    },
+    {
+      "id": "in_bit_flip2",
+      "label": "Bit Flip 2",
+      "direction": "in",
+      "pos": [
+        7,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.44"
+      ]
+    },
+    {
+      "id": "out_seq2_cv",
+      "label": "Seq2 CV",
+      "direction": "out",
+      "pos": [
+        7,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.44"
+      ]
+    },
+    {
+      "id": "out_seq2_trig",
+      "label": "Seq2 Trig",
+      "direction": "out",
+      "pos": [
+        7,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.45"
+      ]
+    },
+    {
+      "id": "in_midi",
+      "label": "MIDI",
+      "direction": "in",
+      "pos": [
+        8,
+        1
+      ],
+      "sources": [
+        "p.12",
+        "p.45"
+      ]
+    },
+    {
+      "id": "in_trigger",
+      "label": "Trigger",
+      "direction": "in",
+      "pos": [
+        8,
+        2
+      ],
+      "sources": [
+        "p.12",
+        "p.45"
+      ]
+    },
+    {
+      "id": "in_reset",
+      "label": "Reset",
+      "direction": "in",
+      "pos": [
+        8,
+        3
+      ],
+      "sources": [
+        "p.12",
+        "p.45"
+      ]
+    },
+    {
+      "id": "out_clock",
+      "label": "Clock",
+      "direction": "out",
+      "pos": [
+        8,
+        4
+      ],
+      "sources": [
+        "p.12",
+        "p.45"
+      ]
+    }
+  ]
+}

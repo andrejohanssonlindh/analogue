@@ -1,0 +1,1267 @@
+{
+  "version": 1,
+  "preview": true,
+  "notes": "Skillet (panel only; no engine yet). Panel facts from the owner's manual (refs/m32/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "sections": [
+    {
+      "id": "vco",
+      "label": "Oscillator",
+      "row": 1
+    },
+    {
+      "id": "mix",
+      "label": "Mixer",
+      "row": 1
+    },
+    {
+      "id": "vcf",
+      "label": "Filter",
+      "row": 1
+    },
+    {
+      "id": "vca",
+      "label": "Amplifier",
+      "row": 1
+    },
+    {
+      "id": "glide",
+      "label": "Glide",
+      "row": 2
+    },
+    {
+      "id": "vco_mod",
+      "label": "VCO Mod",
+      "row": 2
+    },
+    {
+      "id": "vcf_mod",
+      "label": "Filter Mod",
+      "row": 2
+    },
+    {
+      "id": "tempo",
+      "label": "Tempo",
+      "row": 3
+    },
+    {
+      "id": "lfo",
+      "label": "LFO",
+      "row": 3
+    },
+    {
+      "id": "eg",
+      "label": "Envelope",
+      "row": 3
+    },
+    {
+      "id": "vc_mix",
+      "label": "VC Mix",
+      "row": 3
+    },
+    {
+      "id": "seq",
+      "label": "Sequencer",
+      "row": 4
+    }
+  ],
+  "controls": [
+    {
+      "id": "vco_frequency",
+      "label": "Frequency",
+      "label_hw": "FREQUENCY",
+      "section": "vco",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "bipolar": true,
+      "sources": [
+        "p.12",
+        "p.10"
+      ],
+      "notes": "Tunes the VCO a little more than +/-1 octave around centre (p.12). Default from the manual's default-settings drawing (p.10): centre."
+    },
+    {
+      "id": "vco_pulse",
+      "label": "VCO Wave",
+      "label_hw": "VCO WAVE",
+      "section": "vco",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "PULSE",
+          "SAW"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.12",
+        "p.10"
+      ],
+      "notes": "Panel legends are waveform symbols: pulse up, saw down. Selects the wave sent to the MIX knob; both waves have their own jacks (p.12). Default saw (p.10)."
+    },
+    {
+      "id": "vco_pulse_width",
+      "label": "Pulse Width",
+      "label_hw": "PULSE WIDTH",
+      "section": "vco",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.12",
+        "p.10"
+      ],
+      "notes": "About 2% at min to about 98% at max, square at mid (p.12). Default from the manual's default-settings drawing (p.10): centre."
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "mix",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.14",
+        "p.48",
+        "p.10"
+      ],
+      "notes": "Blends the selected VCO wave (min, printed VCO) with noise or the EXT. AUDIO input (max, printed NOISE / EXT) (p.14). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "vcf_cutoff",
+      "label": "Cutoff",
+      "label_hw": "CUTOFF",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 4
+      },
+      "sources": [
+        "p.15",
+        "p.10"
+      ],
+      "notes": "20 Hz to 20 kHz (p.15); scale printed 20Hz, 200Hz, 2KHz, 20KHz (p.10). Default from the manual's default-settings drawing (p.10): about 4 (pointer read from the drawing)."
+    },
+    {
+      "id": "vcf_resonance",
+      "label": "Resonance",
+      "label_hw": "RESONANCE",
+      "section": "vcf",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.15",
+        "p.10"
+      ],
+      "notes": "Self-oscillates above about 3 o'clock (p.15). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "vcf_highpass",
+      "label": "VCF Mode",
+      "label_hw": "VCF MODE",
+      "section": "vcf",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "HI PASS",
+          "LOW PASS"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.15",
+        "p.10"
+      ],
+      "notes": "24 dB/oct low pass (resonant) or high pass (p.15). Default low pass (p.10)."
+    },
+    {
+      "id": "vca_on",
+      "label": "VCA Mode",
+      "label_hw": "VCA MODE",
+      "section": "vca",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "ON",
+          "EG"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.17",
+        "p.10"
+      ],
+      "notes": "ON holds the VCA open; EG lets the envelope shape it (p.17). Default EG (p.10)."
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "label_hw": "VOLUME",
+      "section": "vca",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.17",
+        "p.10"
+      ],
+      "notes": "Main output level, also sets the VCA jack level (p.17). Default from the manual's default-settings drawing (p.10): centre."
+    },
+    {
+      "id": "glide",
+      "label": "Glide",
+      "label_hw": "GLIDE",
+      "section": "glide",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.18",
+        "p.20",
+        "p.22",
+        "p.10"
+      ],
+      "notes": "Glide time for keyboard, MIDI and sequencer notes (p.18). SHIFT + GLIDE sets ratchets; KB and/or STEP + GLIDE sets the swing interval (p.20, p.22). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "vco_mod_eg",
+      "label": "VCO Mod Source",
+      "label_hw": "VCO MOD SOURCE",
+      "section": "vco_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "EG / VCO MOD",
+          "LFO"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.13",
+        "p.50",
+        "p.10"
+      ],
+      "notes": "Up = EG, or the VCO MOD jack when patched; down = LFO (p.13, p.50). Default LFO (p.10)."
+    },
+    {
+      "id": "vco_mod_amount",
+      "label": "VCO Mod Amount",
+      "label_hw": "VCO MOD AMOUNT",
+      "section": "vco_mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.13",
+        "p.10"
+      ],
+      "notes": "Amount of the selected source sent to the selected VCO destination (p.13). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "vco_mod_pw",
+      "label": "VCO Mod Dest",
+      "label_hw": "VCO MOD DEST",
+      "section": "vco_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "PULSE WIDTH",
+          "FREQUENCY"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.13",
+        "p.10"
+      ],
+      "notes": "Up = pulse width, down = frequency (p.13). Default frequency (p.10)."
+    },
+    {
+      "id": "vcf_mod_eg",
+      "label": "VCF Mod Source",
+      "label_hw": "VCF MOD SOURCE",
+      "section": "vcf_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "lever": {
+        "labels": [
+          "EG",
+          "LFO"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.16",
+        "p.10"
+      ],
+      "notes": "Up = EG, down = LFO (p.16). Default EG (p.10)."
+    },
+    {
+      "id": "vcf_mod_amount",
+      "label": "VCF Mod Amount",
+      "label_hw": "VCF MOD AMOUNT",
+      "section": "vcf_mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.16",
+        "p.10"
+      ],
+      "notes": "How far the selected source moves the cutoff (p.16). Default from the manual's default-settings drawing (p.10): centre."
+    },
+    {
+      "id": "vcf_mod_invert",
+      "label": "VCF Polarity",
+      "label_hw": "VCF MOD POLARITY",
+      "section": "vcf_mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "+",
+          "-"
+        ],
+        "top": "off"
+      },
+      "sources": [
+        "p.16",
+        "p.10"
+      ],
+      "notes": "Up = +, down = - (inverted) (p.16). Default + (p.10)."
+    },
+    {
+      "id": "tempo",
+      "label": "Tempo / Gate",
+      "label_hw": "TEMPO / GATE LENGTH",
+      "section": "tempo",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 7.5
+      },
+      "sources": [
+        "p.19",
+        "p.20",
+        "p.29",
+        "p.55",
+        "p.10"
+      ],
+      "notes": "Internal clock 20-300 BPM (p.55); sets a step's gate length while editing (p.19); SHIFT + TEMPO sets swing amount, printed (SWING) (p.20, p.29); KB and/or STEP + TEMPO sets clock division (p.55). Default from the manual's default-settings drawing (p.10): about 7.5 (pointer read from the drawing)."
+    },
+    {
+      "id": "lfo_rate",
+      "label": "LFO Rate",
+      "label_hw": "LFO RATE",
+      "section": "lfo",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "sources": [
+        "p.14",
+        "p.10"
+      ],
+      "notes": "About 0.1 Hz to about 350 Hz (p.14). Default from the manual's default-settings drawing (p.10): centre."
+    },
+    {
+      "id": "lfo_square",
+      "label": "LFO Wave",
+      "label_hw": "LFO WAVE",
+      "section": "lfo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "lever": {
+        "labels": [
+          "SQUARE",
+          "TRIANGLE"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.14",
+        "p.10"
+      ],
+      "notes": "Panel legends are waveform symbols: square up, triangle down. Feeds both mod source switches; both waves have their own jacks (p.14). Default triangle (p.10)."
+    },
+    {
+      "id": "eg_attack",
+      "label": "Attack",
+      "label_hw": "ATTACK",
+      "section": "eg",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.16",
+        "p.10"
+      ],
+      "notes": "Attack time; clockwise is slower (p.16). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "eg_sustain",
+      "label": "Sustain",
+      "label_hw": "SUSTAIN",
+      "section": "eg",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "lever": {
+        "labels": [
+          "ON",
+          "OFF"
+        ],
+        "top": "on"
+      },
+      "sources": [
+        "p.17",
+        "p.10"
+      ],
+      "notes": "ON holds the envelope at maximum while the note is held, with legato (no retrigger); OFF goes straight to decay (p.17). Default ON (p.10)."
+    },
+    {
+      "id": "eg_decay",
+      "label": "Decay",
+      "label_hw": "DECAY",
+      "section": "eg",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 4.5
+      },
+      "sources": [
+        "p.17",
+        "p.10"
+      ],
+      "notes": "Decay time; clockwise is longer (p.17). Default from the manual's default-settings drawing (p.10): about 4.5 (pointer read from the drawing)."
+    },
+    {
+      "id": "vc_mix",
+      "label": "VC Mix",
+      "label_hw": "VC MIX",
+      "section": "vc_mix",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "sources": [
+        "p.22",
+        "p.51",
+        "p.52",
+        "p.10"
+      ],
+      "notes": "Crossfades MIX 1 (min, printed LO / MIX 1) and MIX 2 (max, printed HI / MIX 2); not wired to the voice, patch only (p.22, p.51-52). Default from the manual's default-settings drawing (p.10): min."
+    },
+    {
+      "id": "hold_rest",
+      "label": "Hold / Rest",
+      "label_hw": "HOLD / REST",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.20",
+        "p.29",
+        "p.10"
+      ],
+      "notes": "Running: repeats the current step while held; editing: toggles a rest (p.20)."
+    },
+    {
+      "id": "pattern_bank",
+      "label": "Pattern / Bank",
+      "label_hw": "PATTERN (BANK)",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.19",
+        "p.10"
+      ],
+      "notes": "Shows or selects the pattern; with SHIFT, the bank (p.19)."
+    },
+    {
+      "id": "page_1_8",
+      "label": "Page 1-8",
+      "label_hw": "1-8",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
+    },
+    {
+      "id": "page_9_16",
+      "label": "Page 9-16",
+      "label_hw": "9-16",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
+    },
+    {
+      "id": "page_17_24",
+      "label": "Page 17-24",
+      "label_hw": "17-24",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
+    },
+    {
+      "id": "page_25_32",
+      "label": "Page 25-32",
+      "label_hw": "25-32",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
+    },
+    {
+      "id": "set_end",
+      "label": "Set End",
+      "label_hw": "SET END",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (upper row) in KB mode; sets the pattern's last step (p.37, p.44)."
+    },
+    {
+      "id": "reset_accent",
+      "label": "Reset / Accent",
+      "label_hw": "RESET / ACCENT",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.20",
+        "p.10"
+      ],
+      "notes": "Running: back to step 1; editing: toggles an accent (p.20)."
+    },
+    {
+      "id": "shift",
+      "label": "Shift",
+      "label_hw": "(SHIFT)",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.19",
+        "p.10"
+      ],
+      "notes": "Held with other controls for their second functions (p.19)."
+    },
+    {
+      "id": "run_stop",
+      "label": "Run / Stop",
+      "label_hw": "RUN / STOP (REC)",
+      "section": "seq",
+      "kind": "switch",
+      "scope": "performance",
+      "programmable": false,
+      "default_on": false,
+      "sources": [
+        "p.19",
+        "p.29",
+        "p.10"
+      ],
+      "notes": "Starts and pauses the sequencer; SHIFT + REC starts recording in KB mode (p.19). No light of its own is drawn on this button; the tempo LED above SHIFT shows the clock (p.10, p.19). Modelled as a latching run state."
+    },
+    {
+      "id": "kb",
+      "label": "KB / Oct Down",
+      "label_hw": "(KB)",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.18",
+        "p.24",
+        "p.10"
+      ],
+      "notes": "Left arrow: octave down in KB mode; SHIFT + (KB) selects KB mode (p.18, p.24)."
+    },
+    {
+      "id": "step",
+      "label": "Step / Oct Up",
+      "label_hw": "(STEP)",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.18",
+        "p.24",
+        "p.10"
+      ],
+      "notes": "Right arrow: octave up in KB mode; SHIFT + (STEP) selects Step mode (p.18, p.24)."
+    },
+    {
+      "id": "step_1",
+      "label": "Step 1",
+      "label_hw": "1",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_2",
+      "label": "Step 2",
+      "label_hw": "2",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_3",
+      "label": "Step 3",
+      "label_hw": "3",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_4",
+      "label": "Step 4",
+      "label_hw": "4",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_5",
+      "label": "Step 5",
+      "label_hw": "5",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_6",
+      "label": "Step 6",
+      "label_hw": "6",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_7",
+      "label": "Step 7",
+      "label_hw": "7",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "step_8",
+      "label": "Step 8",
+      "label_hw": "8",
+      "section": "seq",
+      "kind": "button",
+      "scope": "performance",
+      "programmable": false,
+      "sources": [
+        "p.37",
+        "p.44",
+        "p.10"
+      ],
+      "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    }
+  ],
+  "jacks": [
+    {
+      "id": "in_ext_audio",
+      "label": "Ext Audio",
+      "direction": "in",
+      "normal": "the NOISE output (white noise to the MIX knob's max side)",
+      "pos": [
+        1,
+        1
+      ],
+      "sources": [
+        "p.48",
+        "p.11",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_mix_cv",
+      "label": "Mix CV",
+      "direction": "in",
+      "pos": [
+        1,
+        2
+      ],
+      "sources": [
+        "p.48",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vca_cv",
+      "label": "VCA CV",
+      "direction": "in",
+      "pos": [
+        1,
+        3
+      ],
+      "sources": [
+        "p.48",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_vca",
+      "label": "VCA",
+      "direction": "out",
+      "pos": [
+        1,
+        4
+      ],
+      "sources": [
+        "p.48",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_noise",
+      "label": "Noise",
+      "direction": "out",
+      "pos": [
+        2,
+        1
+      ],
+      "sources": [
+        "p.49",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vcf_cutoff",
+      "label": "VCF Cutoff",
+      "direction": "in",
+      "pos": [
+        2,
+        2
+      ],
+      "sources": [
+        "p.49",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vcf_res",
+      "label": "VCF Res",
+      "direction": "in",
+      "pos": [
+        2,
+        3
+      ],
+      "sources": [
+        "p.49",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_vcf",
+      "label": "VCF",
+      "direction": "out",
+      "pos": [
+        2,
+        4
+      ],
+      "sources": [
+        "p.49",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vco_1v_oct",
+      "label": "VCO 1V/Oct",
+      "direction": "in",
+      "pos": [
+        3,
+        1
+      ],
+      "sources": [
+        "p.49",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vco_lin_fm",
+      "label": "VCO Lin FM",
+      "direction": "in",
+      "pos": [
+        3,
+        2
+      ],
+      "sources": [
+        "p.50",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_vco_saw",
+      "label": "VCO Saw",
+      "direction": "out",
+      "pos": [
+        3,
+        3
+      ],
+      "sources": [
+        "p.50",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_vco_pulse",
+      "label": "VCO Pulse",
+      "direction": "out",
+      "pos": [
+        3,
+        4
+      ],
+      "sources": [
+        "p.50",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vco_mod",
+      "label": "VCO Mod",
+      "direction": "in",
+      "normal": "the EG (at the up position of the VCO MOD SOURCE switch)",
+      "pos": [
+        4,
+        1
+      ],
+      "sources": [
+        "p.50",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_lfo_rate",
+      "label": "LFO Rate",
+      "direction": "in",
+      "pos": [
+        4,
+        2
+      ],
+      "sources": [
+        "p.50",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_lfo_tri",
+      "label": "LFO Tri",
+      "direction": "out",
+      "pos": [
+        4,
+        3
+      ],
+      "sources": [
+        "p.51",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_lfo_sq",
+      "label": "LFO Sq",
+      "direction": "out",
+      "pos": [
+        4,
+        4
+      ],
+      "sources": [
+        "p.51",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_mix_1",
+      "label": "Mix 1",
+      "direction": "in",
+      "normal": "0 V",
+      "pos": [
+        5,
+        1
+      ],
+      "sources": [
+        "p.51",
+        "p.22",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_mix_2",
+      "label": "Mix 2",
+      "direction": "in",
+      "normal": "+5 V",
+      "pos": [
+        5,
+        2
+      ],
+      "sources": [
+        "p.51",
+        "p.22",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_vc_mix_ctrl",
+      "label": "VC Mix Ctrl",
+      "direction": "in",
+      "pos": [
+        5,
+        3
+      ],
+      "sources": [
+        "p.51",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_vc_mix",
+      "label": "VC Mix",
+      "direction": "out",
+      "pos": [
+        5,
+        4
+      ],
+      "sources": [
+        "p.52",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_mult",
+      "label": "Mult",
+      "direction": "in",
+      "pos": [
+        6,
+        1
+      ],
+      "sources": [
+        "p.52",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_mult_1",
+      "label": "Mult 1",
+      "direction": "out",
+      "pos": [
+        6,
+        2
+      ],
+      "sources": [
+        "p.52",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_mult_2",
+      "label": "Mult 2",
+      "direction": "out",
+      "pos": [
+        6,
+        3
+      ],
+      "sources": [
+        "p.52",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_assign",
+      "label": "Assign",
+      "direction": "out",
+      "pos": [
+        6,
+        4
+      ],
+      "sources": [
+        "p.53",
+        "p.23",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_gate",
+      "label": "Gate",
+      "direction": "in",
+      "pos": [
+        7,
+        1
+      ],
+      "sources": [
+        "p.54",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_eg",
+      "label": "EG",
+      "direction": "out",
+      "pos": [
+        7,
+        2
+      ],
+      "sources": [
+        "p.54",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_kb",
+      "label": "KB",
+      "direction": "out",
+      "pos": [
+        7,
+        3
+      ],
+      "sources": [
+        "p.54",
+        "p.10"
+      ]
+    },
+    {
+      "id": "out_gate",
+      "label": "Gate",
+      "direction": "out",
+      "pos": [
+        7,
+        4
+      ],
+      "sources": [
+        "p.54",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_tempo",
+      "label": "Tempo",
+      "direction": "in",
+      "pos": [
+        8,
+        1
+      ],
+      "sources": [
+        "p.56",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_run_stop",
+      "label": "Run/Stop",
+      "direction": "in",
+      "pos": [
+        8,
+        2
+      ],
+      "sources": [
+        "p.57",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_reset",
+      "label": "Reset",
+      "direction": "in",
+      "pos": [
+        8,
+        3
+      ],
+      "sources": [
+        "p.57",
+        "p.10"
+      ]
+    },
+    {
+      "id": "in_hold",
+      "label": "Hold",
+      "direction": "in",
+      "pos": [
+        8,
+        4
+      ],
+      "sources": [
+        "p.57",
+        "p.10"
+      ]
+    }
+  ]
+}

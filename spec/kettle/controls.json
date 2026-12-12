@@ -74,7 +74,11 @@
       },
       "value": {
         "unit": "seq pitch target",
-        "choices": ["VCO 1 & 2", "Off", "VCO 2"],
+        "choices": [
+          "VCO 1 & 2",
+          "Off",
+          "VCO 2"
+        ],
         "curve": "stepped",
         "at_min": 0,
         "at_max": 2,
@@ -87,9 +91,18 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
-      "unverified": false
+      "unverified": false,
+      "lever": {
+        "labels": [
+          "VCO 1&2",
+          "Off",
+          "VCO 2"
+        ],
+        "top": "min"
+      }
     },
     {
       "id": "vco1_eg_amount",
@@ -168,10 +181,18 @@
       "sources": [
         "KV",
         "KS",
-        "KT"
+        "KT",
+        "KM"
       ],
       "unverified": false,
-      "notes": "up = square, down = triangle [KV]; off = triangle"
+      "notes": "up = square, down = triangle [KV]; off = triangle",
+      "lever": {
+        "labels": [
+          "Sqr",
+          "Tri"
+        ],
+        "top": "on"
+      }
     },
     {
       "id": "vco2_eg_amount",
@@ -250,10 +271,18 @@
       "sources": [
         "KV",
         "KS",
-        "KT"
+        "KT",
+        "KM"
       ],
       "unverified": false,
-      "notes": "up = square, down = triangle [KV]; off = triangle"
+      "notes": "up = square, down = triangle [KV]; off = triangle",
+      "lever": {
+        "labels": [
+          "Sqr",
+          "Tri"
+        ],
+        "top": "on"
+      }
     },
     {
       "id": "fm_amount",
@@ -299,10 +328,18 @@
       "taper": "switch",
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
-      "notes": "VCO 2 phase reset by VCO 1 [KV][KS]"
+      "notes": "VCO 2 phase reset by VCO 1 [KV][KS]",
+      "lever": {
+        "labels": [
+          "On",
+          "Off"
+        ],
+        "top": "on"
+      }
     },
     {
       "id": "vco1_level",
@@ -409,7 +446,14 @@
         "D-059"
       ],
       "unverified": false,
-      "notes": "the clone's noise colour switch [KG][KB][KA]; off = white (the original's only colour)"
+      "notes": "the clone's noise colour switch [KG][KB][KA]; off = white (the original's only colour)",
+      "lever": {
+        "labels": [
+          "Pink",
+          "White"
+        ],
+        "top": "on"
+      }
     },
     {
       "id": "vcf_cutoff",
@@ -486,10 +530,18 @@
       "sources": [
         "KV",
         "KT",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
-      "notes": "up = HP, down = LP; 4-pole transistor ladder, 24 dB/oct both ways [KV][KT]; off = LP"
+      "notes": "up = HP, down = LP; 4-pole transistor ladder, 24 dB/oct both ways [KV][KT]; off = LP",
+      "lever": {
+        "labels": [
+          "HP",
+          "LP"
+        ],
+        "top": "on"
+      }
     },
     {
       "id": "vcf_noise_mod",
@@ -595,10 +647,18 @@
       "taper": "switch",
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
-      "notes": "attack FAST 1 ms / SLOW 100 ms [KV][KS]; off = fast"
+      "notes": "attack FAST 1 ms / SLOW 100 ms [KV][KS]; off = fast",
+      "lever": {
+        "labels": [
+          "Fast",
+          "Slow"
+        ],
+        "top": "off"
+      }
     },
     {
       "id": "vca_decay",
@@ -1281,10 +1341,15 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "normal": "the sequencer's step trigger",
-      "notes": "gate, +10 V tolerant"
+      "notes": "gate, +10 V tolerant",
+      "pos": [
+        1,
+        1
+      ]
     },
     {
       "id": "in_vca_cv",
@@ -1296,7 +1361,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        1,
+        2
       ]
     },
     {
@@ -1309,9 +1379,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "normal": "the VELOCITY row"
+      "normal": "the VELOCITY row",
+      "pos": [
+        2,
+        1
+      ]
     },
     {
       "id": "in_vca_decay",
@@ -1323,7 +1398,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        2,
+        2
       ]
     },
     {
@@ -1336,10 +1416,15 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "normal": "the noise source",
-      "notes": "10 V p-p; replaces the noise in the mixer"
+      "notes": "10 V p-p; replaces the noise in the mixer",
+      "pos": [
+        3,
+        1
+      ]
     },
     {
       "id": "in_vcf_decay",
@@ -1351,7 +1436,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        3,
+        2
       ]
     },
     {
@@ -1364,7 +1454,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        4,
+        1
       ]
     },
     {
@@ -1377,7 +1472,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        4,
+        2
       ]
     },
     {
@@ -1390,10 +1490,15 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "normal": "the noise source",
-      "notes": "NOISE / VCF MOD attenuates it when patched"
+      "notes": "NOISE / VCF MOD attenuates it when patched",
+      "pos": [
+        5,
+        1
+      ]
     },
     {
       "id": "in_vco1_cv",
@@ -1405,9 +1510,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "1 V/oct"
+      "notes": "1 V/oct",
+      "pos": [
+        5,
+        2
+      ]
     },
     {
       "id": "in_fm_amount",
@@ -1419,9 +1529,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "sums with the knob"
+      "notes": "sums with the knob",
+      "pos": [
+        6,
+        1
+      ]
     },
     {
       "id": "in_vco2_cv",
@@ -1433,9 +1548,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "1 V/oct"
+      "notes": "1 V/oct",
+      "pos": [
+        6,
+        2
+      ]
     },
     {
       "id": "in_tempo",
@@ -1447,9 +1567,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "1 V/oct"
+      "notes": "1 V/oct",
+      "pos": [
+        7,
+        1
+      ]
     },
     {
       "id": "in_run_stop",
@@ -1461,9 +1586,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "gate, +10 V tolerant"
+      "notes": "gate, +10 V tolerant",
+      "pos": [
+        7,
+        2
+      ]
     },
     {
       "id": "in_adv_clock",
@@ -1475,9 +1605,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "a rising edge advances one step; TEMPO is ignored while patched"
+      "notes": "a rising edge advances one step; TEMPO is ignored while patched",
+      "pos": [
+        7,
+        3
+      ]
     },
     {
       "id": "out_vca",
@@ -1489,9 +1624,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "post VOLUME"
+      "notes": "post VOLUME",
+      "pos": [
+        1,
+        3
+      ]
     },
     {
       "id": "out_vca_eg",
@@ -1503,7 +1643,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        2,
+        3
       ]
     },
     {
@@ -1516,7 +1661,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        3,
+        3
       ]
     },
     {
@@ -1529,7 +1679,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        4,
+        3
       ]
     },
     {
@@ -1542,7 +1697,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        5,
+        3
       ]
     },
     {
@@ -1555,7 +1715,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        6,
+        3
       ]
     },
     {
@@ -1568,9 +1733,14 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
-      "notes": "about 1 ms per step"
+      "notes": "about 1 ms per step",
+      "pos": [
+        8,
+        1
+      ]
     },
     {
       "id": "out_velocity",
@@ -1582,7 +1752,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        8,
+        2
       ]
     },
     {
@@ -1595,7 +1770,12 @@
       ],
       "unit": "V",
       "sources": [
-        "KV"
+        "KV",
+        "KM"
+      ],
+      "pos": [
+        8,
+        3
       ]
     }
   ]

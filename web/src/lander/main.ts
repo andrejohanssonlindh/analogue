@@ -42,4 +42,8 @@ for (const inst of INSTRUMENTS) {
   list.append(li);
 }
 
-root.append(h1, intro, list);
+// The rack (D-075): several instruments on one wide screen.
+const rack = document.createElement("p");
+rack.className = "lander-intro";
+rack.innerHTML = `Wide screen? Put up to four instruments side by side in the <a href="${base}rack/">rack</a>.`;
+root.append(h1, intro, list, rack);

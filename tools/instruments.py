@@ -81,6 +81,27 @@ FIVEFOLD = Instrument(
 INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in (FIVEFOLD, layout("kettle", "Kettle"))}
 
 
+@dataclass(frozen=True)
+class Preview:
+    """A panel-only instrument (no engine yet, D-075): its controls.json in the preview
+    form and the generated web control table, shown in the rack. It joins INSTRUMENTS
+    when its engine is built."""
+
+    id: str
+    name: str
+    controls: Path
+    controls_ts: Path
+
+
+def preview(id: str, name: str, root: Path = ROOT) -> Preview:
+    return Preview(id, name, root / "spec" / id / "controls.json",
+                   root / "web" / "src" / "instruments" / id / "controls.generated.ts")
+
+
+PREVIEWS: dict[str, Preview] = {p.id: p for p in (preview("skillet", "Skillet"), preview("colander", "Colander"),
+                                                   preview("whisk", "Whisk"))}
+
+
 def get(id: str) -> Instrument:
     try:
         return INSTRUMENTS[id]

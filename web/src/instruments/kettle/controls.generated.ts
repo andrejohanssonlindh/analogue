@@ -69,6 +69,14 @@ export const CONTROLS: readonly ControlDef[] = [
         "Off",
         "VCO 2"
       ]
+    },
+    "lever": {
+      "labels": [
+        "VCO 1&2",
+        "Off",
+        "VCO 2"
+      ],
+      "top": "min"
     }
   },
   {
@@ -112,7 +120,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "Sqr",
+        "Tri"
+      ],
+      "top": "on"
+    }
   },
   {
     "id": "vco2_eg_amount",
@@ -155,7 +170,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "Sqr",
+        "Tri"
+      ],
+      "top": "on"
+    }
   },
   {
     "id": "fm_amount",
@@ -181,7 +203,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "On",
+        "Off"
+      ],
+      "top": "on"
+    }
   },
   {
     "id": "vco1_level",
@@ -241,7 +270,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "Pink",
+        "White"
+      ],
+      "top": "on"
+    }
   },
   {
     "id": "vcf_cutoff",
@@ -284,7 +320,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "HP",
+        "LP"
+      ],
+      "top": "on"
+    }
   },
   {
     "id": "vcf_noise_mod",
@@ -344,7 +387,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false
+    "default": false,
+    "lever": {
+      "labels": [
+        "Fast",
+        "Slow"
+      ],
+      "top": "off"
+    }
   },
   {
     "id": "vca_decay",
@@ -719,124 +769,220 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_trigger",
     "label": "Trigger",
     "direction": "in",
-    "normal": "the sequencer's step trigger"
+    "normal": "the sequencer's step trigger",
+    "pos": [
+      1,
+      1
+    ]
   },
   {
     "id": "in_vca_cv",
     "label": "VCA CV",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      1,
+      2
+    ]
   },
   {
     "id": "in_velocity",
     "label": "Velocity",
     "direction": "in",
-    "normal": "the VELOCITY row"
+    "normal": "the VELOCITY row",
+    "pos": [
+      2,
+      1
+    ]
   },
   {
     "id": "in_vca_decay",
     "label": "VCA Decay",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      2,
+      2
+    ]
   },
   {
     "id": "in_ext_audio",
     "label": "Ext Audio",
     "direction": "in",
-    "normal": "the noise source"
+    "normal": "the noise source",
+    "pos": [
+      3,
+      1
+    ]
   },
   {
     "id": "in_vcf_decay",
     "label": "VCF Decay",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      3,
+      2
+    ]
   },
   {
     "id": "in_noise_level",
     "label": "Noise Level",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      4,
+      1
+    ]
   },
   {
     "id": "in_vco_decay",
     "label": "VCO Decay",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      4,
+      2
+    ]
   },
   {
     "id": "in_vcf_mod",
     "label": "VCF Mod",
     "direction": "in",
-    "normal": "the noise source"
+    "normal": "the noise source",
+    "pos": [
+      5,
+      1
+    ]
   },
   {
     "id": "in_vco1_cv",
     "label": "VCO 1 CV",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      5,
+      2
+    ]
   },
   {
     "id": "in_fm_amount",
     "label": "1→2 FM Amt",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      6,
+      1
+    ]
   },
   {
     "id": "in_vco2_cv",
     "label": "VCO 2 CV",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      6,
+      2
+    ]
   },
   {
     "id": "in_tempo",
     "label": "Tempo",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      7,
+      1
+    ]
   },
   {
     "id": "in_run_stop",
     "label": "Run/Stop",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      7,
+      2
+    ]
   },
   {
     "id": "in_adv_clock",
     "label": "Adv/Clock",
-    "direction": "in"
+    "direction": "in",
+    "pos": [
+      7,
+      3
+    ]
   },
   {
     "id": "out_vca",
     "label": "VCA",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      1,
+      3
+    ]
   },
   {
     "id": "out_vca_eg",
     "label": "VCA EG",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      2,
+      3
+    ]
   },
   {
     "id": "out_vcf_eg",
     "label": "VCF EG",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      3,
+      3
+    ]
   },
   {
     "id": "out_vco_eg",
     "label": "VCO EG",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      4,
+      3
+    ]
   },
   {
     "id": "out_vco1",
     "label": "VCO 1",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      5,
+      3
+    ]
   },
   {
     "id": "out_vco2",
     "label": "VCO 2",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      6,
+      3
+    ]
   },
   {
     "id": "out_trigger",
     "label": "Trigger",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      8,
+      1
+    ]
   },
   {
     "id": "out_velocity",
     "label": "Velocity",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      8,
+      2
+    ]
   },
   {
     "id": "out_pitch",
     "label": "Pitch",
-    "direction": "out"
+    "direction": "out",
+    "pos": [
+      8,
+      3
+    ]
   }
 ];

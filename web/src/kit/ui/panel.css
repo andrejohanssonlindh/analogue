@@ -193,3 +193,133 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* "scale" knob face (D-075): fixed white scale marks round a dark skirted knob with a
+ * white pointer line, after the desktop semi-modular look; our own styling. Every colour
+ * is a variable, so a theme (panel colour, knob colours) is a block of variables. */
+.panel.look-scale {
+  --scale-mark: #e9e4d8;
+  --knob-skirt: #141414;
+  --knob-rim: #3a3a3a;
+  --knob-cap: #232323;
+  --knob-line: #f4f1ea;
+  --lever-metal: #c9c9c4;
+  --lever-nut: #8d8d88;
+  --lever-legend: var(--legend-dim);
+}
+.look-scale .knob-mark {
+  stroke: var(--scale-mark);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.look-scale .knob-mark.major {
+  stroke-width: 1.6;
+  opacity: 1;
+}
+.look-scale .knob-skirt {
+  fill: var(--knob-skirt);
+  stroke: var(--knob-rim);
+  stroke-width: 1;
+}
+.look-scale .knob-cap {
+  fill: var(--knob-cap);
+  stroke: #000;
+  stroke-width: 0.6;
+}
+.look-scale .knob-line {
+  stroke: var(--knob-line);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.look-scale .knob.small svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Values under the controls can be hidden (Settings); the readout bubble still shows. */
+.panel.values-off .ctl-value {
+  display: none;
+}
+
+/* Toggle levers (D-075). */
+.lever {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.lever-body {
+  position: relative;
+  display: block;
+}
+.lever svg {
+  display: block;
+  width: 24px;
+  height: 34px;
+}
+.lever-nut {
+  fill: #1b1b1b;
+  stroke: var(--lever-nut, #8d8d88);
+  stroke-width: 1.2;
+}
+.lever-bush {
+  fill: var(--lever-nut, #8d8d88);
+}
+.lever-bat {
+  stroke: var(--lever-metal, #c9c9c4);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lever-tip {
+  fill: var(--lever-metal, #c9c9c4);
+}
+.lever-legend {
+  font-size: 9px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lever-legend, var(--legend-dim));
+  white-space: nowrap;
+  min-height: 1.1em;
+}
+.lever-mid {
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 0;
+}
+.lever:has([aria-pressed]) .ctl-value {
+  display: none;
+}
+.lever-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.lever-hit:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 6px;
+}
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}

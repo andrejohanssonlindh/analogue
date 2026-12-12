@@ -8,7 +8,8 @@ import { instrument, type ControlDef } from "../instrument";
 export type Lookup = (id: string) => number | boolean;
 
 /** Switches that re-map a knob, by the knob's id (controls.json `effect.target`). */
-const remaps = () => new Map(instrument().controls.filter((c) => c.effect).map((c) => [c.effect!.target, c]));
+const remaps = (all: readonly ControlDef[] = instrument().controls) =>
+  new Map(all.filter((c) => c.effect).map((c) => [c.effect!.target, c]));
 /** 0 V on the 1 V/octave scale is C0 (D-005), at the nominal A4 = 440 Hz. */
 const C0_HZ = 440 * 2 ** (-57 / 12);
 
@@ -49,8 +50,8 @@ function signed(x: number, digits: number): string {
 /** Readout text: physical value with unit where known, else the dial value. `get`
  * supplies other controls' values: with OSC B LO FREQ on, OSC B FREQ is a linear volt
  * range (offset −7.5 V, 9 V over the knob, about 0.09–46 Hz at key C0, D-017). */
-export function formatValue(c: ControlDef, v: number, get?: Lookup): string {
-  const sw = c.kind === "knob" ? remaps().get(c.id) : undefined;
+export function formatValue(c: ControlDef, v: number, get?: Lookup, all?: readonly ControlDef[]): string {
+  const sw = c.kind === "knob" ? remaps(all).get(c.id) : undefined;
   if (sw && get?.(sw.id) === true && c.min !== undefined && c.max !== undefined) {
     const volts = sw.effect!.offset_v + ((v - c.min) / (c.max - c.min)) * sw.effect!.knob_range_v;
     return hz(C0_HZ * 2 ** volts);

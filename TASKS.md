@@ -187,7 +187,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K0.5 Verifier follow-ups: strict integer/choice settings (kit::Instrument::setting_step) with the setting named in errors; parity cases take named settings; Octave-down click tested again; doc fixes (deps: K0.4) — cli test rejects voices=2.5, quality=3, stepped=0.5, midi_channel=3.7; parity green with a named-settings case
 
 ## Kettle — Phase K1: spec (model)
-- [ ] K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (deps: M4) — files present
+- [x] K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (deps: M4) — manual downloaded at the user's request on 2026-12-12 (refs/kettle/manual.pdf, 44 pages); no recordings
 - [x] K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (deps: K0.1) — controls lint passes for kettle
 - [x] K1.3 Phase K1 verifier sign-off, hardware mode (deps: K1.2) — verifier PASS logged
 - [x] K1.4 Verifier follow-ups: SPEC normals (VCF MOD), RUN button vs RUN gate, citation fixes, a §5 UNVERIFIED list, taper convention in D-058, stepped selectors' levels, controls lint ignores the table header and sources not obtained, jack ranges and normals tested (deps: K1.3) — test_k1_controls 7 passed
@@ -248,4 +248,11 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 
 ## Layout and rack (user request, 2026-12-12)
 - [x] L1 Compact Kettle on wide screens: fixed-size module (panel sections in two rows, patch bay beside it), programs as a dropdown (kit option), no on-screen keyboard on Kettle (D-074) — Playwright green; module 1553×385 px at 3440×1300
-
+- [x] L2 Desktop look in the kit: scale knobs, toggle levers (Kettle's 7 switches incl. the 3-way Seq Pitch, directions from the manual), values under the knobs as a setting, tempo in BPM, the bay in the original's grid (D-075)
+- [x] R1 Rack page: four slots 2 × 2, filled from a picker and kept across reloads, bays facing the middle, Kettle playable on one shared audio context (D-075)
+- [x] V1 Panel-only Skillet, Colander and Whisk from the owners' manuals: preview controls.json, schema, web tables, shown in the rack (D-075)
+- [ ] K1.1a Check Kettle's UNVERIFIED values (spec/kettle/SPEC.md, controls.json) against the original's manual, now in refs/kettle/ (model task; deps: K1.1)
+- [ ] R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (deps: R1)
+- [ ] R3 Rack: several of one instrument (programs view without page-unique ids), MIDI in per slot, a floating keyboard aimed at a slot (deps: R1)
+- [ ] R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (deps: R1)
+- [ ] S0 Skillet plan: PLAN and SPEC from refs/m32 (the user picked it as the next engine) (deps: V1)

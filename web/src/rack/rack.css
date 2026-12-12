@@ -1,0 +1,277 @@
+/* The rack (D-075): four slots, 2 × 2, on a dark desk. Modules share one theme: a black
+ * panel with white legends, skirted knobs with white scale marks. Every colour is a
+ * variable here, so other themes are a block of variables. Desktop only (wide screens);
+ * on a narrow screen the slots stack. */
+body {
+  margin: 8px;
+  background: #0e0e0e;
+  color: #ecebe6;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.topbar h1 {
+  margin: 0 8px 0 0;
+  font-size: 20px;
+}
+.topbar p {
+  margin: 0;
+  font-size: 12px;
+  color: #b3b1aa;
+}
+button {
+  font: inherit;
+}
+.topbar button,
+.slot-head button,
+.slot-pick button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  cursor: pointer;
+}
+.topbar .start-audio {
+  background: #e8e4d8;
+  border-color: #e8e4d8;
+  color: #111;
+  font-weight: 600;
+}
+
+/* Theme: one set of variables for every module (kit panel and patch bay read them). */
+.rack .panel {
+  --panel-bg: #151515;
+  --panel-edge: #2e2e2c;
+  --legend: #f2f0ea;
+  --legend-dim: #b5b3ac;
+  --accent: #e8e4d8;
+  --knob: #111;
+  background: var(--panel-bg);
+  border-radius: 6px;
+}
+.rack .patchbay {
+  --pb-bg: #151515;
+  --pb-edge: #2e2e2c;
+  --pb-legend: #f2f0ea;
+  --pb-dim: #b5b3ac;
+  --pb-accent: #e0a23a;
+  --pb-socket: #050505;
+  border-radius: 6px;
+}
+
+.rack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #2a2a28;
+  border-radius: 8px;
+  background: #121211;
+  min-width: 0;
+}
+.slot-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.slot-head h2 {
+  margin: 0 6px 0 2px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.slot-remove {
+  margin-left: auto;
+}
+.slot-note {
+  font-size: 12px;
+  color: #b3b1aa;
+}
+.slot-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.slot-body > .panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.slot-body > .patchbay {
+  flex: none;
+}
+/* Bays face the middle: a left slot's bay on its right, a right slot's on its left. */
+.slot-body.bay-left {
+  flex-direction: row-reverse;
+}
+.slot-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 6px;
+  padding: 6px 0;
+}
+.slot-pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 12px;
+}
+.slot-pick button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pick-name {
+  font-weight: 600;
+}
+.pick-kind {
+  font-size: 12px;
+  color: #b3b1aa;
+}
+
+/* Compact controls (desktop: mouse and keyboard). */
+.rack .panel {
+  gap: 6px;
+  padding: 6px;
+}
+.rack .panel-section {
+  padding: 4px 6px 6px;
+}
+.rack .panel-section h2 {
+  margin-bottom: 2px;
+}
+.rack .panel-controls {
+  gap: 2px 4px;
+}
+.rack .ctl {
+  min-width: 46px;
+  min-height: 34px;
+}
+.rack .ctl-label {
+  font-size: 10.5px;
+  max-width: 64px;
+}
+.rack .knob svg {
+  width: 38px;
+  height: 38px;
+}
+.rack .knob.small svg {
+  width: 28px;
+  height: 28px;
+}
+.rack .lever-hit {
+  min-width: 28px;
+  min-height: 34px;
+}
+.rack .toggle,
+.rack .action {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.rack .panel-nav {
+  display: none;
+}
+.rack .patchbay {
+  padding: 6px 8px;
+}
+.rack .patchbay h2 {
+  font-size: 11px;
+}
+.rack .pb-help {
+  display: none;
+}
+.rack .pb-field {
+  padding-bottom: 6px;
+}
+.rack .pb-grid {
+  gap: 3px 4px;
+}
+.rack .pb-grid-mode .pb-socket {
+  width: 28px;
+  height: 28px;
+}
+.rack .pb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
+  font-size: 11px;
+}
+.rack .pb-status {
+  font-size: 11px;
+  max-width: 240px;
+}
+
+/* Kettle in a slot: sections in two rows as on the original, steps in eight columns. */
+.slot[data-module="kettle"] .panel {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  grid-template-areas:
+    "vco vco vco mixer vcf vcf"
+    "vca seq seq steps steps steps";
+  align-content: start;
+}
+.slot[data-module="kettle"] .sec-vco { grid-area: vco; }
+.slot[data-module="kettle"] .sec-mixer { grid-area: mixer; }
+.slot[data-module="kettle"] .sec-vcf { grid-area: vcf; }
+.slot[data-module="kettle"] .sec-vca { grid-area: vca; }
+.slot[data-module="kettle"] .sec-seq { grid-area: seq; }
+.slot[data-module="kettle"] .sec-steps { grid-area: steps; }
+.slot[data-module="kettle"] .sec-steps .panel-controls {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(44px, 1fr));
+  justify-items: center;
+}
+.step-lights {
+  display: contents;
+}
+.step-light {
+  width: 10px;
+  height: 10px;
+  margin: 2px 0;
+  border-radius: 50%;
+  background: #2b2b29;
+  border: 1px solid #4a4a46;
+}
+.step-light.on {
+  background: #e0a23a;
+  box-shadow: 0 0 8px #e0a23a;
+}
+
+/* Previews: the original's panel rows, one under the other. */
+.rack .panel:has(.panel-row) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.rack .panel-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .rack {
+    grid-template-columns: 1fr;
+  }
+  .slot {
+    min-width: 0;
+  }
+  .slot-body,
+  .slot-body.bay-left {
+    flex-direction: column;
+  }
+}

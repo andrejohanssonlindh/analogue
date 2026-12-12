@@ -36,6 +36,13 @@ export interface ControlDef {
   levels?: number;
   value?: ValueCurve;
   effect?: SwitchEffect;
+  /** Drawn as a toggle lever (a switch, or a 3-position stepped knob): the printed
+   * legends top to bottom, and which state the lever's top position is. */
+  lever?: { labels: string[]; top: "on" | "off" | "min" | "max" };
+  /** A small knob (attenuators and the like on the original's panel). */
+  size?: "small";
+  /** Centre-zero scale. */
+  bipolar?: boolean;
 }
 
 /** A patch bay jack (controls.json `jacks`). Inputs and outputs keep their file order,
@@ -46,6 +53,8 @@ export interface JackDef {
   direction: "in" | "out";
   /** What an unpatched input reads. */
   normal?: string;
+  /** Place in the original's bay grid, [row, column] from 1 (top left). */
+  pos?: [number, number];
 }
 
 export interface SectionDef {
@@ -53,6 +62,8 @@ export interface SectionDef {
   label: string;
   /** Post-original: shown only with Settings → Extended features. */
   extended?: boolean;
+  /** Panel row on the original (1 = top); sections of a row are laid out together. */
+  row?: number;
 }
 
 /** A factory program as stored (the patch file format, see programs/patch.ts). */

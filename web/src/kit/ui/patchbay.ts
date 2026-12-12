@@ -9,6 +9,9 @@
 //
 // An input holds one cable, and a new one replaces it. An output feeds any number of
 // inputs. A patched input breaks its normal (the engine's kit::patchbay).
+//
+// When every jack has a `pos`, the bay is one grid in the original's order, outputs
+// marked by an inverted legend (D-075); else outputs and inputs are two groups.
 
 import type { JackDef } from "../instrument";
 import type { Cables } from "../programs/patch";
@@ -35,19 +38,17 @@ export class PatchBayView {
   constructor(
     private readonly jacks: readonly JackDef[],
     private readonly onChange: (cables: Cables) => void,
+    opts: { id?: string } = {},
   ) {
     this.root = document.createElement("section");
-    this.root.id = "patchbay";
+    this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
     this.root.className = "patchbay";
     this.root.setAttribute("aria-label", "Patch bay");
     this.root.innerHTML = `
       <h2>Patch bay</h2>
       <p class="pb-help">Drag from an output to an input, or select one jack and then the other.
         Tap a patched input to remove its cable.</p>
-      <div class="pb-field">
-        <div class="pb-group" role="group" aria-label="Outputs"><h3>Out</h3><div class="pb-jacks"></div></div>
-        <div class="pb-group" role="group" aria-label="Inputs"><h3>In</h3><div class="pb-jacks"></div></div>
-      </div>
+      <div class="pb-field"></div>
       <ul class="pb-list" aria-label="Cables"></ul>
       <p class="pb-status" role="status"></p>`;
     this.field = this.root.querySelector(".pb-field")!;
@@ -57,11 +58,36 @@ export class PatchBayView {
     this.svg.classList.add("pb-cables");
     this.svg.setAttribute("aria-hidden", "true");
     this.field.append(this.svg);
-    const [outs, ins] = [...this.root.querySelectorAll<HTMLElement>(".pb-jacks")];
-    for (const j of jacks) {
-      this.byId.set(j.id, j);
-      const b = this.jackButton(j);
-      (j.direction === "out" ? outs : ins).append(b.parentElement!);
+    const grid = jacks.length > 0 && jacks.every((j) => j.pos);
+    if (grid) {
+      this.root.classList.add("pb-grid-mode");
+      const g = document.createElement("div");
+      g.className = "pb-grid";
+      g.setAttribute("role", "group");
+      g.setAttribute("aria-label", "Jacks");
+      const cols = Math.max(...jacks.map((j) => j.pos![1]));
+      g.style.setProperty("--pb-cols", String(cols));
+      const order = [...jacks].sort((a, b) => a.pos![0] - b.pos![0] || a.pos![1] - b.pos![1]);
+      for (const j of order) {
+        this.byId.set(j.id, j);
+        const cell = this.jackButton(j).parentElement!;
+        cell.style.gridRow = String(j.pos![0]);
+        cell.style.gridColumn = String(j.pos![1]);
+        g.append(cell);
+      }
+      this.field.prepend(g);
+    } else {
+      this.field.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="pb-group" role="group" aria-label="Outputs"><h3>Out</h3><div class="pb-jacks"></div></div>
+        <div class="pb-group" role="group" aria-label="Inputs"><h3>In</h3><div class="pb-jacks"></div></div>`,
+      );
+      const [outs, ins] = [...this.root.querySelectorAll<HTMLElement>(".pb-jacks")];
+      for (const j of jacks) {
+        this.byId.set(j.id, j);
+        const b = this.jackButton(j);
+        (j.direction === "out" ? outs : ins).append(b.parentElement!);
+      }
     }
     new ResizeObserver(() => this.draw()).observe(this.field);
     this.render();
@@ -117,10 +143,11 @@ export class PatchBayView {
     b.setAttribute("aria-pressed", "false");
     if (j.normal) b.title = `Unpatched: ${j.normal}`;
     const name = document.createElement("span");
-    name.className = "pb-name";
+    name.className = `pb-name ${j.direction}`;
     name.textContent = j.label;
     name.setAttribute("aria-hidden", "true");
-    cell.append(b, name);
+    if (j.pos) cell.append(name, b); // legend above the socket, as printed
+    else cell.append(b, name);
     this.buttons.set(j.id, b);
 
     b.addEventListener("click", () => {

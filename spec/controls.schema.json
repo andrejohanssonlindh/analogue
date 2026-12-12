@@ -18,7 +18,8 @@
         "properties": {
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
           "label": {"type": "string"},
-          "extended": {"type": "boolean", "description": "Post-original section, hidden unless Settings → Extended features is on (D-053)."}
+          "extended": {"type": "boolean", "description": "Post-original section, hidden unless Settings → Extended features is on (D-053)."},
+          "row": {"type": "integer", "minimum": 1, "description": "Panel row on the original, 1 = top (D-075)."}
         }
       }
     },
@@ -46,7 +47,22 @@
         "unit": {"type": "string"},
         "normal": {"type": "string", "description": "What the input receives when nothing is patched."},
         "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-        "notes": {"type": "string"}
+        "notes": {"type": "string"},
+        "pos": {"$ref": "#/$defs/pos"}
+      }
+    },
+    "pos": {
+      "description": "Place in the original's bay grid, [row, column] from 1 at the top left (D-075).",
+      "type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2
+    },
+    "lever": {
+      "description": "Drawn as a toggle lever: the printed legends top to bottom, and which state is up (D-075).",
+      "type": "object",
+      "required": ["labels", "top"],
+      "additionalProperties": false,
+      "properties": {
+        "labels": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 3},
+        "top": {"enum": ["on", "off", "min", "max"]}
       }
     },
     "control": {
@@ -58,6 +74,9 @@
         "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
         "label": {"type": "string", "minLength": 1},
         "label_hw": {"type": "string", "minLength": 1},
+        "lever": {"$ref": "#/$defs/lever"},
+        "size": {"enum": ["small"], "description": "A small knob on the original's panel (D-075)."},
+        "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
         "section": {"type": "string"},
         "kind": {"enum": ["knob", "switch", "wheel", "button", "pedal"]},
         "scope": {"enum": ["patch", "global", "performance", "action", "extended"]},

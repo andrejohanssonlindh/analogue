@@ -246,3 +246,7 @@ which HUMAN tasks are waiting. -->
 2026-12-12 K5.5 PASS: K5 verifier re-run of the failed items (both K5.4 blocking fixed, no new blocking); open notes: no output choice (-> K5.6), the hit count restarts with audio (harmless)
 2026-12-12 K5.6 done: MIDI out port setting (all outputs or one by name; a disconnected saved port stays listed); Playwright with two mock outputs
 2026-12-12 L1 done: Kettle compact module 1553x385 px (was full-width 3440x~760 plus keyboard); programs dropdown (kit ProgramsOptions.dropdown); WASM RTF in Node: Kettle 25.3x (about 4 % of a core), Fivefold 5.3x (about 19 %)
+2026-12-12 K1.1 done: the original's manual in refs/kettle/ (44 pages, user-requested download); lever directions and the 3x8 bay taken from p.8
+2026-12-12 L2 done: scale knobs, levers, values setting (off), tempo BPM, grid bay; Kettle module 1411x438 px
+2026-12-12 R1 done: rack 2x2 at 3440x1392 uses 3424x995 px with all four slots; Kettle plays on the shared context; rack.spec 6/6
+2026-12-12 V1 done: Skillet 43 controls/32 jacks, Colander 56/32, Whisk 45/32, from the owners' manuals; preview schema test 3/3

@@ -80,6 +80,7 @@ and golden-file regenerations need an entry here first.
 - D-072 Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2)
 - D-073 MIDI out from hit indicators (K5.4)
 - D-074 Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, user request)
+- D-075 Desktop look (scale knobs, levers, grid bays), the rack, panel-only instruments (L2, R1, V1, 2026-12-12)
 
 ---
 
@@ -2092,4 +2093,9 @@ K5.6: the settings choose the output by name, or every output (the default). A p
 Options considered: keep the full-width page; a fixed-size module per instrument (panel sections in two rows as on hardware, the patch bay beside it), with programs as a dropdown.
 Evidence: the user's 3440×1440 screen; screenshots before and after. Kettle's module is now 1553×385 px, so four of that size fit the screen 2×2. Playwright: 143 passed (chromium, webkit, pages).
 Choice and reason: a fixed module, ready to sit beside other instruments. Programs become a kit option (`ProgramsOptions.dropdown`) that opens over the page. Kettle drops its on-screen keyboard at the user's request; computer keys and MIDI still play it. Phones keep the swipe pages and 44 px targets. Fivefold is unchanged for now.
+
+## D-075 Desktop look (scale knobs, levers, grid bays), the rack, panel-only instruments (L2, R1, V1, 2026-12-12)
+Options considered: keep the coloured value arc and LED switches; a desktop-semi-modular look of our own (dark skirted knobs, a white pointer line, fixed white scale marks; toggle levers; bays in the original's grid with inverted output legends). For several instruments: separate pages, or one rack page with slots. For the next instruments: engines first, or panels first so the user can comment on them.
+Evidence: the user's requests of 2026-12-12; the original drum unit's manual (refs/kettle/manual.pdf p.8) for Kettle's lever directions (seq pitch VCO 1&2 / off / VCO 2 top to bottom, FAST above SLOW, HP above LP, sync ON up) and its 3 × 8 bay. Rack with all four slots filled: 3424 × 995 px on a 3440 × 1392 screen; tests: rack.spec.ts 6, kettle.spec.ts levers, values and bay grid.
+Choice and reason: the desktop look as kit options (`look: "scale"`, `lever`, jack `pos`), every colour a CSS variable so themes come later. Values under the knobs are a setting (off by default on Kettle), the tempo reads in BPM at four steps a beat (a setting). The rack is a page of four slots, 2 × 2; the bays face the middle (left slots' bays on their right, right slots' on their left); one audio context for every playable module. Skillet, Colander and Whisk are panel-only for now: their controls.json in a preview form (spec/preview.schema.json), written from the owners' manuals (refs/m32, refs/subh, refs/laby, gitignored); gen_patch writes only their web tables. Limits for now: one Kettle in the rack (its programs view uses page-unique ids), no MIDI in the rack, no cables between modules (R2). The Noise Pink/White lever direction is ours (the clone's manual is not in refs/).
 
