@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 74 design decisions recorded with alternatives and evidence (section 4).
+- 75 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -170,6 +170,7 @@ measured evidence and the reason for the choice.
 | D-072 | Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2, 2026-12-12) |
 | D-073 | MIDI out from hit indicators (K5.4, 2026-12-12) |
 | D-074 | Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, 2026-12-12) |
+| D-075 | Desktop look (scale knobs, levers, grid bays), the rack, panel-only instruments (L2, R1, V1, 2026-12-12) |
 
 ## 5. Open items
 
@@ -180,8 +181,12 @@ measured evidence and the reason for the choice.
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
-- K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
+- K1.1a Check Kettle's UNVERIFIED values (spec/kettle/SPEC.md, controls.json) against the original's manual, now in refs/kettle/ (model task; deps: K1.1) (open)
+- R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (open)
+- R3 Rack: several of one instrument (programs view without page-unique ids), MIDI in per slot, a floating keyboard aimed at a slot (open)
+- R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (open)
+- S0 Skillet plan: PLAN and SPEC from refs/m32 (the user picked it as the next engine) (open)
 
 ## 6. Known differences from the hardware
 
