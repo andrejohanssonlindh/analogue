@@ -100,3 +100,49 @@ fn clock_source_is_a_stepped_setting() {
     assert_eq!(Engine::setting_range(1), Some((0.0, 1.0)));
     assert_eq!(Engine::setting_step(1), Some(1.0));
 }
+
+#[test]
+fn a_cable_at_adv_clock_replaces_the_midi_clock() {
+    use kettle::jacks::{IN_ADV_CLOCK, OUT_PITCH};
+    let mut e = midi_engine(5.0); // 1/32: a step every 3 ticks
+    e.connect(IN_ADV_CLOCK, OUT_PITCH); // 0 V: never an edge
+    e.midi_realtime(START);
+    for n in 0..30 {
+        assert!(!tick(&mut e), "tick {n}: the cable owns the clock");
+    }
+    assert_eq!(e.current_step(), 0);
+}
+
+#[test]
+fn continue_restores_the_step_outputs_after_a_note() {
+    use kettle::jacks::{OUT_PITCH, OUT_VELOCITY};
+    let mut e = midi_engine(3.0);
+    e.set("velocity_1", 5.0);
+    e.note_on(84, 127); // stopped: plays, PITCH = +2 V
+    let mut one = [0.0f32; 1];
+    e.process(&mut one);
+    assert!((e.outputs()[OUT_PITCH] - 2.0).abs() < 1e-6);
+    e.midi_realtime(CONTINUE);
+    e.process(&mut one);
+    assert_eq!(e.outputs()[OUT_PITCH], 0.0, "step 1's pitch");
+    assert!(
+        (e.outputs()[OUT_VELOCITY] - 2.5).abs() < 1e-5,
+        "step 1's velocity"
+    );
+}
+
+#[test]
+fn a_running_sequence_renders_the_same_twice() {
+    let render = |seed: u64| {
+        let mut e = Engine::new(48_000.0, seed);
+        e.set("noise_level", 5.0);
+        e.set("tempo", 6.0);
+        e.set("pitch_3", 8.0);
+        e.set("run", 1.0);
+        let mut x = vec![0.0f32; 96_000];
+        e.process(&mut x);
+        x
+    };
+    assert_eq!(render(5), render(5));
+    assert_ne!(render(5), render(6));
+}

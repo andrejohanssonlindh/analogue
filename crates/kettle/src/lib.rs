@@ -38,7 +38,7 @@ use dsp::ladder_bjt::{LadderBjt, Mode};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::pink::ColourNoise;
 use dsp::rng::Rng;
-use dsp::softsat::{MIXER_LIMIT_V, saturate};
+use dsp::softsat::{MIXER_LIMIT_V, saturate, soft_limit};
 use dsp::vco::{Vco, hz_from_volts, linear_fm_hz};
 use jacks::Gate;
 use kit::patchbay::PatchBay;
@@ -49,6 +49,9 @@ use params::{Live, Patch, SetResult};
 pub const BLOCK_FRAMES: usize = 128;
 /// Full-scale output per volt at the VCA output (D-063).
 pub const OUT_PER_V: f32 = 0.1;
+/// Output stage: linear to `OUT_KNEE` full scale, then a soft bend that never passes
+/// full scale (D-068).
+pub const OUT_KNEE: f32 = 0.9;
 /// Full-level noise into the mixer: volts per unit of the noise source (unit RMS over
 /// the band at 48 kHz) (D-063).
 pub const NOISE_V: f32 = 2.5;
@@ -369,13 +372,16 @@ impl Engine {
             0xFB => {
                 self.seq.set_running(true, false);
                 self.live.run = true;
+                let i = self.seq.step();
+                self.go_to_step(i, false); // the step's pitch and velocity, after any note
             }
             0xFC => {
                 self.seq.set_running(false, false);
                 self.live.run = false;
                 self.midi_first = false;
             }
-            0xF8 if self.live.run => {
+            // A cable at ADV/CLOCK replaces the MIDI clock as it replaces TEMPO (D-066).
+            0xF8 if self.live.run && !self.bay.is_patched(jacks::IN_ADV_CLOCK) => {
                 if self.midi_first {
                     self.midi_first = false;
                     self.midi_ticks = 0;
@@ -601,6 +607,10 @@ impl Engine {
                 // A gate starts without playing the current step [KS].
                 self.seq.set_running(on, false);
                 self.live.run = on;
+                if on {
+                    let i = self.seq.step();
+                    self.go_to_step(i, false);
+                }
             }
         }
     }
@@ -649,7 +659,7 @@ impl Engine {
             }
             self.down.downsample(&buf[..self.os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
-            *x = (o[0] - self.dc) * OUT_PER_V;
+            *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
         }
     }
 }

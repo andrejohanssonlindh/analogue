@@ -201,14 +201,14 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K2.5 Phase K2 verifier sign-off, hardware mode (deps: K2.4) — verifier PASS logged
 - [x] K2.6 Verifier follow-ups: SPEC output level and §5 rows (noise level, ladder drive, noise-mod depth), noise-mod depth independent of the host rate, dsp modules no longer name the instrument or cite its sources, engine test that velocity scales all three envelopes, D-058/D-060/D-062/D-063 wording (deps: K2.5) — kettle tests green
 - [x] K2.7 Measurement gaps: envelope range ends on renders (VCO 1 ms and 6 s, VCF and VCA 10 s); Welch PSD slope of the real pink output at 192 kHz (deps: K2.5) — within ±10 % and −3±0.5 dB/oct
-- [ ] K2.8 Output headroom: the worst-case patch (all levels full, both squares, HP, VCF EG +8 oct, FM full) peaks at 1.30 full scale; set the output scale or a soft limit so no patch clips (deps: K2.5) — fuzz peak ≤ 1.0 over 500 cases
+- [x] K2.8 Output headroom: the worst-case patch (all levels full, both squares, HP, VCF EG +8 oct, FM full) peaks at 1.30 full scale; set the output scale or a soft limit so no patch clips (deps: K2.5) — peak ≤ 1.0 over 500 random patches with sequencer hits (engine test)
 
 ## Kettle — Phase K3: sequencer and clock
 - [x] K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (deps: K2.4) — steps on the grid ±1 sample at 120 BPM and at 700 Hz
 - [x] K3.2 MIDI clock in with SCALE (1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; D-059) and start/stop/continue (clone feature) (deps: K3.1) — scripted 24 ppqn clock: steps on expected ticks for every SCALE
 - [x] K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (deps: K3.1) — engine tests (the Playwright part moved to K5.1)
 - [x] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
-- [ ] K3.5 Verifier follow-ups: decide ADV/CLOCK vs MIDI clock (no double stepping) with a test; CONTINUE and a RUN/STOP gate start restore the current step's PITCH/VELOCITY outputs; allocation guard covers clock_source=1 and midi_realtime; seeded reproducibility with the sequencer running; unit test that handleMidi routes clock/start/continue/stop (deps: K3.4) — tests green
+- [x] K3.5 Verifier follow-ups: decide ADV/CLOCK vs MIDI clock (no double stepping) with a test; CONTINUE and a RUN/STOP gate start restore the current step's PITCH/VELOCITY outputs; allocation guard covers clock_source=1 and midi_realtime; seeded reproducibility with the sequencer running; unit test that handleMidi routes clock/start/continue/stop (deps: K3.4) — tests green
 - [ ] K5.0 Kit code names no instrument: keymap storage key, coi.ts and fallback.ts take the instrument id (Fivefold keeps its existing storage key so saved key maps survive) (deps: M2) — kit grep clean; Fivefold key map still loads
 
 ## Kettle — Phase K4: patch bay (feature, kit)

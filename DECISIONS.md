@@ -73,6 +73,7 @@ and golden-file regenerations need an entry here first.
 - D-065 Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1)
 - D-066 Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2)
 - D-067 Kettle play mode: notes play only while the sequencer is stopped (K3.3)
+- D-068 Kettle output stage: soft limit above 0.9 full scale (K2.8)
 
 ---
 
@@ -2008,4 +2009,15 @@ Choice and reason:
   - TRIGGER out pulses, so a keyboard can drive patched gear.
 - Note-off does nothing (percussion envelopes have no sustain).
 - The MIDI channel filter is the kit's (web input/midi.ts, from the `midi_channel` setting), as on Fivefold.
+
+## D-068 Kettle output stage: soft limit above 0.9 full scale (K2.8, 2026-12-12)
+Options considered: lower `OUT_PER_V` until the loudest patch fits; or keep the level (one ±5 V source = −6 dBFS, D-063) and bend the loudest peaks.
+Evidence: crates/kettle/tests/headroom.rs:
+- before the limit, a random patch peaked at 1.17 full scale (case 49), and the verifier measured 1.30;
+- with it, the worst of 500 random patches at 44.1/48/96 kHz is 1.000;
+- the worst-case patch peaks at 0.66–0.85.
+dsp::softsat::soft_limit is exact below the knee, has slope 1 at the knee, and is monotonic and bounded.
+Choice and reason:
+- The limit. Lowering the level would cost every patch about 2.3 dB for a few extreme ones, and a new extreme could exceed it again.
+- The bend acts only above 0.9 full scale (+5.1 dB over one full source), like an output stage running into its rails.
 

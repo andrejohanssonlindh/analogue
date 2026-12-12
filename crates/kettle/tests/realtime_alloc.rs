@@ -39,6 +39,12 @@ fn realtime_paths_do_not_allocate() {
             for _ in 0..200 {
                 e.process(&mut block);
             }
+            e.set_settings(&[3.0, 1.0]); // MIDI clock source
+            e.disconnect(kettle::jacks::IN_ADV_CLOCK);
+            for status in [0xFA, 0xF8, 0xF8, 0xFC, 0xFB, 0xF8, 0xFE] {
+                e.midi_realtime(status);
+                e.process(&mut block);
+            }
             e.settle(0.01);
         });
         assert_eq!(n, 0, "{fs}: {n} allocations in real-time paths");

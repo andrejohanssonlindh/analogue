@@ -109,3 +109,25 @@ test("a key held by two sources sounds until both release it", async ({ page }) 
   await page.keyboard.up("a");
   expect(await held(page)).toEqual([]);
 });
+
+test("MIDI clock, start, continue and stop reach the engine through the router", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { realtimeSeen: number[] };
+    w.realtimeSeen = [];
+    const r = window.fivefoldInput.router;
+    const orig = r.realtime.bind(r);
+    r.realtime = (s: number) => {
+      w.realtimeSeen.push(s);
+      orig(s);
+    };
+  });
+  for (const b of [0xfa, 0xf8, 0xfb, 0xfc, 0xfe, 0xf2]) await midi(page, [b]);
+  // Active sensing (0xFE) and song position (0xF2) are not forwarded; the engine
+  // (Fivefold ignores real-time bytes) keeps playing.
+  expect(await page.evaluate(() => (window as unknown as { realtimeSeen: number[] }).realtimeSeen)).toEqual([
+    0xfa, 0xf8, 0xfb, 0xfc,
+  ]);
+  await midi(page, [0x90, 60, 100]);
+  expect(await level(page)).toBeGreaterThan(0.01);
+});
