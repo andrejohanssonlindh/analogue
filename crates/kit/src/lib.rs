@@ -15,5 +15,6 @@ pub mod arp;
 pub mod instrument;
 
 pub mod instrument_wasm;
+pub mod params;
 
 pub use instrument::Instrument;

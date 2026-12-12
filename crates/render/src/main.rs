@@ -1,31 +1,40 @@
-//! Native render CLI: patch JSON + events JSON -> mono 32-bit float WAV + metrics JSON.
+//! Native render CLI: patch JSON + events JSON -> mono 32-bit float WAV + metrics JSON,
+//! for any instrument that implements `kit::Instrument` (`--instrument`, default
+//! fivefold; the list is `INSTRUMENTS` in `main`).
 //!
 //! Events file format:
 //! ```json
 //! { "duration_s": 2.0,
 //!   "events": [ { "t": 0.0, "type": "note_on", "note": 60, "velocity": 100 },
 //!               { "t": 0.5, "type": "set", "id": "filter_cutoff", "value": 4.0 },
+//!               { "t": 0.9, "type": "action", "id": "retune" },
 //!               { "t": 0.9, "type": "retune" },
 //!               { "t": 1.0, "type": "note_off", "note": 60 } ] }
 //! ```
-//! Patch file: the versioned patch format (P9.2, tools/patch_model.py, `patch.rs`), e.g.
-//! spec/init_patch.json. Global and performance controls (volume, wheels, ...) are not
-//! part of a patch: set them with `set` events. `--dump-patch <json>` writes the loaded
-//! patch back in canonical form. After loading, the engine warms up for `--settle-s`
-//! seconds (default `engine::SETTLE_S`) before t = 0.
+//! `retune` is shorthand for the action of that id. Patch file: the versioned patch
+//! format (P9.2, tools/patch_model.py, `patch.rs`), e.g. spec/init_patch.json. Global and
+//! performance controls (volume, wheels, ...) are not part of a patch: set them with
+//! `set` events. `--dump-patch <json>` writes the loaded patch back in canonical form.
+//! After loading, the engine warms up for `--settle-s` seconds (default: the
+//! instrument's `SETTLE_S`) before t = 0.
+//!
+//! Global settings: `--setting <name>=<value>` for any name in the instrument's
+//! `SETTINGS`, with the shorthands `--voices`, `--slop`, `--quality 2|4`, `--stepped`,
+//! `--velocity` and `--a4` (setting `a4_hz`).
 
 mod patch;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use engine::{BLOCK_FRAMES, Engine, Event, Options, SETTLE_S, SetResult};
+use kit::Instrument;
+use kit::instrument_wasm::MAX_FRAMES as BLOCK_FRAMES;
 use serde::{Deserialize, Serialize};
 
 const USAGE: &str = "usage: render --patch <json> --events <json> --out <wav> \
-[--sample-rate <hz>] [--metrics <json>] [--voices <n>] [--seed <u64>] [--slop <x>] \
-[--settle-s <s>] [--dump-patch <json>] [--quality 2|4] [--stepped] [--velocity] \
-[--a4 <hz>]";
+[--instrument <id>] [--sample-rate <hz>] [--metrics <json>] [--seed <u64>] \
+[--settle-s <s>] [--dump-patch <json>] [--setting <name>=<value>]... \
+[--voices <n>] [--slop <x>] [--quality 2|4] [--stepped] [--velocity] [--a4 <hz>]";
 
 /// Longest render accepted, to catch unit mistakes (ms instead of s).
 const MAX_DURATION_S: f64 = 4.0 * 3600.0;
@@ -58,6 +67,10 @@ enum TimedEvent {
     Retune {
         t: f64,
     },
+    Action {
+        t: f64,
+        id: String,
+    },
 }
 
 /// A control value: a number, or true/false for switches.
@@ -87,19 +100,28 @@ impl TimedEvent {
             TimedEvent::NoteOn { t, .. }
             | TimedEvent::NoteOff { t, .. }
             | TimedEvent::Set { t, .. }
-            | TimedEvent::Retune { t } => *t,
+            | TimedEvent::Retune { t }
+            | TimedEvent::Action { t, .. } => *t,
         }
     }
-    fn apply(&self, engine: &mut Engine) {
+}
+
+/// An event resolved against an instrument: control ids are indices.
+#[derive(Clone, Copy)]
+enum Resolved {
+    NoteOn(u8, u8),
+    NoteOff(u8),
+    Set(usize, f32),
+}
+
+impl Resolved {
+    fn apply<I: Instrument>(self, engine: &mut I) {
         match self {
-            &TimedEvent::NoteOn { note, velocity, .. } => {
-                engine.handle(Event::NoteOn { note, velocity })
+            Resolved::NoteOn(note, velocity) => engine.note_on(note, velocity),
+            Resolved::NoteOff(note) => engine.note_off(note),
+            Resolved::Set(i, v) => {
+                engine.set(i, v);
             }
-            &TimedEvent::NoteOff { note, .. } => engine.handle(Event::NoteOff { note }),
-            TimedEvent::Set { id, value, .. } => {
-                engine.set(id, value.get() as f32);
-            }
-            TimedEvent::Retune { .. } => engine.handle(Event::Retune),
         }
     }
 }
@@ -116,25 +138,33 @@ struct Metrics {
 }
 
 struct Args {
+    instrument: String,
     patch: PathBuf,
     events: PathBuf,
     out: PathBuf,
     metrics: PathBuf,
     sample_rate: u32,
-    options: Options,
-    settle_s: f64,
+    /// `None`: the instrument's `DEFAULT_SEED`.
+    seed: Option<u64>,
+    /// Setting overrides by name, in command-line order, with the flag that gave them.
+    settings: Vec<(String, f32, String)>,
+    settle_s: Option<f64>,
     dump_patch: Option<PathBuf>,
 }
 
 fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     let (mut patch, mut events, mut out, mut metrics) = (None, None, None, None);
+    let mut instrument = "fivefold".to_string();
     let mut sample_rate = 48_000u32;
-    let mut options = Options::default();
-    let mut settle_s = SETTLE_S;
+    let mut seed = None;
+    let mut settings = Vec::new();
+    let mut settle_s = None;
     let mut dump_patch = None;
     while let Some(flag) = it.next() {
         let mut value = || it.next().ok_or_else(|| format!("{flag} needs a value"));
+        let num = |v: &str| v.parse::<f32>().map_err(|_| format!("bad {flag} {v}"));
         match flag.as_str() {
+            "--instrument" => instrument = value()?,
             "--patch" => patch = Some(PathBuf::from(value()?)),
             "--events" => events = Some(PathBuf::from(value()?)),
             "--out" => out = Some(PathBuf::from(value()?)),
@@ -148,47 +178,41 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                     ));
                 }
             }
-            "--voices" => {
-                let v = value()?;
-                options.settings.voices = v.parse().map_err(|_| format!("bad --voices {v}"))?;
-                if !(1..=engine::alloc::MAX_VOICES).contains(&options.settings.voices) {
-                    return Err(format!("--voices {v} out of range 1..=10"));
-                }
-            }
             "--seed" => {
                 let v = value()?;
-                options.seed = v.parse().map_err(|_| format!("bad --seed {v}"))?;
+                seed = Some(v.parse().map_err(|_| format!("bad --seed {v}"))?);
             }
-            "--slop" => {
+            "--setting" => {
                 let v = value()?;
-                options.settings.slop = v.parse().map_err(|_| format!("bad --slop {v}"))?;
-                if !(0.0..=engine::settings::SLOP_MAX).contains(&options.settings.slop) {
-                    return Err(format!("--slop {v} out of range 0..=2"));
-                }
+                let (name, x) = v
+                    .split_once('=')
+                    .ok_or_else(|| format!("bad --setting {v} (name=value)"))?;
+                settings.push((name.to_string(), num(x)?, flag.clone()));
             }
-            "--quality" => {
-                options.settings.quality = match value()?.as_str() {
-                    "2" | "standard" => engine::Quality::Standard,
-                    "4" | "high" => engine::Quality::High,
-                    v => return Err(format!("bad --quality {v} (2|4)")),
-                };
+            "--voices" | "--slop" => {
+                let v = value()?;
+                settings.push((flag[2..].to_string(), num(&v)?, flag.clone()));
             }
-            "--stepped" => options.settings.stepped = true,
-            "--velocity" => options.settings.velocity = true,
             "--a4" => {
                 let v = value()?;
-                let hz: f32 = v.parse().map_err(|_| format!("bad --a4 {v}"))?;
-                if !(engine::settings::A4_MIN_HZ..=engine::settings::A4_MAX_HZ).contains(&hz) {
-                    return Err(format!("--a4 {v} out of range 415..=466"));
-                }
-                options.settings.a4_hz = hz;
+                settings.push(("a4_hz".into(), num(&v)?, flag.clone()));
             }
+            "--quality" => {
+                let q = match value()?.as_str() {
+                    "2" | "standard" => 2.0,
+                    "4" | "high" => 4.0,
+                    v => return Err(format!("bad --quality {v} (2|4)")),
+                };
+                settings.push(("quality".into(), q, flag.clone()));
+            }
+            "--stepped" | "--velocity" => settings.push((flag[2..].to_string(), 1.0, flag.clone())),
             "--settle-s" => {
                 let v = value()?;
-                settle_s = v.parse().map_err(|_| format!("bad --settle-s {v}"))?;
-                if !(0.0..=60.0).contains(&settle_s) {
+                let s: f64 = v.parse().map_err(|_| format!("bad --settle-s {v}"))?;
+                if !(0.0..=60.0).contains(&s) {
                     return Err(format!("--settle-s {v} out of range 0..=60"));
                 }
+                settle_s = Some(s);
             }
             "--dump-patch" => dump_patch = Some(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(String::new()),
@@ -197,12 +221,14 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     }
     let out: PathBuf = out.ok_or("missing --out")?;
     Ok(Args {
+        instrument,
         patch: patch.ok_or("missing --patch")?,
         events: events.ok_or("missing --events")?,
         metrics: metrics.unwrap_or_else(|| out.with_extension("metrics.json")),
         out,
         sample_rate,
-        options,
+        seed,
+        settings,
         settle_s,
         dump_patch,
     })
@@ -213,8 +239,9 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
     serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-fn load_events(path: &Path) -> Result<EventsFile, String> {
-    let mut f: EventsFile = read_json(path)?;
+/// Read, check and sort the events, with control ids resolved for instrument `I`.
+fn load_events<I: Instrument>(path: &Path) -> Result<(f64, Vec<(f64, Resolved)>), String> {
+    let f: EventsFile = read_json(path)?;
     if !(f.duration_s.is_finite() && f.duration_s > 0.0 && f.duration_s <= MAX_DURATION_S) {
         return Err(format!(
             "{}: duration_s must be in (0, {MAX_DURATION_S}], got {}",
@@ -222,7 +249,9 @@ fn load_events(path: &Path) -> Result<EventsFile, String> {
             f.duration_s
         ));
     }
+    let mut out = Vec::with_capacity(f.events.len());
     for (i, ev) in f.events.iter().enumerate() {
+        let at = |e: String| format!("{}: event {i}: {e}", path.display());
         let t = ev.time();
         if !(t.is_finite() && (0.0..=f.duration_s).contains(&t)) {
             return Err(format!(
@@ -230,45 +259,92 @@ fn load_events(path: &Path) -> Result<EventsFile, String> {
                 path.display()
             ));
         }
-        match ev {
+        let r = match ev {
             &TimedEvent::NoteOn { note, .. } | &TimedEvent::NoteOff { note, .. } if note > 127 => {
                 return Err(format!("{}: event {i} note {note} > 127", path.display()));
             }
-            TimedEvent::Set { id, value, .. } => check_param(id, value.get())
-                .map_err(|e| format!("{}: event {i}: {e}", path.display()))?,
-            _ => {}
-        }
+            &TimedEvent::NoteOn { note, velocity, .. } => Resolved::NoteOn(note, velocity),
+            &TimedEvent::NoteOff { note, .. } => Resolved::NoteOff(note),
+            TimedEvent::Set { id, value, .. } => {
+                let v = value.get();
+                Resolved::Set(control::<I>(id, v).map_err(at)?, v as f32)
+            }
+            TimedEvent::Retune { .. } => Resolved::Set(action::<I>("retune").map_err(at)?, 1.0),
+            TimedEvent::Action { id, .. } => Resolved::Set(action::<I>(id).map_err(at)?, 1.0),
+        };
+        out.push((t, r));
     }
     // Stable sort keeps file order for simultaneous events.
-    f.events.sort_by(|a, b| a.time().total_cmp(&b.time()));
-    Ok(f)
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    Ok((f.duration_s, out))
 }
 
-/// A known id with a finite value.
-fn check_param(id: &str, value: f64) -> Result<(), String> {
+/// Index of a settable control id with a finite value.
+fn control<I: Instrument>(id: &str, value: f64) -> Result<usize, String> {
     if !value.is_finite() {
         return Err(format!("{id}: value {value} not finite"));
     }
-    let (mut patch, mut live) = (engine::Patch::default(), engine::Live::default());
-    match engine::params::set(&mut patch, &mut live, id, value as f32) {
-        SetResult::Unknown => Err(format!("unknown control id {id:?}")),
-        SetResult::Retune => Err("retune is an action: use a \"retune\" event".into()),
-        _ => Ok(()),
+    let i = I::index_of(id).ok_or_else(|| format!("unknown control id {id:?}"))?;
+    if I::is_action(i) {
+        return Err(if id == "retune" {
+            "retune is an action: use a \"retune\" event".into()
+        } else {
+            format!("{id} is an action: use an \"action\" event")
+        });
+    }
+    Ok(i)
+}
+
+/// Index of an action id.
+fn action<I: Instrument>(id: &str) -> Result<usize, String> {
+    match I::index_of(id) {
+        Some(i) if I::is_action(i) => Ok(i),
+        _ => Err(format!("{} has no action {id:?}", I::ID)),
     }
 }
 
-fn render(args: &Args) -> Result<Metrics, String> {
-    let loaded = patch::from_value(&read_json::<serde_json::Value>(&args.patch)?)
+/// Global settings: the engine's defaults with the command line's overrides.
+fn settings<I: Instrument>(args: &Args) -> Result<Vec<f32>, String> {
+    let probe = I::new(
+        args.sample_rate as f32,
+        args.seed.unwrap_or(I::DEFAULT_SEED),
+    )
+    .ok_or("sample rate not supported")?;
+    let mut v: Vec<f32> = (0..I::SETTINGS.len()).map(|k| probe.setting(k)).collect();
+    for (name, x, flag) in &args.settings {
+        let k = I::SETTINGS
+            .iter()
+            .position(|s| s == name)
+            .ok_or_else(|| format!("{flag}: {} has no setting {name:?}", I::ID))?;
+        if let Some((lo, hi)) = I::setting_range(k) {
+            if !(lo..=hi).contains(x) {
+                return Err(format!("{flag} {x} out of range {lo}..={hi}"));
+            }
+        }
+        v[k] = *x;
+    }
+    Ok(v)
+}
+
+fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
+    let format = patch::Format {
+        id: I::ID,
+        version: I::PATCH_VERSION,
+        controls: I::PATCH,
+    };
+    let loaded = format
+        .from_value(&read_json::<serde_json::Value>(&args.patch)?)
         .map_err(|e| format!("{}: {e}", args.patch.display()))?;
     if let Some(path) = &args.dump_patch {
-        let text = serde_json::to_string_pretty(&patch::to_value(&loaded.name, &loaded.patch))
+        let text = serde_json::to_string_pretty(&format.to_value(&loaded.name, &loaded.values))
             .expect("patch serialises");
         std::fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    let events = load_events(&args.events)?;
+    let (duration_s, events) = load_events::<I>(&args.events)?;
+    let settings = settings::<I>(args)?;
 
     let sr = args.sample_rate;
-    let frames = (events.duration_s * f64::from(sr)).round() as u64;
+    let frames = (duration_s * f64::from(sr)).round() as u64;
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: sr,
@@ -278,27 +354,27 @@ fn render(args: &Args) -> Result<Metrics, String> {
     let mut writer = hound::WavWriter::create(&args.out, spec)
         .map_err(|e| format!("{}: {e}", args.out.display()))?;
 
-    let mut engine = Engine::with_options(f64::from(sr), args.options);
-    engine.set_patch(&loaded.patch);
-    engine.settle(args.settle_s);
+    let mut engine = I::with_settings(sr as f32, args.seed.unwrap_or(I::DEFAULT_SEED), &settings)
+        .ok_or("sample rate not supported")?;
+    engine.load_patch(&loaded.values);
+    engine.settle(args.settle_s.unwrap_or(I::SETTLE_S));
     let mut buf = [0.0f32; BLOCK_FRAMES];
     let mut next_event = 0;
     let (mut peak, mut sum, mut sum_sq, mut non_finite) = (0.0f64, 0.0f64, 0.0f64, 0u64);
     let mut pos = 0u64;
+    let frame_of = |t: f64| (t * f64::from(sr)).round() as u64;
     while pos < frames {
         // Apply every event due at or before this frame, then render up to the next one.
-        while let Some(ev) = events.events.get(next_event) {
-            let at = (ev.time() * f64::from(sr)).round() as u64;
-            if at > pos {
+        while let Some(&(t, ev)) = events.get(next_event) {
+            if frame_of(t) > pos {
                 break;
             }
             ev.apply(&mut engine);
             next_event += 1;
         }
         let until_event = events
-            .events
             .get(next_event)
-            .map(|ev| (ev.time() * f64::from(sr)).round() as u64 - pos)
+            .map(|&(t, _)| frame_of(t) - pos)
             .unwrap_or(u64::MAX);
         let n = (BLOCK_FRAMES as u64).min(frames - pos).min(until_event) as usize;
         let block = &mut buf[..n];
@@ -333,6 +409,33 @@ fn render(args: &Args) -> Result<Metrics, String> {
     })
 }
 
+/// The instruments this CLI renders, by `kit::Instrument::ID`.
+const INSTRUMENTS: &[(&str, fn(&Args) -> Result<Metrics, String>)] =
+    &[(engine::Engine::ID, render::<engine::Engine>)];
+
+fn render_any(args: &Args) -> Result<Metrics, String> {
+    let (_, f) = INSTRUMENTS
+        .iter()
+        .find(|(id, _)| *id == args.instrument)
+        .ok_or_else(|| {
+            let known: Vec<_> = INSTRUMENTS.iter().map(|(id, _)| *id).collect();
+            format!(
+                "unknown instrument {:?} (known: {})",
+                args.instrument,
+                known.join(", ")
+            )
+        })?;
+    f(args)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn block_size_is_fivefolds() {
+        assert_eq!(super::BLOCK_FRAMES, engine::BLOCK_FRAMES);
+    }
+}
+
 fn main() -> ExitCode {
     let args = match parse_args(std::env::args().skip(1)) {
         Ok(a) => a,
@@ -344,7 +447,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match render(&args) {
+    match render_any(&args) {
         Ok(m) => {
             let json = serde_json::to_string_pretty(&m).expect("metrics serialise");
             if let Err(e) = std::fs::write(&args.metrics, json + "\n") {

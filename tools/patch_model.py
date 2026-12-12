@@ -1,6 +1,6 @@
 """Versioned patch format (P9.2), read and written from spec/controls.json.
 
-A patch file is JSON:
+A patch file is JSON (`<instrument id>-patch`, one `PatchModel` per instrument):
   { "format": "fivefold-patch", "version": 1, "name": "Init",
     "params": { "<id>": value, ... } }
 `params` holds every programmable control (scope "patch") in controls.json order: knobs
@@ -26,13 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FORMAT = "fivefold-patch"
 VERSION = 1
 DECIMALS = 4
-
-CONTROLS = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))["controls"]
-PATCH_CONTROLS = [c for c in CONTROLS if c["scope"] == "patch"]
-BY_ID = {c["id"]: c for c in PATCH_CONTROLS}
 
 
 class PatchError(ValueError):
@@ -65,66 +60,89 @@ def snap(c: dict, v: float) -> float:
     return round(v, DECIMALS) + 0.0
 
 
-def init_patch() -> Patch:
-    return Patch("Init", {c["id"]: default(c) for c in PATCH_CONTROLS})
+class PatchModel:
+    """The patch format of one instrument: `<id>-patch`, its programmable controls."""
+
+    def __init__(self, instrument_id: str, controls: list[dict]):
+        self.format = f"{instrument_id}-patch"
+        self.version = VERSION
+        self.controls = controls
+        self.patch_controls = [c for c in controls if c["scope"] == "patch"]
+        self.by_id = {c["id"]: c for c in self.patch_controls}
+
+    @classmethod
+    def load(cls, instrument_id: str, controls_json: Path) -> "PatchModel":
+        return cls(instrument_id, json.loads(Path(controls_json).read_text(encoding="utf-8"))["controls"])
+
+    def init_patch(self) -> Patch:
+        return Patch("Init", {c["id"]: default(c) for c in self.patch_controls})
+
+    def from_dict(self, d: dict) -> Patch:
+        if not isinstance(d, dict):
+            raise PatchError("patch must be a JSON object")
+        if d.get("format") != self.format:
+            raise PatchError(f"format must be {self.format!r}, got {d.get('format')!r}")
+        v = d.get("version")
+        if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= self.version:
+            raise PatchError(f"unsupported version {v!r} (this build reads 1..{self.version})")
+        extra = set(d) - {"format", "version", "name", "params"}
+        if extra:
+            raise PatchError(f"unknown keys {sorted(extra)}")
+        name = d.get("name", "")
+        if not isinstance(name, str):
+            raise PatchError("name must be a string")
+        params = d.get("params", {})
+        if not isinstance(params, dict):
+            raise PatchError("params must be an object")
+        unknown = sorted(set(params) - set(self.by_id))
+        if unknown:
+            raise PatchError(f"unknown control ids {unknown}")
+        out, missing = {}, []
+        for c in self.patch_controls:
+            cid = c["id"]
+            if cid not in params:
+                out[cid] = default(c)
+                missing.append(cid)
+                continue
+            x = params[cid]
+            if is_switch(c):
+                if not isinstance(x, bool):
+                    raise PatchError(f"{cid}: switch value must be true/false, got {x!r}")
+                out[cid] = x
+            else:
+                if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+                    raise PatchError(f"{cid}: knob value must be a number, got {x!r}")
+                if not c["panel"]["min"] <= x <= c["panel"]["max"]:
+                    raise PatchError(f"{cid}: {x} outside {c['panel']['min']}..{c['panel']['max']}")
+                out[cid] = snap(c, x)
+        return Patch(name, out, missing)
+
+    def to_dict(self, p: Patch) -> dict:
+        params = {}
+        for c in self.patch_controls:
+            x = p.params.get(c["id"], default(c))
+            params[c["id"]] = bool(x) if is_switch(c) else snap(c, x)
+        return {"format": self.format, "version": self.version, "name": p.name, "params": params}
+
+    def loads(self, text: str) -> Patch:
+        return self.from_dict(json.loads(text))
+
+    def dumps(self, p: Patch) -> str:
+        return json.dumps(self.to_dict(p), indent=2, ensure_ascii=False) + "\n"
+
+    def load_file(self, path: Path) -> Patch:
+        return self.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def from_dict(d: dict) -> Patch:
-    if not isinstance(d, dict):
-        raise PatchError("patch must be a JSON object")
-    if d.get("format") != FORMAT:
-        raise PatchError(f"format must be {FORMAT!r}, got {d.get('format')!r}")
-    v = d.get("version")
-    if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= VERSION:
-        raise PatchError(f"unsupported version {v!r} (this build reads 1..{VERSION})")
-    extra = set(d) - {"format", "version", "name", "params"}
-    if extra:
-        raise PatchError(f"unknown keys {sorted(extra)}")
-    name = d.get("name", "")
-    if not isinstance(name, str):
-        raise PatchError("name must be a string")
-    params = d.get("params", {})
-    if not isinstance(params, dict):
-        raise PatchError("params must be an object")
-    unknown = sorted(set(params) - set(BY_ID))
-    if unknown:
-        raise PatchError(f"unknown control ids {unknown}")
-    out, missing = {}, []
-    for c in PATCH_CONTROLS:
-        cid = c["id"]
-        if cid not in params:
-            out[cid] = default(c)
-            missing.append(cid)
-            continue
-        x = params[cid]
-        if is_switch(c):
-            if not isinstance(x, bool):
-                raise PatchError(f"{cid}: switch value must be true/false, got {x!r}")
-            out[cid] = x
-        else:
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-                raise PatchError(f"{cid}: knob value must be a number, got {x!r}")
-            if not c["panel"]["min"] <= x <= c["panel"]["max"]:
-                raise PatchError(f"{cid}: {x} outside {c['panel']['min']}..{c['panel']['max']}")
-            out[cid] = snap(c, x)
-    return Patch(name, out, missing)
-
-
-def to_dict(p: Patch) -> dict:
-    params = {}
-    for c in PATCH_CONTROLS:
-        x = p.params.get(c["id"], default(c))
-        params[c["id"]] = bool(x) if is_switch(c) else snap(c, x)
-    return {"format": FORMAT, "version": VERSION, "name": p.name, "params": params}
-
-
-def loads(text: str) -> Patch:
-    return from_dict(json.loads(text))
-
-
-def dumps(p: Patch) -> str:
-    return json.dumps(to_dict(p), indent=2, ensure_ascii=False) + "\n"
-
-
-def load(path: Path) -> Patch:
-    return loads(Path(path).read_text(encoding="utf-8"))
+# Fivefold's model, and the module-level API the tools and tests have always used.
+FIVEFOLD = PatchModel.load("fivefold", ROOT / "spec" / "controls.json")
+FORMAT = FIVEFOLD.format
+CONTROLS = FIVEFOLD.controls
+PATCH_CONTROLS = FIVEFOLD.patch_controls
+BY_ID = FIVEFOLD.by_id
+init_patch = FIVEFOLD.init_patch
+from_dict = FIVEFOLD.from_dict
+to_dict = FIVEFOLD.to_dict
+loads = FIVEFOLD.loads
+dumps = FIVEFOLD.dumps
+load = FIVEFOLD.load_file

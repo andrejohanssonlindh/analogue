@@ -83,7 +83,7 @@ macro_rules! export_wasm {
             #[unsafe(no_mangle)]
             pub extern "C" fn inst_settle(seconds: f32) {
                 with((), |e| {
-                    <$ty as $crate::Instrument>::settle(e, seconds.max(0.0))
+                    <$ty as $crate::Instrument>::settle(e, f64::from(seconds.max(0.0)))
                 });
             }
             #[unsafe(no_mangle)]

@@ -13,12 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import parity_report  # noqa: E402
+import pytest  # noqa: E402
 
 
-def test_native_wasm_parity():
+@pytest.mark.parametrize("instrument", sorted(parity_report.CASES))
+def test_native_wasm_parity(instrument):
     lim = tomllib.loads((ROOT / "tests" / "thresholds.toml").read_text(encoding="utf-8"))
     need = lim["parity"]["max_abs_diff"]["max"]
-    r = parity_report.report()
+    r = parity_report.report(instrument)
     for c in r["cases"]:
         assert c["rms"] > 0.01, c  # the case actually sounds
         assert c["max_abs_diff"] <= need, c

@@ -1,19 +1,29 @@
 // P10.6: render a patch + events file with the WASM module, the way crates/render does it
 // natively (same order: init, settings, patch, settle; events applied at the frame
 // round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE mono.
+// Any instrument module built with kit::export_wasm! (ABI 4).
 // Usage: node tools/node/wasm_render.mjs <module.wasm> <patch.json> <events.json> <out.f32>
-//          [--rate 48000] [--seed 0] [--settle 0.5] [--quality 2|4] [--voices 5] [--slop 1]
+//          [--rate 48000] [--seed 0] [--settle 0.5] [--init <init_patch.json>]
+//          [--settings v0,v1,...]      every setting, in the engine's SETTINGS order
+//          [--quality 2|4] [--voices 5] [--slop 1]   Fivefold shorthands (settings 0-2)
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [wasmPath, patchPath, eventsPath, outPath, ...rest] = process.argv.slice(2);
-const opt = { rate: 48_000, seed: 0n, settle: 0.5, quality: 4, voices: 5, slop: 1 };
+const root = new URL("../../", import.meta.url);
+const opt = { rate: 48_000, seed: 0n, settle: 0.5, init: new URL("spec/init_patch.json", root), settings: null };
+const SHORT = { voices: 0, slop: 1, quality: 2 };
+const short = [];
 for (let i = 0; i < rest.length; i += 2) {
   const k = rest[i].replace(/^--/, "");
-  if (!(k in opt)) throw new Error(`unknown option ${rest[i]}`);
-  opt[k] = k === "seed" ? BigInt(rest[i + 1]) : Number(rest[i + 1]);
+  const v = rest[i + 1];
+  if (k in SHORT) short.push([SHORT[k], Number(v)]);
+  else if (!(k in opt)) throw new Error(`unknown option ${rest[i]}`);
+  else if (k === "seed") opt.seed = BigInt(v);
+  else if (k === "init") opt.init = v;
+  else if (k === "settings") opt.settings = v.split(",").map(Number);
+  else opt[k] = Number(v);
 }
-const root = new URL("../../", import.meta.url);
-const init = JSON.parse(readFileSync(new URL("spec/init_patch.json", root), "utf-8")).params;
+const init = JSON.parse(readFileSync(opt.init, "utf-8")).params;
 const patch = JSON.parse(readFileSync(patchPath, "utf-8"));
 const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
@@ -21,7 +31,14 @@ const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
 if (x.inst_abi_version() !== 4) throw new Error("ABI 4 expected");
 if (!x.inst_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
-new Float32Array(x.memory.buffer, x.inst_settings_in_ptr(), x.inst_setting_count()).set([opt.voices, opt.slop, opt.quality, 0, 440, 0, 0]);
+// Settings: the engine's defaults, then --settings, then the shorthands.
+const settings = Array.from({ length: x.inst_setting_count() }, (_, k) => x.inst_setting(k));
+if (opt.settings) {
+  if (opt.settings.length !== settings.length) throw new Error(`--settings needs ${settings.length} values`);
+  settings.splice(0, settings.length, ...opt.settings);
+}
+for (const [k, v] of short) settings[k] = v;
+new Float32Array(x.memory.buffer, x.inst_settings_in_ptr(), settings.length).set(settings);
 x.inst_apply_settings();
 const ids = [];
 for (let i = 0; i < x.inst_param_count(); i++) {
@@ -47,6 +64,10 @@ while (pos < frames) {
     if (e.type === "note_on") x.inst_note_on(e.note, e.velocity ?? 100);
     else if (e.type === "note_off") x.inst_note_off(e.note);
     else if (e.type === "retune") x.inst_set(index.get("retune"), 1);
+    else if (e.type === "action") {
+      if (!index.has(e.id)) throw new Error(`action ${e.id}`);
+      x.inst_set(index.get(e.id), 1);
+    }
     else if (e.type === "set") {
       if (!x.inst_set(index.get(e.id), num(e.value))) throw new Error(`set ${e.id}`);
     } else throw new Error(`event type ${e.type}`);

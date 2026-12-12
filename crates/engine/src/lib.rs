@@ -661,8 +661,32 @@ impl Engine {
 mod tests;
 
 /// The shared interface (kit::Instrument): WASM exports, web host and tools use this.
+/// Settings from the host's array, in `SETTINGS` order (missing or non-finite values
+/// take their defaults; the engine clamps the rest).
+fn settings_from(v: &[f32]) -> Settings {
+    let d = Settings::default();
+    let at = |k: usize, def: f32| v.get(k).copied().filter(|x| x.is_finite()).unwrap_or(def);
+    Settings {
+        voices: at(0, d.voices as f32).max(0.0) as usize,
+        slop: at(1, d.slop),
+        quality: if at(2, 4.0) == 2.0 {
+            Quality::Standard
+        } else {
+            Quality::High
+        },
+        stepped: at(3, 0.0) != 0.0,
+        a4_hz: at(4, d.a4_hz),
+        velocity: at(5, 0.0) != 0.0,
+        midi_channel: at(6, 0.0).clamp(0.0, 16.0) as u8,
+    }
+}
+
 impl kit::Instrument for Engine {
-    const PATCH_COUNT: usize = params::PATCH_CONTROLS.len();
+    const ID: &'static str = "fivefold";
+    const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
+    const PATCH_VERSION: u32 = params::PATCH_VERSION;
+    const SETTLE_S: f64 = SETTLE_S;
+    const DEFAULT_SEED: u64 = DEFAULT_SEED;
     const SETTINGS: &'static [&'static str] = &[
         "voices",
         "slop",
@@ -685,6 +709,18 @@ impl kit::Instrument for Engine {
         })
     }
 
+    fn with_settings(sample_rate: f32, seed: u64, settings: &[f32]) -> Option<Self> {
+        (8_000.0..=384_000.0).contains(&sample_rate).then(|| {
+            Engine::with_options(
+                f64::from(sample_rate),
+                Options {
+                    seed,
+                    settings: settings_from(settings),
+                },
+            )
+        })
+    }
+
     fn param_count() -> usize {
         params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len() + params::ACTION_IDS.len()
     }
@@ -700,8 +736,13 @@ impl kit::Instrument for Engine {
         }
     }
 
-    fn settle(&mut self, seconds: f32) {
-        Engine::settle(self, f64::from(seconds));
+    fn is_action(i: usize) -> bool {
+        let n = params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len();
+        (n..n + params::ACTION_IDS.len()).contains(&i)
+    }
+
+    fn settle(&mut self, seconds: f64) {
+        Engine::settle(self, seconds);
     }
 
     fn set(&mut self, i: usize, value: f32) -> bool {
@@ -733,22 +774,19 @@ impl kit::Instrument for Engine {
     }
 
     fn set_settings(&mut self, v: &[f32]) {
-        let d = Settings::default();
-        let at = |k: usize, def: f32| v.get(k).copied().filter(|x| x.is_finite()).unwrap_or(def);
-        let s = Settings {
-            voices: at(0, d.voices as f32).max(0.0) as usize,
-            slop: at(1, d.slop),
-            quality: if at(2, 4.0) == 2.0 {
-                Quality::Standard
-            } else {
-                Quality::High
-            },
-            stepped: at(3, 0.0) != 0.0,
-            a4_hz: at(4, d.a4_hz),
-            velocity: at(5, 0.0) != 0.0,
-            midi_channel: at(6, 0.0).clamp(0.0, 16.0) as u8,
-        };
-        Engine::set_settings(self, &s);
+        Engine::set_settings(self, &settings_from(v));
+    }
+
+    fn setting_range(k: usize) -> Option<(f32, f32)> {
+        match k {
+            0 => Some((1.0, MAX_VOICES as f32)),
+            1 => Some((0.0, settings::SLOP_MAX)),
+            2 => Some((2.0, 4.0)),
+            3 | 5 => Some((0.0, 1.0)),
+            4 => Some((settings::A4_MIN_HZ, settings::A4_MAX_HZ)),
+            6 => Some((0.0, 16.0)),
+            _ => None,
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {

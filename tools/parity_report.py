@@ -4,8 +4,11 @@ native render CLI and with the WASM module (tools/node/wasm_render.mjs, in Node'
 and reports the largest sample difference per case. Threshold: parity.max_abs_diff
 (tests/thresholds.toml).
 
-Usage: tools/parity_report.py [--write]   (--write updates reports/parity.json and
-reports/metrics/parity.json)
+Per instrument (K0.2): CASES maps each instrument id to its cases; the committed report
+and metric are Fivefold's.
+
+Usage: tools/parity_report.py [--instrument ID] [--write]   (--write updates
+reports/parity.json and reports/metrics/parity.json)
 """
 
 from __future__ import annotations
@@ -21,7 +24,8 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
-WASM = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release" / "wasm.wasm"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import instruments  # noqa: E402
 
 # A busy patch: every waveform, sync, poly-mod and wheel-mod to every destination,
 # resonance, noise, envelopes moving.
@@ -63,7 +67,7 @@ def _events_program() -> dict:
     return {"duration_s": 1.5, "events": ev}
 
 
-CASES = [
+FIVEFOLD_CASES = [
     # name, params loaded as the patch, events, render options
     ("live-sets-48k-4x", {}, _events_live(),
      {"rate": 48000, "seed": 7, "settle": 0.5, "quality": 4, "voices": 5, "slop": 1.0}),
@@ -74,34 +78,46 @@ CASES = [
 ]
 
 
-def build() -> Path:
+# Render options: rate, seed, settle, and either Fivefold's quality/voices/slop or
+# "settings": [every setting in the engine's SETTINGS order].
+CASES = {"fivefold": FIVEFOLD_CASES}
+SETTING_FLAGS = ("quality", "voices", "slop")
+
+
+def build(inst: instruments.Instrument) -> Path:
     subprocess.run(["cargo", "build", "-q", "--release", "-p", "render"], cwd=ROOT, check=True)
-    subprocess.run(["cargo", "build", "-q", "-p", "wasm", "--target", "wasm32-unknown-unknown",
+    subprocess.run(["cargo", "build", "-q", "-p", inst.wasm_crate, "--target", "wasm32-unknown-unknown",
                     "--profile", "wasm-release"], cwd=ROOT, check=True)
     exe = ROOT / "target" / "release" / "render.exe"
     return exe if exe.exists() else exe.with_suffix("")
 
 
-def known_ids() -> set[str]:
-    return set(json.loads((ROOT / "spec" / "init_patch.json").read_text(encoding="utf-8"))["params"])
+def known_ids(inst: instruments.Instrument) -> set[str]:
+    return set(json.loads(inst.init_patch.read_text(encoding="utf-8"))["params"])
 
 
-def run_case(exe: Path, tmp: Path, name: str, params: dict, events: dict, o: dict) -> dict:
-    ids = known_ids()
-    patch = {"format": "fivefold-patch", "version": 1, "name": name,
+def _native_settings(o: dict) -> list[str]:
+    if "settings" in o:
+        raise NotImplementedError("named settings: give the render CLI --setting name=value")
+    return [a for k in SETTING_FLAGS if k in o for a in (f"--{k}", str(o[k]))]
+
+
+def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, params: dict,
+             events: dict, o: dict) -> dict:
+    ids = known_ids(inst)
+    patch = {"format": inst.patch_format, "version": 1, "name": name,
              "params": {k: v for k, v in params.items() if k in ids}}
     pp, ep = tmp / f"{name}.patch.json", tmp / f"{name}.events.json"
     pp.write_text(json.dumps(patch), encoding="utf-8")
     ep.write_text(json.dumps(events), encoding="utf-8")
     wav, raw = tmp / f"{name}.wav", tmp / f"{name}.f32"
-    subprocess.run([str(exe), "--patch", str(pp), "--events", str(ep), "--out", str(wav),
-                    "--sample-rate", str(o["rate"]), "--seed", str(o["seed"]),
-                    "--settle-s", str(o["settle"]), "--quality", str(o["quality"]),
-                    "--voices", str(o["voices"]), "--slop", str(o["slop"])],
+    subprocess.run([str(exe), "--instrument", inst.id, "--patch", str(pp), "--events", str(ep),
+                    "--out", str(wav), "--sample-rate", str(o["rate"]), "--seed", str(o["seed"]),
+                    "--settle-s", str(o["settle"]), *_native_settings(o)],
                    cwd=ROOT, check=True, capture_output=True)
-    subprocess.run(["node", str(ROOT / "tools" / "node" / "wasm_render.mjs"), str(WASM), str(pp),
-                    str(ep), str(raw)] + [a for k in ("rate", "seed", "settle", "quality", "voices", "slop")
-                                         for a in (f"--{k}", str(o[k]))],
+    web_opts = [a for k in ("rate", "seed", "settle", *SETTING_FLAGS) if k in o for a in (f"--{k}", str(o[k]))]
+    subprocess.run(["node", str(ROOT / "tools" / "node" / "wasm_render.mjs"), str(inst.wasm_artifact),
+                    str(pp), str(ep), str(raw), "--init", str(inst.init_patch), *web_opts],
                    cwd=ROOT, check=True, capture_output=True)
     native, _ = sf.read(wav, dtype="float32")
     web = np.fromfile(raw, dtype="<f4")
@@ -112,20 +128,22 @@ def run_case(exe: Path, tmp: Path, name: str, params: dict, events: dict, o: dic
             "max_abs_diff": float(d.max()), "first_diff_frame": int(np.argmax(d > 0)) if d.max() > 0 else None}
 
 
-def report() -> dict:
-    exe = build()
+def report(instrument: str = "fivefold") -> dict:
+    inst = instruments.get(instrument)
+    exe = build(inst)
     with tempfile.TemporaryDirectory() as t:
-        cases = [run_case(exe, Path(t), *c) for c in CASES]
+        cases = [run_case(inst, exe, Path(t), *c) for c in CASES[instrument]]
     return {"cases": cases, "max_abs_diff": max(c["max_abs_diff"] for c in cases)}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--instrument", default="fivefold", choices=sorted(CASES))
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
-    r = report()
+    r = report(a.instrument)
     print(json.dumps(r, indent=2))
-    if a.write:
+    if a.write and a.instrument == "fivefold":
         (ROOT / "reports" / "parity.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8", newline="\n")
         (ROOT / "reports" / "metrics" / "parity.json").write_text(
             json.dumps({"parity.max_abs_diff": r["max_abs_diff"]}) + "\n", encoding="utf-8", newline="\n")

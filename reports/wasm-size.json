@@ -1,5 +1,5 @@
 {
-  "bytes": 242412,
+  "bytes": 242620,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -26,15 +26,15 @@
   "module": "wasm.wasm",
   "sections": {
     "1": 342,
-    "10": 116599,
-    "11": 117160,
-    "3": 140,
+    "10": 116746,
+    "11": 117176,
+    "3": 141,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 335,
-    "9": 16,
-    "custom:name": 7527,
+    "9": 17,
+    "custom:name": 7570,
     "custom:producers": 78,
     "custom:target_features": 157
   },

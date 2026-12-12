@@ -32,6 +32,7 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import instruments  # noqa: E402
 import patch_model  # noqa: E402
 
 # What counts as a failure (see DECISIONS.md D-001, D-040).
@@ -46,8 +47,22 @@ DC_DECAY_MAX = 0.95  # ... and only if the offset is not draining away (D-054): 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
 KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty",
               "sweep")
-CONTROLS = json.loads((ROOT / "spec" / "controls.json").read_text(encoding="utf-8"))["controls"]
+# The instrument under test (K0.2): its controls and patch model. `use_instrument` rebinds
+# these; the default is Fivefold.
+INSTRUMENT = "fivefold"
+MODEL = patch_model.FIVEFOLD
+CONTROLS = MODEL.controls
 SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
+
+
+def use_instrument(id: str) -> None:
+    """Fuzz instrument `id` (tools/instruments.py) from now on."""
+    global INSTRUMENT, MODEL, CONTROLS, SETTABLE
+    inst = instruments.get(id)
+    INSTRUMENT = id
+    MODEL = patch_model.PatchModel.load(id, inst.controls)
+    CONTROLS = MODEL.controls
+    SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
 
 
 # ------------------------------------------------------------- case generation
@@ -137,9 +152,9 @@ def make_patch(rng: random.Random) -> dict:
     """A versioned patch with every programmable control set; raises if it does not
     validate against the patch model."""
     seed = rng.getrandbits(64)
-    params = {c["id"]: control_value(_sub(seed, c["id"]), c) for c in patch_model.PATCH_CONTROLS}
-    p = patch_model.to_dict(patch_model.Patch(f"fuzz {rng.getrandbits(32):08x}", params))
-    patch_model.from_dict(p)
+    params = {c["id"]: control_value(_sub(seed, c["id"]), c) for c in MODEL.patch_controls}
+    p = MODEL.to_dict(patch_model.Patch(f"fuzz {rng.getrandbits(32):08x}", params))
+    MODEL.from_dict(p)
     return p
 
 
@@ -152,7 +167,14 @@ def live_events(rng: random.Random) -> list[dict]:
 
 
 def make_settings(rng: random.Random) -> list[str]:
-    """Random global settings (P9.3) as render CLI flags."""
+    """Random global settings as render CLI flags (the instrument's own generator in
+    SETTINGS_MAKERS; none: the engine's defaults)."""
+    maker = SETTINGS_MAKERS.get(INSTRUMENT)
+    return maker(rng) if maker else []
+
+
+def fivefold_settings(rng: random.Random) -> list[str]:
+    """Fivefold's global settings (P9.3)."""
     flags = ["--voices", str(rng.choice((1, 2, 5, 5, 5, 8, 10))),
              "--slop", str(rng.choice((0.0, 1.0, 1.0, 2.0, round(rng.uniform(0, 2), 3)))),
              "--quality", rng.choice(("2", "4", "4")),
@@ -164,7 +186,9 @@ def make_settings(rng: random.Random) -> list[str]:
     return flags
 
 
-# P13.1 extreme cases: every modulation route at full amount.
+SETTINGS_MAKERS = {"fivefold": fivefold_settings}
+
+# P13.1 extreme cases (Fivefold): every modulation route at full amount.
 EXTREME_PATCH = {
     "pmod_osc_b": 10.0, "pmod_filt_env": 10.0, "pmod_freq_a": True, "pmod_pw_a": True,
     "pmod_filter": True, "wmod_freq_a": True, "wmod_freq_b": True, "wmod_pw_a": True,
@@ -178,7 +202,7 @@ def make_extreme_patch(rng: random.Random) -> dict:
     p["params"].update(EXTREME_PATCH)
     p["params"]["filter_resonance"] = rng.choice((8.0, 9.0, 10.0))
     p["params"]["wmod_source_mix"] = rng.choice((0.0, 10.0))
-    patch_model.from_dict(p)
+    MODEL.from_dict(p)
     return p
 
 
@@ -282,6 +306,7 @@ def default_render_bin() -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--instrument", default="fivefold", choices=sorted(instruments.INSTRUMENTS))
     ap.add_argument("--cases", type=int, default=100)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--duration-s", type=float, default=1.0)
@@ -295,12 +320,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--extreme", action="store_true",
                     help="P13.1: every modulation route at full amount, 10 voices, slop 2")
     args = ap.parse_args(argv)
+    use_instrument(args.instrument)
+    if args.extreme and args.instrument != "fivefold":
+        ap.error("--extreme cases exist for fivefold only")
 
     if not args.render_bin.is_file():
         print(f"fuzz: render binary not found: {args.render_bin} "
               "(build with: cargo build -p render --release)", file=sys.stderr)
         return 2
-    render_cmd = [str(args.render_bin), *args.render_prefix_arg]
+    render_cmd = [str(args.render_bin), *args.render_prefix_arg, "--instrument", args.instrument]
 
     rng = random.Random(args.seed)
     failed = []
@@ -314,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
         elif not args.keep:
             shutil.rmtree(work, ignore_errors=True)
 
-    summary = {"seed": args.seed, "cases": args.cases, "duration_s": args.duration_s,
+    summary = {"instrument": args.instrument, "seed": args.seed, "cases": args.cases,
+               "duration_s": args.duration_s,
                "extreme": args.extreme,
                "failures": len(failed), "failed": failed,
                "limits": {"peak_max": PEAK_MAX, "dc_max": DC_MAX, "dc_window_s": DC_WINDOW_S}}

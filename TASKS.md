@@ -179,10 +179,10 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] M4 Kettle plan: docs/instruments/kettle/PLAN.md, phases K0–K5 below (deps: M2) — plan written from cited sources
 
 ## Kettle — Phase K0: kit prerequisites (feature; docs/instruments/kettle/PLAN.md §4)
-- [ ] K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (deps: M4) — user says go
-- [ ] K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs byte-identical (deps: M2, K0.0) — test: Fivefold outputs unchanged, a two-control test spec generates all three files
-- [ ] K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (deps: K0.1) — Fivefold renders bit-identical to before; parity test parametrized
-- [ ] K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (deps: M3, K0.0) — suite green for Fivefold through the parametrized specs
+- [x] K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (deps: M4) — user says go
+- [x] K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs unchanged except params.rs taking ControlInfo/Kind/quantise from kit::params (deps: M2, K0.0) — test: Fivefold outputs current, a three-control test spec generates all three files
+- [x] K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (deps: K0.1) — Fivefold renders bit-identical to before; parity test parametrized
+- [x] K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (deps: M3, K0.0) — suite green for Fivefold through the parametrized specs
 - [ ] K0.4 Phase K0 verifier sign-off, feature mode (deps: K0.1, K0.2, K0.3) — verifier PASS logged
 
 ## Kettle — Phase K1: spec (model)

@@ -52,7 +52,8 @@ ROOT = Path(__file__).resolve().parents[1]
 THRESHOLDS = ROOT / "tests" / "thresholds.toml"
 METRICS_DIR = ROOT / "reports" / "metrics"
 SUMMARY = ROOT / "reports" / "check-summary.txt"
-WASM_MODULE = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release" / "wasm.wasm"
+sys.path.insert(0, str(ROOT / "tools"))
+import instruments  # noqa: E402
 # The instrument ABI every engine module exports (crates/kit/src/instrument_wasm.rs, ABI 4).
 INST_EXPORTS = [
     "inst_abi_version", "inst_init", "inst_settle", "inst_param_count", "inst_patch_count",
@@ -298,19 +299,23 @@ def all_steps() -> list[Step]:
         Step("cargo-test", ["cargo", "test", "--workspace"]),
         # Builds the module and copies it to web/public/wasm/ for the web tests (P10.2).
         Step("wasm-build", [sys.executable, "tools/build_wasm.py"]),
-        Step(
-            "wasm-report",
-            [
-                py,
-                "tools/wasm_report.py",
-                str(WASM_MODULE.relative_to(ROOT)),
-                "--report",
-                "reports/wasm-size.json",
-                "--no-imports",
-                *(x for name in INST_EXPORTS for x in ("--require-export", name)),
-                "--require-export",
-                "memory",
-            ],
+        # One size/feature report per instrument module (Fivefold's keeps its old name).
+        *(
+            Step(
+                "wasm-report" if inst.id == "fivefold" else f"wasm-report-{inst.id}",
+                [
+                    py,
+                    "tools/wasm_report.py",
+                    str(inst.wasm_artifact.relative_to(ROOT)),
+                    "--report",
+                    "reports/wasm-size.json" if inst.id == "fivefold" else f"reports/wasm-size-{inst.id}.json",
+                    "--no-imports",
+                    *(x for name in INST_EXPORTS for x in ("--require-export", name)),
+                    "--require-export",
+                    "memory",
+                ],
+            )
+            for inst in instruments.INSTRUMENTS.values()
         ),
         # Preset renders for the listening page (P14.1), into web/public/audition/presets/.
         Step("audition-build", [py, "tools/build_audition.py"]),

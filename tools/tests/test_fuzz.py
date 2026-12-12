@@ -192,3 +192,29 @@ def test_adding_a_control_does_not_change_the_other_values(monkeypatch):
     old = {e["id"]: e["value"] for e in before["events"]["events"] if e.get("t") == 0.0 and e["type"] == "set"}
     new = {e["id"]: e["value"] for e in after["events"]["events"] if e.get("t") == 0.0 and e["type"] == "set"}
     assert {k: v for k, v in new.items() if k in old} == old and "zz_new" in new
+
+
+def test_fuzz_works_for_another_instrument(tmp_path, monkeypatch):
+    """K0.2: cases for a second instrument use its controls and patch format, and no
+    Fivefold settings."""
+    import instruments
+
+    spec = {"sections": [{"id": "m", "label": "M"}], "controls": [
+        {"id": "pitch", "label": "Pitch", "section": "m", "kind": "knob", "scope": "patch",
+         "programmable": True, "panel": {"min": 0, "max": 10, "default": 5}},
+        {"id": "level", "label": "Level", "section": "m", "kind": "knob", "scope": "global",
+         "programmable": False, "panel": {"min": 0, "max": 1, "default": 1}},
+        {"id": "run", "label": "Run", "section": "m", "kind": "button", "scope": "action"}]}
+    (tmp_path / "spec" / "toy").mkdir(parents=True)
+    (tmp_path / "spec" / "toy" / "controls.json").write_text(json.dumps(spec), encoding="utf-8")
+    monkeypatch.setitem(instruments.INSTRUMENTS, "toy", instruments.layout("toy", "Toy", root=tmp_path))
+    try:
+        fuzz.use_instrument("toy")
+        case = fuzz.make_case(random.Random(5), 0, 1.0)
+        assert case["patch"]["format"] == "toy-patch"
+        assert set(case["patch"]["params"]) == {"pitch"}
+        assert case["settings"] == []
+        assert {e["id"] for e in case["events"]["events"] if e["type"] == "set"} <= {"level"}
+    finally:
+        fuzz.use_instrument("fivefold")
+    assert fuzz.make_case(random.Random(5), 0, 1.0)["patch"]["format"] == "fivefold-patch"

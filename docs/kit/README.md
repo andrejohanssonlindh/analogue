@@ -81,37 +81,47 @@ light) belongs in the instrument's page code.
 
 ### Tests you get for free
 
-- `web/tests/panel.spec.ts`: every control in the table is on the panel with its role and label.
-  It also checks there are no protected names.
-- `web/tests/a11y.spec.ts`, `mobile.spec.ts`, `settings.spec.ts`, `programs.spec.ts`:
-  these run against `./fivefold/`. To cover a new instrument, copy them and point them at its page.
-- `crates/kit` unit tests: the allocator, the arp, the `export_wasm!` macro (through `crates/wasm`).
-- `tools/fuzz.py`: random patches, settings and live events against the render CLI,
-  checking for NaN, DC and runaway output. Each control draws its own random stream,
-  so adding a control does not change the other values of a case.
+- `web/tests/instrument-ui.spec.ts` runs for every lander entry (`web/tests/support/instruments.ts`, one line per instrument). It checks:
+  - every control on the panel with its role, label, range and section;
+  - section order, the page title, and no protected names;
+  - axe (WCAG 2.1 A/AA) at three sizes, with the settings sheet open and with extended features on;
+  - Tab order, announced values, and the focus ring;
+  - settings persist and Reset restores them;
+  - program Save as, export in `<id>-patch`, and refusal of bad files;
+  - mobile swipe pages, 44 px touch targets, the keyboard strip and the landscape fit.
+- `crates/kit` unit tests: the allocator, the arp, `params::quantise`, the `export_wasm!` macro (through `crates/wasm`).
+- `tools/fuzz.py --instrument <id>`: random patches and live events against the render CLI, checking for NaN, DC and runaway output.
+  - Each control draws its own random stream, so adding a control does not change the other values of a case.
+  - Random global settings come from a per-instrument generator in `SETTINGS_MAKERS`; without one, the engine's defaults are used.
+- `tools/parity_report.py --instrument <id>`: native vs WASM renders agree (`CASES[<id>]`; `tests/python/test_p10_parity.py` runs every entry).
 
 ## 2. Recipe: a new instrument
 
-Each step is small. The order keeps something playable from step 3 on.
+Each step is small. The order keeps something playable from step 4 on.
 
 1. **Spec.** Write `spec/<id>/controls.json` with the same schema as `spec/controls.json`
    (sections, controls with `panel` range, `value` curve, `scope`, `programmable`).
    Mark unknown hardware facts `UNVERIFIED` and decide them in DECISIONS.md.
-2. **Engine crate.** Add `crates/<id>/`, which depends on `dsp` and `kit`. Generate its
-   parameter table from its controls.json (`tools/gen_patch.py` writes Fivefold's;
-   give it the instrument's paths). Implement `kit::Instrument`.
-3. **WASM crate.** Add `crates/<id>-wasm/` with `kit::export_wasm!(<id>::Engine);` and
-   build it to `web/public/wasm/<id>.wasm`. `crates/wasm/` is the template, with its
-   five ABI tests.
-4. **Page.** Create `web/<id>/index.html`, `web/src/instruments/<id>/instrument.ts`
+2. **Register.** Add a `layout("<id>", "<Name>")` line to `INSTRUMENTS` in `tools/instruments.py`. That gives the standard paths: `spec/<id>/`, `crates/<id>/`, `crates/<id>-wasm/`, `web/src/instruments/<id>/` and `web/public/wasm/<id>.wasm`.
+3. **Engine crate.** Add `crates/<id>/`, which depends on `dsp` and `kit`.
+   - Run `py -3 tools/gen_patch.py --instrument <id>`. It writes `src/params.rs`, the init patch and the web control table.
+   - Implement `kit::Instrument`: `ID`, `PATCH = &params::PATCH_CONTROLS`, `SETTINGS`, and optionally `with_settings`, `setting_range`, `SETTLE_S` and `DEFAULT_SEED`.
+   - Add the engine to `INSTRUMENTS` in `crates/render/src/main.rs`. The render CLI and fuzz then work with `--instrument <id>`.
+4. **WASM crate.** Add `crates/<id>-wasm/` with `kit::export_wasm!(<id>::Engine);`. `crates/wasm/` is the template, with its five ABI tests.
+   - `py -3 tools/build_wasm.py` builds every instrument's module to `web/public/wasm/<id>.wasm`.
+   - check.py reports each module's size and exports.
+5. **Page.** Create `web/<id>/index.html`, `web/src/instruments/<id>/instrument.ts`
    (`useInstrument({...})`), `settings.ts` (an `EngineSettings` codec and a `SettingsForm`),
    `main.ts` (copy Fivefold's and drop what the instrument has no use for) and
    `<id>.css` (the panel grid). Add the page to `vite.config.ts` inputs and an entry to
    `web/src/lander/instruments.ts`.
-5. **Tests.** Write unit tests in the engine crate (the behaviour the spec names),
-   and copy `panel.spec.ts` and `settings.spec.ts` against the new page. Add one
-   render-based measurement per acceptance criterion that needs audio.
-6. **Presets** (optional): `presets/<id>/…`, returned by `factory()`.
+6. **Tests.** Add the instrument's control table to `TABLES` in
+   `web/tests/support/instruments.ts`: the generic UI spec then covers it. Add parity
+   cases to `CASES` in `tools/parity_report.py`, and a settings generator to `SETTINGS_MAKERS` in
+   `tools/fuzz.py` if the engine has settings worth fuzzing. Write unit tests in the engine crate
+   (the behaviour the spec names) and one render-based measurement per acceptance
+   criterion that needs audio.
+7. **Presets** (optional): `presets/<id>/…`, returned by `factory()`.
 
 ## 3. Rules that keep the kit reusable
 

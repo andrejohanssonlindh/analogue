@@ -7,9 +7,21 @@
 //! live controls (global, performance, extended), then actions (buttons such as retune).
 //! Ids are the instrument's `controls.json` ids.
 
+use crate::params::ControlInfo;
+
 pub trait Instrument: Sized {
+    /// Short id: the patch format is `<ID>-patch` (tools/instruments.py).
+    const ID: &'static str;
+    /// Programmable controls in patch order (the generated `params::PATCH_CONTROLS`).
+    const PATCH: &'static [ControlInfo];
+    /// Patch file format version (the generated `params::PATCH_VERSION`).
+    const PATCH_VERSION: u32;
     /// Controls stored in a program (the first `PATCH_COUNT` indices).
-    const PATCH_COUNT: usize;
+    const PATCH_COUNT: usize = Self::PATCH.len();
+    /// Default power-on warm-up for offline renders, seconds (render `--settle-s`).
+    const SETTLE_S: f64 = 0.0;
+    /// Seed of offline renders when none is given (render `--seed`).
+    const DEFAULT_SEED: u64 = 0;
     /// Global settings in index order (e.g. "voices", "slop"): the host sends them as
     /// one array of numbers, see [`Instrument::set_settings`].
     const SETTINGS: &'static [&'static str];
@@ -17,12 +29,26 @@ pub trait Instrument: Sized {
     /// Build the engine at `sample_rate` with every random element from `seed`. `None`
     /// for a rate the engine does not support.
     fn new(sample_rate: f32, seed: u64) -> Option<Self>;
+    /// Build with global settings applied from the start (offline renders). The default
+    /// builds, then applies them; an engine whose construction depends on a setting
+    /// (e.g. random start values drawn only when slop > 0) overrides it.
+    fn with_settings(sample_rate: f32, seed: u64, settings: &[f32]) -> Option<Self> {
+        let mut e = Self::new(sample_rate, seed)?;
+        e.set_settings(settings);
+        Some(e)
+    }
     /// Number of controls (patch + live + actions).
     fn param_count() -> usize;
     /// Id of control `i`, `None` past the end.
     fn param_id(i: usize) -> Option<&'static str>;
+    /// True for an action control (a button: setting it runs it).
+    fn is_action(i: usize) -> bool;
+    /// Index of a control id.
+    fn index_of(id: &str) -> Option<usize> {
+        (0..Self::param_count()).find(|&i| Self::param_id(i) == Some(id))
+    }
     /// Power-on warm-up: run for `seconds` with the output discarded.
-    fn settle(&mut self, seconds: f32);
+    fn settle(&mut self, seconds: f64);
     /// Set control `i` (an action runs; its value is ignored). `value` is finite.
     /// Returns false for an unknown index.
     fn set(&mut self, i: usize, value: f32) -> bool;
@@ -37,6 +63,11 @@ pub trait Instrument: Sized {
     fn set_settings(&mut self, values: &[f32]);
     /// Setting `k` after clamping; NaN past the end.
     fn setting(&self, k: usize) -> f32;
+    /// Accepted range of setting `k` (tools reject values outside it); `None` if any
+    /// finite value is accepted.
+    fn setting_range(_k: usize) -> Option<(f32, f32)> {
+        None
+    }
     /// Render mono frames into `out`.
     fn process(&mut self, out: &mut [f32]);
 }

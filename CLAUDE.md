@@ -83,10 +83,11 @@ Feature decisions may be three lines.
 - Python: use `py -3` (the launcher; plain `py` follows `#!/usr/bin/env python3` shebangs to a broken Store alias). `python`/`python3` are not on PATH; inside an activated venv, `python` works.
 - Python env: `py -3 -m venv .venv` then `.venv/Scripts/python -m pip install -r requirements.txt`; analysis code and pytest run with `.venv/Scripts/python`.
 - All checks: `py -3 tools/check.py`. pytest runs one process per test file in parallel; `cargo test` uses opt-level 2.
-- Render (Fivefold): `cargo run -p render --release -- --patch <json> --events <json> --out <wav>` (options: `--sample-rate`, `--voices`, `--seed`, `--slop`, `--settle-s`, `--dump-patch`; patch = versioned format, e.g. spec/init_patch.json; events may also be `set` (any control id) and `retune`)
-- Patch model: after editing spec/controls.json run `py -3 tools/gen_patch.py` (writes crates/engine/src/params.rs, spec/init_patch.json and web/src/instruments/fivefold/controls.generated.ts; a test fails if they are stale)
+- Render: `cargo run -p render --release -- --patch <json> --events <json> --out <wav>` (options: `--instrument <id>` (default fivefold), `--sample-rate`, `--seed`, `--settle-s`, `--dump-patch`, `--setting name=value` and the shorthands `--voices`, `--slop`, `--quality`, `--stepped`, `--velocity`, `--a4`; patch = versioned format, e.g. spec/init_patch.json; events: `note_on`, `note_off`, `set` (any control id), `action` (button id) and `retune`)
+- Instruments and their paths: `tools/instruments.py` (gen_patch, build_wasm, fuzz and parity take `--instrument <id>`)
+- Patch model: after editing an instrument's controls.json run `py -3 tools/gen_patch.py [--instrument <id>]` (for Fivefold: crates/engine/src/params.rs, spec/init_patch.json, web/src/instruments/fivefold/controls.generated.ts; a test fails if they are stale)
 - Web dev server: `npm --prefix web run dev` (lander at `/`, Fivefold at `/fivefold/`)
-- WASM build: `py -3 tools/build_wasm.py` (cargo build `-p wasm --target wasm32-unknown-unknown --profile wasm-release`, SIMD via .cargo/config.toml, copied to web/public/wasm/fivefold.wasm); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
+- WASM build: `py -3 tools/build_wasm.py [--instrument <id>]` (cargo build of each instrument's WASM crate, `--target wasm32-unknown-unknown --profile wasm-release`, SIMD via .cargo/config.toml, copied to web/public/wasm/<id>.wasm); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
 - Filter audition renders (web/public/audition/filter/): `.venv/Scripts/python tools/filter_audition.py`
 - Listening page renders (web/public/audition/presets/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (page: web/audition/index.html)
 - WASM real-time factor, alone (check.py step web-cpu): `npm --prefix web run test:cpu`

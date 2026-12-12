@@ -9,30 +9,7 @@
 /// Patch format version (`version` in the JSON, tools/patch_model.py).
 pub const PATCH_VERSION: u32 = 1;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    Knob,
-    Wheel,
-    Switch,
-    Pedal,
-}
-
-/// One control's range, default and stored resolution (0 = continuous).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ControlInfo {
-    pub id: &'static str,
-    pub kind: Kind,
-    pub min: f32,
-    pub max: f32,
-    pub default: f32,
-    pub levels: u16,
-}
-
-impl ControlInfo {
-    pub fn is_switch(&self) -> bool {
-        matches!(self.kind, Kind::Switch | Kind::Pedal)
-    }
-}
+pub use kit::params::{ControlInfo, Kind, quantise};
 
 /// Programmable controls, in controls.json order.
 pub const PATCH_CONTROLS: [ControlInfo; 46] = [
@@ -735,17 +712,6 @@ pub fn code(knob: f32) -> u8 {
     libm::roundf(knob.clamp(0.0, 10.0) * 12.0) as u8
 }
 
-/// A value snapped to the control's stored resolution (identity if continuous).
-pub fn quantise(info: &ControlInfo, v: f32) -> f32 {
-    let v = v.clamp(info.min, info.max);
-    if info.levels < 2 {
-        return v;
-    }
-    let steps = f32::from(info.levels - 1);
-    let c = libm::roundf((v - info.min) / (info.max - info.min) * steps);
-    info.min + c * (info.max - info.min) / steps
-}
-
 /// Indices into `PATCH_CONTROLS` of the knobs (continuous controls), in order.
 pub const PATCH_KNOBS: [usize; 24] = [
     0, 1, 5, 9, 15, 19, 20, 21, 25, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43,
@@ -827,7 +793,7 @@ pub enum SetResult {
     Unknown,
 }
 
-/// Set one value by controls.json id, clamped to the panel range. Does not allocate.
+/// Set one value by spec/controls.json id, clamped to the panel range. Does not allocate.
 pub fn set(patch: &mut Patch, live: &mut Live, id: &str, v: f32) -> SetResult {
     match id {
         "pmod_filt_env" => {

@@ -187,3 +187,7 @@ which HUMAN tasks are waiting. -->
 2026-12-12 M2 done: crates/kit + web/src/kit, WASM ABI 4 (inst_*), Fivefold as first instrument; cargo 199 + web chromium 91 green (D-057)
 2026-12-12 M3 done: lander at /, Fivefold at /fivefold/; lander and Pages tests pass
 2026-12-12 M4 done: Kettle plan (docs/instruments/kettle/PLAN.md), phases K0–K5 in TASKS
+2026-12-12 K0.0 user approved the Kettle plan ("Yes, start K0")
+2026-12-12 K0.1 done: tools/instruments.py registry; gen_patch/patch_model per instrument; kit::params (ControlInfo, Kind, quantise) shared; toy-instrument test generates params.rs, init patch, TS table
+2026-12-12 K0.2 done: kit::Instrument gains ID/PATCH/PATCH_VERSION/SETTLE_S/DEFAULT_SEED/with_settings/is_action/setting_range; render CLI generic (--instrument, --setting, action events): 5 Fivefold cases bit-identical to the old binary; build_wasm, fuzz (--instrument, SETTINGS_MAKERS), parity per instrument
+2026-12-12 K0.3 done: web/tests/instrument-ui.spec.ts over every lander instrument (20 tests per instrument per browser, chromium + webkit green); duplicate Fivefold panel/a11y/mobile checks removed

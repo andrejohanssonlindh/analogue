@@ -226,3 +226,84 @@ fn dump_patch_writes_canonical_form() {
     assert_eq!(v["params"]["unison"], serde_json::json!(true));
     assert_eq!(v["format"], "fivefold-patch");
 }
+
+/// Render with extra flags; the WAV's samples, or stderr on failure.
+fn render_with(name: &str, events: &str, flags: &[&str]) -> Result<Vec<f32>, String> {
+    let patch = write(&format!("{name}.patch.json"), &patch(&[]));
+    let events = write(&format!("{name}.events.json"), events);
+    let out = scratch(&format!("{name}.wav"));
+    let mut args: Vec<&std::ffi::OsStr> = vec![
+        "--patch".as_ref(),
+        patch.as_os_str(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+        "--settle-s".as_ref(),
+        "0.1".as_ref(),
+    ];
+    args.extend(flags.iter().map(|f| -> &std::ffi::OsStr { f.as_ref() }));
+    let o = run(&args);
+    if !o.status.success() {
+        return Err(String::from_utf8_lossy(&o.stderr).into_owned());
+    }
+    Ok(hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect())
+}
+
+#[test]
+fn generic_settings_and_actions_match_the_shorthands() {
+    // K0.2: --setting name=value is the same as the shorthand flag.
+    let a = render_with(
+        "sh1",
+        NOTE,
+        &["--voices", "1", "--quality", "2", "--a4", "415"],
+    )
+    .unwrap();
+    let b = render_with(
+        "sh2",
+        NOTE,
+        &[
+            "--setting",
+            "voices=1",
+            "--setting",
+            "quality=2",
+            "--setting",
+            "a4_hz=415",
+        ],
+    )
+    .unwrap();
+    assert_eq!(a, b);
+    // An "action" event is the same as the "retune" shorthand.
+    let ev = |kind: &str| {
+        format!(
+            r#"{{ "duration_s": 0.3, "events": [ {{ "t": 0.0, "type": "note_on", "note": 60 }},
+                 {{ "t": 0.1, {kind} }} ] }}"#
+        )
+    };
+    let r1 = render_with("act1", &ev(r#""type": "retune""#), &[]).unwrap();
+    let r2 = render_with("act2", &ev(r#""type": "action", "id": "retune""#), &[]).unwrap();
+    assert_eq!(r1, r2);
+}
+
+#[test]
+fn rejects_unknown_instruments_settings_and_out_of_range_values() {
+    let e = render_with("bad1", NOTE, &["--instrument", "nope"]).unwrap_err();
+    assert!(
+        e.contains("unknown instrument") && e.contains("fivefold"),
+        "{e}"
+    );
+    let e = render_with("bad2", NOTE, &["--setting", "colour=1"]).unwrap_err();
+    assert!(e.contains("no setting"), "{e}");
+    let e = render_with("bad3", NOTE, &["--voices", "11"]).unwrap_err();
+    assert!(e.contains("out of range"), "{e}");
+    let ev = r#"{ "duration_s": 0.1, "events": [ { "t": 0.0, "type": "action", "id": "filter_cutoff" } ] }"#;
+    let e = render_with("bad4", ev, &[]).unwrap_err();
+    assert!(e.contains("no action"), "{e}");
+    let ev = r#"{ "duration_s": 0.1, "events": [ { "t": 0.0, "type": "set", "id": "retune", "value": 1 } ] }"#;
+    let e = render_with("bad5", ev, &[]).unwrap_err();
+    assert!(e.contains("retune is an action"), "{e}");
+}
