@@ -41,6 +41,8 @@ use dsp::rng::Rng;
 use dsp::softsat::{MIXER_LIMIT_V, saturate, soft_limit};
 use dsp::vco::{Vco, hz_from_volts, linear_fm_hz};
 use jacks::Gate;
+use kit::gate::Pulse;
+use kit::midiclock::{ClockEvent, MidiClock};
 
 /// `hits` wraps here so the indicator stays an exact f32 integer.
 const HITS_MASK: u32 = (1 << 24) - 1;
@@ -202,10 +204,8 @@ pub struct Engine {
     midi_channel: f32,
     /// Clock source setting: 0 internal (TEMPO), 1 MIDI clock.
     clock_source: f32,
-    /// MIDI clock ticks since the last step, and whether the next tick is the first after
-    /// a MIDI start (it plays the first step).
-    midi_ticks: u32,
-    midi_first: bool,
+    /// The MIDI clock follower (kit::midiclock; the first tick after START plays step 1).
+    midi_clock: MidiClock,
     targets: Targets,
     smooth: Smoothers,
     vco1: Vco,
@@ -230,9 +230,8 @@ pub struct Engine {
     bay: PatchBay<{ jacks::INPUTS }, { jacks::OUTPUTS }>,
     /// Output jacks at the last oversampled sample, volts.
     outs: [f32; jacks::OUTPUTS],
-    /// Oversampled samples left of the TRIGGER output pulse, and its length.
-    trig_left: u32,
-    trig_len: u32,
+    /// The TRIGGER output pulse (oversampled samples).
+    trig: Pulse,
     gate_trigger: Gate,
     /// Voice triggers so far, modulo 2^24 (indicator `hits`).
     hits: u32,
@@ -263,8 +262,7 @@ impl Engine {
             live,
             midi_channel: 0.0,
             clock_source: 0.0,
-            midi_ticks: 0,
-            midi_first: false,
+            midi_clock: MidiClock::new(),
             targets,
             smooth: Smoothers::new(&targets, fs_os),
             vco1: Vco::new(fs_os, rng.next_f32()),
@@ -284,12 +282,11 @@ impl Engine {
             step_vel: 1.0,
             bay: PatchBay::new(),
             outs: [0.0; jacks::OUTPUTS],
-            trig_left: 0,
-            trig_len: libm::roundf(jacks::TRIGGER_OUT_S * fs_os).max(1.0) as u32,
-            gate_trigger: Gate::default(),
+            trig: Pulse::new(jacks::TRIGGER_OUT_S, fs_os),
+            gate_trigger: jacks::gate(),
             hits: 0,
-            gate_run: Gate::default(),
-            gate_clock: Gate::default(),
+            gate_run: jacks::gate(),
+            gate_clock: jacks::gate(),
         };
         e.apply_patch();
         e
@@ -366,44 +363,38 @@ impl Engine {
         if !self.midi_clocked() {
             return;
         }
-        match status {
-            0xFA => {
+        // A cable at ADV/CLOCK replaces the MIDI clock as it replaces TEMPO (D-066).
+        if status == 0xF8 && !(self.live.run && !self.bay.is_patched(jacks::IN_ADV_CLOCK)) {
+            return;
+        }
+        let k = (libm::roundf(self.live.clock_scale) as usize).min(SCALE_TICKS.len() - 1);
+        match self.midi_clock.message(status, SCALE_TICKS[k] as f32) {
+            ClockEvent::Start => {
                 self.seq.reset();
                 self.seq.set_running(true, false);
                 self.live.run = true;
-                self.midi_ticks = 0;
-                self.midi_first = true;
                 self.go_to_step(0, false);
             }
-            0xFB => {
+            ClockEvent::Continue => {
                 self.seq.set_running(true, false);
                 self.live.run = true;
                 let i = self.seq.step();
                 self.go_to_step(i, false); // the step's pitch and velocity, after any note
             }
-            0xFC => {
+            ClockEvent::Stop => {
                 self.seq.set_running(false, false);
                 self.live.run = false;
-                self.midi_first = false;
             }
-            // A cable at ADV/CLOCK replaces the MIDI clock as it replaces TEMPO (D-066).
-            0xF8 if self.live.run && !self.bay.is_patched(jacks::IN_ADV_CLOCK) => {
-                if self.midi_first {
-                    self.midi_first = false;
-                    self.midi_ticks = 0;
-                    let i = self.seq.step();
-                    self.go_to_step(i, true);
-                    return;
-                }
-                let k = (libm::roundf(self.live.clock_scale) as usize).min(SCALE_TICKS.len() - 1);
-                self.midi_ticks += 1;
-                if self.midi_ticks >= SCALE_TICKS[k] {
-                    self.midi_ticks = 0;
-                    let i = self.seq.advance();
-                    self.go_to_step(i, true);
-                }
+            ClockEvent::Downbeat => {
+                let i = self.seq.step();
+                self.go_to_step(i, true);
             }
-            _ => {}
+            // Whole ticks per step: every boundary is on a tick.
+            ClockEvent::Step | ClockEvent::StepIn(_) => {
+                let i = self.seq.advance();
+                self.go_to_step(i, true);
+            }
+            ClockEvent::None => {}
         }
     }
 
@@ -419,8 +410,8 @@ impl Engine {
     pub fn disconnect(&mut self, inp: usize) {
         self.bay.disconnect(inp);
         match inp {
-            jacks::IN_TRIGGER => self.gate_trigger = Gate::default(),
-            jacks::IN_ADV_CLOCK => self.gate_clock = Gate::default(),
+            jacks::IN_TRIGGER => self.gate_trigger = jacks::gate(),
+            jacks::IN_ADV_CLOCK => self.gate_clock = jacks::gate(),
             jacks::IN_RUN_STOP if self.gate_run.edge(0.0) == Some(false) => {
                 self.seq.set_running(false, false);
                 self.live.run = false;
@@ -460,7 +451,7 @@ impl Engine {
         self.step_v = pitch_v;
         self.step_vel = vel;
         if play {
-            self.trig_left = self.trig_len;
+            self.trig.fire();
             if !self.bay.is_patched(jacks::IN_TRIGGER) {
                 self.hit(self.velocity_in());
             }
@@ -516,7 +507,7 @@ impl Engine {
         }
         self.step_v = (f32::from(note.min(127)) - f32::from(PITCH_REF_NOTE)) / 12.0;
         self.step_vel = f32::from(velocity.min(127)) / 127.0;
-        self.trig_left = self.trig_len;
+        self.trig.fire();
         self.hit(self.step_vel);
     }
 
@@ -583,7 +574,7 @@ impl Engine {
         );
         let y = self.ladder.process(mix);
         let vca = y * (ea + vca_cv).clamp(0.0, 1.0) * t.volume;
-        self.trig_left = self.trig_left.saturating_sub(1);
+        let trig_high = self.trig.tick();
         self.outs = [
             vca,
             ea * jacks::EG_OUT_V,
@@ -591,11 +582,7 @@ impl Engine {
             ev * jacks::EG_OUT_V,
             s1,
             s2,
-            if self.trig_left > 0 {
-                jacks::TRIGGER_OUT_V
-            } else {
-                0.0
-            },
+            if trig_high { jacks::TRIGGER_OUT_V } else { 0.0 },
             self.step_vel * jacks::VELOCITY_FULL_V,
             self.step_v,
         ];

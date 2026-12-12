@@ -283,3 +283,16 @@ button {
     flex-direction: column;
   }
 }
+
+/* The slot the computer keys play (R3a). */
+.slot[data-keys="true"] .slot-head h2::after {
+  content: "Keys";
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e0a23a;
+  color: #111;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+}

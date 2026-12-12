@@ -14,8 +14,6 @@ export interface ModuleInfo {
   kind: string;
   /** Has an engine (else panel only). */
   playable: boolean;
-  /** At most one of it in the rack (its programs view uses page-unique ids). */
-  single?: boolean;
   def?: {
     sections: readonly SectionDef[];
     controls: readonly ControlDef[];
@@ -37,7 +35,7 @@ const table = (t: {
 });
 
 export const MODULES: readonly ModuleInfo[] = [
-  { id: "kettle", name: "Kettle", kind: "percussion synth, 8-step sequencer", playable: true, single: true },
+  { id: "kettle", name: "Kettle", kind: "percussion synth, 8-step sequencer", playable: true },
   { id: "skillet", name: "Skillet", kind: "mono synth, 32-step sequencer (panel only)", playable: false, def: table(skillet) },
   { id: "colander", name: "Colander", kind: "subharmonic polyrhythm synth (panel only)", playable: false, def: table(colander) },
   { id: "whisk", name: "Whisk", kind: "generative dual-sequence synth (panel only)", playable: false, def: table(whisk) },

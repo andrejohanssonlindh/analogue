@@ -79,6 +79,7 @@ test("Kettle's page draws the panel at the original's places on desktop", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./kettle/");
   check("kettle", await measure(page, "body"));
+  await expect(page.locator(".panel-face")).not.toHaveAttribute("style", /--strip/); // no extras strip (D-078)
   // The step lights sit over their pitch knobs.
   const lights = await page
     .locator(".step-light")

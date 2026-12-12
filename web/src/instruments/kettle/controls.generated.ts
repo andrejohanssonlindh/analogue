@@ -331,7 +331,11 @@ export const CONTROLS: readonly ControlDef[] = [
         "White"
       ],
       "top": "on"
-    }
+    },
+    "at": [
+      148.0,
+      40.5
+    ]
   },
   {
     "id": "vcf_cutoff",
@@ -596,7 +600,13 @@ export const CONTROLS: readonly ControlDef[] = [
       "curve": "stepped",
       "at_min": 0,
       "at_max": 5
-    }
+    },
+    "size": "small",
+    "at": [
+      18.6,
+      108.8
+    ],
+    "legend": "SCALE"
   },
   {
     "id": "pitch_1",

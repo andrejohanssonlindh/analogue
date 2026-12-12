@@ -17,6 +17,8 @@ export interface ProgramsOptions {
   /** A compact dropdown: the head is a button that opens the list and actions over the
    * page (closed again by choosing a program, Escape or a click outside). */
   dropdown?: boolean;
+  /** Appended to the view's element ids, for several views on one page (the rack). */
+  idSuffix?: string;
 }
 
 export class ProgramsView {
@@ -39,20 +41,22 @@ export class ProgramsView {
     private readonly bay?: CableHost,
     private readonly opts: ProgramsOptions = {},
   ) {
+    const x = opts.idSuffix ?? "";
     this.root = document.createElement("section");
-    this.root.id = "programs";
+    this.root.id = `programs${x}`;
+    this.root.className = "programs";
     this.root.setAttribute("aria-label", "Programs");
     const head = `
         <span class="prog-title">Program</span>
-        <span id="program-name">Init</span>
-        <span id="program-edited" class="prog-edited" hidden>edited</span>`;
+        <span id="program-name${x}" class="program-name">Init</span>
+        <span id="program-edited${x}" class="prog-edited" hidden>edited</span>`;
     this.root.innerHTML = `
       ${
         opts.dropdown
-          ? `<button type="button" id="program-toggle" class="prog-head" aria-expanded="false" aria-controls="program-body">${head}<span class="prog-caret" aria-hidden="true">▾</span></button>`
+          ? `<button type="button" id="program-toggle${x}" class="prog-head program-toggle" aria-expanded="false" aria-controls="program-body${x}">${head}<span class="prog-caret" aria-hidden="true">▾</span></button>`
           : `<div class="prog-head">${head}</div>`
       }
-      <div class="prog-body" id="program-body"${opts.dropdown ? " hidden" : ""}>
+      <div class="prog-body" id="program-body${x}"${opts.dropdown ? " hidden" : ""}>
         <div class="prog-browse">
           <input type="search" aria-label="Search programs" placeholder="Search programs" />
           <div class="prog-list" role="listbox" aria-label="Programs"></div>
@@ -60,17 +64,17 @@ export class ProgramsView {
         <div class="prog-actions">
           <input type="text" aria-label="Program name" placeholder="Name" maxlength="60" />
           <div class="prog-buttons"></div>
-          <input id="program-import" type="file" accept=".json,application/json" hidden />
-          <p id="program-status" role="status"></p>
+          <input id="program-import${x}" class="program-import" type="file" accept=".json,application/json" hidden />
+          <p id="program-status${x}" class="program-status" role="status"></p>
         </div>
       </div>`;
     this.listEl = this.root.querySelector(".prog-list")!;
-    this.nameEl = this.root.querySelector("#program-name")!;
-    this.editedEl = this.root.querySelector("#program-edited")!;
-    this.statusEl = this.root.querySelector("#program-status")!;
+    this.nameEl = this.root.querySelector(".program-name")!;
+    this.editedEl = this.root.querySelector(".prog-edited")!;
+    this.statusEl = this.root.querySelector(".program-status")!;
     this.search = this.root.querySelector('input[type="search"]')!;
     this.nameInput = this.root.querySelector('input[type="text"]')!;
-    const file = this.root.querySelector<HTMLInputElement>("#program-import")!;
+    const file = this.root.querySelector<HTMLInputElement>(".program-import")!;
     const bar = this.root.querySelector(".prog-buttons")!;
     const add = (label: string, fn: () => void) => {
       const b = document.createElement("button");
@@ -100,7 +104,7 @@ export class ProgramsView {
   /** Dropdown mode: the head button toggles the body; Escape or a click outside closes. */
   private dropdown(): void {
     this.root.classList.add("prog-dropdown");
-    const toggle = this.root.querySelector<HTMLButtonElement>("#program-toggle")!;
+    const toggle = this.root.querySelector<HTMLButtonElement>(".program-toggle")!;
     const body = this.root.querySelector<HTMLElement>(".prog-body")!;
     toggle.addEventListener("click", () => this.open(body.hidden !== false));
     this.root.addEventListener("keydown", (e) => {
@@ -117,7 +121,7 @@ export class ProgramsView {
 
   /** Open or close the dropdown (no-op without one). */
   open(on: boolean): void {
-    const toggle = this.root.querySelector<HTMLButtonElement>("#program-toggle");
+    const toggle = this.root.querySelector<HTMLButtonElement>(".program-toggle");
     if (!toggle) return;
     this.root.querySelector<HTMLElement>(".prog-body")!.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));

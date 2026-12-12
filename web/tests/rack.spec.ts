@@ -27,8 +27,8 @@ test("slots fill from the picker, keep across reloads, and empty again", async (
   await expect(page.locator(".slot-pick")).toHaveCount(4);
   await page.getByRole("button", { name: "Put Kettle in slot 1" }).click();
   await expect(slot(page, 0)).toHaveAttribute("data-module", "kettle");
-  // One Kettle at a time: the other pickers offer it disabled.
-  await expect(page.getByRole("button", { name: "Put Kettle in slot 2" })).toBeDisabled();
+  // Any module in any number of slots (R3a).
+  await expect(page.getByRole("button", { name: "Put Kettle in slot 2" })).toBeEnabled();
   await page.getByRole("button", { name: "Put Whisk in slot 2" }).click();
   await page.reload();
   await expect(slot(page, 0)).toHaveAttribute("data-module", "kettle");
@@ -83,3 +83,35 @@ for (const [id, t] of Object.entries(PREVIEWS)) {
     await expect(s.locator(".pb-list li")).toHaveCount(1);
   });
 }
+
+test("several Kettles: each has its own programs and panel; computer keys follow the last one touched", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await fillAll(page, ["kettle", "kettle", "kettle", null]);
+  await page.reload();
+  for (let i = 0; i < 3; i++) await expect(slot(page, i)).toHaveAttribute("data-module", "kettle");
+  // Computer keys start on the first playable slot.
+  await expect(slot(page, 0)).toHaveAttribute("data-keys", "true");
+  // Page-unique ids: no duplicates anywhere.
+  const dupes = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(dupes).toEqual([]);
+  // Their panels are independent.
+  const cutoff = (i: number) => slot(page, i).locator('[data-control="vcf_cutoff"]');
+  const before = await cutoff(1).getAttribute("aria-valuenow");
+  await cutoff(0).focus();
+  await page.keyboard.press("End");
+  await expect(cutoff(0)).toHaveAttribute("aria-valuenow", (await cutoff(0).getAttribute("aria-valuemax"))!);
+  await expect(cutoff(1)).toHaveAttribute("aria-valuenow", before!);
+  // Each programs dropdown opens its own list.
+  await slot(page, 2).locator(".prog-head").click();
+  await expect(slot(page, 2).locator(".prog-body")).toBeVisible();
+  await expect(slot(page, 0).locator(".prog-body")).toBeHidden();
+  // Computer keys follow the last slot touched.
+  await expect(slot(page, 2)).toHaveAttribute("data-keys", "true");
+  await slot(page, 1).locator(".panel").click({ position: { x: 5, y: 5 } });
+  await expect(slot(page, 1)).toHaveAttribute("data-keys", "true");
+  await expect(slot(page, 2)).not.toHaveAttribute("data-keys", "true");
+});
+

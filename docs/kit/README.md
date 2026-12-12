@@ -28,6 +28,11 @@ web/<id>/index.html    one page per instrument
 | `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
 | `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
 | `stepseq::StepSeq<N>` | Step sequencer clock: `N` steps, internal rate (may change every sample), run/stop (start with or without playing the current step), advance, trigger, external clock edges; each step's start reported with its sub-sample time. | The engine owns the step values (pitch, velocity, ...). |
+| `gate::{Gate, Pulse}` | Gate and trigger inputs with hysteresis (default 2.5 V on, 1 V off); fixed-length trigger pulses set in seconds (J1). | |
+| `law::Law` | Panel units to physical values (linear or exp between two ends); with feature `check`, `check_laws` compares an instrument's laws with its controls.json in tests (J1). | |
+| `midiclock::MidiClock` | MIDI or analog clock follower: START/CONTINUE/STOP, ticks per step possibly fractional (a step between ticks comes as `StepIn(fraction)`), tick-period estimate and timeout (J2). | The instrument maps the events to its sequencer. |
+| `mono::MonoNotes` | Monophonic note priority (last, low, high) over 16 held keys, with legato (J3). | |
+| `quantize::Scale` | Quantizes 1 V/oct voltages to a cent table above a root; ties go down (J9). | The scales are the instrument's. |
 | `patchbay::PatchBay<I, O>` | Cables from `O` outputs to `I` inputs: one cable per input, fan-out allowed; an unpatched input reads its normal. Inputs read the outputs of the previous sample, so any cable (feedback too) evaluates. | The engine supplies each input's normal and fills the outputs array each sample. |
 | `params` | `ControlInfo`, `Kind` and `quantise`, shared by the generated parameter tables. | |
 
@@ -43,7 +48,7 @@ the circuit does.
 | `expconv`, `pitch`, `drift` | 1 V/oct exponential converter with tracking error; pitch CV summing; slow drift |
 | `filter`, `filter_cv`, `oversample` | 4-pole OTA ladder (linear and nonlinear, `NlLadder4xN` for SIMD voices); cutoff control law; 2x/4x halfband oversampling |
 | `env` | CEM3310-style ADSR (RC segments) |
-| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine, HP resonance window |
+| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
 | `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |

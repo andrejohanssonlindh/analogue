@@ -83,6 +83,8 @@ and golden-file regenerations need an entry here first.
 - D-075 Desktop look (scale knobs, levers, grid bays), the rack, panel-only instruments (L2, R1, V1, 2026-12-12)
 - D-076 Kettle checked against the original's manual (K1.1a, 2026-12-12)
 - D-077 Panels drawn at the original's places; push buttons; cable list as a dropdown (L3–L6, 2026-12-12)
+- D-078 Kettle's two clone extras placed in free panel space (L7, 2026-12-12)
+- D-079 Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12)
 
 ---
 
@@ -2110,4 +2112,14 @@ Choice and reason: cite KM on every control and jack from the original; remove t
 Options considered: (a) keep flowing sections in rows and tune gaps by hand per instrument; (b) a hand-made grid per instrument; (c) each control's centre measured from the owner's manual's vector panel drawing (controls.json `layout` with the panel size and where the bay starts, `at` per control in mm, `frame` for printed frames) and the kit drawing every control at its place, to scale.
 Evidence: the user found Skillet, Whisk and Colander dense in places and empty in others (rows of unequal sections). Measured from the drawings (PyMuPDF paths): Kettle p.8 304.8 × 129.1 mm, 42/44 placed (the two clone extras have no place); Skillet p.10 128.8 mm, 43/43; Colander p.6 120.6 mm (the drawing is about 6 % short of 3U; kept as drawn), 56/56, 8 printed frames; Whisk p.12 128.8 mm, 45/45. tests: web/tests/panel-layout.spec.ts — every face within 0.5 mm of its place, no faces or labels overlapping, all four in the rack within 3440 × 1392.
 Choice and reason: (c). The originals' spacing is the cure for uneven density, and the numbers are measured, not chosen. Faces scale with the panel (CSS `--mm` from a container width): knob = min(15 mm, 0.72 × closest knob spacing), small knobs 0.72 of that, caps min(7.5 mm, 0.6 × closest button spacing), levers min(7 mm, 0.5 × closest lever spacing). The drawn legend is the printed one when shorter than our label (`legend`, from label_hw), in capitals; the accessible name is unchanged. Controls the original lacks (clone extras) are drawn in a strip under the face and stay in their sections. Drawing applies above the kit's phone breakpoint (`place` option, default "(min-width: 901px) and (min-height: 501px)"); phones keep swipe pages. Push buttons (L3): one style for momentary and latching buttons in the desktop look, a round cap with the label below, latching ones with a light (above the cap in rows, at the cap's corner when drawn to scale). The cable list (L4) is a dropdown ("Cables: n") and the status line is for screen readers only (patch bay option `menu`).
+
+## D-078 Kettle's two clone extras placed in free panel space (L7, 2026-12-12)
+Options considered: a strip under the face (D-077; costs a whole row of height); places in free space on the face.
+Evidence: the user asked to move Pink/White and Clock Scale up so the bottom strip goes. Free spots on the measured face: right of NOISE/EXT LEVEL (148.0, 40.5 mm; nearest neighbours 16.5 mm and more) and under TRIGGER (18.6, 108.8 mm; 18.1 mm to RUN).
+Choice and reason: Pink/White beside the noise level it colours, Clock Scale (a small knob) beside the clock controls. These `at` values are ours, not measured; the strip stays in the kit for future extras.
+
+## D-079 Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12)
+Options considered: keys to a chosen slot via a menu; keys to every playable slot at once; keys to the playable slot last touched (pointer or focus), marked "Keys".
+Evidence: the user asked for several of one instrument. The only obstacle was the programs view's page-unique ids; it now takes an id suffix (rack: "-slot<n>") and its CSS keys on classes. rack.spec: three Kettles, no duplicate ids, independent panels and program lists.
+Choice and reason: last touched, because it needs no extra control and follows where the user is working; the "Keys" badge shows the target. A floating keyboard aimed at a slot stays in R3.
 

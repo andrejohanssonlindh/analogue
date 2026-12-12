@@ -2,37 +2,10 @@
 //! A test (tests/controls_map.rs) checks every law here against the JSON, so the JSON
 //! stays the single source of truth.
 
-/// Value law of a 0..`max` knob: `at_min` and `at_max` at the ends, exponential or linear.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Law {
-    pub id: &'static str,
-    pub at_min: f32,
-    pub at_max: f32,
-    pub exp: bool,
-    pub panel_max: f32,
-}
-
-impl Law {
-    /// Physical value at panel position `k`.
-    #[inline]
-    pub fn at(&self, k: f32) -> f32 {
-        let t = (k / self.panel_max).clamp(0.0, 1.0);
-        if self.exp {
-            self.at_min * libm::powf(self.at_max / self.at_min, t)
-        } else {
-            self.at_min + (self.at_max - self.at_min) * t
-        }
-    }
-}
+pub use kit::law::Law;
 
 const fn law(id: &'static str, at_min: f32, at_max: f32, exp: bool) -> Law {
-    Law {
-        id,
-        at_min,
-        at_max,
-        exp,
-        panel_max: 10.0,
-    }
+    Law::new(id, at_min, at_max, exp, 10.0)
 }
 
 pub const VCO_DECAY_S: Law = law("vco_decay", 0.001, 6.0, true);

@@ -520,7 +520,11 @@
           "White"
         ],
         "top": "on"
-      }
+      },
+      "at": [
+        148.0,
+        40.5
+      ]
     },
     {
       "id": "vcf_cutoff",
@@ -961,7 +965,12 @@
         "KG",
         "D-059"
       ],
-      "unverified": false
+      "unverified": false,
+      "at": [
+        18.6,
+        108.8
+      ],
+      "size": "small"
     },
     {
       "id": "pitch_1",

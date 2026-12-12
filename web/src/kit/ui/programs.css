@@ -1,5 +1,5 @@
 /* P11.3 Programs view: same palette as the panel. */
-#programs {
+section.programs {
   margin: 0 0 10px;
   padding: 8px 10px;
   border: 1px solid #2c3e4a;
@@ -20,7 +20,7 @@
   text-transform: uppercase;
   color: #a9b4b9;
 }
-#program-name {
+.program-name {
   font-size: 16px;
   font-weight: 600;
 }
@@ -49,8 +49,8 @@
   flex-direction: column;
   gap: 6px;
 }
-#programs input[type="search"],
-#programs input[type="text"] {
+section.programs input[type="search"],
+section.programs input[type="text"] {
   width: 100%;
   box-sizing: border-box;
   min-height: 32px;
@@ -107,14 +107,14 @@
   opacity: 0.45;
   cursor: default;
 }
-#program-status {
+.program-status {
   margin: 0;
   min-height: 1.3em;
   color: #a9b4b9;
 }
 
 /* Dropdown mode (ProgramsOptions.dropdown): a head button, the body over the page. */
-#programs.prog-dropdown {
+section.programs.prog-dropdown {
   position: relative;
   margin: 0;
   padding: 0;
@@ -133,7 +133,7 @@
   cursor: pointer;
   align-items: center;
 }
-.prog-dropdown #program-name {
+.prog-dropdown .program-name {
   font-size: 14px;
 }
 .prog-caret {

@@ -40,7 +40,7 @@ const help = document.createElement("p");
 help.className = "help";
 help.textContent =
   "Fill a slot with an instrument. Left slots have their patch bay on the right, right slots on the left. " +
-  "Computer keys play Kettle while its sequencer is stopped.";
+  "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped.";
 const topbar = document.createElement("header");
 topbar.className = "topbar";
 topbar.append(heading, start, status, help);
@@ -69,19 +69,38 @@ function make(id: string, slot: number): SlotModule {
   return info.playable ? new KettleModule(slot) : new PreviewModule(id, info, slot);
 }
 
+/** The slot the computer keys play: the playable module last touched (R3a). */
+let keysSlot = -1;
+function aim(slot: number): void {
+  if (!(filled[slot] instanceof KettleModule)) return;
+  keysSlot = slot;
+  cells.forEach((c, i) => (c.dataset.keys = String(i === slot)));
+  const m = filled[slot] as KettleModule;
+  router.attach(m.synth);
+}
+function aimFirst(): void {
+  const i = filled.findIndex((m) => m instanceof KettleModule);
+  if (i >= 0) aim(i);
+  else {
+    keysSlot = -1;
+    router.attach(undefined);
+    cells.forEach((c) => (c.dataset.keys = "false"));
+  }
+}
+
 function fill(slot: number, id: string | null): void {
   filled[slot]?.dispose();
-  if (filled[slot] instanceof KettleModule) router.attach(undefined);
   filled[slot] = id ? make(id, slot) : undefined;
+  if (slot === keysSlot || keysSlot < 0) aimFirst();
   render(slot);
   save();
   const m = filled[slot];
   if (m?.attach && ctx && master) void m.attach(ctx, master).then(() => wire(m));
-  for (let i = 0; i < SLOTS; i++) if (i !== slot && !filled[i]) render(i); // "in use" marks
 }
 
 function wire(m: SlotModule): void {
-  if (m instanceof KettleModule) router.attach(m.synth);
+  const i = filled.indexOf(m);
+  if (i === keysSlot) aim(i);
 }
 
 function render(slot: number): void {
@@ -122,10 +141,6 @@ function render(slot: number): void {
     b.querySelector(".pick-name")!.textContent = info.name;
     b.querySelector(".pick-kind")!.textContent = info.kind;
     b.setAttribute("aria-label", `Put ${info.name} in slot ${slot + 1}`);
-    if (info.single && filled.some((f) => f?.id === info.id)) {
-      b.disabled = true;
-      b.title = `${info.name} is already in the rack`;
-    }
     b.addEventListener("click", () => fill(slot, info.id));
     pick.append(b);
   }
@@ -137,16 +152,16 @@ for (let i = 0; i < SLOTS; i++) {
   cell.className = `slot slot-${i % 2 === 0 ? "left" : "right"}`;
   cell.dataset.slot = String(i);
   cell.setAttribute("aria-label", `Slot ${i + 1}`);
+  const slotIndex = i;
+  cell.addEventListener("pointerdown", () => aim(slotIndex));
+  cell.addEventListener("focusin", () => aim(slotIndex));
   cells.push(cell);
   grid.append(cell);
 }
 const saved = load();
-// A single-instance module kept only in its first slot.
-saved.forEach((id, i) => {
-  if (id && byId(id)?.single && saved.indexOf(id) !== i) saved[i] = null;
-});
 saved.forEach((id, i) => (filled[i] = id ? make(id, i) : undefined));
 for (let i = 0; i < SLOTS; i++) render(i);
+aimFirst();
 
 start.addEventListener("click", async () => {
   if (!ctx) {

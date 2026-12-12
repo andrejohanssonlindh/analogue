@@ -9,6 +9,11 @@ description = "Instrument-neutral parts shared by every instrument: voice alloca
 [dependencies]
 dsp = { path = "../dsp" }
 libm = "0.2"
+serde_json = { version = "1", optional = true }
+
+[features]
+# kit::law::check_laws: the controls.json cross-check, for instruments' tests (std).
+check = ["dep:serde_json"]
 
 [lints]
 workspace = true

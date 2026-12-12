@@ -258,3 +258,11 @@ which HUMAN tasks are waiting. -->
 2026-12-12 S0 done: Skillet PLAN (6 phases, 46 tasks) and SPEC (34 UNVERIFIED rows) from the owner's manual and one review
 2026-12-12 C0 done: Colander PLAN (6 phases, 35 tasks) and SPEC (30 UNVERIFIED rows) from the owner's manual and four articles
 2026-12-12 W0 done: Whisk PLAN (6 phases, 37 tasks) and SPEC (36 UNVERIFIED rows) from the owner's manual and two reviews
+2026-12-12 L7 done: Kettle's two clone extras placed in free panel space; no strip under the face (D-078)
+2026-12-12 N1 done: three plans merged into TASKS.md; shared kit phase J (10 tasks + sign-off) first
+2026-12-12 R3a done: any module in any number of rack slots; programs ids per slot; computer keys follow the last slot touched (D-079)
+2026-12-13 J1 done: kit::gate (Gate, Pulse) and kit::law (check_laws behind feature check); Kettle uses them, renders unchanged
+2026-12-13 J2 done: kit::midiclock (fractional ticks per step, StepIn, tick period, timeout); Kettle's MIDI clock on it
+2026-12-13 J3 done: kit::mono MonoNotes (last/low/high priority, 16 held)
+2026-12-13 J9 done: kit::quantize Scale (cent tables above a root)
+2026-12-13 J10 done: LadderConfig with HP Window (D-062 default) or Flat with an LP blend; flat HP no peak, 250 Hz −49 dB at r 0

@@ -36,6 +36,87 @@ pub const HP_RES_WIDTH_OCT: f32 = 1.0;
 /// Highest cutoff as a fraction of the sample rate.
 pub const MAX_FC_RATIO: f32 = 0.45;
 
+/// How the HP mode resonates (J10).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum HpResonance {
+    /// The ladder's feedback, strongest with the cutoff at `centre_hz` and falling off
+    /// over `width_oct` octaves around it, `k_max` at full resonance (D-062).
+    Window {
+        k_max: f32,
+        centre_hz: f32,
+        width_oct: f32,
+    },
+    /// No feedback in HP (no peak at the cutoff); resonance blends the LP output back
+    /// in, `lp_mix` of it at full resonance ("resonance brings back the bass").
+    Flat { lp_mix: f32 },
+}
+
+/// The ladder's laws (J10, planned in D-062). The default is D-062's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LadderConfig {
+    /// Drive scale, volts: tanh(v / scale_v) per transistor pair.
+    pub scale_v: f32,
+    /// LP resonance at which k reaches 4 (self-oscillation), fraction of the travel.
+    pub lp_osc_point: f32,
+    /// LP feedback gain at full resonance.
+    pub lp_k_max: f32,
+    pub hp: HpResonance,
+}
+
+impl Default for LadderConfig {
+    fn default() -> Self {
+        Self {
+            scale_v: SCALE_V,
+            lp_osc_point: LP_OSC_POINT,
+            lp_k_max: LP_K_MAX,
+            hp: HpResonance::Window {
+                k_max: HP_K_MAX,
+                centre_hz: HP_RES_CENTRE_HZ,
+                width_oct: HP_RES_WIDTH_OCT,
+            },
+        }
+    }
+}
+
+impl LadderConfig {
+    /// Feedback gain for resonance `r` (0..1) in `mode` at cutoff `fc_hz`.
+    #[inline]
+    pub fn feedback_k(&self, mode: Mode, r: f32, fc_hz: f32) -> f32 {
+        let r = r.clamp(0.0, 1.0);
+        match (mode, self.hp) {
+            (Mode::LowPass, _) => {
+                if r <= self.lp_osc_point {
+                    4.0 * r / self.lp_osc_point
+                } else {
+                    4.0 + (self.lp_k_max - 4.0) * (r - self.lp_osc_point)
+                        / (1.0 - self.lp_osc_point)
+                }
+            }
+            (
+                Mode::HighPass,
+                HpResonance::Window {
+                    k_max,
+                    centre_hz,
+                    width_oct,
+                },
+            ) => {
+                let oct = libm::log2f(fc_hz.max(1.0) / centre_hz) / width_oct;
+                k_max * r / (1.0 + oct * oct)
+            }
+            (Mode::HighPass, HpResonance::Flat { .. }) => 0.0,
+        }
+    }
+
+    /// The share of the LP output in the HP output at resonance `r`.
+    #[inline]
+    fn hp_lp_mix(&self, r: f32) -> f32 {
+        match self.hp {
+            HpResonance::Flat { lp_mix } => lp_mix * r.clamp(0.0, 1.0),
+            HpResonance::Window { .. } => 0.0,
+        }
+    }
+}
+
 /// Filter mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -43,23 +124,10 @@ pub enum Mode {
     HighPass,
 }
 
-/// Feedback gain for resonance `r` (0..1) in `mode` at cutoff `fc_hz`.
+/// Feedback gain with the default laws (D-062).
 #[inline]
 pub fn feedback_k(mode: Mode, r: f32, fc_hz: f32) -> f32 {
-    let r = r.clamp(0.0, 1.0);
-    match mode {
-        Mode::LowPass => {
-            if r <= LP_OSC_POINT {
-                4.0 * r / LP_OSC_POINT
-            } else {
-                4.0 + (LP_K_MAX - 4.0) * (r - LP_OSC_POINT) / (1.0 - LP_OSC_POINT)
-            }
-        }
-        Mode::HighPass => {
-            let oct = libm::log2f(fc_hz.max(1.0) / HP_RES_CENTRE_HZ) / HP_RES_WIDTH_OCT;
-            HP_K_MAX * r / (1.0 + oct * oct)
-        }
-    }
+    LadderConfig::default().feedback_k(mode, r, fc_hz)
 }
 
 /// tanh(z) / z, 1 at 0.
@@ -75,8 +143,10 @@ fn secant(z: f32) -> f32 {
 /// One transistor ladder.
 #[derive(Clone, Debug)]
 pub struct LadderBjt {
+    cfg: LadderConfig,
     g: f32,
     k: f32,
+    lp_mix: f32,
     mode: Mode,
     /// Trapezoidal states.
     s: [f32; 4],
@@ -88,8 +158,10 @@ pub struct LadderBjt {
 impl Default for LadderBjt {
     fn default() -> Self {
         Self {
+            cfg: LadderConfig::default(),
             g: 0.0,
             k: 0.0,
+            lp_mix: 0.0,
             mode: Mode::LowPass,
             s: [0.0; 4],
             inp: [0.0; 4],
@@ -103,20 +175,31 @@ impl LadderBjt {
         Self::default()
     }
 
+    /// A ladder with other laws (J10).
+    pub fn with_config(cfg: LadderConfig) -> Self {
+        Self {
+            cfg,
+            ..Self::default()
+        }
+    }
+
     /// Cutoff, sample rate, resonance 0..1 and mode.
     #[inline]
     pub fn set(&mut self, fc_hz: f32, fs: f32, resonance: f32, mode: Mode) {
         let r = (fc_hz / fs).clamp(1.0e-7, MAX_FC_RATIO);
         self.g = libm::tanf(core::f32::consts::PI * r);
-        self.k = feedback_k(mode, resonance, fc_hz);
+        self.k = self.cfg.feedback_k(mode, resonance, fc_hz);
+        self.lp_mix = self.cfg.hp_lp_mix(resonance);
         self.mode = mode;
     }
 
     pub fn reset(&mut self) {
-        let (g, k, mode) = (self.g, self.k, self.mode);
+        let (cfg, g, k, lp_mix, mode) = (self.cfg, self.g, self.k, self.lp_mix, self.mode);
         *self = Self::default();
+        self.cfg = cfg;
         self.g = g;
         self.k = k;
+        self.lp_mix = lp_mix;
         self.mode = mode;
     }
 
@@ -124,7 +207,7 @@ impl LadderBjt {
     #[inline]
     pub fn process(&mut self, x_v: f32) -> f32 {
         let (g, k) = (self.g, self.k);
-        let x = x_v / SCALE_V;
+        let x = x_v / self.cfg.scale_v;
         // Stage i, linearised: y_i = (s_i + g a_i in_i) / (1 + g b_i) = p_i + q_i in_i.
         let mut p = [0.0f32; 4];
         let mut q = [0.0f32; 4];
@@ -155,9 +238,10 @@ impl LadderBjt {
         self.y = y;
         let out = match self.mode {
             Mode::LowPass => y[3],
-            Mode::HighPass => u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3],
+            Mode::HighPass if self.lp_mix == 0.0 => u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3],
+            Mode::HighPass => u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3] + self.lp_mix * y[3],
         };
-        out * SCALE_V
+        out * self.cfg.scale_v
     }
 }
 
@@ -184,6 +268,72 @@ mod tests {
             }
         }
         10.0 * (num / den).log10()
+    }
+
+    /// Gain at `hz` for a small sine through a configured ladder, dB.
+    fn gain_cfg_db(cfg: LadderConfig, mode: Mode, fc: f32, r: f32, hz: f32) -> f64 {
+        let mut f = LadderBjt::with_config(cfg);
+        f.set(fc, FS, r, mode);
+        let n = (FS as usize).max((40.0 * FS / hz) as usize);
+        let (mut num, mut den) = (0.0f64, 0.0f64);
+        for i in 0..2 * n {
+            let ph = (f64::from(hz) * i as f64 / f64::from(FS)).fract();
+            let x = 0.01 * (2.0 * std::f64::consts::PI * ph).sin() as f32;
+            let y = f.process(x);
+            if i >= n {
+                num += f64::from(y * y);
+                den += f64::from(x * x);
+            }
+        }
+        10.0 * (num / den).log10()
+    }
+
+    #[test]
+    fn default_config_is_d062() {
+        let c = LadderConfig::default();
+        for r in [0.0, 0.3, 0.8, 0.9, 1.0] {
+            for fc in [100.0, 1000.0, 5000.0] {
+                for m in [Mode::LowPass, Mode::HighPass] {
+                    assert_eq!(c.feedback_k(m, r, fc), feedback_k(m, r, fc));
+                }
+            }
+        }
+        // A configured onset moves self-oscillation: k reaches 4 at 0.7.
+        let early = LadderConfig {
+            lp_osc_point: 0.7,
+            ..c
+        };
+        assert!((early.feedback_k(Mode::LowPass, 0.7, 1000.0) - 4.0).abs() < 1e-6);
+        assert!(early.feedback_k(Mode::LowPass, 0.67, 1000.0) < 4.0);
+    }
+
+    #[test]
+    fn flat_hp_has_no_peak_and_resonance_brings_back_the_bass() {
+        let cfg = LadderConfig {
+            hp: HpResonance::Flat { lp_mix: 0.5 },
+            ..LadderConfig::default()
+        };
+        let fc = 1000.0;
+        // No peak at the cutoff at full resonance: never above the pass band.
+        for hz in [700.0, 1000.0, 1400.0, 2000.0] {
+            let g = gain_cfg_db(cfg, Mode::HighPass, fc, 1.0, hz);
+            assert!(g < 0.6, "{hz} Hz: {g:.2} dB");
+        }
+        // Lows: −48 dB two octaves down at zero resonance, about −6 dB (the LP share) at full.
+        let low0 = gain_cfg_db(cfg, Mode::HighPass, fc, 0.0, 250.0);
+        let low1 = gain_cfg_db(cfg, Mode::HighPass, fc, 1.0, 100.0);
+        eprintln!("flat HP: 250 Hz at r 0 {low0:.1} dB, 100 Hz at r 1 {low1:.1} dB");
+        assert!(low0 < -20.0);
+        assert!((low1 - 20.0 * 0.5f64.log10()).abs() < 1.0);
+        // LP unchanged by the HP choice.
+        assert_eq!(
+            gain_cfg_db(cfg, Mode::LowPass, fc, 0.5, 300.0),
+            gain_db_r(Mode::LowPass, fc, 0.5, 300.0)
+        );
+    }
+
+    fn gain_db_r(mode: Mode, fc: f32, r: f32, hz: f32) -> f64 {
+        gain_cfg_db(LadderConfig::default(), mode, fc, r, hz)
     }
 
     #[test]

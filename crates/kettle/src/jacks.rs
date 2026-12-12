@@ -80,24 +80,10 @@ pub const DECAY_DIAL_PER_V: f32 = 1.0;
 /// VCF MOD input: octaves per volt at NOISE / VCF MOD 10 (D-065).
 pub const VCF_MOD_OCT_PER_V: f32 = 1.0;
 
-/// Edge detector with hysteresis for a gate input.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Gate {
-    high: bool,
-}
+/// Gate inputs: the kit's detector at GATE_HIGH_V / GATE_LOW_V (J1).
+pub type Gate = kit::gate::Gate;
 
-impl Gate {
-    /// Feeds one sample; returns `Some(true)` on a rising edge, `Some(false)` on a fall.
-    #[inline]
-    pub fn edge(&mut self, v: f32) -> Option<bool> {
-        if !self.high && v >= GATE_HIGH_V {
-            self.high = true;
-            Some(true)
-        } else if self.high && v <= GATE_LOW_V {
-            self.high = false;
-            Some(false)
-        } else {
-            None
-        }
-    }
+/// A gate input at Kettle's thresholds.
+pub const fn gate() -> Gate {
+    Gate::new(GATE_HIGH_V, GATE_LOW_V)
 }

@@ -67,7 +67,7 @@ export class KettleModule implements SlotModule {
         s.setCables(cables);
       },
       this.bay,
-      { dropdown: true },
+      { dropdown: true, idSuffix: `-slot${slot + 1}` },
     );
   }
 
