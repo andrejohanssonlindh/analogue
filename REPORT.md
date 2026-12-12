@@ -181,7 +181,6 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- K5.5 Kettle verifier sign-off (open)
 
 ## 6. Known differences from the hardware
 
