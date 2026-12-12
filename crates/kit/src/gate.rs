@@ -78,7 +78,9 @@ impl Gate {
     }
 
     /// Where the last edge crossed its threshold, linearly between the previous sample
-    /// (0.0) and the sample that reported it (1.0): its sub-sample time.
+    /// (0.0) and the sample that reported it (1.0): its sub-sample time. A rise that
+    /// starts above the threshold (a slow ramp ignored for its slope, then a fast step)
+    /// counts from the previous sample (0.0).
     #[inline]
     pub fn edge_time(&self) -> f32 {
         self.at
@@ -94,6 +96,7 @@ impl Gate {
     pub fn reset(&mut self) {
         self.high = false;
         self.prev = 0.0;
+        self.at = 1.0;
     }
 }
 
@@ -196,6 +199,14 @@ mod tests {
         assert_eq!(g.edge(5.0), Some(true));
         let mut g = Gate::default();
         assert_eq!(ramp(500.0, &mut g), 1);
+        // Slow to 3 V (ignored), then a step to 5 V: an edge at the step's start.
+        let mut g = Gate::default().with_min_slope(1000.0, fs);
+        let slow: Vec<_> = (0..=300).map(|n| g.edge(0.01 * n as f32)).collect();
+        assert!(slow.iter().all(|e| e.is_none()));
+        assert_eq!(g.edge(5.0), Some(true));
+        assert_eq!(g.edge_time(), 0.0);
+        g.reset();
+        assert_eq!(g.edge_time(), 1.0);
     }
 
     #[test]

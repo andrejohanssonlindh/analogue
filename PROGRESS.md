@@ -276,3 +276,10 @@ which HUMAN tasks are waiting. -->
 2026-12-13 R2a done: ABI 9 external jack values; Kettle input driven from outside acts as a cable (5 pulses -> 5 hits); renders unchanged pending check
 2026-12-13 J1 completed after verifier FAIL: kit::gate sub-sample edge time (1e-3 sample on a ramp) and opt-in minimum slope (0.5 V/ms ramp ignored, 2 V/ms clocks); kit comments no longer name an instrument; J12/J13 hold the non-blocking findings
 2026-12-13 R2b done: one worklet hosts several engines; cables between them at the block rate; host-audio.spec passes
+2026-12-13 R2c done: rack cables between slots, drawn across the middle, saved, sent to the engine host; rack-cables specs 5 pass (chromium + webkit)
+2026-12-13 R2 done: cables between rack modules (R2a–R2c, D-085)
+2026-12-13 J11 PASS on re-run (2 failed items fixed); gate reset clears edge time, step-from-above edge time 0 tested
+2026-12-13 J12 done: midiclock in samples (< 1 sample, 60-240 BPM), ladder onset sustain test, Kettle ladder config explicit
+2026-12-13 J5a done: programs keep data blocks (save, select, export v3, import, edited flag); programs-data.spec passes
+2026-12-13 R3 done: MIDI channel per rack slot, floating keyboard on the Keys slot; rack-midi.spec passes (chromium + webkit)
+2026-12-13 R4 done: five rack themes, per rack and per slot, kept; axe WCAG clean on each (rack-theme.spec 6 pass)

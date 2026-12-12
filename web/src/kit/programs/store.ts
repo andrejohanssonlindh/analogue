@@ -3,7 +3,7 @@
 // Record workflow with a named, searchable list.
 
 import { instrument, storageKey } from "../instrument";
-import { fromDict, PatchError, toDict, type Cables, type Params } from "./patch";
+import { defaultData, fromDict, PatchError, toDict, type Cables, type Data, type Params } from "./patch";
 
 export interface Program {
   id: string;
@@ -11,6 +11,8 @@ export interface Program {
   params: Params;
   /** Patch bay cables (instruments with jacks; empty otherwise). */
   cables: Cables;
+  /** Data blocks (instruments with InstrumentDef.data, J5a; empty otherwise). */
+  data: Data;
   factory: boolean;
   category?: string;
 }
@@ -19,8 +21,13 @@ export interface Program {
 function factoryPrograms(): Program[] {
   return (instrument().factory?.() ?? []).map((e) => {
     const p = fromDict(e.data);
-    return { id: `factory:${e.file}`, name: p.name, params: p.params, cables: p.cables, factory: true, category: e.category };
+    return { id: `factory:${e.file}`, name: p.name, params: p.params, cables: p.cables, data: p.data, factory: true, category: e.category };
   });
+}
+
+/** A deep copy of data blocks (programs never share arrays with the page). */
+export function copyData(d: Data): Data {
+  return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, [...v]]));
 }
 
 export class ProgramStore {
@@ -32,7 +39,7 @@ export class ProgramStore {
       const raw = JSON.parse(this.storage.getItem(storageKey("programs.v1")) ?? "[]") as { id: string; patch: unknown }[];
       for (const r of raw) {
         const p = fromDict(r.patch);
-        this.user.push({ id: r.id, name: p.name, params: p.params, cables: p.cables, factory: false });
+        this.user.push({ id: r.id, name: p.name, params: p.params, cables: p.cables, data: p.data, factory: false });
       }
     } catch {
       this.user = []; // unreadable storage: start empty rather than fail
@@ -57,21 +64,23 @@ export class ProgramStore {
   }
 
   /** Overwrite a user program's values (factory programs are read-only). */
-  save(id: string, params: Params, cables: Cables = {}): Program {
+  save(id: string, params: Params, cables: Cables = {}, data: Data = defaultData()): Program {
     const p = this.user.find((u) => u.id === id);
     if (!p) throw new Error("factory programs are read-only: use Save as");
     p.params = { ...params };
     p.cables = { ...cables };
+    p.data = copyData(data);
     this.persist();
     return p;
   }
 
-  saveAs(name: string, params: Params, cables: Cables = {}): Program {
+  saveAs(name: string, params: Params, cables: Cables = {}, data: Data = defaultData()): Program {
     const p: Program = {
       id: `user:${crypto.randomUUID()}`,
       name: this.unique(name),
       params: { ...params },
       cables: { ...cables },
+      data: copyData(data),
       factory: false,
     };
     this.user.unshift(p);
@@ -95,7 +104,7 @@ export class ProgramStore {
   exportJson(id: string): string {
     const p = this.get(id);
     if (!p) throw new Error("no such program");
-    return JSON.stringify(toDict(p.name, p.params, p.cables), null, 2) + "\n";
+    return JSON.stringify(toDict(p.name, p.params, p.cables, p.data), null, 2) + "\n";
   }
 
   /** Import a patch file as a new user program. Throws PatchError with the reason. */
@@ -107,7 +116,7 @@ export class ProgramStore {
       throw new PatchError("not a JSON file");
     }
     const p = fromDict(data);
-    return this.saveAs(p.name || fallbackName, p.params, p.cables);
+    return this.saveAs(p.name || fallbackName, p.params, p.cables, p.data);
   }
 
   private unique(name: string, self?: string): string {
@@ -117,7 +126,7 @@ export class ProgramStore {
   }
 
   private persist(): void {
-    const raw = this.user.map((u) => ({ id: u.id, patch: toDict(u.name, u.params, u.cables) }));
+    const raw = this.user.map((u) => ({ id: u.id, patch: toDict(u.name, u.params, u.cables, u.data) }));
     this.storage.setItem(storageKey("programs.v1"), JSON.stringify(raw));
   }
 }

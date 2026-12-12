@@ -4,23 +4,32 @@
 
 import { INDICATOR, KETTLE, STEPS } from "../instruments/kettle/instrument";
 import { stepLights } from "../instruments/kettle/lights";
-import { Synth } from "../kit/audio/synth";
+import type { EngineHost } from "../kit/audio/host";
+import type { Synth } from "../kit/audio/synth";
+import { NoteRouter } from "../kit/input/notes";
 import { physical } from "../kit/ui/format";
 import { Panel } from "../kit/ui/panel";
 import { PatchBayView } from "../kit/ui/patchbay";
 import { ProgramStore } from "../kit/programs/store";
 import { ProgramsView } from "../kit/ui/programs";
-import type { SlotModule } from "./slot";
+import type { BayHooks, SlotModule } from "./slot";
 
 export class KettleModule implements SlotModule {
   readonly id = "kettle";
+  readonly jacks = KETTLE.jacks ?? [];
+  private host?: EngineHost;
   readonly panel: Panel;
   readonly bay: PatchBayView;
   readonly programs: ProgramsView;
   synth?: Synth;
+  /** MIDI for this slot (R3): its own router, so channels reach their own Kettle. */
+  readonly router = new NoteRouter();
   private readonly lights = stepLights(STEPS);
 
-  constructor(slot: number) {
+  constructor(
+    readonly slot: number,
+    hooks: BayHooks,
+  ) {
     let programs: ProgramsView | undefined;
     this.panel = new Panel({
       look: "scale",
@@ -41,9 +50,10 @@ export class KettleModule implements SlotModule {
       KETTLE.jacks ?? [],
       (cables) => {
         this.synth?.setCables(cables);
+        hooks.ownCables(this.bay.get());
         programs?.changed();
       },
-      { id: `patchbay-${slot}`, menu: true },
+      { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el) },
     );
     programs = this.programs = new ProgramsView(
       new ProgramStore(),
@@ -55,6 +65,7 @@ export class KettleModule implements SlotModule {
         s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
         void s.loadPatch(values);
         s.setCables(cables);
+        hooks.ownCables(cables);
       },
       this.bay,
       { dropdown: true, idSuffix: `-slot${slot + 1}` },
@@ -65,9 +76,10 @@ export class KettleModule implements SlotModule {
     return [this.programs.root];
   }
 
-  async attach(ctx: AudioContext, out: AudioNode): Promise<void> {
+  async attach(host: EngineHost, out: AudioNode): Promise<void> {
     if (this.synth) return;
-    const s = await Synth.create(ctx);
+    this.host = host;
+    const s = await host.engine(this.slot);
     s.connect(out);
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
@@ -76,10 +88,14 @@ export class KettleModule implements SlotModule {
       this.panel.set("run", v[INDICATOR.running] === 1);
     };
     this.synth = s;
+    this.router.attach(s);
   }
 
   dispose(): void {
+    this.router.allOff("midi");
+    this.router.attach(undefined);
     this.synth?.disconnect();
+    if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;
   }
 

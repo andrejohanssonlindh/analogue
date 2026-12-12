@@ -182,6 +182,43 @@ mod tests {
         }
     }
 
+    /// J12: step times in samples, at 60/120/240 BPM and 48 kHz, through `tick_period()`
+    /// as an engine turns `StepIn` into a delay: within one sample of the ideal grid.
+    #[test]
+    fn step_times_in_samples_are_within_one_sample() {
+        let fs = 48_000.0_f64;
+        for bpm in [60.0_f64, 120.0, 240.0] {
+            let period = fs * 60.0 / (bpm * 24.0); // samples per tick
+            for tps in [6.0_f32, 1.5, 2.25, 4.5, 16.0 / 3.0] {
+                let mut c = MidiClock::new();
+                c.message(0xFA, tps);
+                let mut steps = Vec::new();
+                let mut at = 0_u64; // sample of this tick
+                for k in 0..240_u64 {
+                    let next = ((k + 1) as f64 * period).round() as u64;
+                    match c.message(0xF8, tps) {
+                        ClockEvent::Downbeat | ClockEvent::Step => steps.push(at as f64),
+                        ClockEvent::StepIn(w) => {
+                            steps.push(at as f64 + (w * c.tick_period()) as f64)
+                        }
+                        ClockEvent::None => {}
+                        e => panic!("{e:?}"),
+                    }
+                    c.elapse((next - at) as u32);
+                    at = next;
+                }
+                // The first fractional step comes before two ticks have set the period.
+                for (k, &t) in steps.iter().enumerate().skip(2) {
+                    let want = k as f64 * tps as f64 * period;
+                    assert!(
+                        (t - want).abs() < 1.0,
+                        "{bpm} BPM, {tps} ticks/step: step {k} at {t}, want {want}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn continue_stop_and_restart() {
         let mut c = MidiClock::new();

@@ -58,8 +58,13 @@ export function handleMidi(router: NoteRouter, data: Uint8Array, channel: number
 export class MidiInput {
   private access?: MIDIAccess;
   channel = 0;
+  /** When set, every message goes here instead of to the router (a page that routes
+   * by channel to several instruments, R3; it calls handleMidi per destination). */
+  onMessage?: (data: Uint8Array) => void;
+  /** Every input went away (release held notes where onMessage sent them). */
+  onUnplug?: () => void;
 
-  constructor(private readonly router: NoteRouter) {}
+  constructor(private readonly router?: NoteRouter) {}
 
   /** Ask for MIDI access (the browser may prompt). Resolves with what is available. */
   async start(): Promise<MidiStatus> {
@@ -72,7 +77,9 @@ export class MidiInput {
     const bind = () => {
       for (const input of this.access!.inputs.values()) {
         input.onmidimessage = (e: MIDIMessageEvent) => {
-          if (e.data) handleMidi(this.router, e.data, this.channel);
+          if (!e.data) return;
+          if (this.onMessage) this.onMessage(e.data);
+          else if (this.router) handleMidi(this.router, e.data, this.channel);
         };
       }
     };
@@ -80,7 +87,10 @@ export class MidiInput {
     this.access.onstatechange = () => {
       bind();
       // A device unplugged with keys down: release them.
-      if ([...this.access!.inputs.values()].length === 0) this.router.allOff("midi");
+      if ([...this.access!.inputs.values()].length === 0) {
+        this.router?.allOff("midi");
+        this.onUnplug?.();
+      }
     };
     return { supported: true, inputs: this.inputs() };
   }

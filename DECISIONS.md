@@ -91,6 +91,7 @@ and golden-file regenerations need an entry here first.
 - D-083 Skillet voice: values for the UNVERIFIED rows 1–20 of SPEC §5 (S1.2, 2026-12-13)
 - D-084 Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13)
 - D-085 Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13)
+- D-086 Rack MIDI per slot and rack themes (R3, R4, 2026-12-13)
 
 ---
 
@@ -2200,3 +2201,8 @@ Revisit: as D-083.
 Options considered: separate worklets exchanging values over a SharedArrayBuffer (no common clock, order undefined); one worklet hosting every engine with per-sample exchange (128 calls per engine per quantum, and engines that run oversampled internally would still see held values); one worklet with exchange once per block.
 Evidence: host-audio.spec (two Kettles in one host: no cable silent, rms > 0.01 with engine 0's TRIGGER out into engine 1's TRIGGER in, silent again after removal; events and read-back per engine). kettle tests/patchbay.rs: an external value acts as a cable (0 V stops hits; 5 pulses give 5 hits).
 Choice and reason: one "kit-rack" worklet with one output per engine; each cable carries its output's value at the end of a block to the input for the next block (zero-order hold, 128 samples: 2.7 ms at 48 kHz). That is enough for CV, clocks and gates (a 5 ms trigger always spans a block end); audio-rate signals between instruments are stepped, which is stated in the rack help. Inside one instrument cables stay per sample. Engines keep their own MessagePort, so a page drives a hosted engine exactly like a stand-alone one.
+
+## D-086 Rack MIDI per slot and rack themes (R3, R4, 2026-12-13)
+Options considered: MIDI to the Keys slot only, or a channel per slot; themes as stylesheet classes per theme, or as variable sets applied inline.
+Evidence: rack-midi.spec (channels 1 and 2 reach their own Kettle, "all" takes both, kept), rack-theme.spec (axe WCAG clean for all five themes).
+Choice and reason: every playable slot gets a channel select (off by default, so a new slot never doubles notes), and all inputs merge; the computer keys and the floating keyboard play the Keys slot. Themes are data (rack/themes.ts) setting the kit's own variables inline, so a slot overrides the rack without new CSS and a new theme is one object.

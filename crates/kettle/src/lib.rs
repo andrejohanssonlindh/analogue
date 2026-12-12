@@ -34,7 +34,7 @@ pub mod map;
 pub mod params;
 
 use dsp::decay_env::DecayEnv;
-use dsp::ladder_bjt::{LadderBjt, Mode};
+use dsp::ladder_bjt::{LadderBjt, LadderConfig, Mode};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::pink::ColourNoise;
 use dsp::rng::Rng;
@@ -268,7 +268,8 @@ impl Engine {
             vco1: Vco::new(fs_os, rng.next_f32()),
             vco2: Vco::new(fs_os, rng.next_f32()),
             noise: ColourNoise::new(Rng::stream(seed, 2).next_u32().into(), fs_os),
-            ladder: LadderBjt::new(),
+            // D-062's laws, passed explicitly (J10/J12): they are the dsp default today.
+            ladder: LadderBjt::with_config(LadderConfig::default()),
             env_vco: DecayEnv::new(fs_os),
             env_vcf: DecayEnv::new(fs_os),
             env_vca: DecayEnv::new(fs_os),

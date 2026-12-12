@@ -5,10 +5,12 @@
 // - J7: rows of lights, as window.leds (web/tests/leds.spec.ts).
 // - J8: a patch bay with a jack that takes no cable, as window.bay (web/tests/nocable.spec.ts).
 import { useInstrument, type ControlDef, type SectionDef } from "../instrument";
-import { defaultData, fromDict, toDict } from "../programs/patch";
+import { defaultData, fromDict, toDict, type Data } from "../programs/patch";
+import { copyData, ProgramStore } from "../programs/store";
 import { LedRow } from "../ui/leds";
 import { Panel, type Value } from "../ui/panel";
 import { PatchBayView } from "../ui/patchbay";
+import { ProgramsView } from "../ui/programs";
 
 const SECTIONS: readonly SectionDef[] = [{ id: "buttons", label: "Buttons" }];
 const base = { section: "buttons", kind: "button" as const, scope: "live", programmable: false, min: 0, default: 0 };
@@ -73,4 +75,20 @@ const bay = new PatchBayView(
 );
 ledBox.after(bay.root);
 Object.assign(window, { bay });
+
+// J5a: programs with data blocks; the page's blocks live here (window.kitData).
+let pageData: Data = defaultData();
+let programs: ProgramsView | undefined;
+const kitData = {
+  get: () => copyData(pageData),
+  set: (d: Data) => (pageData = copyData(d)),
+  /** A page edit (a test stands in for a step editor). */
+  change: (d: Data) => {
+    pageData = copyData(d);
+    programs?.changed();
+  },
+};
+programs = new ProgramsView(new ProgramStore(), panel, () => {}, undefined, { data: kitData, idSuffix: "-kit" });
+bay.root.after(programs.root);
+Object.assign(window, { kitData });
 document.getElementById("ready")!.textContent = "ready";

@@ -71,6 +71,7 @@ button {
 }
 
 .rack {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 14px;
@@ -295,4 +296,174 @@ button {
   font-size: 10px;
   font-weight: 600;
   vertical-align: middle;
+}
+
+/* Cables between slots (R2c): drawn over the rack, through the middle. */
+.rack {
+  --rack-cable-sat: 70%;
+  --rack-cable-light: 58%;
+}
+.rack-cable-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+}
+.rack-cable {
+  fill: none;
+  stroke: hsl(calc(30 + var(--k, 0) * 57) var(--rack-cable-sat) var(--rack-cable-light));
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.rack [data-rack-cable="true"] {
+  outline: 2px solid hsl(30 var(--rack-cable-sat) var(--rack-cable-light));
+  outline-offset: 2px;
+}
+.rack-cables {
+  position: relative;
+  font-size: 12px;
+}
+.rack-cables summary {
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.rack-cables ul {
+  position: absolute;
+  z-index: 20;
+  margin: 4px 0 0;
+  padding: 8px;
+  list-style: none;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+}
+.rack-cables li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 0;
+}
+.rack-cables li button {
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #151515;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* MIDI per slot and the floating keyboard (R3). */
+.topbar select.theme-select,
+.slot-head select.theme-select,
+.slot-head select.slot-midi {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.topbar .kbd-toggle[aria-pressed="true"] {
+  border-color: #e0a23a;
+}
+.rack-kbd {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(960px, calc(100vw - 32px));
+  z-index: 30;
+  padding: 8px 12px 12px;
+  background: #1b1b19;
+  border: 1px solid #4a4a46;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+}
+.rack-kbd[hidden] {
+  display: none;
+}
+.rack-kbd-target {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #b3b1aa;
+}
+.rack-kbd .kbd-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rack-kbd .kbd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #b3b1aa;
+}
+.rack-kbd .kbd-oct {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #151515;
+  color: #ecebe6;
+  font: 600 18px system-ui, sans-serif;
+  cursor: pointer;
+}
+.rack-kbd .kbd-oct:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rack-kbd .osk {
+  --bw: max(44px, calc(60% / var(--n)));
+  display: flex;
+  position: relative;
+  height: 6rem;
+  user-select: none;
+}
+.rack-kbd .osk-key {
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+}
+.rack-kbd .osk-key.white {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background: #f4f1ea;
+}
+.rack-kbd .osk-key.black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2);
+  width: var(--bw);
+  height: 60%;
+  background: #1b1b1b;
+}
+.rack-kbd .osk-key.down {
+  background: #e0a23a;
+}
+.rack-kbd .osk-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font: 600 12px system-ui, sans-serif;
+  color: #5b5446;
+  pointer-events: none;
+}
+.rack-kbd .osk-key.black .osk-label {
+  color: #c9c2b2;
 }

@@ -37,6 +37,7 @@ export class PatchBayView {
   private drag?: { from: JackDef; pointer: number; x0: number; y0: number; moved: boolean; path?: SVGPathElement };
   private suppressClick = false;
   private summary?: HTMLElement;
+  private readonly onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
 
   constructor(
     private readonly jacks: readonly JackDef[],
@@ -46,8 +47,11 @@ export class PatchBayView {
       /** The cable list as a dropdown ("Cables: n") and the status line for screen
        * readers only (D-077); else both are shown under the jacks. */
       menu?: boolean;
+      /** A drag from one of this bay's jacks ended on a jack of another bay (R2c). */
+      onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
     } = {},
   ) {
+    this.onForeignDrop = opts.onForeignDrop;
     this.root = document.createElement("section");
     this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
     this.root.className = "patchbay";
@@ -242,6 +246,7 @@ export class PatchBayView {
       setTimeout(() => (this.suppressClick = false), 0);
       if (!drop) return;
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-jack]");
+      if (el && !this.root.contains(el)) return this.onForeignDrop?.(d.from, el);
       const to = el ? this.byId.get(el.dataset.jack!) : undefined;
       if (!to || to.direction === d.from.direction) return;
       const [inp, out] = d.from.direction === "in" ? [d.from, to] : [to, d.from];

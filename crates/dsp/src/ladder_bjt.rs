@@ -307,6 +307,30 @@ mod tests {
         assert!(early.feedback_k(Mode::LowPass, 0.67, 1000.0) < 4.0);
     }
 
+    /// J12: a configured onset of 0.7 moves self-oscillation itself, not only k: after a
+    /// kick, the tail decays at r 0.69 and sustains at r 0.72.
+    #[test]
+    fn configured_onset_moves_self_oscillation() {
+        let tail = |r: f32| {
+            let mut f = LadderBjt::with_config(LadderConfig {
+                lp_osc_point: 0.7,
+                ..LadderConfig::default()
+            });
+            f.set(1000.0, 48_000.0, r, Mode::LowPass);
+            f.process(1.0);
+            let mut peak = 0.0_f32;
+            for n in 0..96_000 {
+                let y = f.process(0.0);
+                if n >= 72_000 {
+                    peak = peak.max(y.abs());
+                }
+            }
+            peak
+        };
+        assert!(tail(0.69) < 1e-6, "{}", tail(0.69));
+        assert!(tail(0.72) > 0.1, "{}", tail(0.72));
+    }
+
     #[test]
     fn flat_hp_has_no_peak_and_resonance_brings_back_the_bass() {
         let cfg = LadderConfig {

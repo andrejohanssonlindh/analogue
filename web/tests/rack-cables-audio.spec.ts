@@ -1,0 +1,46 @@
+// R2c: the rack sends its cables between slots to the engine host once audio runs
+// (D-085). Audio: Chromium locally, WebKit in CI (playwright.config.ts).
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
+const jack = (page: Page, i: number, id: string) => slot(page, i).locator(`[data-jack="${id}"]`);
+
+async function drag(page: Page, a: Locator, b: Locator): Promise<void> {
+  const p = (await a.boundingBox())!;
+  const q = (await b.boundingBox())!;
+  await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(p.x + p.width / 2 + 20, p.y + p.height / 2 + 20, { steps: 4 });
+  await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2, { steps: 8 });
+  await page.mouse.up();
+}
+
+async function start(page: Page, slots: (string | null)[]): Promise<void> {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await page.goto("./rack/");
+  await page.evaluate((v) => {
+    localStorage.clear();
+    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
+  }, slots);
+  await page.reload();
+}
+
+test("the engine host gets the cables as jack indices once audio runs", async ({ page }) => {
+  await start(page, ["kettle", "skillet", "kettle", null]);
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 2, "in_trigger"));
+  // A cable to a panel-only module is kept but carries nothing.
+  const sk = await slot(page, 1).locator("[data-jack]:not([data-fixed-jack])").evaluateAll((els) =>
+    els.map((e) => (e as HTMLElement).dataset.jack!),
+  );
+  const skIn = sk.find((id) => id.startsWith("in_"))!;
+  await drag(page, jack(page, 0, "out_vco1"), jack(page, 1, skIn));
+  await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  await expect.poll(() => page.evaluate(() => window.rack.hostCables().length)).toBe(1);
+  const [c] = await page.evaluate(() => window.rack.hostCables());
+  expect(c.from).toBe(0);
+  expect(c.to).toBe(2);
+  expect(c.out).toBeGreaterThanOrEqual(0);
+  expect(c.inp).toBeGreaterThanOrEqual(0);
+});

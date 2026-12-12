@@ -1,19 +1,30 @@
 // A rack slot's contents: a panel and its patch bay, plus header controls (programs).
 
+import type { EngineHost } from "../kit/audio/host";
+import type { JackDef } from "../kit/instrument";
 import type { Panel } from "../kit/ui/panel";
 import type { PatchBayView } from "../kit/ui/patchbay";
 import { PatchBayView as Bay } from "../kit/ui/patchbay";
 import { Panel as PanelView } from "../kit/ui/panel";
 import type { ModuleInfo } from "./modules";
 
+/** What the rack gives a module's patch bay (R2c). */
+export interface BayHooks {
+  /** A drag from this slot's jack `from` ended on another slot's jack `el`. */
+  foreignDrop(from: JackDef, el: HTMLElement): void;
+  /** The slot's own cables changed (an input it patched is no longer free for a rack cable). */
+  ownCables(cables: Record<string, string>): void;
+}
+
 export interface SlotModule {
   readonly id: string;
+  readonly jacks: readonly JackDef[];
   readonly panel: Panel;
   readonly bay: PatchBayView;
   /** Extra controls for the slot's header bar. */
   readonly header: HTMLElement[];
-  /** Start sounding on the rack's audio context (playable modules). */
-  attach?(ctx: AudioContext, out: AudioNode): Promise<void>;
+  /** Start sounding in the rack's engine host (playable modules). */
+  attach?(host: EngineHost, out: AudioNode): Promise<void>;
   dispose(): void;
 }
 
@@ -22,15 +33,22 @@ export class PreviewModule implements SlotModule {
   readonly panel: Panel;
   readonly bay: PatchBayView;
   readonly header: HTMLElement[] = [];
+  readonly jacks: readonly JackDef[];
 
   constructor(
     readonly id: string,
     info: ModuleInfo,
     slot: number,
+    hooks: BayHooks,
   ) {
     const def = info.def!;
+    this.jacks = def.jacks;
     this.panel = new PanelView({ def, look: "scale", values: false });
-    this.bay = new Bay(def.jacks, () => {}, { id: `patchbay-${slot}`, menu: true });
+    this.bay = new Bay(def.jacks, (c) => hooks.ownCables(c), {
+      id: `patchbay-${slot}`,
+      menu: true,
+      onForeignDrop: (from, el) => hooks.foreignDrop(from, el),
+    });
     const note = document.createElement("span");
     note.className = "slot-note";
     note.textContent = "Panel only: no sound yet";

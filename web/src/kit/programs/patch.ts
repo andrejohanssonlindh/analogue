@@ -175,6 +175,15 @@ export function cablesDiffer(a: Cables, b: Cables): boolean {
   return ka.length !== Object.keys(b).length || ka.some((k) => a[k] !== b[k]);
 }
 
+/** True when two sets of data blocks differ (a block left out counts as its default). */
+export function dataDiffer(a: Data, b: Data): boolean {
+  return blocks().some((blk) => {
+    const x = a[blk.id] ?? new Array<number>(blk.length).fill(blk.default);
+    const y = b[blk.id] ?? new Array<number>(blk.length).fill(blk.default);
+    return x.length !== y.length || x.some((v, k) => v !== y[k]);
+  });
+}
+
 /** True when two parameter sets differ once snapped to stored codes. */
 export function differs(a: Params, b: Params): boolean {
   for (const c of patchControls()) {

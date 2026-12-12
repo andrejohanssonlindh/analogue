@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 85 design decisions recorded with alternatives and evidence (section 4).
+- 86 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -181,6 +181,7 @@ measured evidence and the reason for the choice.
 | D-083 | Skillet voice: values for the UNVERIFIED rows 1–20 of SPEC §5 (S1.2, 2026-12-13) |
 | D-084 | Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13) |
 | D-085 | Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13) |
+| D-086 | Rack MIDI per slot and rack themes (R3, R4, 2026-12-13) |
 
 ## 5. Open items
 
@@ -192,14 +193,7 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- R2c (feature) The rack on the shared host: Kettle slots in one worklet, cables dragged between slots' bays, drawn across the middle, kept in the rack's saved state (open)
-- R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (open)
-- R3 Rack: MIDI in per slot (several of one instrument done in R3a), a floating keyboard aimed at a slot (open)
-- R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (open)
-- J5a (feature, kit) Programs view saves and loads data blocks: save reads `getData` for every block into the patch, load calls `setData`; export/import keep them (open)
-- J12 (feature, kit) Phase J follow-ups from the verifier (non-blocking): a midiclock test in samples at 60/120/240 BPM through `tick_period()` (worst measured 0.118 samples); a ladder_bjt test that onset 0.7 sustains at r 0.72 and decays at r 0.69; Kettle passes its D-062 constants through LadderConfig explicitly (open)
 - J13 (feature) When the first engine reads MIDI messages, data blocks or a no-cable jack (S2.6, C-phase engine): a render-file test that a bend/CC reaches `midi_message`; its realtime_alloc test drives `midi_message`, `set_data` and `data`; its Rust bay ignores the `cable: false` jack (open)
-- J11 Phase J verifier sign-off, feature mode (open)
 - S1.4 (model) controls.json engine form (after V1's panel-position work lands): drop `preview`; value curves, units and scopes for every control from SPEC/§5; momentary buttons (S0.1); hidden live parameters for the shifted functions (swing amount, swing interval, clock division, live ratchet, octave); jack ranges, units and normals from SPEC §3; setup values as settings; run gen_patch for skillet (open)
 - S1.5 (model) tests/python/test_s1_controls.py: every jack range and normal matches SPEC §3, every UNVERIFIED value in controls.json cites its DECISIONS entry, sources resolve to sources.md (open)
 - S1.6 Phase S1 verifier sign-off, hardware mode (open)
