@@ -37,9 +37,11 @@ def test_generated_events_are_valid():
         assert math.isclose(ev["duration_s"], 0.5)
         assert isinstance(case["patch"], dict)
         for e in ev["events"]:
-            assert e["type"] in {"note_on", "note_off", "set", "retune"}
+            assert e["type"] in {"note_on", "note_off", "set", "action"}
             assert 0.0 <= e["t"] <= ev["duration_s"]
-            if e["type"] in {"set", "retune"}:
+            if e["type"] == "action":
+                assert e["id"] in fuzz.ACTIONS
+            if e["type"] in {"set", "action"}:
                 continue
             assert 0 <= e["note"] <= 127
             if e["type"] == "note_on":

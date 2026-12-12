@@ -1,0 +1,53 @@
+{
+  "bytes": 85111,
+  "exports": [
+    "inst_abi_version",
+    "inst_apply_settings",
+    "inst_get",
+    "inst_init",
+    "inst_load_patch",
+    "inst_note_off",
+    "inst_note_on",
+    "inst_out_ptr",
+    "inst_param_count",
+    "inst_param_id_len",
+    "inst_param_id_ptr",
+    "inst_patch_count",
+    "inst_patch_in_ptr",
+    "inst_process",
+    "inst_set",
+    "inst_setting",
+    "inst_setting_count",
+    "inst_settings_in_ptr",
+    "inst_settle",
+    "memory"
+  ],
+  "imports": [],
+  "module": "kettle_wasm.wasm",
+  "sections": {
+    "1": 294,
+    "10": 67023,
+    "11": 11454,
+    "3": 104,
+    "4": 5,
+    "5": 3,
+    "6": 9,
+    "7": 335,
+    "9": 12,
+    "custom:name": 5598,
+    "custom:producers": 78,
+    "custom:target_features": 157
+  },
+  "simd128": true,
+  "target_features": [
+    "bulk-memory",
+    "bulk-memory-opt",
+    "call-indirect-overlong",
+    "multivalue",
+    "mutable-globals",
+    "nontrapping-fptoint",
+    "reference-types",
+    "sign-ext",
+    "simd128"
+  ]
+}
