@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 69 design decisions recorded with alternatives and evidence (section 4).
+- 70 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -165,6 +165,7 @@ measured evidence and the reason for the choice.
 | D-067 | Kettle play mode: notes play only while the sequencer is stopped (K3.3, 2026-12-12) |
 | D-068 | Kettle output stage: soft limit above 0.9 full scale (K2.8, 2026-12-12) |
 | D-069 | Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1, 2026-12-12) |
+| D-070 | Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a, 2026-12-12) |
 
 ## 5. Open items
 
