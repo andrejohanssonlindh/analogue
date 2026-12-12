@@ -6,7 +6,7 @@
 
 import { instrument, type ControlDef } from "../instrument";
 
-/** The registered instrument's patch format, e.g. "fivefold-patch". */
+/** The registered instrument's patch format, e.g. "<id>-patch". */
 export const format = () => `${instrument().id}-patch`;
 export const VERSION = 1;
 const DECIMALS = 4;

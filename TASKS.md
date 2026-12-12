@@ -209,7 +209,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (deps: K3.1) — engine tests (the Playwright part moved to K5.1)
 - [x] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
 - [x] K3.5 Verifier follow-ups: decide ADV/CLOCK vs MIDI clock (no double stepping) with a test; CONTINUE and a RUN/STOP gate start restore the current step's PITCH/VELOCITY outputs; allocation guard covers clock_source=1 and midi_realtime; seeded reproducibility with the sequencer running; unit test that handleMidi routes clock/start/continue/stop (deps: K3.4) — tests green
-- [ ] K5.0 Kit code names no instrument: keymap storage key, coi.ts and fallback.ts take the instrument id (Fivefold keeps its existing storage key so saved key maps survive) (deps: M2) — kit grep clean; Fivefold key map still loads
+- [x] K5.0 Kit code names no instrument: keymap storage key, coi.ts and fallback.ts take the instrument id (Fivefold keeps its existing storage key so saved key maps survive) (deps: M2) — kit grep clean; Fivefold key map still loads
 
 ## Kettle — Phase K4: patch bay (feature, kit)
 - [x] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched

@@ -129,12 +129,24 @@ test("Default keys restores the standard map", async ({ page }) => {
   expect(await play(page, "a")).toEqual([48]);
   await page.reload();
   expect(await play(page, "a")).toEqual([48]);
+  expect(await page.evaluate(() => localStorage.getItem("kit.keymap.v1"))).toBeNull();
+});
+
+test("a map stored under the old key loads and moves to the kit key", async ({ page }) => {
+  await page.evaluate(() => {
+    const notes = ["KeyQ", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ",
+      "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon"];
+    localStorage.setItem("fivefold.keymap.v1", JSON.stringify({ notes, octaveDown: "KeyZ", octaveUp: "KeyX", labels: {} }));
+  });
+  await page.reload();
+  expect(await play(page, "q")).toEqual([48]);
   expect(await page.evaluate(() => localStorage.getItem("fivefold.keymap.v1"))).toBeNull();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("kit.keymap.v1") ?? "null")?.notes?.[0])).toBe("KeyQ");
 });
 
 test("a damaged stored map falls back to the defaults", async ({ page }) => {
   await page.evaluate(() =>
-    localStorage.setItem("fivefold.keymap.v1", JSON.stringify({ notes: ["KeyA", "KeyA"], octaveDown: "KeyZ", octaveUp: "KeyX" })),
+    localStorage.setItem("kit.keymap.v1", JSON.stringify({ notes: ["KeyA", "KeyA"], octaveDown: "KeyZ", octaveUp: "KeyX" })),
   );
   await page.reload();
   expect(await play(page, "a")).toEqual([48]);

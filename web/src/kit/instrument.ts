@@ -91,7 +91,7 @@ export function instrument<S = unknown>(): InstrumentDef<S> {
   return current as InstrumentDef<S>;
 }
 
-/** A localStorage key for this instrument (e.g. "fivefold.programs.v1"). */
+/** A localStorage key for this instrument (e.g. "<id>.programs.v1"). */
 export function storageKey(name: string): string {
   return `${instrument().id}.${name}`;
 }

@@ -3,7 +3,7 @@
 // with the headers. If service workers are unavailable or the browser still does not
 // isolate the page, nothing more happens: the audio engine uses the message-port path.
 
-const RELOADED = "fivefold-coi-reloaded";
+const RELOADED = "kit-coi-reloaded"; // sessionStorage: one reload per tab
 
 export function ensureIsolation(): void {
   if (globalThis.crossOriginIsolated) {

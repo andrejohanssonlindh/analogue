@@ -1,6 +1,6 @@
 // P13.4: automatic quality fallback. When the worklet's CPU meter (P10.5) stays over
-// budget, apply the instrument's cheaper settings (InstrumentDef.settings.lower; for
-// Fivefold 4x -> 2x filter oversampling, about 28 % less, D-043). One way only: the user
+// budget, apply the instrument's cheaper settings (InstrumentDef.settings.lower, e.g. a
+// lower filter oversampling factor, D-043). One way only: the user
 // can raise it again in Settings, and the governor will step in again if it overloads.
 //
 // Over budget means, for `reports` meter reports in a row (each covers 0.5 s):

@@ -211,3 +211,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 K3.4 verifier PASS (feature, base 7115eb3): 0 blocking, 8 non-blocking; probes: grid ≤1.000 sample at 44.1–192k, tempo change keeps phase, SCALE change mid-run, 0 allocations on MIDI paths → K3.5, K5.0
 2026-12-12 K3.5 done: ADV/CLOCK cable replaces the MIDI clock (no double steps); CONTINUE and gate start restore the step's PITCH/VELOCITY outputs; allocation guard covers clock_source=1 + midi_realtime; running-sequence renders repeat per seed; Playwright: handleMidi forwards F8/FA/FB/FC only
 2026-12-12 K2.8 done: output soft limit above 0.9 FS (D-068): 500 random patches at 44.1/48/96 kHz peak ≤ 1.000 (was 1.17); worst-case patch 0.66–0.85; normal levels untouched
+2026-12-12 K5.0 done: kit key map stored as kit.keymap.v1, migrated from fivefold.keymap.v1 on load (Playwright, chromium+webkit 22/22); coi session key and kit doc comments name no instrument; kit grep clean apart from the migration's old key

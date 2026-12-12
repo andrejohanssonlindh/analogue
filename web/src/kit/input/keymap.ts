@@ -23,9 +23,22 @@ export const DEFAULT_KEYMAP: KeyMap = {
   labels: {},
 };
 
-// One key map for every instrument (it describes the computer keyboard, not the
-// instrument); the name predates the kit and is kept so stored maps survive.
-const STORE = "fivefold.keymap.v1";
+// One key map for every instrument: it describes the computer keyboard, not the
+// instrument. `OLD_STORES` are keys from before the kit; a map found there moves to
+// `STORE` on load.
+const STORE = "kit.keymap.v1";
+const OLD_STORES = ["fivefold.keymap.v1"];
+
+function migrate(storage: Storage): void {
+  if (storage.getItem(STORE) !== null) return;
+  for (const k of OLD_STORES) {
+    const v = storage.getItem(k);
+    if (v === null) continue;
+    storage.setItem(STORE, v);
+    storage.removeItem(k);
+    return;
+  }
+}
 
 /** Keys that cannot be learned: they leave the editor, move focus or are modifiers the
  * keyboard handler ignores (it skips events with Ctrl, Alt or Meta held). */
@@ -56,6 +69,7 @@ export function validKeyMap(x: unknown): x is KeyMap {
 
 export function loadKeyMap(storage: Storage = localStorage): KeyMap {
   try {
+    migrate(storage);
     const raw = JSON.parse(storage.getItem(STORE) ?? "null") as unknown;
     if (validKeyMap(raw)) {
       const labels: Record<string, string> = {};
@@ -74,6 +88,7 @@ export function saveKeyMap(m: KeyMap, storage: Storage = localStorage): void {
 
 export function clearKeyMap(storage: Storage = localStorage): void {
   storage.removeItem(STORE);
+  for (const k of OLD_STORES) storage.removeItem(k);
 }
 
 /** Put `code` in slot `i`. A key used by another slot moves there in exchange, so every
