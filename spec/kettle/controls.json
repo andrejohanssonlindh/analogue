@@ -81,8 +81,8 @@
       },
       "taper": "stepped",
       "resolution": {
-        "stored_levels": null,
-        "note": "analog pot, continuous"
+        "stored_levels": 3,
+        "note": "3-way switch on the original: VCO 1 & 2 / off / VCO 2 [KV]"
       },
       "sources": [
         "KV",
@@ -762,8 +762,8 @@
       },
       "taper": "stepped",
       "resolution": {
-        "stored_levels": null,
-        "note": "analog pot, continuous"
+        "stored_levels": 6,
+        "note": "6-position selector: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 (D-059)"
       },
       "sources": [
         "KB",

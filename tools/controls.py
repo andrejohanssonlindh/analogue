@@ -63,7 +63,9 @@ def quantise(c: dict, k: float) -> float:
 
 def _known_refs(sources_md: Path) -> tuple[set, set]:
     src = sources_md.read_text(encoding="utf-8")
-    sources = set(re.findall(r"(?m)^\| ([A-Z]{1,3}\d*b?) \|", src))
+    # Table rows "| ID | item | status | ...": the header and sources not obtained are no citation.
+    rows = re.findall(r"(?m)^\| ([A-Z]{1,3}\d*b?) \| [^|]* \| ([^|]*) \|", src)
+    sources = {k for k, status in rows if k != "ID" and "not obtained" not in status}
     dec = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
     decisions = set(re.findall(r"(?m)^## (D-\d{3}) ", dec))
     return sources, decisions

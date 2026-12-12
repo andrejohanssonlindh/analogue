@@ -13,6 +13,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod halfband_coefs;
 pub mod blep;
 pub mod blosc;
+pub mod decay_env;
 pub mod denormal;
 pub mod drift;
 pub mod env;
@@ -29,11 +30,14 @@ pub mod osc;
 pub mod output;
 pub mod oversample;
 pub mod perf;
+pub mod pink;
 pub mod pitch;
 pub mod pmod;
 pub mod rng;
 pub mod smooth;
+pub mod softsat;
 pub mod vca;
+pub mod vco;
 pub mod wmod;
 
 #[cfg(test)]

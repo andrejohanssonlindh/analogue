@@ -40,6 +40,10 @@ the circuit does.
 | `expconv`, `pitch`, `drift` | 1 V/oct exponential converter with tracking error; pitch CV summing; slow drift |
 | `filter`, `filter_cv`, `oversample` | 4-pole OTA ladder (linear and nonlinear, `NlLadder4xN` for SIMD voices); cutoff control law; 2x/4x halfband oversampling |
 | `env` | CEM3310-style ADSR (RC segments) |
+| `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
+| `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
+| `pink` | white/pink noise source (Kellet filter, rate-independent corners) |
+| `softsat` | tanh soft saturation of a sum (mixer into a filter) |
 | `vca`, `mixer`, `output` | OTA VCA, per-voice mixer, output stage |
 | `lfo`, `noise`, `rng` | LFO, seeded white noise, seeded RNG (xoshiro128++), random walk, tolerance profiles |
 | `smooth`, `perf`, `denormal`, `fastmath` | parameter smoothing (with stepped mode), glide and bend, denormal flush, fast exp2/tanh/tan with measured error |

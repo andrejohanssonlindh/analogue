@@ -64,6 +64,23 @@ def test_jacks_match_plan():
     assert ins == JACKS_IN and outs == JACKS_OUT
 
 
+# Ranges [KV] (checked by hand against the source, K1.3) and stated normals [KV][KS].
+JACK_RANGES = {
+    "in_trigger": (0, 5), "in_vca_cv": (0, 8), "in_velocity": (0, 5), "in_vca_decay": (-5, 5),
+    "in_ext_audio": (-5, 5), "in_vcf_decay": (-5, 5), "in_noise_level": (0, 8), "in_vco_decay": (-5, 5),
+    "in_vcf_mod": (-5, 5), "in_vco1_cv": (-5, 5), "in_fm_amount": (0, 8), "in_vco2_cv": (-5, 5),
+    "in_tempo": (-5, 5), "in_run_stop": (0, 5), "in_adv_clock": (0, 5),
+    "out_vca": (-5, 5), "out_vca_eg": (0, 8), "out_vcf_eg": (0, 8), "out_vco_eg": (0, 8),
+    "out_vco1": (-5, 5), "out_vco2": (-5, 5), "out_trigger": (0, 5), "out_velocity": (0, 5), "out_pitch": (-5, 5),
+}
+NORMALLED = {"in_trigger", "in_velocity", "in_ext_audio", "in_vcf_mod"}
+
+
+def test_jack_ranges_and_normals_match_the_sources():
+    assert {j["id"]: tuple(j["range"]) for j in DATA["jacks"]} == JACK_RANGES
+    assert {j["id"] for j in DATA["jacks"] if "normal" in j} == NORMALLED
+
+
 def test_value_curves_hit_their_ends():
     for c in DATA["controls"]:
         if c["kind"] != "knob":

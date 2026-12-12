@@ -65,6 +65,8 @@ and golden-file regenerations need an entry here first.
 - D-057 Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12)
 - D-058 Kettle: provisional values for UNVERIFIED facts (K1.2)
 - D-059 Kettle: the clone's features are base features; clock scale divisions (K1.2)
+- D-060 Kettle envelopes: RC attack-decay, time definitions, velocity, retrigger (K2.3)
+- D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2)
 
 ---
 
@@ -1860,6 +1862,7 @@ Choice and reason (provisional, revisit when the manual or recordings arrive). E
 - Resonance: normalised 0..1. K2.1 sets the feedback law so that LP self-oscillation starts at 0.8 of the travel (3 o'clock on a 300° pot).
 - Noise / VCF mod depth: up to ±2 octaves of cutoff at 10, set in K2.1.
 - VCA decay: the VCF decay's 10 ms–10 s.
+- Pot tapers are not stated by any source. Project convention: exponential for frequency, time and tempo knobs, linear for levels and amounts.
 
 ## D-059 Kettle: the clone's features are base features; clock scale divisions (K1.2, 2026-12-12)
 Options considered:
@@ -1870,4 +1873,32 @@ Choice and reason: 2. The pink/white noise switch and the clock SCALE control ar
 - SCALE sets the step length when Kettle follows MIDI clock. Its choices are the arpeggiator's divisions: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, the kit's "note division" readout.
 - [KB] describes doubling, halving, quartering and triplets of the incoming clock; [KG] describes quarter notes to 32nd triplets.
 - 1/32T is left out so the list stays the kit's; adding it later is one entry.
+
+## D-060 Kettle envelopes: RC attack-decay, time definitions, velocity, retrigger (K2.3, 2026-12-12)
+Options considered: linear or RC segments; reset to zero or continue on retrigger; how much velocity lengthens the decay.
+Evidence: the sources state the decay ranges, the VCA attack times (1 ms / 100 ms) and that velocity sets the envelope amplitude and "slightly" the decay [KV]; they do not state curve shapes, the VCO/VCF attack, the retrigger behaviour or the size of the velocity effect. dsp::decay_env tests: decay 1 ms–10 s and attack 1 ms / 100 ms within 2 % (+1.5 samples).
+Choice and reason (all UNVERIFIED, provisional until the manual or recordings, K1.1):
+- Curves: RC exponentials as Fivefold's ADSR (D-006), the analog default. Attack aims at 1.5 x peak and stops at the peak; decay falls toward 0.
+- Times: attack = 0 to peak; decay = peak to 10 % (D-006's definition).
+- VCO and VCF envelopes use the 1 ms fast attack.
+- Velocity sets the peak linearly and multiplies the decay time by 0.8 + 0.2 v (−20 % at velocity 0).
+- A retrigger starts from the current level (no click).
+
+## D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2, 2026-12-12)
+Options considered:
+- VCO: a new oscillator, or the kit's band-limited `blosc` core with a triangle/square wrapper.
+- FM: exponential, linear through-zero, or linear that stalls at 0 Hz.
+- Pink noise: Voss-McCartney or Kellet's filter.
+- Saturation: a hard clip, or tanh.
+Evidence: dsp tests (`vco`, `pink`, `softsat`):
+- tracking error 0 cents at slop 0 over C1–C7 (limit 5);
+- FM depth 0 bit-identical to the unmodulated output;
+- synced output periodic at the master within 0.01 V;
+- pink slope −3 ±0.5 dB/oct, 50 Hz–10 kHz, at 44.1, 48, 96 and 192 kHz, ripple < 1 dB;
+- one full-level source keeps 0.90 of its peak through the saturation.
+Choice and reason:
+- VCO: `dsp::vco` on `blosc` (reuse); ±5 V outputs as the original's jacks [KV].
+- FM: linear, as the sources say [KV]. Depth 1 gives 209 Hz/V, index 4 at C4. Not through-zero: the carrier stalls at 0 Hz. Both are UNVERIFIED.
+- Pink noise: Kellet's refined filter with its corners held in hertz, so the slope does not depend on the rate. It is scaled to white's power over 20 Hz–20 kHz.
+- Saturation: 9 V × tanh(x / 9 V), so that "mild" [KS] at full level means about 10 %. UNVERIFIED.
 

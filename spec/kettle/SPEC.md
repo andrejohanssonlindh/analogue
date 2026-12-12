@@ -17,27 +17,27 @@ original" and "the clone" are as in docs/instruments/kettle/PLAN.md.
   - Hard sync of VCO 2 to VCO 1 [KV][KS]. VCO 2 can go silent when set below VCO 1, especially on square [KV].
   - FM depth is UNVERIFIED (D-058).
 - **Pitch envelope.** One VCO EG, a decay from audio rate to several seconds [KV] (end values UNVERIFIED, D-058). Each VCO has a bipolar EG AMOUNT, noon = 0 [KV], with no physical detent [KS].
-- **Sequencer pitch routing.** SEQ PITCH MOD sends the step pitch to VCO 1 & 2, to neither, or to VCO 2 only. The PITCH output is live in every position [KV][KS].
+- **Sequencer pitch routing.** SEQ PITCH MOD sends the step pitch to VCO 1 & 2, to neither, or to VCO 2 only. The PITCH output is live in every position [KV].
 - **Noise.** A white noise source [KS][KT][KV]. The clone adds pink, by switch [KG][KB][KA] (D-059).
 - **Mixer.** VCO 1 LEVEL, VCO 2 LEVEL, NOISE / EXT LEVEL. EXT AUDIO replaces the noise when patched [KV]. Levels at maximum mildly saturate the filter [KS].
 - **Filter.** 4-pole transistor ladder, low-pass or high-pass by switch, 24 dB/oct, cutoff 20 Hz–20 kHz [KV][KT].
-  - LP self-oscillates to a sine past about 3 o'clock resonance [KV][KS].
+  - LP self-oscillates to a sine past about 3 o'clock resonance [KV]; it self-oscillates at high resonance [KS].
   - HP self-oscillates near 1 kHz at maximum resonance [KV]. The HP mode is "more like a basic EQ" than a smooth sweep [KS].
-  - How HP is derived from the ladder is UNVERIFIED (PLAN §5; decided in K2.1).
+  - How HP is derived from the ladder is UNVERIFIED (PLAN §5; decided in K2.1, §5 below).
   - NOISE / VCF MOD: noise modulates the cutoff, or the knob attenuates the VCF MOD jack when patched [KV].
 - **Filter envelope.** A decay of about 10 ms–10 s [KV]; bipolar VCF EG AMOUNT [KV].
 - **Amplifier.**
   - VCA EG attack FAST 1 ms or SLOW 100 ms [KV][KS]; VCA DECAY (range UNVERIFIED, D-058).
   - VOLUME sets the audio out and the VCA jack [KV].
-- **Velocity.** Sets the amplitude of all three envelopes and slightly their decay times [KV]. Velocity 0 silences the step [KV]. The size of the decay effect is UNVERIFIED (decided in K2.3).
-- **Envelope curves.** Not stated; UNVERIFIED (RC exponentials provisionally, K2.3).
+- **Velocity.** Sets the amplitude of all three envelopes and slightly their decay times [KV]. Velocity 0 silences the step [KV]. The size of the decay effect is UNVERIFIED (D-060).
+- **Envelope curves.** Not stated; UNVERIFIED (RC exponentials, D-060).
 
 ## 2. Sequencer
 
 - 8 steps, with a PITCH row (about ±5 V) and a VELOCITY row (0..5 V) [KV][KS]. 8 is fixed; there is no length or reset input [KS].
 - **Tempo.** TEMPO is about 0.7–700 Hz per step, roughly 10–10,000 BPM at 16ths, so the sequencer reaches audio rate [KV][KS]. The TEMPO jack is 1 V/oct [KV].
 - **Transport.**
-  - RUN/STOP starts and stops from the current step [KV].
+  - RUN/STOP starts and stops from the current step [KV]. Starting with the button also triggers the envelopes; a gate at the RUN/STOP jack starts the sequencer without triggering them [KS].
   - ADVANCE steps without triggering the envelopes [KV][KS].
   - TRIGGER fires all three envelopes at the current step without advancing [KV].
 - **External clock.** A rising edge on ADV/CLOCK advances one step, and TEMPO is ignored while that jack is patched [KV][KS].
@@ -45,7 +45,7 @@ original" and "the clone" are as in docs/instruments/kettle/PLAN.md.
   - MIDI clock in over DIN and USB [KG][KB][KA];
   - SCALE: double, half, quarter and triplet clocks [KB], quarter notes to 32nd triplets [KG];
   - a MIDI channel [KG].
-  - Chromatic play while stopped is mentioned only in a summary of [KB]. Kettle adopts it as its own design (PLAN K3.3).
+  - Chromatic play while the sequencer is stopped is stated in [KB]. Kettle implements it as its own design (PLAN K3.3), not to a clone measurement.
 
 ## 3. Patch bay
 
@@ -53,12 +53,35 @@ original" and "the clone" are as in docs/instruments/kettle/PLAN.md.
 controls.json `jacks`. A patched input replaces its normal connection [KV]. Normals named by the sources:
 - TRIGGER in ← the sequencer clock;
 - VELOCITY in ← the velocity row;
-- EXT AUDIO in ← the noise source.
+- EXT AUDIO in ← the noise source;
+- VCF MOD in ← the noise source (NOISE / VCF MOD then attenuates the jack) [KV][KS].
 
 The rest are summing CV inputs with nothing normalled. That is inferred from their descriptions in [KV] and is UNVERIFIED; it is checked in K4.1.
 
 ## 4. Outside the model
 
 - Output level in volts: not stated. The VCA jack is ±5 V [KV]; audio is calibrated to Fivefold's level in K2.4.
-- Power, format and connectors (60 HP Eurorack, +12 V only [KV][KT]): not modelled.
+- Power, format and connectors (60 HP Eurorack [KV][KT], +12 V only [KV][KS]): not modelled.
 - MIDI out of step pitch/velocity: optional (PLAN K5.4).
+
+## 5. UNVERIFIED list
+
+Every unknown, with the value Kettle uses and where it is settled.
+
+| Item | Value used | Settled in |
+|---|---|---|
+| VCO frequency end points | C-1..C9, C4 at noon | D-058 |
+| VCO decay range | 1 ms–6 s | D-058 |
+| VCO and VCF EG amount depths | ±5 and ±8 octaves | D-058 |
+| 1→2 FM depth; FM not through-zero | index 4 at C4 at depth 10 | D-058, D-061 |
+| Resonance law | LP self-oscillation from 0.8 of the travel | D-058, K2.1 |
+| Noise / VCF mod depth | ±2 octaves at 10 | D-058, K2.1 |
+| VCA decay range | 10 ms–10 s | D-058 |
+| HP derivation from the ladder | — | K2.1 |
+| Envelope curves, VCO/VCF attack, retrigger | RC, 1 ms, from the current level | D-060 |
+| Velocity effect on decay | × (0.8 + 0.2 v) | D-060 |
+| Mixer saturation | 9 V tanh limit | D-061 |
+| Pot tapers | exponential for frequency, time and tempo; linear otherwise | D-058 |
+| Inputs without a stated normal | nothing normalled | K4.1 |
+| Output level | calibrated to Fivefold's level | K2.4 |
+

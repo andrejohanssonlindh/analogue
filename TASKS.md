@@ -189,13 +189,15 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 ## Kettle — Phase K1: spec (model)
 - [ ] K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (deps: M4) — files present
 - [x] K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (deps: K0.1) — controls lint passes for kettle
-- [ ] K1.3 Phase K1 verifier sign-off, hardware mode (deps: K1.2) — verifier PASS logged
+- [x] K1.3 Phase K1 verifier sign-off, hardware mode (deps: K1.2) — verifier PASS logged
+- [x] K1.4 Verifier follow-ups: SPEC normals (VCF MOD), RUN button vs RUN gate, citation fixes, a §5 UNVERIFIED list, taper convention in D-058, stepped selectors' levels, controls lint ignores the table header and sources not obtained, jack ranges and normals tested (deps: K1.3) — test_k1_controls 7 passed
 
 ## Kettle — Phase K2: voice (model)
 - [ ] K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (deps: K1.2) — slope 24±1.5 dB/oct; LP self-osc sine THD < 3 %; HP self-osc per spec/D-entry; alias < −60 dBFS at 4x; fuzz-stable
-- [ ] K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (deps: K1.2) — tracking < 5 cents over 6 oct at slop 0; FM depth 0 exact; pink slope −3±0.5 dB/oct
-- [ ] K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (deps: K1.2) — decay times ±10 % of spec; velocity 0 silent
+- [x] K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (deps: K1.2) — tracking < 5 cents over 6 oct at slop 0; FM depth 0 exact; pink slope −3±0.5 dB/oct
+- [x] K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (deps: K1.2) — decay times ±10 % of spec; velocity 0 silent
 - [ ] K2.4 crates/kettle engine + kit::Instrument + WASM crate (deps: K2.1, K2.2, K2.3, K0.2) — render CLI hit; allocation guard green; WASM real-time factor ≥ 10
+- [ ] K2.4a Render-level envelope measurement: tools/measure_env.py on Kettle renders (VCA gain, VCF and VCO envelope traces) for decay ends and both VCA attacks (deps: K2.4) — times within ±10 % of spec/D-058
 - [ ] K2.5 Phase K2 verifier sign-off, hardware mode (deps: K2.4) — verifier PASS logged
 
 ## Kettle — Phase K3: sequencer and clock
