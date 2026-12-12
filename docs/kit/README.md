@@ -77,7 +77,7 @@ registers it first with `useInstrument(def)`.
 | `ui/patchbay.ts` + `patchbay.css` | the patch bay: jacks as buttons, cables drawn between them and listed; drag, tap (select, then target) and keyboard (Enter, Escape, Delete); `--pb-*` colour variables | `jacks` (controls.json `jacks`, generated into `JACKS`) |
 | `ui/settings.ts` | the settings sheet (dialog, storage, Reset) | a `SettingsForm<S>`: field HTML, `read`, `show` |
 | `ui/keymap.ts`, `ui/extended.ts` | key map editor; Extended features toggle (shows sections marked `extended`) | — |
-| `input/midiout.ts` | Web MIDI out of hits: `NoteOut` turns indicator reports (hit count, pitch V at 0 V = note 60, velocity) into note-off/note-on pairs; `MidiOutput` sends them to every output | indicators `hits`, `pitch_v`, `velocity` |
+| `input/midiout.ts` | Web MIDI out of hits: `NoteOut` turns indicator reports (hit count, pitch V at 0 V = note 60, velocity) into note-off/note-on pairs, each ended on its own channel; `MidiOutput` sends them, only while running, to every output or one chosen `port` | indicators `hits`, `pitch_v`, `velocity` |
 | `audition/listening.ts` + `listening.css` | the listening page: every factory program with its offline render and live play (program with cables, performance controls to rest, the demo events) | `factory()`; the renders' folder (`tools/instruments.py` `audition`) |
 
 **Readout units** (`ui/format.ts`): `Hz`, `s`, `semitones`, `semitones above …`, `octaves…`,

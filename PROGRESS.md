@@ -3,6 +3,28 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-12, end of run after K5.6: Kettle built)
+- Done: Kettle phases K0–K5. The verifier passed every phase: K2 (hardware mode), K3, K4, and K5 on a re-run after the K5.4a fixes.
+  - Engine: the voice, the 8-step sequencer, MIDI clock with Clock Scale, play mode, a 24-point patch bay with cables saved in programs (patch format v2), and a soft limit on the output.
+  - Page /kettle/:
+    - panel and step lights;
+    - patch bay by drag, tap or keyboard;
+    - settings: MIDI channel, clock source, MIDI out and its port;
+    - 12 factory programs, with a listening page at /kettle/listen/.
+  - Kit:
+    - patchbay, stepseq, the listening page and MIDI out;
+    - WASM ABI 7;
+    - per-instrument factory banks;
+    - kit code names no instrument.
+  - check.py is green (49 pytest groups, 24 thresholds). Native and WASM renders are identical for both instruments.
+- Blocked: nothing.
+- HUMAN tasks waiting:
+  - K5.3: listen to the Kettle programs and the filter. How-to is in the task line.
+  - K1.1: optional manual in refs/kettle/.
+  - P14.4: phone test of Fivefold.
+  - P14.5: final listening session for Fivefold.
+  - P1.8: optional SPEC skim.
+
 ## Run summary (2026-12-12, after the meta tasks M1–M4)
 - Process (M1, D-056):
   - check.py runs in about 4 min;
@@ -221,3 +243,5 @@ which HUMAN tasks are waiting. -->
 2026-12-12 K5.4 done: MIDI out of hits (kit input/midiout.ts; engine indicators hits/pitch_v/velocity, D-073); Playwright mock output: notes 60@127 and 72@64 on channel 3, none for velocity 0, every note ended, nothing when off
 2026-12-12 K5.5 FAIL (first run): K5 verifier, 2 blocking in K5.4 (note-off sent with MIDI out off; channel change left a stuck note) -> K5.4a
 2026-12-12 K5.4a done: both blocking fixed with Playwright tests (off: zero messages after stop; channel 3 notes all end on 3); stopped hits not sent (no MIDI-in echo loop); WebKit CI race in the MIDI clock test fixed (wait for the engine's clock source before START)
+2026-12-12 K5.5 PASS: K5 verifier re-run of the failed items (both K5.4 blocking fixed, no new blocking); open notes: no output choice (-> K5.6), the hit count restarts with audio (harmless)
+2026-12-12 K5.6 done: MIDI out port setting (all outputs or one by name; a disconnected saved port stays listed); Playwright with two mock outputs

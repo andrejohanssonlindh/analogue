@@ -45,9 +45,11 @@ export class NoteOut {
   }
 }
 
-/** Sends to every MIDI output while enabled. */
+/** Sends to the chosen MIDI output (`port`, by name), or to every output, while enabled. */
 export class MidiOutput {
   private access?: MIDIAccess;
+  /** Output name to send to; "" = every output. */
+  port = "";
   readonly notes = new NoteOut();
   private on = false;
 
@@ -92,6 +94,9 @@ export class MidiOutput {
 
   private send(messages: MidiMessage[]): void {
     if (!this.access) return;
-    for (const o of this.access.outputs.values()) for (const m of messages) o.send(m);
+    for (const o of this.access.outputs.values()) {
+      if (this.port && (o.name ?? o.id) !== this.port) continue;
+      for (const m of messages) o.send(m);
+    }
   }
 }

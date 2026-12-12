@@ -18,7 +18,17 @@ async function start(page: Page) {
     const sent: number[][] = [];
     (window as unknown as { midiSent: number[][] }).midiSent = sent;
     const output = { id: "out-1", name: "Test MIDI output", send: (d: number[]) => sent.push([...d]) };
-    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map([["out-1", output]]), onstatechange: null };
+    const sent2: number[][] = [];
+    (window as unknown as { midiSent2: number[][] }).midiSent2 = sent2;
+    const output2 = { id: "out-2", name: "Second output", send: (d: number[]) => sent2.push([...d]) };
+    const access = {
+      inputs: new Map([["fake-1", input]]),
+      outputs: new Map([
+        ["out-1", output],
+        ["out-2", output2],
+      ]),
+      onstatechange: null,
+    };
     Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
     (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
       listeners.forEach((f) => f({ data: new Uint8Array(b) }));
@@ -238,4 +248,42 @@ test("MIDI out: a channel change ends the note on its own channel; hits while st
   await page.waitForTimeout(400);
   m = await sent();
   expect(m.slice(n)).toEqual([]);
+});
+
+test("MIDI out goes to every output, or only to the one chosen in Settings", async ({ page }) => {
+  await start(page);
+  const counts = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { midiSent: number[][]; midiSent2: number[][] };
+      return [w.midiSent.length, w.midiSent2.length];
+    });
+  const choose = async (port: string) => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.locator('input[name="midiOut"]').setChecked(true);
+    await dialog.locator('select[name="midiOutPort"]').selectOption({ label: port });
+    await page.keyboard.press("Escape");
+  };
+  const runFor = async (ms: number) => {
+    await page.locator('[data-control="run"]').click();
+    await page.waitForTimeout(ms);
+    await page.locator('[data-control="run"]').click();
+    await page.waitForTimeout(300);
+  };
+  await page.evaluate(() => window.kettleRuntime.synth!.set("tempo", 2.52));
+  await choose("All outputs");
+  await runFor(700);
+  const [a, b] = await counts();
+  expect(a).toBeGreaterThan(0);
+  expect(b).toBe(a);
+  await choose("Second output");
+  await runFor(700);
+  const [a2, b2] = await counts();
+  expect(a2).toBe(a);
+  expect(b2).toBeGreaterThan(b);
+  // The choice is kept with the settings.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("dialog", { name: "Settings" }).locator('select[name="midiOutPort"]')).toHaveValue(
+    "Second output",
+  );
 });

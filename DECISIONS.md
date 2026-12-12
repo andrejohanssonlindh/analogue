@@ -2085,4 +2085,5 @@ K5.4a (after the K5 verifier):
 - With MIDI out off, nothing is tracked or sent (stops included).
 - A note ends on the channel it was sent on.
 - Audio leaving the running state, or the page hiding, ends the sounding note.
+K5.6: the settings choose the output by name, or every output (the default). A port saved but not connected stays in the list, marked "not connected".
 

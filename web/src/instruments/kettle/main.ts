@@ -15,7 +15,7 @@ import { ProgramsView } from "../../kit/ui/programs";
 import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
-import { SETTINGS_FORM, type Settings } from "./settings";
+import { SETTINGS_FORM, setMidiOutputs, type Settings } from "./settings";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
 import "./app.css";
 
@@ -96,6 +96,8 @@ const midi = new MidiInput(router);
 function applyMidiOut(s: Settings): void {
   midiOut.enabled = s.midiOut;
   midiOut.channel = s.midiChannel || 1;
+  if (midiOut.port !== s.midiOutPort) midiOut.silence(); // end the note where it was sent
+  midiOut.port = s.midiOutPort;
 }
 window.addEventListener("pagehide", () => midiOut.silence());
 
@@ -169,7 +171,7 @@ start.addEventListener("click", async () => {
   for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
   runtime.synth?.setCables(bay.get());
   const m = await midi.start();
-  await midiOut.start();
+  setMidiOutputs(await midiOut.start());
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
     : m.error

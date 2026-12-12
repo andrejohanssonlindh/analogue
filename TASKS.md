@@ -221,10 +221,11 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 ## Kettle — Phase K5: page, presets, ship
 - [x] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source; slop deferred, D-069) (deps: K3.1, K0.3, K5.0) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
 - [x] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
-- [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
+- [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS. How: open https://andrejohanssonlindh.github.io/analogue/kettle/listen/ (or locally `npm --prefix web run dev`, then http://localhost:5173/kettle/listen/); play each render and press Play live. For the filter, open /kettle/, load "Filter Melody" (self-oscillation) or "Ringing Toms", press Start audio and Run, then turn VCF Cutoff and Resonance and flip HP. Tell Claude what sounds wrong or right; notes go into PROGRESS.
 - [x] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output
 - [x] K5.4a K5 verifier fixes: MIDI out off sends and tracks nothing (stops included); a note ends on its own channel; only running hits are sent (no echo loop through MIDI in); notes end when audio stops or the page hides; Synth.setCables retries a dropped event; allocation guard covers set_cable/indicator (deps: K5.4) — Playwright and engine tests
-- [ ] K5.5 Kettle verifier sign-off (deps: K5.1, K5.2, K4.3, K3.4) — verifier PASS logged
+- [x] K5.5 Kettle verifier sign-off (deps: K5.1, K5.2, K4.3, K3.4) — verifier PASS logged
+- [x] K5.6 MIDI out port: Settings choose one output by name or all outputs (K5 verifier non-blocking) (deps: K5.4a) — Playwright with two mock outputs
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
