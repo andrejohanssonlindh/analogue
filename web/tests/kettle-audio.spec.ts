@@ -15,7 +15,10 @@ async function start(page: Page) {
         if (f) listeners.push(f);
       },
     };
-    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map(), onstatechange: null };
+    const sent: number[][] = [];
+    (window as unknown as { midiSent: number[][] }).midiSent = sent;
+    const output = { id: "out-1", name: "Test MIDI output", send: (d: number[]) => sent.push([...d]) };
+    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map([["out-1", output]]), onstatechange: null };
     Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
     (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
       listeners.forEach((f) => f({ data: new Uint8Array(b) }));
@@ -142,4 +145,57 @@ test("listening page: Play live loads the program with its cables and runs its p
   expect(peak).toBeGreaterThan(0.005);
   // The demo stops the sequencer at its end (4 s).
   await expect.poll(async () => (await engine()).values.run, { timeout: 8000 }).toBe(0);
+});
+
+test("MIDI out: each hit is a note at the step's pitch and velocity; stop ends the last one", async ({ page }) => {
+  await start(page);
+  const sent = () => page.evaluate(() => (window as unknown as { midiSent: number[][] }).midiSent.slice());
+  const settings = async (on: boolean) => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.locator('select[name="midiChannel"]').selectOption("3");
+    await dialog.locator('input[name="midiOut"]').setChecked(on);
+    await page.keyboard.press("Escape");
+  };
+  await settings(true);
+  await page.evaluate(() => {
+    const s = window.kettleRuntime.synth!;
+    s.set("tempo", 2.52); // 4 steps per second
+    s.set("pitch_2", 6); // +12 semitones
+    s.set("velocity_2", 5);
+    s.set("velocity_3", 0);
+  });
+  await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(2300);
+  await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(300);
+  const m = await sent();
+  const ons = m.filter((x) => x[0] === 0x92);
+  // Channel 3; middle C at velocity 127 for most steps, C5 at 64 for step 2; none for
+  // step 3 (velocity 0). About 8 hits in 2.3 s, one silent.
+  expect(ons.length).toBeGreaterThanOrEqual(5);
+  expect(ons.length).toBeLessThanOrEqual(9);
+  expect(ons).toContainEqual([0x92, 60, 127]);
+  expect(ons).toContainEqual([0x92, 72, 64]);
+  for (const x of ons) expect([[0x92, 60, 127], [0x92, 72, 64]]).toContainEqual(x);
+  // Every note-on is ended by its note-off before the next; the last message ends the last note.
+  let open: number | undefined;
+  for (const [st, note] of m) {
+    if (st === 0x92) {
+      expect(open).toBeUndefined();
+      open = note;
+    } else if (st === 0x82) {
+      expect(note).toBe(open);
+      open = undefined;
+    }
+  }
+  expect(open).toBeUndefined();
+  expect(m.every((x) => x[0] === 0x92 || x[0] === 0x82)).toBe(true);
+  // Off: nothing is sent.
+  await settings(false);
+  const before = (await sent()).length;
+  await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(800);
+  await page.locator('[data-control="run"]').click();
+  expect((await sent()).length).toBe(before);
 });

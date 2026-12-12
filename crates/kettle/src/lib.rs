@@ -41,6 +41,9 @@ use dsp::rng::Rng;
 use dsp::softsat::{MIXER_LIMIT_V, saturate, soft_limit};
 use dsp::vco::{Vco, hz_from_volts, linear_fm_hz};
 use jacks::Gate;
+
+/// `hits` wraps here so the indicator stays an exact f32 integer.
+const HITS_MASK: u32 = (1 << 24) - 1;
 use kit::patchbay::PatchBay;
 use kit::stepseq::StepSeq;
 use params::{Live, Patch, SetResult};
@@ -231,6 +234,8 @@ pub struct Engine {
     trig_left: u32,
     trig_len: u32,
     gate_trigger: Gate,
+    /// Voice triggers so far, modulo 2^24 (indicator `hits`).
+    hits: u32,
     gate_run: Gate,
     gate_clock: Gate,
 }
@@ -282,6 +287,7 @@ impl Engine {
             trig_left: 0,
             trig_len: libm::roundf(jacks::TRIGGER_OUT_S * fs_os).max(1.0) as u32,
             gate_trigger: Gate::default(),
+            hits: 0,
             gate_run: Gate::default(),
             gate_clock: Gate::default(),
         };
@@ -463,6 +469,7 @@ impl Engine {
 
     /// Fires the three envelopes at velocity `v` (0..1).
     pub fn hit(&mut self, v: f32) {
+        self.hits = self.hits.wrapping_add(1) & HITS_MASK;
         self.velocity = v.clamp(0.0, 1.0);
         self.env_vco.trigger(self.velocity);
         self.env_vcf.trigger(self.velocity);
@@ -680,7 +687,9 @@ impl kit::Instrument for Engine {
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
     const SETTINGS: &'static [&'static str] = &["midi_channel", "clock_source"];
-    const INDICATORS: &'static [&'static str] = &["step", "running"];
+    /// `hits` counts voice triggers (modulo 2^24, exact in f32), `pitch_v` is the PITCH
+    /// output and `velocity` the last hit's: a host sends them as MIDI notes (K5.4).
+    const INDICATORS: &'static [&'static str] = &["step", "running", "hits", "pitch_v", "velocity"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -794,6 +803,9 @@ impl kit::Instrument for Engine {
         match k {
             0 => self.current_step() as f32,
             1 => f32::from(u8::from(self.live.run)),
+            2 => self.hits as f32,
+            3 => self.step_v,
+            4 => self.velocity,
             _ => f32::NAN,
         }
     }

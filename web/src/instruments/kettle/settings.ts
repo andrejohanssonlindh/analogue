@@ -1,5 +1,6 @@
 // Kettle's global settings (crates/kettle `SETTINGS` order: midi_channel, clock_source):
 // their type, the engine encoding, ranges and the settings-sheet fields (D-066, D-069).
+// `midiOut` is the page's own (MIDI out of the hits, K5.4): the engine does not see it.
 
 import type { EngineSettings } from "../../kit/instrument";
 import type { SettingsForm } from "../../kit/ui/settings";
@@ -8,9 +9,11 @@ export interface Settings {
   midiChannel: number;
   /** The sequencer's clock: the TEMPO knob, or MIDI clock (with SCALE). */
   clockSource: "internal" | "midi";
+  /** Send each hit to the MIDI outputs as a note (step pitch and velocity). */
+  midiOut: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { midiChannel: 0, clockSource: "internal" };
+export const DEFAULT_SETTINGS: Settings = { midiChannel: 0, clockSource: "internal", midiOut: false };
 
 const finite = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
 
@@ -18,13 +21,14 @@ export function clampSettings(s: Settings): Settings {
   return {
     midiChannel: Math.min(16, Math.max(0, Math.round(finite(s.midiChannel, 0)))),
     clockSource: s.clockSource === "midi" ? "midi" : "internal",
+    midiOut: s.midiOut === true,
   };
 }
 
 export const ENGINE_SETTINGS: EngineSettings<Settings> = {
   defaults: DEFAULT_SETTINGS,
   encode: (s) => [s.midiChannel, s.clockSource === "midi" ? 1 : 0],
-  decode: ([midiChannel, clock]) => ({ midiChannel, clockSource: clock === 1 ? "midi" : "internal" }),
+  decode: ([midiChannel, clock]) => ({ midiChannel, clockSource: clock === 1 ? "midi" : "internal", midiOut: false }),
   clamp: clampSettings,
 };
 
@@ -42,14 +46,18 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
         <label>Clock <select name="clockSource">
           <option value="internal">Internal (Tempo knob)</option>
           <option value="midi">MIDI clock (Clock Scale sets the step length)</option></select>
-          <small>With MIDI clock, MIDI start, stop and continue run the sequencer.</small></label>`,
+          <small>With MIDI clock, MIDI start, stop and continue run the sequencer.</small></label>
+        <label><input type="checkbox" name="midiOut" /> MIDI out
+          <small>Each hit goes to the MIDI outputs as a note (step pitch, velocity) on the MIDI channel (1 when Omni).</small></label>`,
   read: (f) =>
     clampSettings({
       midiChannel: Number(el(f, "midiChannel").value),
       clockSource: el(f, "clockSource").value === "midi" ? "midi" : "internal",
+      midiOut: el(f, "midiOut").checked,
     }),
   show: (f, s) => {
     el(f, "midiChannel").value = String(s.midiChannel);
     el(f, "clockSource").value = s.clockSource;
+    el(f, "midiOut").checked = s.midiOut;
   },
 };

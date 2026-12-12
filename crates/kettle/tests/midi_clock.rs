@@ -150,7 +150,10 @@ fn a_running_sequence_renders_the_same_twice() {
 #[test]
 fn indicators_show_the_step_and_the_run_state() {
     let mut e = midi_engine(3.0);
-    assert_eq!(Engine::INDICATORS, ["step", "running"]);
+    assert_eq!(
+        Engine::INDICATORS,
+        ["step", "running", "hits", "pitch_v", "velocity"]
+    );
     assert_eq!((e.indicator(0), e.indicator(1)), (0.0, 0.0));
     e.midi_realtime(START);
     for _ in 0..13 {
@@ -159,5 +162,34 @@ fn indicators_show_the_step_and_the_run_state() {
     assert_eq!((e.indicator(0), e.indicator(1)), (2.0, 1.0));
     e.midi_realtime(STOP);
     assert_eq!(e.indicator(1), 0.0);
-    assert!(e.indicator(2).is_nan());
+    assert!(e.indicator(5).is_nan());
+}
+
+#[test]
+fn indicators_report_each_hit_with_its_pitch_and_velocity() {
+    // K5.4: MIDI out reads these. Hits count every voice trigger (steps, TRIGGER, play
+    // mode); pitch_v is the PITCH output (1 V/oct), velocity the hit's (0..1).
+    let mut e = midi_engine(3.0);
+    e.set("pitch_2", 6.0); // +12 semitones = 1 V
+    e.set("velocity_2", 5.0);
+    e.set("velocity_3", 0.0);
+    assert_eq!(e.indicator(2), 0.0);
+    e.midi_realtime(START);
+    tick(&mut e); // step 1 plays
+    assert_eq!(e.indicator(2), 1.0);
+    assert_eq!((e.indicator(3), e.indicator(4)), (0.0, 1.0));
+    for _ in 0..6 {
+        tick(&mut e); // step 2
+    }
+    assert_eq!(e.indicator(2), 2.0);
+    assert!((e.indicator(3) - 1.0).abs() < 1e-6);
+    assert!((e.indicator(4) - 0.5).abs() < 1e-6);
+    for _ in 0..6 {
+        tick(&mut e); // step 3: velocity 0 is still a hit (silent)
+    }
+    assert_eq!((e.indicator(2), e.indicator(4)), (3.0, 0.0));
+    e.midi_realtime(STOP);
+    e.note_on(72, 100); // play mode: a hit at the key's pitch
+    assert_eq!(e.indicator(2), 4.0);
+    assert!((e.indicator(3) - 1.0).abs() < 1e-6, "C5 is 1 V above C4");
 }

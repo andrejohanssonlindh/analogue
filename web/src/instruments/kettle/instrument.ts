@@ -37,6 +37,6 @@ export const KETTLE = useInstrument<Settings>({
 });
 
 /** Engine indicators (crates/kettle `INDICATORS` order). */
-export const INDICATOR = { step: 0, running: 1 } as const;
+export const INDICATOR = { step: 0, running: 1, hits: 2, pitchV: 3, velocity: 4 } as const;
 /** Steps in the sequence (crates/kettle `STEPS`). */
 export const STEPS = 8;

@@ -7,6 +7,7 @@ import { ensureIsolation } from "../../kit/app/coi";
 import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../../kit/input/keyboard";
 import { loadKeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
+import { MidiOutput } from "../../kit/input/midiout";
 import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
@@ -74,6 +75,9 @@ const runtime = new AudioRuntime<Settings>({
   },
   onIndicators: (v) => {
     showStep(v[INDICATOR.step]);
+    midiOut.hit(v[INDICATOR.hits], v[INDICATOR.pitchV], v[INDICATOR.velocity]);
+    if (v[INDICATOR.running] !== 1 && wasRunning) midiOut.silence();
+    wasRunning = v[INDICATOR.running] === 1;
     // MIDI start/stop and the RUN/STOP jack move the run state: show it on the button.
     panel.set("run", v[INDICATOR.running] === 1);
   },
@@ -83,13 +87,23 @@ const keyboard = new ComputerKeyboard(router);
 keyboard.setMap(loadKeyMap());
 keyboard.attach();
 const midi = new MidiInput(router);
+// MIDI out of the hits (K5.4): a note per hit until the next one or a stop.
+const midiOut = new MidiOutput();
+let wasRunning = false;
+function applyMidiOut(s: Settings): void {
+  if (!s.midiOut) midiOut.silence();
+  midiOut.enabled = s.midiOut;
+  midiOut.notes.channel = s.midiChannel || 1;
+}
 
 runtime.settings = loadSettings<Settings>();
 midi.channel = runtime.settings.midiChannel;
+applyMidiOut(runtime.settings);
 const settingsSheet = new SettingsSheet(
   () => runtime.settings,
   (s) => {
     midi.channel = s.midiChannel;
+    applyMidiOut(s);
     void runtime.setSettings(s);
   },
   SETTINGS_FORM,
@@ -152,6 +166,7 @@ start.addEventListener("click", async () => {
   for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
   runtime.synth?.setCables(bay.get());
   const m = await midi.start();
+  await midiOut.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer or on-screen keyboard)"
     : m.error
@@ -187,13 +202,13 @@ app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, pa
 declare global {
   interface Window {
     kettleRuntime: AudioRuntime<Settings>;
-    kettleInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput };
+    kettleInput: { router: NoteRouter; keyboard: ComputerKeyboard; midi: MidiInput; midiOut: MidiOutput };
     kettlePanel: Panel;
     kettleBay: PatchBayView;
   }
 }
 window.kettleRuntime = runtime;
-window.kettleInput = { router, keyboard, midi };
+window.kettleInput = { router, keyboard, midi, midiOut };
 window.kettlePanel = panel;
 window.kettleBay = bay;
 
