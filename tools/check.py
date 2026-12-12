@@ -339,7 +339,7 @@ def write_summary(results: list[Result]) -> None:
     # The commit and whether the tree was clean, so a verifier can reuse this run. Files
     # the check itself writes (REPORT.md, reports/) do not make the run dirty: a run on a
     # clean commit says "clean (reports regenerated)" when it changed them.
-    changed = [ln[3:].strip('"') for ln in git("status", "--porcelain").splitlines() if ln.strip()]
+    changed = [ln.split(maxsplit=1)[1].strip('"') for ln in git("status", "--porcelain").splitlines() if ln.strip()]
     own = [p for p in changed if p == "REPORT.md" or p.startswith("reports/")]
     tree = "dirty" if len(own) < len(changed) else "clean (reports regenerated)" if own else "clean"
     lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}  "
