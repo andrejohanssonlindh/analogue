@@ -79,6 +79,7 @@ and golden-file regenerations need an entry here first.
 - D-071 Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2)
 - D-072 Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2)
 - D-073 MIDI out from hit indicators (K5.4)
+- D-074 Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, user request)
 
 ---
 
@@ -2086,4 +2087,9 @@ K5.4a (after the K5 verifier):
 - A note ends on the channel it was sent on.
 - Audio leaving the running state, or the page hiding, ends the sounding note.
 K5.6: the settings choose the output by name, or every output (the default). A port saved but not connected stays in the list, marked "not connected".
+
+## D-074 Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, 2026-12-12)
+Options considered: keep the full-width page; a fixed-size module per instrument (panel sections in two rows as on hardware, the patch bay beside it), with programs as a dropdown.
+Evidence: the user's 3440×1440 screen; screenshots before and after. Kettle's module is now 1553×385 px, so four of that size fit the screen 2×2. Playwright: 143 passed (chromium, webkit, pages).
+Choice and reason: a fixed module, ready to sit beside other instruments. Programs become a kit option (`ProgramsOptions.dropdown`) that opens over the page. Kettle drops its on-screen keyboard at the user's request; computer keys and MIDI still play it. Phones keep the swipe pages and 44 px targets. Fivefold is unchanged for now.
 

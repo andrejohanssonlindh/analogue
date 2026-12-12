@@ -5,6 +5,7 @@
 // No audio needed: the engine side is in kettle-audio.spec.ts. Phones: tap is tested in
 // every browser, touch drag in Chromium (CDP touch events).
 import { readFileSync } from "node:fs";
+import { openPrograms } from "./support/programs";
 import { expect, test, type Page } from "@playwright/test";
 
 const jack = (page: Page, id: string) => page.locator(`[data-jack="${id}"]`);
@@ -115,7 +116,9 @@ test("cables are part of a program: edited flag, save, reload, export, import", 
   await drag(page, "out_vco2", "in_vco1_cv");
   await jack(page, "out_trigger").click();
   await jack(page, "in_tempo").click();
+  await openPrograms(page);
   await page.getByLabel("Program name").fill("Cable test");
+  await openPrograms(page);
   await page.getByRole("button", { name: "Save as" }).click();
   await expect(page.locator("#program-edited")).toBeHidden();
   // Changing only a cable marks the program edited.
@@ -123,10 +126,13 @@ test("cables are part of a program: edited flag, save, reload, export, import", 
   await expect(page.locator("#program-edited")).toBeVisible();
   await page.reload();
   expect(await cables(page)).toEqual({});
+  await openPrograms(page);
   await page.locator("#programs [role=option]").filter({ hasText: /^Cable test/ }).click();
   expect(await cables(page)).toEqual({ in_vco1_cv: "out_vco2", in_tempo: "out_trigger" });
   await expect(page.locator("path.pb-cable")).toHaveCount(2);
   await expect(page.locator("#program-edited")).toBeHidden();
+
+  await openPrograms(page);
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),

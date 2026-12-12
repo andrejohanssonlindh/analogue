@@ -3,6 +3,7 @@
 // program list. Live play is in kettle-audio.spec.ts.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { openPrograms } from "./support/programs";
 import { expect, test } from "@playwright/test";
 
 const index = JSON.parse(readFileSync(fileURLToPath(new URL("../../presets/kettle/index.json", import.meta.url)), "utf-8"));
@@ -33,8 +34,10 @@ test("the factory programs are in the Kettle page's program list, with their cab
   await page.goto("./kettle/");
   const list = page.locator("#programs [role=option]");
   await expect(list).toHaveCount(index.presets.length);
+  await openPrograms(page);
   await list.filter({ hasText: /^Filter Melody/ }).click();
   expect(await page.evaluate(() => window.kettleBay.get())).toEqual({ in_vcf_mod: "out_pitch" });
+  await openPrograms(page);
   await list.filter({ hasText: /^Deep Kick/ }).click();
   expect(await page.evaluate(() => window.kettleBay.get())).toEqual({});
   await expect(page.getByRole("link", { name: "listening page" })).toHaveAttribute("href", "listen/");

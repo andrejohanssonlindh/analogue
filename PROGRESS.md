@@ -245,3 +245,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 K5.4a done: both blocking fixed with Playwright tests (off: zero messages after stop; channel 3 notes all end on 3); stopped hits not sent (no MIDI-in echo loop); WebKit CI race in the MIDI clock test fixed (wait for the engine's clock source before START)
 2026-12-12 K5.5 PASS: K5 verifier re-run of the failed items (both K5.4 blocking fixed, no new blocking); open notes: no output choice (-> K5.6), the hit count restarts with audio (harmless)
 2026-12-12 K5.6 done: MIDI out port setting (all outputs or one by name; a disconnected saved port stays listed); Playwright with two mock outputs
+2026-12-12 L1 done: Kettle compact module 1553x385 px (was full-width 3440x~760 plus keyboard); programs dropdown (kit ProgramsOptions.dropdown); WASM RTF in Node: Kettle 25.3x (about 4 % of a core), Fivefold 5.3x (about 19 %)

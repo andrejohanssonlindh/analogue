@@ -7,6 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { INSTRUMENTS, type TestInstrument } from "./support/instruments";
+import { openPrograms } from "./support/programs";
 
 const ROLE: Record<string, string> = { knob: "slider", wheel: "slider", switch: "button", pedal: "button", button: "button" };
 const PROTECTED = ["prophet", "sequential", "moog", "behringer", "dfam"];
@@ -171,14 +172,17 @@ for (const inst of INSTRUMENTS) {
       await knob.focus();
       await page.keyboard.press("ArrowUp");
       const value = await knob.getAttribute("aria-valuenow");
+      await openPrograms(page);
       await page.getByLabel("Program name").fill("Kit test");
       await page.getByRole("button", { name: "Save as" }).click();
       await expect(page.locator("#program-name")).toHaveText("Kit test");
       await page.reload();
+      await openPrograms(page);
       await page.locator("#programs [role=option]").filter({ hasText: /^Kit test/ }).first().click();
       // Stored values are rounded to 4 decimals (the patch format).
       expect(Number(await knob.getAttribute("aria-valuenow"))).toBeCloseTo(Number(value), 4);
 
+      await openPrograms(page);
       const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
       const data = JSON.parse(readFileSync(await download.path(), "utf-8"));
       expect(data.format).toBe(`${inst.id}-patch`);
@@ -235,6 +239,7 @@ for (const inst of INSTRUMENTS) {
         }
 
         test("keyboard strip: octave shift, keys at least 44 px wide", async ({ page }) => {
+          test.skip(!inst.keyboard, "no on-screen keyboard on this page");
           await page.goto(inst.url);
           const keys = page.locator(".osk-key");
           const first = Number(await keys.first().getAttribute("data-note"));
@@ -249,6 +254,7 @@ for (const inst of INSTRUMENTS) {
 
         if (vp.name === "landscape") {
           test("the panel page and the keyboard fit on one screen", async ({ page }) => {
+            test.skip(!inst.keyboard, "no on-screen keyboard on this page");
             await page.goto(inst.url);
             const panel = (await page.locator(".panel").boundingBox())!;
             const kb = (await page.locator(".osk").boundingBox())!;

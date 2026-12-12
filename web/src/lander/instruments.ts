@@ -34,5 +34,6 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
       "low-pass/high-pass and three decay envelopes, driven by an 8-step pitch and " +
       "velocity sequencer. Follows MIDI clock; keys play it while the sequencer is stopped.",
     path: "kettle/",
+    links: [{ label: "Listening page", path: "kettle/listen/" }],
   },
 ];

@@ -2,6 +2,7 @@
 // step (indicators, ABI 6); MIDI start and clock drive the sequencer when the clock
 // source is MIDI; with the sequencer stopped, computer keys and MIDI notes on the set
 // channel play the voice. Web MIDI is a fake access object (as input.spec.ts).
+import { openPrograms } from "./support/programs";
 import { expect, test, type Page } from "@playwright/test";
 
 async function start(page: Page) {
@@ -129,13 +130,16 @@ test("patch bay cables reach the engine: made before Start, changed live, loaded
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
   await expect.poll(engineCables).toEqual({ in_vcf_mod: "out_vco2" });
+  await openPrograms(page);
   await page.getByLabel("Program name").fill("Two cables");
   await page.locator('[data-jack="in_vco1_cv"]').click();
   await page.locator('[data-jack="out_vcf_eg"]').click();
+  await openPrograms(page);
   await page.getByRole("button", { name: "Save as" }).click();
   await expect.poll(engineCables).toEqual({ in_vcf_mod: "out_vco2", in_vco1_cv: "out_vcf_eg" });
   await page.locator('[data-jack="in_vcf_mod"]').click(); // removes
   await expect.poll(engineCables).toEqual({ in_vco1_cv: "out_vcf_eg" });
+  await openPrograms(page);
   await page.locator("#programs [role=option]").filter({ hasText: /^Two cables/ }).click();
   await expect.poll(engineCables).toEqual({ in_vcf_mod: "out_vco2", in_vco1_cv: "out_vcf_eg" });
   // The cable is heard: with the noise mixed out and VCO 2 into the filter at full

@@ -4,7 +4,7 @@
 import { INDICATOR, KETTLE, STEPS } from "./instrument"; // registers the instrument: first
 import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
 import { ensureIsolation } from "../../kit/app/coi";
-import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../../kit/input/keyboard";
+import { ComputerKeyboard } from "../../kit/input/keyboard";
 import { loadKeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
 import { MidiOutput } from "../../kit/input/midiout";
@@ -163,6 +163,7 @@ programs = new ProgramsView(
     s.setCables(cables);
   },
   bay,
+  { dropdown: true },
 );
 
 start.addEventListener("click", async () => {
@@ -193,16 +194,21 @@ const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
 });
 settingsSheet.addSection(keyMapEditor.root);
 settingsSheet.dialog.addEventListener("close", () => keyMapEditor.stop());
-const strip = new KeyboardStrip(router);
-linkKeyboards(keyboard, strip);
 
+// Compact layout: one top bar (programs as a dropdown), then the instrument as one module,
+// the panel and its patch bay side by side. No on-screen keyboard: computer keys and MIDI
+// notes still play the voice while the sequencer is stopped.
 const topbar = document.createElement("header");
 topbar.className = "topbar";
-topbar.append(heading, start, settingsSheet.button, audioStatus);
+topbar.append(heading, start, programs.root, settingsSheet.button, audioStatus);
+const module = document.createElement("div");
+module.className = "module";
+module.append(panel.root, bay.root);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
 statusbar.append(statusLine, cpu, midiStatus, stepReadout);
-app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, bay.root, help, listen);
+statusbar.append(help, listen);
+app.append(topbar, statusbar, settingsSheet.dialog, panel.nav, module);
 
 declare global {
   interface Window {

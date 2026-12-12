@@ -6,9 +6,15 @@ import { INSTRUMENTS as LANDER, type LanderEntry } from "../../src/lander/instru
 import * as fivefold from "../../src/instruments/fivefold/controls.generated";
 import * as kettle from "../../src/instruments/kettle/controls.generated";
 
-const TABLES: Record<string, { CONTROLS: readonly ControlDef[]; SECTIONS: readonly SectionDef[] }> = {
+interface Table {
+  CONTROLS: readonly ControlDef[];
+  SECTIONS: readonly SectionDef[];
+  /** The page shows the on-screen keyboard strip (default true). */
+  keyboard?: boolean;
+}
+const TABLES: Record<string, Table> = {
   fivefold,
-  kettle,
+  kettle: { ...kettle, keyboard: false },
 };
 
 export interface TestInstrument extends LanderEntry {
@@ -18,10 +24,19 @@ export interface TestInstrument extends LanderEntry {
   sections: readonly SectionDef[];
   /** localStorage key of the Extended features toggle. */
   extendedKey: string;
+  /** The page shows the on-screen keyboard strip. */
+  keyboard: boolean;
 }
 
 export const INSTRUMENTS: readonly TestInstrument[] = LANDER.map((e) => {
   const t = TABLES[e.id];
   if (!t) throw new Error(`tests/support/instruments.ts: no control table for lander entry ${e.id}`);
-  return { ...e, url: `./${e.path}`, controls: t.CONTROLS, sections: t.SECTIONS, extendedKey: `${e.id}.extended.v1` };
+  return {
+    ...e,
+    url: `./${e.path}`,
+    controls: t.CONTROLS,
+    sections: t.SECTIONS,
+    extendedKey: `${e.id}.extended.v1`,
+    keyboard: t.keyboard ?? true,
+  };
 });

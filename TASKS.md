@@ -245,3 +245,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] P8.6c SPEC §7 register rows for wheel-mod noise level (D-037), P-MOD swing/env limits and cutoff smoother (D-038), bend knee (D-036) (deps: P8.2, P8.3, P8.4) — rows present
 - [x] P5.8a Real ngspice run (user approved installing ngspice, 2026-12-11): install ngspice from the official release, build a behavioural OTA-cascade netlist and compare with the continuous-time model of D-027 (deps: P5.8) — comparison report in reports/, or DECISIONS entry if not credible
 - [x] P5.13a Listening guide: clean vs exaggerated defect pairs with simple digital tones (aliasing, zipper, clicks, DC thump, clipping, stepped glide) and natural wobbles (beating, resonance ringing), on Pages (deps: P5.11) — tests/python/test_guide_audition.py and Playwright pass
+
+## Layout and rack (user request, 2026-12-12)
+- [x] L1 Compact Kettle on wide screens: fixed-size module (panel sections in two rows, patch bay beside it), programs as a dropdown (kit option), no on-screen keyboard on Kettle (D-074) — Playwright green; module 1553×385 px at 3440×1300
+

@@ -332,3 +332,139 @@ body {
 .help a {
   color: #5fbfa9;
 }
+
+/* Compact desktop layout (after K5): the instrument is one module of fixed size, the
+ * panel's sections in two rows as on a hardware panel, the patch bay as a narrow column
+ * beside it. Room is left on wide screens for other modules. Phones keep the swipe
+ * pages and 44 px targets above. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .topbar {
+    gap: 6px 10px;
+  }
+  .topbar h1 {
+    font-size: 20px;
+  }
+  .topbar button {
+    min-height: 36px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  .module {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    grid-template-areas:
+      "vco vco vco mixer vcf vcf"
+      "vca seq seq steps steps steps";
+    align-content: start;
+    gap: 6px;
+    padding: 6px;
+  }
+  .sec-vco {
+    grid-area: vco;
+  }
+  .sec-mixer {
+    grid-area: mixer;
+  }
+  .sec-vcf {
+    grid-area: vcf;
+  }
+  .sec-vca {
+    grid-area: vca;
+  }
+  .sec-seq {
+    grid-area: seq;
+  }
+  .sec-steps {
+    grid-area: steps;
+  }
+  .panel-section {
+    padding: 4px 6px 6px;
+  }
+  .panel-section h2 {
+    margin-bottom: 2px;
+  }
+  .panel-controls {
+    gap: 2px 4px;
+  }
+  .ctl {
+    min-width: 48px;
+    min-height: 36px;
+  }
+  .ctl-label {
+    font-size: 10.5px;
+    max-width: 64px;
+  }
+  .knob svg {
+    width: 38px;
+    height: 38px;
+  }
+  .toggle,
+  .action {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .action {
+    min-width: 52px;
+  }
+  .sec-steps .panel-controls {
+    grid-template-columns: repeat(8, minmax(48px, 1fr));
+    gap: 0 2px;
+  }
+  /* Patch bay: six jack columns, outputs above inputs, so it is no taller than the panel. */
+  .patchbay {
+    width: 300px;
+    padding: 6px 8px;
+  }
+  .patchbay h2 {
+    font-size: 11px;
+  }
+  .pb-help {
+    display: none;
+  }
+  .pb-field {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+  .pb-group {
+    flex: none;
+  }
+  .pb-jacks {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px 2px;
+  }
+  .pb-socket {
+    width: 32px;
+    height: 32px;
+  }
+  .pb-name {
+    max-width: 46px;
+    font-size: 9.5px;
+  }
+  .pb-list {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .pb-list li {
+    justify-content: space-between;
+    padding-left: 6px;
+  }
+  .pb-list button {
+    min-height: 24px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .pb-status {
+    font-size: 11px;
+  }
+}

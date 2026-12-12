@@ -13,6 +13,12 @@ export interface CableHost {
   set(cables: Cables): void;
 }
 
+export interface ProgramsOptions {
+  /** A compact dropdown: the head is a button that opens the list and actions over the
+   * page (closed again by choosing a program, Escape or a click outside). */
+  dropdown?: boolean;
+}
+
 export class ProgramsView {
   readonly root: HTMLElement;
   private current?: Program;
@@ -31,17 +37,22 @@ export class ProgramsView {
     private readonly panel: Panel,
     private readonly onLoad: (params: Params, cables: Cables) => void,
     private readonly bay?: CableHost,
+    private readonly opts: ProgramsOptions = {},
   ) {
     this.root = document.createElement("section");
     this.root.id = "programs";
     this.root.setAttribute("aria-label", "Programs");
-    this.root.innerHTML = `
-      <div class="prog-head">
+    const head = `
         <span class="prog-title">Program</span>
         <span id="program-name">Init</span>
-        <span id="program-edited" class="prog-edited" hidden>edited</span>
-      </div>
-      <div class="prog-body">
+        <span id="program-edited" class="prog-edited" hidden>edited</span>`;
+    this.root.innerHTML = `
+      ${
+        opts.dropdown
+          ? `<button type="button" id="program-toggle" class="prog-head" aria-expanded="false" aria-controls="program-body">${head}<span class="prog-caret" aria-hidden="true">▾</span></button>`
+          : `<div class="prog-head">${head}</div>`
+      }
+      <div class="prog-body" id="program-body"${opts.dropdown ? " hidden" : ""}>
         <div class="prog-browse">
           <input type="search" aria-label="Search programs" placeholder="Search programs" />
           <div class="prog-list" role="listbox" aria-label="Programs"></div>
@@ -81,8 +92,36 @@ export class ProgramsView {
       if (f) void f.text().then((t) => this.guard(() => this.importText(t, f.name.replace(/\.json$/i, ""))));
     });
     this.search.addEventListener("input", () => this.renderList());
+    if (opts.dropdown) this.dropdown();
     this.renderList();
     this.refresh();
+  }
+
+  /** Dropdown mode: the head button toggles the body; Escape or a click outside closes. */
+  private dropdown(): void {
+    this.root.classList.add("prog-dropdown");
+    const toggle = this.root.querySelector<HTMLButtonElement>("#program-toggle")!;
+    const body = this.root.querySelector<HTMLElement>(".prog-body")!;
+    toggle.addEventListener("click", () => this.open(body.hidden !== false));
+    this.root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !body.hidden) {
+        e.preventDefault();
+        this.open(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!body.hidden && !this.root.contains(e.target as Node)) this.open(false);
+    });
+  }
+
+  /** Open or close the dropdown (no-op without one). */
+  open(on: boolean): void {
+    const toggle = this.root.querySelector<HTMLButtonElement>("#program-toggle");
+    if (!toggle) return;
+    this.root.querySelector<HTMLElement>(".prog-body")!.hidden = !on;
+    toggle.setAttribute("aria-expanded", String(on));
+    if (on) this.search.focus();
   }
 
   /** Call after any panel change: updates the edited flag. */
@@ -97,6 +136,7 @@ export class ProgramsView {
     for (const c of patchControls()) this.panel.set(c.id, p.params[c.id]);
     this.bay?.set(p.cables);
     this.onLoad(p.params, p.cables);
+    if (this.opts.dropdown) this.open(false);
     this.nameInput.value = p.name;
     this.status("");
     this.renderList();
