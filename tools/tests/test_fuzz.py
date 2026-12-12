@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import fuzz  # noqa: E402
+import instruments  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SR = 48_000
@@ -125,10 +126,12 @@ def render_bin():
     return exe
 
 
-def test_runs_100_cases_against_render_cli(render_bin, tmp_path):
+@pytest.mark.parametrize("instrument", sorted(instruments.INSTRUMENTS))
+def test_runs_100_cases_against_render_cli(render_bin, tmp_path, instrument):
     summary_path = tmp_path / "summary.json"
     code = fuzz.main(
         [
+            "--instrument", instrument,
             "--cases", "100",
             "--seed", "1",
             "--duration-s", "0.25",

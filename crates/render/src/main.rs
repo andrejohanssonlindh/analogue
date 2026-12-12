@@ -435,7 +435,10 @@ const RENDER_STACK: usize = 256 << 20;
 type RenderFn = fn(&Args) -> Result<Metrics, String>;
 
 /// The instruments this CLI renders, by `kit::Instrument::ID`.
-const INSTRUMENTS: &[(&str, RenderFn)] = &[(engine::Engine::ID, render::<engine::Engine>)];
+const INSTRUMENTS: &[(&str, RenderFn)] = &[
+    (engine::Engine::ID, render::<engine::Engine>),
+    (kettle::Engine::ID, render::<kettle::Engine>),
+];
 
 fn render_any(args: &Args) -> Result<Metrics, String> {
     let (_, f) = INSTRUMENTS

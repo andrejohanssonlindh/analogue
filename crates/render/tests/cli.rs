@@ -321,3 +321,56 @@ fn rejects_unknown_instruments_settings_and_out_of_range_values() {
     let e = render_with("bad5", ev, &[]).unwrap_err();
     assert!(e.contains("retune is an action"), "{e}");
 }
+
+/// K2.4: the CLI renders Kettle: silence before a hit, a decaying hit after a note-on
+/// and after the TRIGGER action; Fivefold's patch format is refused.
+#[test]
+fn renders_a_kettle_hit() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/kettle/init_patch.json"
+    );
+    let ev = r#"{ "duration_s": 2.0, "events": [
+        { "t": 0.25, "type": "note_on", "note": 48, "velocity": 127 },
+        { "t": 1.25, "type": "action", "id": "trigger" } ] }"#;
+    let events = write("kettle.events.json", ev);
+    let out = scratch("kettle.wav");
+    let o = run(&[
+        "--instrument".as_ref(),
+        "kettle".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let x: Vec<f32> = hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    let sr = 48_000usize;
+    let peak = |a: usize, b: usize| x[a..b].iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    assert!(peak(0, sr / 5) < 1e-6, "sound before the hit");
+    let (h1, h2) = (peak(sr / 4, sr / 2), peak(5 * sr / 4, 3 * sr / 2));
+    assert!(h1 > 0.05 && h2 > 0.05, "hits {h1} {h2}");
+    assert!(
+        peak(sr + sr / 5, 5 * sr / 4) < 0.1 * h1,
+        "first hit has not decayed"
+    );
+
+    let fivefold = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/init_patch.json");
+    let o = run(&[
+        "--instrument".as_ref(),
+        "kettle".as_ref(),
+        "--patch".as_ref(),
+        fivefold.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    assert!(!o.status.success());
+}

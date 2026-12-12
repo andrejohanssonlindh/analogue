@@ -65,7 +65,7 @@ FIVEFOLD = Instrument(
     presets=ROOT / "presets" / "factory",
 )
 
-INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in (FIVEFOLD,)}
+INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in (FIVEFOLD, layout("kettle", "Kettle"))}
 
 
 def get(id: str) -> Instrument:

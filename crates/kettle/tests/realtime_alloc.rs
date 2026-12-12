@@ -1,0 +1,39 @@
+//! Allocation guard (CLAUDE.md hard rule) for Kettle's real-time paths: building is
+//! allowed to allocate, process / set / note_on / load_patch are not.
+
+use alloc_guard::{GuardAlloc, count_allocations, is_installed};
+use kettle::{BLOCK_FRAMES, Engine};
+use kit::Instrument;
+
+#[global_allocator]
+static ALLOC: GuardAlloc = GuardAlloc;
+
+#[test]
+fn realtime_paths_do_not_allocate() {
+    assert!(
+        is_installed(),
+        "guard allocator not active: the test would prove nothing"
+    );
+    for fs in [48_000.0f32, 96_000.0, 192_000.0] {
+        let mut e = <Engine as Instrument>::new(fs, 7).unwrap();
+        let mut block = [0.0f32; BLOCK_FRAMES];
+        let patch: Vec<f32> = kettle::params::PATCH_CONTROLS
+            .iter()
+            .map(|c| c.max)
+            .collect();
+        let (_, n) = count_allocations(|| {
+            e.note_on(48, 120);
+            for i in 0..<Engine as Instrument>::param_count() {
+                Instrument::set(&mut e, i, 7.0);
+                e.process(&mut block);
+            }
+            e.load_patch(&patch);
+            e.set_settings(&[3.0]);
+            for _ in 0..200 {
+                e.process(&mut block);
+            }
+            e.settle(0.01);
+        });
+        assert_eq!(n, 0, "{fs}: {n} allocations in real-time paths");
+    }
+}

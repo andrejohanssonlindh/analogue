@@ -14,7 +14,7 @@ Every control in spec/controls.json gets a value: knobs and wheels uniform in th
 range or at an end, switches on or off. Programmable controls go into a versioned patch
 (tools/patch_model.py, validated before use: P9.2a); global and performance controls are
 "set" events at t = 0. Some cases also change controls during the render with "set"
-events, and some retune.
+events, and some of the instrument's actions (Fivefold: retune).
 """
 
 from __future__ import annotations
@@ -53,16 +53,18 @@ INSTRUMENT = "fivefold"
 MODEL = patch_model.FIVEFOLD
 CONTROLS = MODEL.controls
 SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
+ACTIONS = [c["id"] for c in CONTROLS if c["kind"] == "button"]
 
 
 def use_instrument(id: str) -> None:
     """Fuzz instrument `id` (tools/instruments.py) from now on."""
-    global INSTRUMENT, MODEL, CONTROLS, SETTABLE
+    global INSTRUMENT, MODEL, CONTROLS, SETTABLE, ACTIONS
     inst = instruments.get(id)
     INSTRUMENT = id
     MODEL = patch_model.PatchModel.load(id, inst.controls)
     CONTROLS = MODEL.controls
     SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
+    ACTIONS = [c["id"] for c in CONTROLS if c["kind"] == "button"]
 
 
 # ------------------------------------------------------------- case generation
@@ -114,15 +116,17 @@ def make_events(rng: random.Random, kind: str, duration: float) -> list[dict]:
         ev.append(_note_on(duration, 64, 127))
         ev.append(_note_off(0.0, 127))  # note-off before/without a matching note-on
     elif kind == "sweep":
-        # Held chord while controls change, plus a retune.
+        # Held chord while controls change, plus one of the instrument's actions.
         notes = rng.sample(range(24, 109), rng.randint(1, 6))
         ev += [_note_on(0.0, n, 100) for n in notes]
         for _ in range(rng.randint(5, 40)):
             c = rng.choice(SETTABLE)
             ev.append({"t": _t(rng, duration), "type": "set", "id": c["id"],
                        "value": control_value(rng, c)})
-        if rng.random() < 0.5:
-            ev.append({"t": _t(rng, duration), "type": "retune"})
+        if rng.random() < 0.5 and ACTIONS:
+            # One action needs no draw, so Fivefold's cases (retune only) stay as they were.
+            a = ACTIONS[0] if len(ACTIONS) == 1 else rng.choice(ACTIONS)
+            ev.append({"t": _t(rng, duration), "type": "action", "id": a})
         ev += [_note_off(_t(rng, duration), n) for n in notes]
     else:
         raise ValueError(f"unknown kind {kind}")

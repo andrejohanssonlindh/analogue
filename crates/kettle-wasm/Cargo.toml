@@ -1,0 +1,17 @@
+[package]
+name = "kettle-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Kettle as a WASM module (kit::export_wasm!, ABI 4)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kettle = { path = "../kettle" }
+kit = { path = "../kit" }
+
+[lints]
+workspace = true

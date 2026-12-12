@@ -83,5 +83,5 @@ Every unknown, with the value Kettle uses and where it is settled.
 | Mixer saturation | 9 V tanh limit | D-061 |
 | Pot tapers | exponential for frequency, time and tempo; linear otherwise | D-058 |
 | Inputs without a stated normal | nothing normalled | K4.1 |
-| Output level | calibrated to Fivefold's level | K2.4 |
+| Output level and coupling | 0.1 full scale per volt; AC-coupled at 5 Hz | D-063 |
 

@@ -68,6 +68,7 @@ and golden-file regenerations need an entry here first.
 - D-060 Kettle envelopes: RC attack-decay, time definitions, velocity, retrigger (K2.3)
 - D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2)
 - D-062 Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1)
+- D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4)
 
 ---
 
@@ -1930,4 +1931,23 @@ Choice and reason:
 - HP: (a), with the same feedback from the fourth stage.
 - HP resonance: the feedback is 4.2 r / (1 + (log2(fc / 1 kHz))²), so it reaches the onset only with the cutoff within about ±0.2 octave of 1 kHz at full resonance, and is weak elsewhere.
 - All of the HP and law details are UNVERIFIED. Revisit with the manual or recordings (K1.1).
+
+## D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4, 2026-12-12)
+Options considered:
+- Rate: the voice at the host rate or oversampled.
+- Levels: volts throughout, or normalised.
+- Output: DC-coupled or AC-coupled.
+- Note-on before the sequencer: ignored, or a hit.
+Evidence:
+- Fuzz with a DC-coupled output: 1 failure in 30 cases (seed 7, case 21). VCO 2 was pushed below 1 Hz and hard-synced to VCO 1, so its square sat at one level: DC 0.17 for the last 0.1 s.
+- With the 5 Hz coupling: 0 failures in 230 cases (seeds 1, 7, 11).
+- WASM real-time factor in Node: 23.5 (Fivefold 4.6 on the same machine).
+- Module size: 85 kB.
+Choice and reason:
+- Rate: the voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as the ladder's alias acceptance assumes 4x at 48 kHz.
+- Levels: volts, as the sources state them (±5 V VCOs).
+- Noise: 2.5 V RMS in band at full level, close to a full-level triangle's 2.9 V.
+- Output scale: 0.1 full scale per volt at the VCA, so a ±5 V hit peaks near −6 dBFS.
+- Output coupling: AC at 5 Hz, as an audio output usually is. UNVERIFIED for the original.
+- Note-on: a hit until K3. The note sets the step pitch (C4 = 0 V, routed by SEQ PITCH MOD), and the velocity sets the envelope peaks.
 
