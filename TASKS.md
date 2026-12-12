@@ -215,11 +215,12 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
 - [x] K4.1a Cables in the patch: format v2 `cables` map in the Python, Rust and web patch models; kit Instrument jack API (JACKS_IN/OUT, set_cable, cable) with WASM ABI 7; render CLI and the WASM parity renderer apply them (deps: K4.1) — round trips, bad cables refused, a cable in a patch file changes the render, native = WASM
 - [x] K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (deps: K4.1, K4.1a, K5.1) — Playwright desktop and phone; patch round trip
-- [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
+- [x] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
+- [x] K4.4 Verifier follow-ups: web patch model refuses `"cables": null`; touch-drag Playwright test; kit README lists the optional Instrument parts; unplugging a gate input reads 0 V (RUN/STOP stops, a re-patched trigger gets its edge); Synth.setCables sends only changes; check.py does not call its own report outputs dirty (verifier.md follows); key map migration names no instrument (deps: K4.3) — tests green
 
 ## Kettle — Phase K5: page, presets, ship
 - [x] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source; slop deferred, D-069) (deps: K3.1, K0.3, K5.0) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
-- [ ] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
+- [x] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
 - [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
 - [ ] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output
 - [ ] K5.5 Kettle verifier sign-off (deps: K5.1, K5.2, K4.3, K3.4) — verifier PASS logged

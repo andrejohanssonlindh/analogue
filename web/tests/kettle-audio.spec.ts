@@ -125,3 +125,21 @@ test("patch bay cables reach the engine: made before Start, changed live, loaded
   await page.locator('[data-control="trigger"]').click();
   expect(await level(page)).toBeGreaterThan(0.005);
 });
+
+test("listening page: Play live loads the program with its cables and runs its pattern", async ({ page }) => {
+  await page.goto("./kettle/listen/");
+  const row = page.locator(".aud-preset").filter({ has: page.locator(".aud-name", { hasText: /^Filter Melody$/ }) });
+  await row.getByRole("button", { name: "Play live" }).click();
+  await expect(page.locator("#aud-status")).toContainText("Filter Melody", { timeout: 15_000 });
+  const engine = () => page.evaluate(async () => await window.kettleAudition.runtime.synth!.debug());
+  await expect.poll(async () => (await engine()).cables).toEqual({ in_vcf_mod: "out_pitch" });
+  await expect.poll(async () => (await engine()).values.run).toBe(1);
+  let peak = 0;
+  for (let i = 0; i < 20; i++) {
+    peak = Math.max(peak, await page.evaluate(() => window.kettleAudition.runtime.level()));
+    await page.waitForTimeout(25);
+  }
+  expect(peak).toBeGreaterThan(0.005);
+  // The demo stops the sequencer at its end (4 s).
+  await expect.poll(async () => (await engine()).values.run, { timeout: 8000 }).toBe(0);
+});

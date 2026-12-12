@@ -2,7 +2,8 @@
 // by tap or click (select, then target) and by keyboard; tap or Delete removes one; a
 // new cable into a patched input replaces it. Desktop and phone sizes. Cables are part of
 // a program: saved, restored after a reload, exported and imported (format version 2).
-// No audio needed: the engine side is in kettle-audio.spec.ts.
+// No audio needed: the engine side is in kettle-audio.spec.ts. Phones: tap is tested in
+// every browser, touch drag in Chromium (CDP touch events).
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -153,4 +154,31 @@ test("cables are part of a program: edited flag, save, reload, export, import", 
     buffer: Buffer.from(JSON.stringify(data)),
   });
   await expect(page.locator("#program-status")).toContainText("unknown input jack");
+  // "cables": null is refused, as the Python and Rust models do (K4.4).
+  data.cables = null;
+  await page.locator("#program-import").setInputFiles({
+    name: "null.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await expect(page.locator("#program-status")).toContainText("cables must be an object");
+});
+
+test("phone: a touch drag from an output to an input connects (Chromium touch events)", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "touch input is sent through the Chrome DevTools Protocol");
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto("./kettle/");
+  await jack(page, "in_vco2_cv").scrollIntoViewIfNeeded();
+  const a = (await jack(page, "out_vcf_eg").boundingBox())!;
+  const b = (await jack(page, "in_vco2_cv").boundingBox())!;
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const [x0, y0, x1, y1] = [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2];
+  await touch("touchStart", x0, y0);
+  for (let k = 1; k <= 10; k++) await touch("touchMove", x0 + ((x1 - x0) * k) / 10, y0 + ((y1 - y0) * k) / 10);
+  await touch("touchEnd", x1, y1);
+  await expect.poll(() => cables(page)).toEqual({ in_vco2_cv: "out_vcf_eg" });
+  await ctx.close();
 });

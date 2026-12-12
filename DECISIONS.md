@@ -77,6 +77,7 @@ and golden-file regenerations need an entry here first.
 - D-069 Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1)
 - D-070 Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a)
 - D-071 Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2)
+- D-072 Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2)
 
 ---
 
@@ -2059,4 +2060,18 @@ Choice and reason:
 Options considered: drag only; a matrix of input × output checkboxes; jack buttons with drag plus select-then-target, and a cable list.
 Evidence: web/tests/kettle-patchbay.spec.ts covers mouse drag, tap, keyboard and a 390 px touch phone in Chromium and WebKit, plus the save, reload, export and import round trip; kettle-audio.spec.ts reads the engine's cables back through the debug hook; screenshots look right at 1440 and 390 px.
 Choice and reason: jack buttons work the same for a pointer, a tap and a key, with no hidden mode. Dragging is the familiar patching gesture. The cable list ("VCO 2 → VCF Mod", Remove) is the phone fallback named in the PLAN, and it is always shown. A tap on a patched input removes its cable, as the PLAN asks. The bay sits below the keyboard strip, so the phone-landscape panel and keyboard still fit one screen.
+
+## D-072 Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2, 2026-12-12)
+Options considered:
+- Demo each program with played notes, as Fivefold's bank does.
+- Demo each program with its own sequencer pattern (RUN for 4 s, or 6 s for slow ones).
+Evidence: reports/presets-kettle.json.
+- 12 programs; peaks 0.10–0.27 (no limiting: the soft knee starts at 0.9).
+- Loudness from −31.7 to −26.8 LUFS, median −29.4; all within ±3 LU.
+- The Filter Melody render plays its step pitches within 0.11 semitones.
+- tests/python/test_k5_presets.py; web/tests/kettle-listening.spec.ts.
+Choice and reason:
+- A Kettle program is a pattern: its step pitches and velocities are part of the patch. The demo is therefore just RUN, the same for every program, and the render and the live play match.
+- The filter melody uses a factory cable, PITCH to VCF MOD with VCF Mod full up (1 oct/V), so the bank shows the patch bay too.
+- Banks are per instrument (tools/instruments.py: `presets`, `preset_report`, `preset_renders`, `audition`). The listening page moved to the kit (web/src/kit/audition/listening.ts).
 

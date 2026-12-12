@@ -132,14 +132,21 @@ export class Synth<S = unknown> {
   }
 
   /** Set every input's cable from a {input id: output id} map (InstrumentDef.jacks);
-   * inputs not in the map are unpatched. */
+   * inputs not in the map are unpatched. Sends only the inputs that change. */
   setCables(cables: Record<string, string>): void {
     const jacks = instrument<S>().jacks ?? [];
     const outs = jacks.filter((j) => j.direction === "out").map((j) => j.id);
     jacks
       .filter((j) => j.direction === "in")
-      .forEach((j, i) => this.cable(i, cables[j.id] ? outs.indexOf(cables[j.id]) : undefined));
+      .forEach((j, i) => {
+        const o = cables[j.id] ? outs.indexOf(cables[j.id]) : -1;
+        if ((this.sentCables.get(i) ?? -1) === o) return;
+        this.sentCables.set(i, o);
+        this.cable(i, o < 0 ? undefined : o);
+      });
   }
+  /** Cables sent to the engine (input index -> output index, -1 none). */
+  private readonly sentCables = new Map<number, number>();
 
   /** Run an action control (a button such as "retune"). */
   action(id: string): void {

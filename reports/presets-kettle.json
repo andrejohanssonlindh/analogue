@@ -1,0 +1,151 @@
+{
+  "sample_rate": 48000,
+  "seed": 1,
+  "median_lufs": -29.44,
+  "presets": [
+    {
+      "file": "factory/01-deep-kick.json",
+      "name": "Deep Kick",
+      "category": "kick",
+      "demo": "pattern",
+      "sha256": "365dc52a5639db35",
+      "peak": 0.1994,
+      "rms": 0.03797,
+      "non_finite": 0,
+      "lufs": -29.52,
+      "lu_from_median": -0.08
+    },
+    {
+      "file": "factory/02-click-kick.json",
+      "name": "Click Kick",
+      "category": "kick",
+      "demo": "pattern",
+      "sha256": "21f5064a91d6fd6a",
+      "peak": 0.1814,
+      "rms": 0.03188,
+      "non_finite": 0,
+      "lufs": -31.7,
+      "lu_from_median": -2.26
+    },
+    {
+      "file": "factory/03-snare-crack.json",
+      "name": "Snare Crack",
+      "category": "snare",
+      "demo": "pattern",
+      "sha256": "9b1418d9bc21a758",
+      "peak": 0.2245,
+      "rms": 0.01609,
+      "non_finite": 0,
+      "lufs": -31.96,
+      "lu_from_median": -2.52
+    },
+    {
+      "file": "factory/04-pink-snare.json",
+      "name": "Pink Snare",
+      "category": "snare",
+      "demo": "pattern",
+      "sha256": "26418b5afdb59c2f",
+      "peak": 0.2653,
+      "rms": 0.02127,
+      "non_finite": 0,
+      "lufs": -29.22,
+      "lu_from_median": 0.22
+    },
+    {
+      "file": "factory/05-low-toms.json",
+      "name": "Low Toms",
+      "category": "tom",
+      "demo": "pattern",
+      "sha256": "b37937bdccf52d12",
+      "peak": 0.1431,
+      "rms": 0.04587,
+      "non_finite": 0,
+      "lufs": -28.1,
+      "lu_from_median": 1.34
+    },
+    {
+      "file": "factory/06-ringing-toms.json",
+      "name": "Ringing Toms",
+      "category": "tom",
+      "demo": "pattern",
+      "sha256": "774d8862acdca4dc",
+      "peak": 0.1556,
+      "rms": 0.03069,
+      "non_finite": 0,
+      "lufs": -29.95,
+      "lu_from_median": -0.51
+    },
+    {
+      "file": "factory/07-closed-hat.json",
+      "name": "Closed Hat",
+      "category": "hat",
+      "demo": "pattern",
+      "sha256": "bd61db11c4d3a9c1",
+      "peak": 0.2656,
+      "rms": 0.01604,
+      "non_finite": 0,
+      "lufs": -31.71,
+      "lu_from_median": -2.27
+    },
+    {
+      "file": "factory/08-metal-hat.json",
+      "name": "Metal Hat",
+      "category": "hat",
+      "demo": "pattern",
+      "sha256": "242a15a5d1961a92",
+      "peak": 0.2695,
+      "rms": 0.02206,
+      "non_finite": 0,
+      "lufs": -28.79,
+      "lu_from_median": 0.65
+    },
+    {
+      "file": "factory/09-rubber-bass.json",
+      "name": "Rubber Bass",
+      "category": "bass",
+      "demo": "pattern",
+      "sha256": "bbfe6c3863988154",
+      "peak": 0.1759,
+      "rms": 0.03844,
+      "non_finite": 0,
+      "lufs": -29.68,
+      "lu_from_median": -0.24
+    },
+    {
+      "file": "factory/10-sync-bass.json",
+      "name": "Sync Bass",
+      "category": "bass",
+      "demo": "pattern",
+      "sha256": "c292efd1429bbe44",
+      "peak": 0.1972,
+      "rms": 0.04763,
+      "non_finite": 0,
+      "lufs": -26.79,
+      "lu_from_median": 2.65
+    },
+    {
+      "file": "factory/11-fm-clang.json",
+      "name": "FM Clang",
+      "category": "fm",
+      "demo": "pattern-long",
+      "sha256": "724fa5acbe7d22e3",
+      "peak": 0.1655,
+      "rms": 0.03736,
+      "non_finite": 0,
+      "lufs": -28.97,
+      "lu_from_median": 0.47
+    },
+    {
+      "file": "factory/12-filter-melody.json",
+      "name": "Filter Melody",
+      "category": "melody",
+      "demo": "pattern",
+      "sha256": "a6f40eac3c00cb82",
+      "peak": 0.1041,
+      "rms": 0.03194,
+      "non_finite": 0,
+      "lufs": -29.35,
+      "lu_from_median": 0.09
+    }
+  ]
+}

@@ -19,8 +19,10 @@ failed and the diff since the first pass.
 Procedure:
 1. Scope: `git diff --stat <base>..HEAD` and the phase's tasks in TASKS.md. Read the diff,
    not the whole project.
-2. Checks: read reports/check-summary.txt. If it says `exit 0` and `commit <HEAD> clean`,
-   the full check already passed on this exact tree: do not re-run it. Otherwise run
+2. Checks: read reports/check-summary.txt. If it says `exit 0` and `commit <C> clean`
+   (or `clean (reports regenerated)`), where C is HEAD or HEAD differs from C only in
+   REPORT.md and reports/ (`git diff --stat C HEAD`), the full check already passed on
+   this tree: do not re-run it. Otherwise run
    `py -3 tools/check.py` (about 4 minutes). Then run only the tests named by the phase's
    acceptance criteria, and probe edge cases the tests do not cover (small scripts or
    unit tests in your scratchpad are fine).

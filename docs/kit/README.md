@@ -23,7 +23,7 @@ web/<id>/index.html    one page per instrument
 
 | Part | What it is | Variants / extension points |
 |---|---|---|
-| `Instrument` trait (`instrument.rs`) | The contract a WASM host drives: `new(rate, seed)`, parameters by index (`param_id`, `set`, `get`, `load_patch`), notes, a settings array (`SETTINGS` names), `process(&mut [f32])` mono out. | Implement it for any engine. Action controls (buttons such as Retune) are parameters set to 1. |
+| `Instrument` trait (`instrument.rs`) | The contract a WASM host drives: `new(rate, seed)`, parameters by index (`param_id`, `set`, `get`, `load_patch`), notes, a settings array (`SETTINGS` names), `process(&mut [f32])` mono out. Optional, with empty defaults: MIDI real-time bytes (`midi_realtime`), read-only `INDICATORS` (`indicator(k)`), patch bay jacks (`JACKS_IN`, `JACKS_OUT`, `set_cable`, `cable`). | Implement it for any engine. Action controls (buttons such as Retune) are parameters set to 1. |
 | `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 7; 5 added `inst_midi_realtime`, 6 the indicators `inst_indicator_count`/`inst_indicator`, 7 the patch bay `inst_jack_in_count`/`inst_jack_out_count`/`inst_set_cable`/`inst_cable`) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
 | `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
 | `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
@@ -77,6 +77,7 @@ registers it first with `useInstrument(def)`.
 | `ui/patchbay.ts` + `patchbay.css` | the patch bay: jacks as buttons, cables drawn between them and listed; drag, tap (select, then target) and keyboard (Enter, Escape, Delete); `--pb-*` colour variables | `jacks` (controls.json `jacks`, generated into `JACKS`) |
 | `ui/settings.ts` | the settings sheet (dialog, storage, Reset) | a `SettingsForm<S>`: field HTML, `read`, `show` |
 | `ui/keymap.ts`, `ui/extended.ts` | key map editor; Extended features toggle (shows sections marked `extended`) | — |
+| `audition/listening.ts` + `listening.css` | the listening page: every factory program with its offline render and live play (program with cables, performance controls to rest, the demo events) | `factory()`; the renders' folder (`tools/instruments.py` `audition`) |
 
 **Readout units** (`ui/format.ts`): `Hz`, `s`, `semitones`, `semitones above …`, `octaves…`,
 `octaves per second…`, `% duty`, `gain`, `level`, `normalised`, `fraction…`, `wheel…`,

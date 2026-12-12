@@ -1,0 +1,29 @@
+/* P14.1, K5.2: the listening page (kit). A page may set --accent. */
+:root { color-scheme: light dark; --ink: #1d1d1f; --muted: #5c5c66; --line: #d8d8de; --bg: #fbfbfc; --accent: #b87a14; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ececf0; --muted: #a2a2ad; --line: #34343c; --bg: #141417; --accent: #e0a23a; } }
+body { font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 0.25rem; text-transform: capitalize; }
+.lede, .meta, .notes { color: var(--muted); }
+.aud-preset { border-top: 1px solid var(--line); padding: 0.75rem 0; display: grid; gap: 0.35rem; }
+.aud-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.aud-name { font-weight: 600; font-size: 1.05rem; margin: 0; }
+.meta { font-size: 0.85rem; }
+.notes { margin: 0; font-size: 0.95rem; }
+.aud-play { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+audio { flex: 1 1 18rem; min-width: 0; }
+button { min-height: 44px; padding: 0 1rem; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+button.live { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.live-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+#aud-status { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.kbd-strip { display: flex; flex-direction: column; gap: 4px; }
+.kbd-bar { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.kbd-oct { min-width: 44px; min-height: 44px; }
+.osk { --bw: max(44px, calc(60% / var(--n))); display: flex; position: relative; height: 5.5rem; user-select: none; }
+.osk-key { padding: 0; border: 1px solid #555; border-radius: 0 0 4px 4px; cursor: pointer; min-height: 0; }
+.osk-key.white { flex: 1 1 0; min-width: 0; height: 100%; background: #f4f1ea; }
+.osk-key.black { position: absolute; top: 0; z-index: 1; left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2); width: var(--bw); height: 60%; background: #1b1b1b; }
+.osk-key.down { background: var(--accent); }
+.osk-key.white { position: relative; }
+.osk-label { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 12px system-ui, sans-serif; color: #5b5446; pointer-events: none; }
+.osk-key.black .osk-label { color: #c9c2b2; }

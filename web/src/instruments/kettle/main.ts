@@ -164,6 +164,9 @@ help.className = "help";
 const helpText = (m: Parameters<typeof keyHelp>[0]) =>
   `${keyHelp(m)} Keys and MIDI notes play the voice while the sequencer is stopped.`;
 help.textContent = helpText(keyboard.map);
+const listen = document.createElement("p");
+listen.className = "help";
+listen.innerHTML = `Hear every factory program on the <a href="listen/">listening page</a>.`;
 const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
   keyboard.setMap(m);
   help.textContent = helpText(m);
@@ -179,7 +182,7 @@ topbar.append(heading, start, settingsSheet.button, audioStatus);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
 statusbar.append(statusLine, cpu, midiStatus, stepReadout);
-app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, bay.root, help);
+app.append(topbar, statusbar, settingsSheet.dialog, programs.root, panel.nav, panel.root, strip.root, bay.root, help, listen);
 
 declare global {
   interface Window {

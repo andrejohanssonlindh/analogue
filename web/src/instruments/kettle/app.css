@@ -328,3 +328,7 @@ body {
     font-size: 10px;
   }
 }
+
+.help a {
+  color: #5fbfa9;
+}

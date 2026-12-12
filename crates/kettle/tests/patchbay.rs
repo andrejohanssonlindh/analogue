@@ -230,3 +230,29 @@ fn outputs_carry_the_documented_signals() {
     run(&mut e, 480);
     assert_eq!(e.outputs()[OUT_TRIGGER], 0.0, "about 1 ms long");
 }
+
+#[test]
+fn unplugging_a_gate_input_reads_as_0_v() {
+    // K4.4: a removed cable leaves the input at 0 V, so a high gate falls.
+    use kit::Instrument;
+    // RUN/STOP held high by VELOCITY (5 V): running; unplugged: stopped.
+    let mut e = Engine::new(FS, 1);
+    e.connect(IN_RUN_STOP, OUT_VELOCITY);
+    run(&mut e, 480);
+    assert_eq!(e.indicator(1), 1.0, "a high gate runs the sequencer");
+    e.disconnect(IN_RUN_STOP);
+    run(&mut e, 480);
+    assert_eq!(e.indicator(1), 0.0, "unplugged RUN/STOP stops it");
+    // TRIGGER held high, unplugged, patched again: the new cable's rise is a hit.
+    let mut e = Engine::new(FS, 1);
+    e.connect(IN_TRIGGER, OUT_VELOCITY);
+    assert_eq!(count_hits(&mut e, 4800), 1);
+    e.disconnect(IN_TRIGGER);
+    run(&mut e, 48_000);
+    e.connect(IN_TRIGGER, OUT_VELOCITY);
+    assert_eq!(
+        count_hits(&mut e, 4800),
+        1,
+        "re-patching gives a rising edge"
+    );
+}

@@ -1,0 +1,89 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-deep-kick.json",
+      "name": "Deep Kick",
+      "category": "kick",
+      "demo": "pattern",
+      "notes": "A low triangle swept down three and a half octaves by a short pitch envelope, with a long amplitude decay."
+    },
+    {
+      "file": "factory/02-click-kick.json",
+      "name": "Click Kick",
+      "category": "kick",
+      "demo": "pattern",
+      "notes": "A fast, deep pitch drop plus a short burst of filtered noise for the click; four on the floor."
+    },
+    {
+      "file": "factory/03-snare-crack.json",
+      "name": "Snare Crack",
+      "category": "snare",
+      "demo": "pattern",
+      "notes": "A pitched triangle body under bright white noise; the filter envelope opens the noise for the crack. Beats two and four."
+    },
+    {
+      "file": "factory/04-pink-snare.json",
+      "name": "Pink Snare",
+      "category": "snare",
+      "demo": "pattern",
+      "notes": "Pink noise through the high-pass filter with a quiet square body; ghost notes on the off steps."
+    },
+    {
+      "file": "factory/05-low-toms.json",
+      "name": "Low Toms",
+      "category": "tom",
+      "demo": "pattern",
+      "notes": "Two triangles a fifth apart, each with a short pitch drop; the step pitches play a descending fill."
+    },
+    {
+      "file": "factory/06-ringing-toms.json",
+      "name": "Ringing Toms",
+      "category": "tom",
+      "demo": "pattern",
+      "notes": "A square through a resonant low-pass that rings at each hit, in pairs of pitches."
+    },
+    {
+      "file": "factory/07-closed-hat.json",
+      "name": "Closed Hat",
+      "category": "hat",
+      "demo": "pattern",
+      "notes": "White noise only, through the high-pass filter with a very short decay; sixteenths with accents."
+    },
+    {
+      "file": "factory/08-metal-hat.json",
+      "name": "Metal Hat",
+      "category": "hat",
+      "demo": "pattern",
+      "notes": "Noise with two high squares, one frequency-modulating the other, through the high-pass: a metallic open hat on the off-beats."
+    },
+    {
+      "file": "factory/09-rubber-bass.json",
+      "name": "Rubber Bass",
+      "category": "bass",
+      "demo": "pattern",
+      "notes": "A square and a slightly detuned triangle into a resonant low-pass with a snappy filter envelope; the steps play the line."
+    },
+    {
+      "file": "factory/10-sync-bass.json",
+      "name": "Sync Bass",
+      "category": "bass",
+      "demo": "pattern",
+      "notes": "VCO 2 hard-synced to VCO 1, its pitch swept by the VCO envelope: a vocal, tearing bass line."
+    },
+    {
+      "file": "factory/11-fm-clang.json",
+      "name": "FM Clang",
+      "category": "fm",
+      "demo": "pattern-long",
+      "notes": "VCO 2 at an inharmonic ratio frequency-modulating VCO 1, with the VCO envelope bending the pitch: a struck metal clang."
+    },
+    {
+      "file": "factory/12-filter-melody.json",
+      "name": "Filter Melody",
+      "category": "melody",
+      "demo": "pattern",
+      "notes": "No oscillators: the low-pass self-oscillates, and a cable from PITCH into VCF MOD, with the VCF Mod knob full up, plays the step pitches on it."
+    }
+  ]
+}

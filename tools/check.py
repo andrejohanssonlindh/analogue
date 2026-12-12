@@ -336,8 +336,12 @@ def write_summary(results: list[Result]) -> None:
     def git(*a: str) -> str:
         r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
         return r.stdout.strip() if r.returncode == 0 else "?"
-    # The commit and whether the tree was clean, so a verifier can reuse this run.
-    tree = "clean" if git("status", "--porcelain") == "" else "dirty"
+    # The commit and whether the tree was clean, so a verifier can reuse this run. Files
+    # the check itself writes (REPORT.md, reports/) do not make the run dirty: a run on a
+    # clean commit says "clean (reports regenerated)" when it changed them.
+    changed = [ln[3:].strip('"') for ln in git("status", "--porcelain").splitlines() if ln.strip()]
+    own = [p for p in changed if p == "REPORT.md" or p.startswith("reports/")]
+    tree = "dirty" if len(own) < len(changed) else "clean (reports regenerated)" if own else "clean"
     lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}  "
              f"commit {git('rev-parse', '--short', 'HEAD')} {tree}"]
     for r in results:

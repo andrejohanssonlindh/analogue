@@ -69,7 +69,7 @@ export function fromDict(d: unknown): Patch {
   const keys = ["format", "version", "name", "params", ...(v >= VERSION_CABLES ? ["cables"] : [])];
   const extra = Object.keys(o).filter((k) => !keys.includes(k));
   if (extra.length) throw new PatchError(`unknown keys ${extra.sort().join(", ")}`);
-  const cables = readCables(o.cables ?? {});
+  const cables = o.cables === undefined ? {} : readCables(o.cables);
   const name = o.name ?? "";
   if (typeof name !== "string") throw new PatchError("name must be a string");
   const params = o.params ?? {};

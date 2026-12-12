@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""P12.1/P12.2: render every factory preset with a demo phrase for its kind and measure it.
+"""P12.1/P12.2, K5.2: render every factory preset with a demo phrase for its kind and measure it.
 
-Writes reports/presets/<name>.wav (gitignored) and reports/presets.json: per preset the
+Per instrument with a bank (tools/instruments.py), writes the renders (gitignored; for Fivefold
+reports/presets/<name>.wav) and the report (reports/presets.json; Kettle's
+reports/presets-kettle.json): per preset the
 peak, RMS, non-finite count and integrated loudness (ITU-R BS.1770-4: K-weighting,
 400 ms blocks, 75 % overlap, -70 LUFS absolute and -10 LU relative gates), plus the
 set's median loudness and each preset's distance from it.
 
-Usage: tools/render_presets.py [--only <substring>]
+Usage: tools/render_presets.py [--instrument <id>] [--only <substring>]
+(no --instrument: every instrument with a factory bank)
 """
 
 from __future__ import annotations
@@ -24,6 +27,9 @@ import soundfile as sf
 from scipy.signal import lfilter
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import instruments  # noqa: E402
+
 RATE = 48_000
 SEED = 1
 
@@ -62,7 +68,23 @@ DEMOS = {
                            + _phrase([48, 48, 55, 53, 48, 60], 0.4, 0.25)},
     "bells": lambda: {"duration_s": 4.0, "events": _phrase([72, 79, 76, 84], 0.6, 0.1)},
     "hits": lambda: {"duration_s": 2.5, "events": _phrase([48, 48, 50, 48, 45, 48], 0.35, 0.05)},
+    # Sequencer instruments: RUN from the first step for `run` seconds, then the tail.
+    "pattern": lambda: _pattern(4.0),
+    "pattern-long": lambda: _pattern(6.0),
 }
+
+
+def _pattern(run: float) -> dict:
+    return {"duration_s": run + 1.0, "events": [_set(0.0, "run", 1), _set(run, "run", 0)]}
+
+
+def bank(inst: instruments.Instrument) -> list[dict]:
+    """The instrument's factory bank index entries (file paths relative to inst.presets)."""
+    return json.loads((inst.presets / "index.json").read_text(encoding="utf-8"))["presets"]
+
+
+def with_bank() -> list[instruments.Instrument]:
+    return [i for i in instruments.INSTRUMENTS.values() if i.presets and (i.presets / "index.json").exists()]
 
 # K-weighting at 48 kHz (BS.1770-4, table 1 and 2).
 K1 = ([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585])
@@ -93,21 +115,28 @@ def render_exe() -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--instrument", choices=sorted(instruments.INSTRUMENTS))
     ap.add_argument("--only")
     a = ap.parse_args()
-    index = json.loads((ROOT / "presets" / "index.json").read_text(encoding="utf-8"))["presets"]
     exe = render_exe()
-    out_dir = ROOT / "reports" / "presets"
+    for inst in [instruments.get(a.instrument)] if a.instrument else with_bank():
+        render_bank(inst, exe, a.only)
+    return 0
+
+
+def render_bank(inst: instruments.Instrument, exe: Path, only: str | None = None) -> None:
+    index = bank(inst)
+    out_dir = inst.preset_renders
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     with tempfile.TemporaryDirectory() as t:
         for e in index:
-            if a.only and a.only.lower() not in e["name"].lower():
+            if only and only.lower() not in e["name"].lower():
                 continue
             ev = Path(t) / "events.json"
             ev.write_text(json.dumps(DEMOS[e["demo"]]()), encoding="utf-8")
             wav = out_dir / (Path(e["file"]).stem + ".wav")
-            subprocess.run([str(exe), "--patch", str(ROOT / "presets" / e["file"]), "--events", str(ev),
+            subprocess.run([str(exe), "--instrument", inst.id, "--patch", str(inst.presets / e["file"]), "--events", str(ev),
                             "--out", str(wav), "--sample-rate", str(RATE), "--seed", str(SEED)],
                            cwd=ROOT, check=True, capture_output=True)
             x, _ = sf.read(wav, dtype="float32")
@@ -115,7 +144,7 @@ def main() -> int:
             xf = np.where(finite, x, 0.0)
             rows.append({
                 "file": e["file"], "name": e["name"], "category": e["category"], "demo": e["demo"],
-                "sha256": hashlib.sha256((ROOT / "presets" / e["file"]).read_bytes()).hexdigest()[:16],
+                "sha256": hashlib.sha256((inst.presets / e["file"]).read_bytes()).hexdigest()[:16],
                 "peak": round(float(np.max(np.abs(xf))), 4),
                 "rms": round(float(np.sqrt(np.mean(xf.astype(np.float64) ** 2))), 5),
                 "non_finite": int((~finite).sum()),
@@ -125,11 +154,10 @@ def main() -> int:
     med = float(np.median([r["lufs"] for r in rows]))
     for r in rows:
         r["lu_from_median"] = round(r["lufs"] - med, 2)
-    if not a.only:
+    if not only:
         rep = {"sample_rate": RATE, "seed": SEED, "median_lufs": round(med, 2), "presets": rows}
-        (ROOT / "reports" / "presets.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"median {med:.2f} LUFS")
-    return 0
+        inst.preset_report.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"{inst.name}: median {med:.2f} LUFS")
 
 
 if __name__ == "__main__":

@@ -24,14 +24,16 @@ export const DEFAULT_KEYMAP: KeyMap = {
 };
 
 // One key map for every instrument: it describes the computer keyboard, not the
-// instrument. `OLD_STORES` are keys from before the kit; a map found there moves to
-// `STORE` on load.
+// instrument. Before the kit, an instrument kept it under "<instrument id>.keymap.v1";
+// a map found there moves to `STORE` on load.
 const STORE = "kit.keymap.v1";
-const OLD_STORES = ["fivefold.keymap.v1"];
+const isOldStore = (k: string) => k !== STORE && /^[a-z0-9-]+\.keymap\.v1$/.test(k);
+const oldStores = (storage: Storage): string[] =>
+  Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? "").filter(isOldStore);
 
 function migrate(storage: Storage): void {
   if (storage.getItem(STORE) !== null) return;
-  for (const k of OLD_STORES) {
+  for (const k of oldStores(storage)) {
     const v = storage.getItem(k);
     if (v === null) continue;
     storage.setItem(STORE, v);
@@ -88,7 +90,7 @@ export function saveKeyMap(m: KeyMap, storage: Storage = localStorage): void {
 
 export function clearKeyMap(storage: Storage = localStorage): void {
   storage.removeItem(STORE);
-  for (const k of OLD_STORES) storage.removeItem(k);
+  for (const k of oldStores(storage)) storage.removeItem(k);
 }
 
 /** Put `code` in slot `i`. A key used by another slot moves there in exchange, so every

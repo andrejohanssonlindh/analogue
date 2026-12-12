@@ -408,8 +408,19 @@ impl Engine {
     }
 
     /// Removes the cable at input `inp`; the input returns to its normal.
+    /// An unplugged gate input reads 0 V: a high gate falls (RUN/STOP stops the
+    /// sequencer), and the next cable's rise is an edge.
     pub fn disconnect(&mut self, inp: usize) {
         self.bay.disconnect(inp);
+        match inp {
+            jacks::IN_TRIGGER => self.gate_trigger = Gate::default(),
+            jacks::IN_ADV_CLOCK => self.gate_clock = Gate::default(),
+            jacks::IN_RUN_STOP if self.gate_run.edge(0.0) == Some(false) => {
+                self.seq.set_running(false, false);
+                self.live.run = false;
+            }
+            _ => {}
+        }
         self.apply_patch(); // decay inputs no longer offset the knobs
     }
 

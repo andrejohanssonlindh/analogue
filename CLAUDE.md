@@ -89,7 +89,8 @@ Feature decisions may be three lines.
 - Web dev server: `npm --prefix web run dev` (lander at `/`, Fivefold at `/fivefold/`, Kettle at `/kettle/`)
 - WASM build: `py -3 tools/build_wasm.py [--instrument <id>]` (cargo build of each instrument's WASM crate, `--target wasm32-unknown-unknown --profile wasm-release`, SIMD via .cargo/config.toml, copied to web/public/wasm/<id>.wasm); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
 - Filter audition renders (web/public/audition/filter/): `.venv/Scripts/python tools/filter_audition.py`
-- Listening page renders (web/public/audition/presets/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (page: web/audition/index.html)
+- Factory renders and loudness report: `.venv/Scripts/python tools/render_presets.py [--instrument <id>]` (banks: presets/index.json for Fivefold, presets/kettle/index.json; reports/presets.json, reports/presets-kettle.json)
+- Listening page renders (web/public/audition/presets/ and web/public/audition/kettle/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (pages: web/audition/index.html, web/kettle/listen/index.html)
 - WASM real-time factor, alone (check.py step web-cpu): `npm --prefix web run test:cpu`
 - Web tests: `npm --prefix web run test` (first time: `npm --prefix web ci` and `cd web; npx playwright install chromium webkit`)
 (Update this list when commands change.)

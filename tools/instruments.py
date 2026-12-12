@@ -24,7 +24,14 @@ class Instrument:
     crate: str  # engine crate (implements kit::Instrument)
     wasm_crate: str  # cdylib crate with kit::export_wasm!
     wasm_out: Path  # where build_wasm.py copies the module for the web app
-    presets: Path | None = None  # factory presets folder (patch files), if any
+    # Factory bank, if any: a folder with index.json and the patch files it lists
+    # (paths relative to the folder). render_presets.py renders it into `preset_renders`
+    # (gitignored WAVs) and `preset_report`. build_audition.py copies the renders into
+    # `audition` for the listening page.
+    presets: Path | None = None
+    preset_report: Path | None = None
+    preset_renders: Path | None = None
+    audition: Path | None = None
 
     @property
     def patch_format(self) -> str:
@@ -49,6 +56,9 @@ def layout(id: str, name: str, root: Path = ROOT) -> Instrument:
         wasm_crate=f"{id}-wasm",
         wasm_out=root / "web" / "public" / "wasm" / f"{id}.wasm",
         presets=root / "presets" / id,
+        preset_report=root / "reports" / f"presets-{id}.json",
+        preset_renders=root / "reports" / f"presets-{id}",
+        audition=root / "web" / "public" / "audition" / id,
     )
 
 
@@ -62,7 +72,10 @@ FIVEFOLD = Instrument(
     crate="engine",
     wasm_crate="wasm",
     wasm_out=ROOT / "web" / "public" / "wasm" / "fivefold.wasm",
-    presets=ROOT / "presets" / "factory",
+    presets=ROOT / "presets",
+    preset_report=ROOT / "reports" / "presets.json",
+    preset_renders=ROOT / "reports" / "presets",
+    audition=ROOT / "web" / "public" / "audition" / "presets",
 )
 
 INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in (FIVEFOLD, layout("kettle", "Kettle"))}
