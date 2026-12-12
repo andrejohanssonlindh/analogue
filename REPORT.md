@@ -30,7 +30,7 @@ styling is our own).
 - **Tools**: a render CLI (`crates/render`), a versioned patch format generated from
   `spec/controls.json` (the single source of truth for every control), fuzzing,
   long-run stability, measurement scripts and reports for every threshold.
-- **Web** (`web/`): the engine as a 242 kB WASM module (SIMD) in an AudioWorklet
+- **Web** (`web/`): the engine as a 243 kB WASM module (SIMD) in an AudioWorklet
   (shared-memory event ring, message-port fallback), CPU meter and automatic 4x to 2x
   quality fallback, Web MIDI, computer and on-screen keyboards; a panel generated from
   `controls.json` with full knob interaction, programs (search, save, import/export),
@@ -163,10 +163,6 @@ measured evidence and the reason for the choice.
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
-- K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (waiting for the user)
-- K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs byte-identical (open)
-- K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (open)
-- K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (open)
 - K0.4 Phase K0 verifier sign-off, feature mode (open)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (open)

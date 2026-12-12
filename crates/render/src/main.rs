@@ -316,10 +316,10 @@ fn settings<I: Instrument>(args: &Args) -> Result<Vec<f32>, String> {
             .iter()
             .position(|s| s == name)
             .ok_or_else(|| format!("{flag}: {} has no setting {name:?}", I::ID))?;
-        if let Some((lo, hi)) = I::setting_range(k) {
-            if !(lo..=hi).contains(x) {
-                return Err(format!("{flag} {x} out of range {lo}..={hi}"));
-            }
+        if let Some((lo, hi)) = I::setting_range(k)
+            && !(lo..=hi).contains(x)
+        {
+            return Err(format!("{flag} {x} out of range {lo}..={hi}"));
         }
         v[k] = *x;
     }
@@ -333,10 +333,10 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
         controls: I::PATCH,
     };
     let loaded = format
-        .from_value(&read_json::<serde_json::Value>(&args.patch)?)
+        .read(&read_json::<serde_json::Value>(&args.patch)?)
         .map_err(|e| format!("{}: {e}", args.patch.display()))?;
     if let Some(path) = &args.dump_patch {
-        let text = serde_json::to_string_pretty(&format.to_value(&loaded.name, &loaded.values))
+        let text = serde_json::to_string_pretty(&format.write(&loaded.name, &loaded.values))
             .expect("patch serialises");
         std::fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
     }
@@ -409,9 +409,13 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
     })
 }
 
+/// Stack of the render thread, bytes.
+const RENDER_STACK: usize = 256 << 20;
+
+type RenderFn = fn(&Args) -> Result<Metrics, String>;
+
 /// The instruments this CLI renders, by `kit::Instrument::ID`.
-const INSTRUMENTS: &[(&str, fn(&Args) -> Result<Metrics, String>)] =
-    &[(engine::Engine::ID, render::<engine::Engine>)];
+const INSTRUMENTS: &[(&str, RenderFn)] = &[(engine::Engine::ID, render::<engine::Engine>)];
 
 fn render_any(args: &Args) -> Result<Metrics, String> {
     let (_, f) = INSTRUMENTS
@@ -428,14 +432,6 @@ fn render_any(args: &Args) -> Result<Metrics, String> {
     f(args)
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn block_size_is_fivefolds() {
-        assert_eq!(super::BLOCK_FRAMES, engine::BLOCK_FRAMES);
-    }
-}
-
 fn main() -> ExitCode {
     let args = match parse_args(std::env::args().skip(1)) {
         Ok(a) => a,
@@ -447,7 +443,16 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match render_any(&args) {
+    // Engines are large values; a debug build moves them through several stack frames,
+    // so render on a thread with room for that.
+    let result = std::thread::Builder::new()
+        .stack_size(RENDER_STACK)
+        .spawn(move || (render_any(&args), args))
+        .expect("render thread starts")
+        .join()
+        .expect("render thread finishes");
+    let (result, args) = result;
+    match result {
         Ok(m) => {
             let json = serde_json::to_string_pretty(&m).expect("metrics serialise");
             if let Err(e) = std::fs::write(&args.metrics, json + "\n") {
@@ -467,5 +472,13 @@ fn main() -> ExitCode {
             eprintln!("error: {msg}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn block_size_is_fivefolds() {
+        assert_eq!(super::BLOCK_FRAMES, engine::BLOCK_FRAMES);
     }
 }

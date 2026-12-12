@@ -40,7 +40,7 @@ impl Format {
         self.controls.iter().map(|c| c.default).collect()
     }
 
-    pub fn from_value(&self, d: &Value) -> Result<Loaded, String> {
+    pub fn read(&self, d: &Value) -> Result<Loaded, String> {
         let fmt = self.name();
         let obj = d.as_object().ok_or("patch must be a JSON object")?;
         match obj.get("format") {
@@ -115,7 +115,7 @@ impl Format {
         })
     }
 
-    pub fn to_value(&self, name: &str, values: &[f32]) -> Value {
+    pub fn write(&self, name: &str, values: &[f32]) -> Value {
         let mut m = Map::new();
         for (c, &v) in self.controls.iter().zip(values) {
             let x = if c.is_switch() {
@@ -157,12 +157,12 @@ mod tests {
 
     #[test]
     fn init_patch_is_the_default() {
-        let l = FIVEFOLD.from_value(&init_file()).unwrap();
+        let l = FIVEFOLD.read(&init_file()).unwrap();
         assert_eq!(l.values, values(&Patch::default()));
         assert_eq!(l.values, FIVEFOLD.defaults());
         assert_eq!(l.name, "Init");
         assert!(l.missing.is_empty());
-        assert_eq!(FIVEFOLD.to_value("Init", &FIVEFOLD.defaults()), init_file());
+        assert_eq!(FIVEFOLD.write("Init", &FIVEFOLD.defaults()), init_file());
     }
 
     #[test]
@@ -181,11 +181,11 @@ mod tests {
                 params::set(&mut patch, &mut live, c.id, v);
             }
             let a = FIVEFOLD
-                .from_value(&FIVEFOLD.to_value("x", &values(&patch)))
+                .read(&FIVEFOLD.write("x", &values(&patch)))
                 .unwrap();
-            let text = serde_json::to_string(&FIVEFOLD.to_value("x", &a.values)).unwrap();
+            let text = serde_json::to_string(&FIVEFOLD.write("x", &a.values)).unwrap();
             let b = FIVEFOLD
-                .from_value(&serde_json::from_str(&text).unwrap())
+                .read(&serde_json::from_str(&text).unwrap())
                 .unwrap();
             assert_eq!(a.values, b.values);
             // Knobs land on their stored codes.
@@ -203,7 +203,7 @@ mod tests {
         let bad = |f: &dyn Fn(&mut Value)| {
             let mut v = ok.clone();
             f(&mut v);
-            FIVEFOLD.from_value(&v).unwrap_err()
+            FIVEFOLD.read(&v).unwrap_err()
         };
         assert!(bad(&|v| v["format"] = json!("other")).contains("format"));
         assert!(bad(&|v| v["version"] = json!(PATCH_VERSION + 1)).contains("version"));
@@ -216,6 +216,6 @@ mod tests {
         // Missing ids take defaults and are reported.
         let mut v = ok.clone();
         v["params"].as_object_mut().unwrap().remove("glide");
-        assert_eq!(FIVEFOLD.from_value(&v).unwrap().missing, vec!["glide"]);
+        assert_eq!(FIVEFOLD.read(&v).unwrap().missing, vec!["glide"]);
     }
 }
