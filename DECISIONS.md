@@ -70,6 +70,7 @@ and golden-file regenerations need an entry here first.
 - D-062 Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1)
 - D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4)
 - D-064 Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1)
+- D-065 Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1)
 
 ---
 
@@ -1961,4 +1962,23 @@ Choice and reason:
 - One cable per input, since a jack takes one plug.
 - An output may feed several inputs. Stackable cables do this on the hardware, and it saves a multiple in the UI.
 - Inputs read the previous sample's outputs, at the engine's internal rate (oversampled for Kettle). That handles any patch, feedback loops included, with no ordering, at a delay of under 6 µs at 4x 48 kHz.
+
+## D-065 Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1, 2026-12-12)
+Options considered: scalings for the inputs whose range [KV] gives but whose depth it does not. The choice was between modelling a separate attenuator per input and adding each input to its knob.
+Evidence: crates/kettle/tests/patchbay.rs (8 tests):
+- every normal works unpatched and a 0 V cable breaks it;
+- 1 V/oct at the VCO 1 CV input measures 2.00x;
+- a 10 Hz clock at ADV/CLOCK gives 19–21 steps in 2 s;
+- a RUN/STOP gate starts without a hit and stops at 0 V.
+Choice and reason (all UNVERIFIED, revisit with the manual, K1.1):
+- Gate inputs (TRIGGER, RUN/STOP, ADV/CLOCK): an edge above 2.5 V, re-armed below 1 V.
+- Unipolar CV (VCA CV, NOISE LEVEL, 1→2 FM AMT, 0–8 V): 8 V adds the whole knob travel. VCA CV adds to the VCA envelope.
+- Decay inputs (±5 V): 1 dial unit per volt. VCF MOD: 1 octave per volt at NOISE / VCF MOD 10.
+- TEMPO input: 1 V/oct on the clock rate.
+- Outputs:
+  - envelopes 0–8 V;
+  - TRIGGER a 5 V pulse of 1 ms on every sequencer step;
+  - VELOCITY the step's velocity at 5 V full;
+  - PITCH the step pitch (1 V/oct, 0 V = C4).
+- TRIGGER in: when patched, the cable alone fires the envelopes, at the VELOCITY input's level. The sequencer's own steps still drive TRIGGER out.
 

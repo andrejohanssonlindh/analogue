@@ -16,12 +16,20 @@
 //! routes it. A note-on is a hit at the note's pitch (C4 = 0 V) and velocity (play mode,
 //! K3.3).
 //!
+//! Patch bay (K4.1, `kit::patchbay`, D-065): 15 inputs and 9 outputs (`jacks`). Inputs
+//! read the outputs of the previous oversampled sample. Unpatched, TRIGGER and VELOCITY
+//! follow the sequencer, and EXT AUDIO and VCF MOD take the noise; a cable replaces that
+//! normal. The other inputs add to their knob or pitch. ADV/CLOCK edges step the
+//! sequencer and replace the TEMPO clock while patched; RUN/STOP gates start (without
+//! playing) and stop it.
+//!
 //! Levels (D-063): the VCOs are ±5 V; full-level noise is 2.5 V RMS over the audio band;
 //! the output is `OUT_PER_V` full scale per volt at the VCA, AC-coupled at
 //! `OUT_COUPLING_HZ` (a subsonic or stalled VCO does not leave a DC offset).
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod jacks;
 pub mod map;
 pub mod params;
 
@@ -32,6 +40,8 @@ use dsp::pink::ColourNoise;
 use dsp::rng::Rng;
 use dsp::softsat::{MIXER_LIMIT_V, saturate};
 use dsp::vco::{Vco, hz_from_volts, linear_fm_hz};
+use jacks::Gate;
+use kit::patchbay::PatchBay;
 use kit::stepseq::StepSeq;
 use params::{Live, Patch, SetResult};
 
@@ -200,6 +210,17 @@ pub struct Engine {
     /// Step pitch in volts (0 V = `PITCH_REF_NOTE`) and the last hit's velocity.
     step_v: f32,
     velocity: f32,
+    /// Velocity of the current step (0..1), for the VELOCITY output and normal.
+    step_vel: f32,
+    bay: PatchBay<{ jacks::INPUTS }, { jacks::OUTPUTS }>,
+    /// Output jacks at the last oversampled sample, volts.
+    outs: [f32; jacks::OUTPUTS],
+    /// Oversampled samples left of the TRIGGER output pulse, and its length.
+    trig_left: u32,
+    trig_len: u32,
+    gate_trigger: Gate,
+    gate_run: Gate,
+    gate_clock: Gate,
 }
 
 impl Engine {
@@ -240,6 +261,14 @@ impl Engine {
             seq: StepSeq::new(f64::from(sample_rate)),
             step_v: 0.0,
             velocity: 1.0,
+            step_vel: 1.0,
+            bay: PatchBay::new(),
+            outs: [0.0; jacks::OUTPUTS],
+            trig_left: 0,
+            trig_len: libm::roundf(jacks::TRIGGER_OUT_S * fs_os).max(1.0) as u32,
+            gate_trigger: Gate::default(),
+            gate_run: Gate::default(),
+            gate_clock: Gate::default(),
         };
         e.apply_patch();
         e
@@ -303,12 +332,52 @@ impl Engine {
         self.step_v
     }
 
-    /// Moves the step pitch to step `i` and, if `play`, fires the envelopes with its velocity.
+    /// Connects output jack `out` to input jack `inp` (`jacks` indices). False for a jack
+    /// that does not exist.
+    pub fn connect(&mut self, inp: usize, out: usize) -> bool {
+        self.bay.connect(inp, out)
+    }
+
+    /// Removes the cable at input `inp`; the input returns to its normal.
+    pub fn disconnect(&mut self, inp: usize) {
+        self.bay.disconnect(inp);
+        self.apply_patch(); // decay inputs no longer offset the knobs
+    }
+
+    /// Cables as (input, output).
+    pub fn cables(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+        self.bay.cables()
+    }
+
+    /// Output jacks at the last oversampled sample, volts.
+    pub fn outputs(&self) -> [f32; jacks::OUTPUTS] {
+        self.outs
+    }
+
+    #[inline]
+    fn input(&self, inp: usize, normal: f32) -> f32 {
+        self.bay.read(inp, &self.outs, normal)
+    }
+
+    /// Velocity for a hit now: the VELOCITY input, normalled to the current step's.
+    #[inline]
+    fn velocity_in(&self) -> f32 {
+        self.input(jacks::IN_VELOCITY, self.step_vel * jacks::VELOCITY_FULL_V)
+            / jacks::VELOCITY_FULL_V
+    }
+
+    /// Moves to step `i`: its pitch and velocity apply at once. If `play`, the sequencer
+    /// sends a trigger: out at the TRIGGER jack, and into the envelopes unless TRIGGER
+    /// in is patched (the cable replaces that normal).
     fn go_to_step(&mut self, i: usize, play: bool) {
         let (pitch_v, vel) = self.step_values(i);
         self.step_v = pitch_v;
+        self.step_vel = vel;
         if play {
-            self.hit(vel);
+            self.trig_left = self.trig_len;
+            if !self.bay.is_patched(jacks::IN_TRIGGER) {
+                self.hit(self.velocity_in());
+            }
         }
     }
 
@@ -368,18 +437,30 @@ impl Engine {
     /// One sample of the voice at the oversampled rate, volts at the VCA output.
     #[inline]
     fn voice(&mut self) -> f32 {
+        self.gates();
         let t = self.smooth.next(&self.targets);
-        let p = &self.patch;
-        let route = map::pitch_route(p.seq_pitch_mod);
         let ev = self.env_vco.process();
         let ef = self.env_vcf.process();
         let ea = self.env_vca.process();
+        let cv1 = self.input(jacks::IN_VCO1_CV, 0.0);
+        let cv2 = self.input(jacks::IN_VCO2_CV, 0.0);
+        let fm =
+            (t.fm + self.input(jacks::IN_FM_AMOUNT, 0.0) / jacks::UNIPOLAR_FULL_V).clamp(0.0, 1.0);
+        let ln = (t.ln + self.input(jacks::IN_NOISE_LEVEL, 0.0) / jacks::UNIPOLAR_FULL_V)
+            .clamp(0.0, 1.0);
+        let vca_cv = self.input(jacks::IN_VCA_CV, 0.0) / jacks::UNIPOLAR_FULL_V;
+        let p = &self.patch;
+        let route = map::pitch_route(p.seq_pitch_mod);
 
         let step1 = if route.vco1 { self.step_v } else { 0.0 };
         let step2 = if route.vco2 { self.step_v } else { 0.0 };
-        let f1 = hz_from_volts(t.vco1_v + step1 + t.vco1_eg * ev);
+        let f1 = hz_from_volts(t.vco1_v + step1 + t.vco1_eg * ev + cv1);
         let s1 = self.vco1.step(f1, p.vco1_square, None);
-        let f2 = linear_fm_hz(hz_from_volts(t.vco2_v + step2 + t.vco2_eg * ev), s1, t.fm);
+        let f2 = linear_fm_hz(
+            hz_from_volts(t.vco2_v + step2 + t.vco2_eg * ev + cv2),
+            s1,
+            fm,
+        );
         let sync = if p.hard_sync {
             self.vco1.last_reset()
         } else {
@@ -387,15 +468,17 @@ impl Engine {
         };
         let s2 = self.vco2.step(f2, p.vco2_square, sync);
         let n = self.noise.process(p.noise_pink);
+        let hp = p.vcf_hp;
 
-        let mix = saturate(t.l1 * s1 + t.l2 * s2 + t.ln * NOISE_V * n, MIXER_LIMIT_V);
-        let cutoff_v =
-            t.cutoff_v + t.vcf_eg * ef + t.noise_mod * NOISE_MOD_OCT * self.noise_mod_norm * n;
-        let mode = if p.vcf_hp {
-            Mode::HighPass
+        let ext = self.input(jacks::IN_EXT_AUDIO, NOISE_V * n);
+        let mix = saturate(t.l1 * s1 + t.l2 * s2 + ln * ext, MIXER_LIMIT_V);
+        let vcf_mod = if self.bay.is_patched(jacks::IN_VCF_MOD) {
+            jacks::VCF_MOD_OCT_PER_V * self.input(jacks::IN_VCF_MOD, 0.0)
         } else {
-            Mode::LowPass
+            NOISE_MOD_OCT * self.noise_mod_norm * n
         };
+        let cutoff_v = t.cutoff_v + t.vcf_eg * ef + t.noise_mod * vcf_mod;
+        let mode = if hp { Mode::HighPass } else { Mode::LowPass };
         self.ladder.set(
             hz_from_volts(cutoff_v).min(24_000.0),
             self.fs_os,
@@ -403,7 +486,69 @@ impl Engine {
             mode,
         );
         let y = self.ladder.process(mix);
-        y * ea * t.volume
+        let vca = y * (ea + vca_cv).clamp(0.0, 1.0) * t.volume;
+        self.trig_left = self.trig_left.saturating_sub(1);
+        self.outs = [
+            vca,
+            ea * jacks::EG_OUT_V,
+            ef * jacks::EG_OUT_V,
+            ev * jacks::EG_OUT_V,
+            s1,
+            s2,
+            if self.trig_left > 0 {
+                jacks::TRIGGER_OUT_V
+            } else {
+                0.0
+            },
+            self.step_vel * jacks::VELOCITY_FULL_V,
+            self.step_v,
+        ];
+        vca
+    }
+
+    /// Gate inputs, once per oversampled sample: TRIGGER (when patched), ADV/CLOCK and
+    /// RUN/STOP.
+    #[inline]
+    fn gates(&mut self) {
+        if self.bay.is_patched(jacks::IN_TRIGGER) {
+            let v = self.input(jacks::IN_TRIGGER, 0.0);
+            if self.gate_trigger.edge(v) == Some(true) {
+                self.hit(self.velocity_in());
+            }
+        }
+        if self.bay.is_patched(jacks::IN_ADV_CLOCK) {
+            let v = self.input(jacks::IN_ADV_CLOCK, 0.0);
+            if self.gate_clock.edge(v) == Some(true) {
+                let i = self.seq.clock();
+                self.go_to_step(i, true);
+            }
+        }
+        if self.bay.is_patched(jacks::IN_RUN_STOP) {
+            let v = self.input(jacks::IN_RUN_STOP, 0.0);
+            if let Some(on) = self.gate_run.edge(v) {
+                // A gate starts without playing the current step [KS].
+                self.seq.set_running(on, false);
+                self.live.run = on;
+            }
+        }
+    }
+
+    /// Decay inputs, once per host sample while patched: they offset their knobs.
+    fn decay_cvs(&mut self) {
+        let p = self.patch;
+        let off = |e: &Self, j| e.input(j, 0.0) * jacks::DECAY_DIAL_PER_V;
+        if self.bay.is_patched(jacks::IN_VCO_DECAY) {
+            let k = (p.vco_decay + off(self, jacks::IN_VCO_DECAY)).clamp(0.0, 10.0);
+            self.env_vco.set_decay(map::VCO_DECAY_S.at(k));
+        }
+        if self.bay.is_patched(jacks::IN_VCF_DECAY) {
+            let k = (p.vcf_decay + off(self, jacks::IN_VCF_DECAY)).clamp(0.0, 10.0);
+            self.env_vcf.set_decay(map::VCF_DECAY_S.at(k));
+        }
+        if self.bay.is_patched(jacks::IN_VCA_DECAY) {
+            let k = (p.vca_decay + off(self, jacks::IN_VCA_DECAY)).clamp(0.0, 10.0);
+            self.env_vca.set_decay(map::VCA_DECAY_S.at(k));
+        }
     }
 
     /// Renders `out.len()` mono frames (full scale 1.0).
@@ -412,10 +557,13 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
-            let rate = f64::from(map::TEMPO_HZ.at(self.patch.tempo));
+            self.decay_cvs();
+            let tempo_cv = self.input(jacks::IN_TEMPO, 0.0);
+            let rate = f64::from(map::TEMPO_HZ.at(self.patch.tempo) * libm::exp2f(tempo_cv));
             // A step starting at fraction `at` of this interval fires before the first
-            // oversampled sample at or after it.
-            let fire = self.seq.tick(rate).map(|h| {
+            // oversampled sample at or after it. A cable at ADV/CLOCK replaces the clock.
+            let internal = !self.bay.is_patched(jacks::IN_ADV_CLOCK);
+            let fire = internal.then(|| self.seq.tick(rate)).flatten().map(|h| {
                 let j = libm::ceilf(h.at * os as f32) as usize;
                 (h.step, j.saturating_sub(1).min(os - 1))
             });

@@ -28,6 +28,13 @@ fn realtime_paths_do_not_allocate() {
                 e.process(&mut block);
             }
             e.load_patch(&patch);
+            for i in 0..kettle::jacks::INPUTS {
+                e.connect(i, (i * 5) % kettle::jacks::OUTPUTS);
+            }
+            for _ in 0..50 {
+                e.process(&mut block);
+            }
+            e.disconnect(3);
             e.set_settings(&[3.0]);
             for _ in 0..200 {
                 e.process(&mut block);

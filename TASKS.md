@@ -210,7 +210,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [ ] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
 
 ## Kettle — Phase K4: patch bay (feature, kit)
-- [ ] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
+- [x] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
 - [ ] K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (deps: K4.1, K5.1) — Playwright desktop and phone; patch round trip
 - [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
 
