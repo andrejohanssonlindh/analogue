@@ -8,48 +8,48 @@
       "name": "Glass Bell",
       "category": "bell",
       "demo": "bells",
-      "sha256": "47c515f45cdd04dc",
-      "peak": 0.1021,
-      "rms": 0.03103,
+      "sha256": "9f7c42356af55508",
+      "peak": 0.0895,
+      "rms": 0.02626,
       "non_finite": 0,
-      "lufs": -29.09,
-      "lu_from_median": 1.16
+      "lufs": -29.73,
+      "lu_from_median": 0.52
     },
     {
       "file": "factory/02-tine-clang.json",
       "name": "Tine Clang",
       "category": "bell",
       "demo": "bells",
-      "sha256": "cae6e5fd28ee5683",
-      "peak": 0.1094,
-      "rms": 0.02084,
+      "sha256": "2047e206d6f736d7",
+      "peak": 0.0952,
+      "rms": 0.01963,
       "non_finite": 0,
-      "lufs": -30.81,
-      "lu_from_median": -0.56
+      "lufs": -30.59,
+      "lu_from_median": -0.34
     },
     {
       "file": "factory/03-chime-cluster.json",
       "name": "Chime Cluster",
       "category": "bell",
       "demo": "chord",
-      "sha256": "9714b342810783d1",
-      "peak": 0.1717,
-      "rms": 0.02543,
+      "sha256": "1bcbbe66463d2b2c",
+      "peak": 0.179,
+      "rms": 0.02133,
       "non_finite": 0,
-      "lufs": -30.69,
-      "lu_from_median": -0.44
+      "lufs": -31.98,
+      "lu_from_median": -1.73
     },
     {
       "file": "factory/04-hollow-gong.json",
       "name": "Hollow Gong",
       "category": "bell",
       "demo": "bells",
-      "sha256": "4b3d96d019c82b3c",
-      "peak": 0.1627,
-      "rms": 0.03383,
+      "sha256": "d45e126b5901ba6c",
+      "peak": 0.1635,
+      "rms": 0.03529,
       "non_finite": 0,
-      "lufs": -29.51,
-      "lu_from_median": 0.74
+      "lufs": -29.56,
+      "lu_from_median": 0.69
     },
     {
       "file": "factory/05-sync-sweep.json",

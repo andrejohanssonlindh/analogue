@@ -6,28 +6,28 @@
       "name": "Glass Bell",
       "category": "bell",
       "demo": "bells",
-      "notes": "Osc B at an inharmonic interval frequency-modulates Osc A."
+      "notes": "Osc A hard-synced to Osc B and frequency-modulated by it: a bell tone that stays at the key's pitch."
     },
     {
       "file": "factory/02-tine-clang.json",
       "name": "Tine Clang",
       "category": "bell",
       "demo": "bells",
-      "notes": "Strong poly-mod with a fast filter decay: a struck metal tine."
+      "notes": "Synced Osc A, poly-mod from Osc B and a fast filter decay: a struck metal tine."
     },
     {
       "file": "factory/03-chime-cluster.json",
       "name": "Chime Cluster",
       "category": "bell",
       "demo": "chord",
-      "notes": "Poly-mod from both the filter envelope and Osc B, so the spectrum settles as the note decays."
+      "notes": "Osc A synced high above Osc B and swept by both the filter envelope and Osc B through poly-mod, so the spectrum settles as the note decays."
     },
     {
       "file": "factory/04-hollow-gong.json",
       "name": "Hollow Gong",
       "category": "bell",
       "demo": "bells",
-      "notes": "Low inharmonic FM into a resonant filter."
+      "notes": "Osc B an octave below the key; synced Osc A, modulated by it, into a resonant filter."
     },
     {
       "file": "factory/05-sync-sweep.json",

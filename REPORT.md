@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 51 design decisions recorded with alternatives and evidence (section 4).
+- 52 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -147,6 +147,7 @@ measured evidence and the reason for the choice.
 | D-049 | Mobile layout: swipe pages per section, not zoom/pan (P11.5, 2026-12-11) |
 | D-050 | Profiling; filter resamplers in SIMD lanes across voices (P13.3, 2026-12-11) |
 | D-051 | Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a, 2026-12-11) |
+| D-052 | FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7, 2026-12-12) |
 
 ## 5. Open items
 

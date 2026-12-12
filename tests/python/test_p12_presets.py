@@ -109,3 +109,52 @@ def test_factory_files_are_canonical():
     for e in INDEX:
         d = load(e)
         assert patch_model.to_dict(patch_model.from_dict(d)) == d, e["name"]
+
+
+def _heard_pitch_offsets(patch_file: Path, notes: list[int]) -> list[float]:
+    """Render `notes` one after another (each on the next voice, slop 1 as the app's
+    default) and estimate each note's pitch from its harmonic series, in semitones
+    from the key."""
+    import subprocess
+    import tempfile
+
+    import numpy as np
+    import render_presets
+    import soundfile as sf
+
+    events = []
+    for i, n in enumerate(notes):
+        events += [render_presets._on(i * 1.0, n), render_presets._off(i * 1.0 + 0.8, n)]
+    with tempfile.TemporaryDirectory() as t:
+        ev, wav = Path(t) / "ev.json", Path(t) / "out.wav"
+        ev.write_text(json.dumps({"duration_s": len(notes) + 0.1, "events": events}), encoding="utf-8")
+        subprocess.run([str(render_presets.render_exe()), "--patch", str(patch_file), "--events", str(ev),
+                        "--out", str(wav), "--sample-rate", "48000", "--seed", "1", "--slop", "1"],
+                       check=True, capture_output=True)
+        x, sr = sf.read(wav)
+    x = x if x.ndim == 1 else x[:, 0]
+    out = []
+    for i, n in enumerate(notes):
+        fk = 440.0 * 2 ** ((n - 69) / 12)
+        seg = x[int((i + 0.03) * sr):int((i + 0.4) * sr)]
+        s = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 19))
+        f = np.fft.rfftfreq(1 << 19, 1 / sr)
+        lg = np.log10(s + s.max() * 1e-4)
+        cands = np.arange(fk * 0.35, fk * 2.6, fk * 0.002)
+        score = [lg[np.searchsorted(f, h[h < 20_000])].mean() for h in (np.arange(1, 11)[None, :] * cands[:, None])]
+        out.append(float(12 * np.log2(cands[int(np.argmax(score))] / fk)))
+    return out
+
+
+def test_audio_rate_fm_presets_play_in_tune():
+    """P14.7: every preset with Osc B frequency-modulating Osc A at audio rate sounds at
+    the same interval from every key (it was up to 5 semitones off between notes before
+    the bells were synced, D-052). Spread over C3 D3 E3 F3 G3 C4 at most 0.5 semitone."""
+    checked = 0
+    for e in INDEX:
+        p = load(e)["params"]
+        if p["pmod_freq_a"] and p["pmod_osc_b"] > 0 and not p["osc_b_lo_freq"]:
+            offs = _heard_pitch_offsets(ROOT / "presets" / e["file"], [48, 50, 52, 53, 55, 60])
+            assert max(offs) - min(offs) <= 0.5, (e["name"], [round(o, 2) for o in offs])
+            checked += 1
+    assert checked >= 4

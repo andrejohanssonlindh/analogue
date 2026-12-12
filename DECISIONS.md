@@ -57,6 +57,7 @@ and golden-file regenerations need an entry here first.
 - D-049 Mobile layout: swipe pages per section, not zoom/pan (P11.5)
 - D-050 Profiling; filter resamplers in SIMD lanes across voices (P13.3)
 - D-051 Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a)
+- D-052 FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7)
 
 ---
 
@@ -1639,3 +1640,33 @@ Each run has two late reports in a row at mean load 0.27-0.43, which the P13.4 r
 have answered with the fallback. The highest mean seen on the runner is 0.43, below the
 0.5 floor; the margin is small, so the fallback test logs every report for diagnosis.
 
+## D-052 FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7, 2026-12-12)
+Problem (user, listening): Tine Clang played C3 D3 E3 at clearly different pitches.
+Evidence (render CLI, seed 1, notes in sequence so each takes the next voice; pitch
+from the harmonic series, semitones from the key, C3 D3 E3 F3 G3 C4):
+- Oscillators alone track exactly: A = key x 1.0041 (+7 cents, D-005/D-012), B = key x
+  3.3774 at C3, D3, E3 and C4. The engine is not at fault.
+- Old Tine Clang, slop 1: +1.2 +1.1 +4.6 +0.8 +2.0 -0.2. Glass Bell 0.5 to 2.8 (one
+  render read -10.4), Chime Cluster and Hollow Gong worse still.
+- Cause: deep exponential FM (PMOD OSC B 5-7, about +-1.4 octaves) moves Osc A's mean
+  frequency to about 4.55x the key while B sits at 3.38x. The loudest low partials are
+  the differences (about 1.17x and a 0.13x beat), which multiply small per-voice
+  tolerances (slop) and the frequency-dependent converter terms by 4x to 30x. At slop 0
+  the drift is smaller (about 0.4 semitone over C3-E3) but present.
+Options considered: (a) keep the patches (the effect is physical; an instrument with the
+same tolerances would do the same); (b) lower the FM depth so the carrier dominates; (c)
+hard-sync Osc A to Osc B with B at the key (or an octave below for the gong), so each
+note's period is B's and FM only shapes the timbre. The user chose (c).
+Choice: (c). For each program, B at 5.0 (2.5 for Hollow Gong); A's interval above B,
+PMOD OSC B and cutoff chosen by a grid search: spectral centroid at C4 (slop 0) within
+20 % of the old patch, demo loudness within 1.5 LU of the old patch, widest A interval
+(most metallic sync formant) first.
+- Glass Bell: A = B+13 semitones, PMOD 3, cutoff 5.5. Tine Clang: B+15, PMOD 2, cutoff 7.
+  Chime Cluster: B+17, PMOD 2, cutoff 6.5. Hollow Gong: B+13, PMOD 3, cutoff 4.5.
+- After: every one reads +0.1 semitone at all six keys (Hollow Gong -11.9, an octave
+  down by design). Levels from the set median +0.52, -0.34, -1.73, +0.69 LU.
+- Test: test_p12_presets.py::test_audio_rate_fm_presets_play_in_tune (spread <= 0.5
+  semitone; the old Glass Bell fails it with a 12-semitone spread).
+The trade: the old patches' inharmonic spectra are gone (sync makes every spectrum
+harmonic); the bell character now comes from the sync formant, the FM and the envelopes.
+To be judged by ear in the final listening session (P14.5).
