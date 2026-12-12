@@ -1,5 +1,5 @@
 //! The Fivefold engine as a WASM module (P10.1). The exports come from the shared kit
-//! (`kit::export_wasm!`, ABI 4, `inst_*` names; see crates/kit/src/instrument_wasm.rs),
+//! (`kit::export_wasm!`, ABI 5, `inst_*` names; see crates/kit/src/instrument_wasm.rs),
 //! so the web host loads every instrument the same way. Settings order: voices, slop,
 //! quality (2 or 4), stepped, A4 Hz, velocity, MIDI channel (`Engine`'s `SETTINGS`).
 

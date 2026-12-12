@@ -59,6 +59,9 @@ pub trait Instrument: Sized {
     fn load_patch(&mut self, values: &[f32]);
     fn note_on(&mut self, note: u8, velocity: u8);
     fn note_off(&mut self, note: u8);
+    /// A MIDI system real-time message: 0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop
+    /// (others ignored). Default: ignored.
+    fn midi_realtime(&mut self, _status: u8) {}
     /// Global settings, `SETTINGS.len()` values in `SETTINGS` order; clamped by the engine.
     fn set_settings(&mut self, values: &[f32]);
     /// Setting `k` after clamping; NaN past the end.

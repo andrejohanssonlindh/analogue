@@ -71,6 +71,7 @@ and golden-file regenerations need an entry here first.
 - D-063 Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4)
 - D-064 Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1)
 - D-065 Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1)
+- D-066 Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2)
 
 ---
 
@@ -1981,4 +1982,18 @@ Choice and reason (all UNVERIFIED, revisit with the manual, K1.1):
   - VELOCITY the step's velocity at 5 V full;
   - PITCH the step pitch (1 V/oct, 0 V = C4).
 - TRIGGER in: when patched, the cable alone fires the envelopes, at the VELOCITY input's level. The sequencer's own steps still drive TRIGGER out.
+
+## D-066 Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2, 2026-12-12)
+Options considered:
+- Follow MIDI clock automatically whenever ticks arrive, or by a setting.
+- On START, play step 1 at once, or on the first tick.
+Evidence: crates/kettle/tests/midi_clock.rs:
+- a 24-ppqn clock gives steps on exactly the expected ticks for all 6 SCALE positions (20 steps each);
+- STOP holds the step; CONTINUE resumes with the tick count carried over;
+- an internal clock source ignores MIDI.
+Choice and reason:
+- A `clock_source` setting (0 internal, 1 MIDI), which K5.1 shows in Settings. Automatic following would make a stray clock from a DAW take over the TEMPO knob.
+- START goes to step 1 and plays it on the first tick: in MIDI, the first clock after START is the downbeat. CONTINUE resumes from the current step.
+- Steps are every 24/12/8/6/4/3 ticks for SCALE 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, counted from the last step, so a SCALE change applies at the next step.
+- Real-time bytes reach the engine through a new export, `inst_midi_realtime` (WASM ABI 5), and the render event `{"type": "midi", "status": 248}`. A step lands on the first oversampled sample after the message. In the browser that is up to one 128-frame block late (2.7 ms at 48 kHz).
 

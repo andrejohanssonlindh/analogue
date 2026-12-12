@@ -9,9 +9,11 @@
 //!               { "t": 0.5, "type": "set", "id": "filter_cutoff", "value": 4.0 },
 //!               { "t": 0.9, "type": "action", "id": "retune" },
 //!               { "t": 0.9, "type": "retune" },
+//!               { "t": 0.95, "type": "midi", "status": 248 },
 //!               { "t": 1.0, "type": "note_off", "note": 60 } ] }
 //! ```
-//! `retune` is shorthand for the action of that id. Patch file: the versioned patch
+//! `retune` is shorthand for the action of that id. `midi` sends a MIDI real-time byte
+//! (0xF8 clock = 248, 0xFA start = 250, 0xFB continue = 251, 0xFC stop = 252). Patch file: the versioned patch
 //! format (P9.2, tools/patch_model.py, `patch.rs`), e.g. spec/init_patch.json. Global and
 //! performance controls (volume, wheels, ...) are not part of a patch: set them with
 //! `set` events. `--dump-patch <json>` writes the loaded patch back in canonical form.
@@ -71,6 +73,10 @@ enum TimedEvent {
         t: f64,
         id: String,
     },
+    Midi {
+        t: f64,
+        status: u8,
+    },
 }
 
 /// A control value: a number, or true/false for switches.
@@ -101,7 +107,8 @@ impl TimedEvent {
             | TimedEvent::NoteOff { t, .. }
             | TimedEvent::Set { t, .. }
             | TimedEvent::Retune { t }
-            | TimedEvent::Action { t, .. } => *t,
+            | TimedEvent::Action { t, .. }
+            | TimedEvent::Midi { t, .. } => *t,
         }
     }
 }
@@ -112,6 +119,7 @@ enum Resolved {
     NoteOn(u8, u8),
     NoteOff(u8),
     Set(usize, f32),
+    Midi(u8),
 }
 
 impl Resolved {
@@ -119,6 +127,7 @@ impl Resolved {
         match self {
             Resolved::NoteOn(note, velocity) => engine.note_on(note, velocity),
             Resolved::NoteOff(note) => engine.note_off(note),
+            Resolved::Midi(status) => engine.midi_realtime(status),
             Resolved::Set(i, v) => {
                 engine.set(i, v);
             }
@@ -275,6 +284,13 @@ fn load_events<I: Instrument>(path: &Path) -> Result<(f64, Vec<(f64, Resolved)>)
             }
             TimedEvent::Retune { .. } => Resolved::Set(action::<I>("retune").map_err(at)?, 1.0),
             TimedEvent::Action { id, .. } => Resolved::Set(action::<I>(id).map_err(at)?, 1.0),
+            &TimedEvent::Midi { status, .. } if status < 0xF8 => {
+                return Err(format!(
+                    "{}: event {i} midi status {status} is not a real-time byte (248-255)",
+                    path.display()
+                ));
+            }
+            &TimedEvent::Midi { status, .. } => Resolved::Midi(status),
         };
         out.push((t, r));
     }

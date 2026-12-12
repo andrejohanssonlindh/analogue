@@ -66,6 +66,9 @@ pub const OUT_COUPLING_HZ: f32 = 5.0;
 pub const SMOOTH_S: f32 = 0.002;
 /// Steps in the sequence [KV][KS].
 pub const STEPS: usize = 8;
+/// MIDI clock ticks (24 per quarter note) per step for each SCALE position: 1/4, 1/8,
+/// 1/8T, 1/16, 1/16T, 1/32 (D-059).
+pub const SCALE_TICKS: [u32; 6] = [24, 12, 8, 6, 4, 3];
 /// Note that is 0 V of step pitch.
 pub const PITCH_REF_NOTE: u8 = 60;
 
@@ -191,6 +194,12 @@ pub struct Engine {
     patch: Patch,
     live: Live,
     midi_channel: f32,
+    /// Clock source setting: 0 internal (TEMPO), 1 MIDI clock.
+    clock_source: f32,
+    /// MIDI clock ticks since the last step, and whether the next tick is the first after
+    /// a MIDI start (it plays the first step).
+    midi_ticks: u32,
+    midi_first: bool,
     targets: Targets,
     smooth: Smoothers,
     vco1: Vco,
@@ -245,6 +254,9 @@ impl Engine {
             patch,
             live,
             midi_channel: 0.0,
+            clock_source: 0.0,
+            midi_ticks: 0,
+            midi_first: false,
             targets,
             smooth: Smoothers::new(&targets, fs_os),
             vco1: Vco::new(fs_os, rng.next_f32()),
@@ -330,6 +342,57 @@ impl Engine {
     /// Step pitch in volts now applied (0 V = C4).
     pub fn step_pitch_v(&self) -> f32 {
         self.step_v
+    }
+
+    /// True when the sequencer follows MIDI clock instead of TEMPO.
+    #[inline]
+    fn midi_clocked(&self) -> bool {
+        self.clock_source >= 0.5
+    }
+
+    /// MIDI real-time messages, when the clock source is MIDI. START goes to step 1 and
+    /// plays it on the first clock tick; CONTINUE resumes from the current step; STOP
+    /// stops. While running, every `SCALE_TICKS` ticks is a step (D-066).
+    pub fn midi_realtime(&mut self, status: u8) {
+        if !self.midi_clocked() {
+            return;
+        }
+        match status {
+            0xFA => {
+                self.seq.reset();
+                self.seq.set_running(true, false);
+                self.live.run = true;
+                self.midi_ticks = 0;
+                self.midi_first = true;
+                self.go_to_step(0, false);
+            }
+            0xFB => {
+                self.seq.set_running(true, false);
+                self.live.run = true;
+            }
+            0xFC => {
+                self.seq.set_running(false, false);
+                self.live.run = false;
+                self.midi_first = false;
+            }
+            0xF8 if self.live.run => {
+                if self.midi_first {
+                    self.midi_first = false;
+                    self.midi_ticks = 0;
+                    let i = self.seq.step();
+                    self.go_to_step(i, true);
+                    return;
+                }
+                let k = (libm::roundf(self.live.clock_scale) as usize).min(SCALE_TICKS.len() - 1);
+                self.midi_ticks += 1;
+                if self.midi_ticks >= SCALE_TICKS[k] {
+                    self.midi_ticks = 0;
+                    let i = self.seq.advance();
+                    self.go_to_step(i, true);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// Connects output jack `out` to input jack `inp` (`jacks` indices). False for a jack
@@ -562,7 +625,7 @@ impl Engine {
             let rate = f64::from(map::TEMPO_HZ.at(self.patch.tempo) * libm::exp2f(tempo_cv));
             // A step starting at fraction `at` of this interval fires before the first
             // oversampled sample at or after it. A cable at ADV/CLOCK replaces the clock.
-            let internal = !self.bay.is_patched(jacks::IN_ADV_CLOCK);
+            let internal = !self.bay.is_patched(jacks::IN_ADV_CLOCK) && !self.midi_clocked();
             let fire = internal.then(|| self.seq.tick(rate)).flatten().map(|h| {
                 let j = libm::ceilf(h.at * os as f32) as usize;
                 (h.step, j.saturating_sub(1).min(os - 1))
@@ -586,7 +649,7 @@ impl kit::Instrument for Engine {
     const ID: &'static str = "kettle";
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    const SETTINGS: &'static [&'static str] = &["midi_channel"];
+    const SETTINGS: &'static [&'static str] = &["midi_channel", "clock_source"];
 
     fn new(sample_rate: f32, seed: u64) -> Option<Self> {
         (8_000.0..=384_000.0)
@@ -648,25 +711,37 @@ impl kit::Instrument for Engine {
         if let Some(&c) = values.first().filter(|c| c.is_finite()) {
             self.midi_channel = libm::roundf(c.clamp(0.0, 16.0));
         }
+        if let Some(&c) = values.get(1).filter(|c| c.is_finite()) {
+            self.clock_source = libm::roundf(c.clamp(0.0, 1.0));
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
         match k {
             0 => self.midi_channel,
+            1 => self.clock_source,
             _ => f32::NAN,
         }
     }
 
     fn setting_range(k: usize) -> Option<(f32, f32)> {
-        (k == 0).then_some((0.0, 16.0))
+        match k {
+            0 => Some((0.0, 16.0)),
+            1 => Some((0.0, 1.0)),
+            _ => None,
+        }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k == 0).then_some(1.0)
+        (k < 2).then_some(1.0)
     }
 
     fn latency_s(&self) -> Option<f64> {
         Some(f64::from(self.down.down_latency()) / f64::from(self.fs))
+    }
+
+    fn midi_realtime(&mut self, status: u8) {
+        Engine::midi_realtime(self, status);
     }
 
     fn process(&mut self, out: &mut [f32]) {

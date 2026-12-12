@@ -11,6 +11,8 @@ export const enum EventKind {
   NoteOff = 3,
   /** Run action control `a` (a button such as retune). */
   Action = 4,
+  /** MIDI real-time byte `a` (clock, start, continue, stop). */
+  Realtime = 5,
 }
 
 /** Records the ring holds (a power of two). */

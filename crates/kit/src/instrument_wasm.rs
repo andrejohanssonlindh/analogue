@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 4).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 5).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -8,13 +8,13 @@
 //! - `inst_set(i, v)` (1 = applied), `inst_get(i)` (NaN for actions)
 //! - `inst_patch_in_ptr()` + `inst_load_patch()` (program change; 0 if a value is not
 //!   finite, nothing changed)
-//! - `inst_note_on(note, velocity)`, `inst_note_off(note)`
+//! - `inst_note_on(note, velocity)`, `inst_note_off(note)`, `inst_midi_realtime(status)`
 //! - `inst_setting_count()`, `inst_settings_in_ptr()` + `inst_apply_settings()`,
 //!   `inst_setting(k)`
 //! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 4;
+pub const ABI_VERSION: u32 = 5;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
@@ -149,6 +149,12 @@ macro_rules! export_wasm {
             pub extern "C" fn inst_note_off(note: u32) {
                 with((), |e| {
                     <$ty as $crate::Instrument>::note_off(e, note.min(127) as u8)
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_midi_realtime(status: u32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::midi_realtime(e, status.min(255) as u8)
                 });
             }
             #[unsafe(no_mangle)]

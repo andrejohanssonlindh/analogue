@@ -374,3 +374,76 @@ fn renders_a_kettle_hit() {
     ]);
     assert!(!o.status.success());
 }
+
+#[test]
+fn kettle_follows_midi_clock_events() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/kettle/init_patch.json"
+    );
+    // START at 0.25 s, then a 1/4-note SCALE (24 ticks): one step at the first tick only.
+    let mut evs = vec![
+        r#"{ "t": 0.0, "type": "set", "id": "clock_scale", "value": 0 }"#.to_string(),
+        r#"{ "t": 0.25, "type": "midi", "status": 250 }"#.to_string(),
+    ];
+    for k in 0..20 {
+        evs.push(format!(
+            r#"{{ "t": {}, "type": "midi", "status": 248 }}"#,
+            0.25 + 0.05 * f64::from(k)
+        ));
+    }
+    let ev = format!(r#"{{ "duration_s": 1.5, "events": [{}] }}"#, evs.join(","));
+    let events = write("kettle.midi.events.json", &ev);
+    let out = scratch("kettle.midi.wav");
+    let args = |extra: &str| {
+        vec![
+            "--instrument".to_string(),
+            "kettle".into(),
+            "--patch".into(),
+            init.into(),
+            "--events".into(),
+            events.to_string_lossy().into_owned(),
+            "--out".into(),
+            out.to_string_lossy().into_owned(),
+            "--setting".into(),
+            extra.into(),
+        ]
+    };
+    let peak_after = |a: f64| {
+        let x: Vec<f32> = hound::WavReader::open(&out)
+            .unwrap()
+            .samples::<f32>()
+            .map(|s| s.unwrap())
+            .collect();
+        let i = (a * 48_000.0) as usize;
+        x[i..].iter().fold(0.0f32, |m, v| m.max(v.abs()))
+    };
+    let o = run_strings(&args("clock_source=1"));
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(peak_after(0.2) > 0.05, "MIDI clock plays the first step");
+    let o = run_strings(&args("clock_source=0"));
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(peak_after(0.0) < 1e-6, "internal clock source ignores MIDI");
+
+    let bad = write(
+        "kettle.badmidi.events.json",
+        r#"{ "duration_s": 1.0, "events": [ { "t": 0.0, "type": "midi", "status": 144 } ] }"#,
+    );
+    let o = run(&[
+        "--instrument".as_ref(),
+        "kettle".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        bad.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    assert!(!o.status.success());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("not a real-time byte"));
+}
+
+fn run_strings(args: &[String]) -> std::process::Output {
+    let a: Vec<&std::ffi::OsStr> = args.iter().map(|s| s.as_ref()).collect();
+    run(&a)
+}

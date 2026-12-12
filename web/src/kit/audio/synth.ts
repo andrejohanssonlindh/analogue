@@ -112,6 +112,11 @@ export class Synth<S = unknown> {
     this.event(EventKind.NoteOff, note, 0);
   }
 
+  /** A MIDI real-time byte (0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop). */
+  realtime(status: number): void {
+    this.event(EventKind.Realtime, status, 0);
+  }
+
   /** Run an action control (a button such as "retune"). */
   action(id: string): void {
     this.event(EventKind.Action, this.indexOf(id), 0);

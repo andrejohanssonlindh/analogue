@@ -1,6 +1,6 @@
 //! Kettle as a WASM module. The exports come from the shared kit (`kit::export_wasm!`,
-//! ABI 4, `inst_*` names; see crates/kit/src/instrument_wasm.rs). Settings order:
-//! MIDI channel (`kettle::Engine`'s `SETTINGS`).
+//! ABI 5, `inst_*` names; see crates/kit/src/instrument_wasm.rs). Settings order:
+//! MIDI channel, clock source (`kettle::Engine`'s `SETTINGS`).
 
 #![cfg_attr(all(target_arch = "wasm32", not(test)), no_std)]
 

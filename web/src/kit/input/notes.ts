@@ -6,6 +6,8 @@ export interface NoteSink {
   noteOn(note: number, velocity: number): void;
   noteOff(note: number): void;
   set(id: string, value: number | boolean): void;
+  /** MIDI real-time bytes, for instruments that follow MIDI clock. */
+  realtime?(status: number): void;
 }
 
 export type Source = "midi" | "keyboard" | "screen";
@@ -52,6 +54,11 @@ export class NoteRouter {
 
   control(id: string, value: number | boolean): void {
     this.sink?.set(id, value);
+  }
+
+  /** A MIDI real-time byte (clock, start, continue, stop) for the engine. */
+  realtime(status: number): void {
+    this.sink?.realtime?.(status);
   }
 
   held(): number[] {

@@ -1,7 +1,9 @@
 // P10.4: Web MIDI input (Chromium-based browsers; others fall back to the keyboards).
 // Notes (note-on velocity 0 = note-off), pitch bend → PITCH wheel (−1..1), CC1 → MOD
 // wheel (0..1), CC64 → release footswitch, CC120/123 → all notes off. Channel filter:
-// 0 = omni, else 1–16 (global setting, D-041).
+// 0 = omni, else 1–16 (global setting, D-041). Clock, start, continue and stop (system
+// real-time, no channel) go to the engine; instruments that do not follow MIDI clock
+// ignore them.
 
 import type { NoteRouter } from "./notes";
 
@@ -14,6 +16,10 @@ export interface MidiStatus {
 /** Handle one MIDI message (exported for tests). */
 export function handleMidi(router: NoteRouter, data: Uint8Array, channel: number): void {
   if (data.length < 1) return;
+  if (data[0] === 0xf8 || data[0] === 0xfa || data[0] === 0xfb || data[0] === 0xfc) {
+    router.realtime(data[0]);
+    return;
+  }
   const status = data[0] & 0xf0;
   const ch = (data[0] & 0x0f) + 1;
   if (status < 0x80 || status > 0xe0) return; // system messages

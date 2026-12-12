@@ -1,7 +1,7 @@
 // P10.6: render a patch + events file with the WASM module, the way crates/render does it
 // natively (same order: init, settings, patch, settle; events applied at the frame
 // round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE mono.
-// Any instrument module built with kit::export_wasm! (ABI 4).
+// Any instrument module built with kit::export_wasm! (ABI 5).
 // Usage: node tools/node/wasm_render.mjs <module.wasm> <patch.json> <events.json> <out.f32>
 //          [--rate 48000] [--seed 0] [--settle 0.5] [--init <init_patch.json>]
 //          [--settings v0,v1,...]      every setting, in the engine's SETTINGS order
@@ -29,7 +29,7 @@ const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.inst_abi_version() !== 4) throw new Error("ABI 4 expected");
+if (x.inst_abi_version() !== 5) throw new Error("ABI 5 expected");
 if (!x.inst_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
 // Settings: the engine's defaults, then --settings, then the shorthands.
 const settings = Array.from({ length: x.inst_setting_count() }, (_, k) => x.inst_setting(k));
@@ -64,6 +64,7 @@ while (pos < frames) {
     if (e.type === "note_on") x.inst_note_on(e.note, e.velocity ?? 100);
     else if (e.type === "note_off") x.inst_note_off(e.note);
     else if (e.type === "retune") x.inst_set(index.get("retune"), 1);
+    else if (e.type === "midi") x.inst_midi_realtime(e.status);
     else if (e.type === "action") {
       if (!index.has(e.id)) throw new Error(`action ${e.id}`);
       x.inst_set(index.get(e.id), 1);
