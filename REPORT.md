@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 64 design decisions recorded with alternatives and evidence (section 4).
+- 65 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -160,6 +160,7 @@ measured evidence and the reason for the choice.
 | D-062 | Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1, 2026-12-12) |
 | D-063 | Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4, 2026-12-12) |
 | D-064 | Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1, 2026-12-12) |
+| D-065 | Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1, 2026-12-12) |
 
 ## 5. Open items
 
@@ -176,7 +177,6 @@ measured evidence and the reason for the choice.
 - K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (open)
 - K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (open)
 - K3.4 Phase K3 verifier sign-off (open)
-- K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (open)
 - K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (open)
 - K4.3 Phase K4 verifier sign-off (open)
 - K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (open)
