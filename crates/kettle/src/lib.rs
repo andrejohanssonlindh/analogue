@@ -438,6 +438,10 @@ impl kit::Instrument for Engine {
         (k == 0).then_some(1.0)
     }
 
+    fn latency_s(&self) -> Option<f64> {
+        Some(f64::from(self.down.down_latency()) / f64::from(self.fs))
+    }
+
     fn process(&mut self, out: &mut [f32]) {
         Engine::process(self, out);
     }

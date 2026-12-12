@@ -137,6 +137,8 @@ struct Metrics {
     non_finite: u64,
     /// The global settings rendered with, in the engine's `SETTINGS` order.
     settings: Vec<(&'static str, f32)>,
+    /// Event-to-output delay the engine states (`kit::Instrument::latency_s`), seconds.
+    latency_s: Option<f64>,
 }
 
 struct Args {
@@ -426,6 +428,7 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
             .copied()
             .zip(settings.iter().copied())
             .collect(),
+        latency_s: engine.latency_s(),
     })
 }
 

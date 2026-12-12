@@ -73,6 +73,11 @@ pub trait Instrument: Sized {
     fn setting_step(_k: usize) -> Option<f32> {
         None
     }
+    /// Delay from an event to its effect at the output (oversampling filters), seconds;
+    /// `None` if the engine does not state it. Measurement tools align to it.
+    fn latency_s(&self) -> Option<f64> {
+        None
+    }
     /// Render mono frames into `out`.
     fn process(&mut self, out: &mut [f32]);
 }
