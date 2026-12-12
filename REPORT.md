@@ -161,7 +161,6 @@ measured evidence and the reason for the choice.
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
-- P15.5 Phase 15 verifier sign-off (open)
 
 ## 6. Known differences from the hardware
 

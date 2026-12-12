@@ -3,6 +3,12 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-12, end of run after P15.5)
+- Phase 15 (post-original extended features, user request): arpeggiator behind
+  Settings → Extended features; verifier PASS on the third pass (P15.5). check.py now has
+  a web-cpu step that measures the WASM real-time factor alone (D-055).
+- Still waiting on HUMAN tasks P14.4, P14.5 and P1.8 (below). Nothing blocked.
+
 ## Run summary (2026-12-11, end of run after P14.3)
 - Done: every task outside the HUMAN ones. Phases 0-11 each have a verifier PASS; phases
   12-14 are covered by the final full pass (P14.2 PASS).
@@ -163,3 +169,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 P15.5e PASS mobile.spec extended-on variants (swipe pages incl. Arpeggiator tab, 44 px targets): 24 passed chromium+webkit
 2026-12-12 P15.5f PASS D-055: cpu real-time factor runs alone in project chromium-cpu after the suite; alone 3.31/3.32/3.36 (min 3.0), was 2.77-2.99 beside 8 workers; check.py all PASS
 2026-12-12 P15.5g PASS D-055 corrected: WASM real-time factor in its own invocation (web/bench, playwright.cpu.config.ts, check.py step web-cpu); 5 suite + web-cpu rounds: suite exit 0 each, factor 3.81/3.80/3.79/3.78/3.77 (min 3.0); check.py all PASS incl. web-cpu
+2026-12-12 P15.5 PASS verifier third pass: Phase 15 signed off (first pass FAIL -> P15.5a-f, second FAIL -> P15.5g); check.py exit 0 x4 web-test+web-cpu, factor 3.77-3.81; fuzz 300 seed 13 0 failures; low notes left: Pinky/Thumb place after a mid-run change (arp.rs build), keys past 16 not re-sounded on arp off (D-053)
