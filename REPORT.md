@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 73 design decisions recorded with alternatives and evidence (section 4).
+- 74 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -169,6 +169,7 @@ measured evidence and the reason for the choice.
 | D-071 | Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2, 2026-12-12) |
 | D-072 | Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2, 2026-12-12) |
 | D-073 | MIDI out from hit indicators (K5.4, 2026-12-12) |
+| D-074 | Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, 2026-12-12) |
 
 ## 5. Open items
 
