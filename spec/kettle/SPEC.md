@@ -74,10 +74,10 @@ Every unknown, with the value Kettle uses and where it is settled.
 | VCO decay range | 1 ms–6 s | D-058 |
 | VCO and VCF EG amount depths | ±5 and ±8 octaves | D-058 |
 | 1→2 FM depth; FM not through-zero | index 4 at C4 at depth 10 | D-058, D-061 |
-| Resonance law | LP self-oscillation from 0.8 of the travel | D-058, K2.1 |
-| Noise / VCF mod depth | ±2 octaves at 10 | D-058, K2.1 |
+| Resonance law | LP self-oscillation from 0.8 of the travel, k 4.4 at full | D-058, D-062 |
+| Noise / VCF mod depth | ±2 octaves at 10 | D-058, K2.4 |
 | VCA decay range | 10 ms–10 s | D-058 |
-| HP derivation from the ladder | — | K2.1 |
+| HP derivation from the ladder; HP resonance window | binomial tap mix; onset only near 1 kHz | D-062 |
 | Envelope curves, VCO/VCF attack, retrigger | RC, 1 ms, from the current level | D-060 |
 | Velocity effect on decay | × (0.8 + 0.2 v) | D-060 |
 | Mixer saturation | 9 V tanh limit | D-061 |

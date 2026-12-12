@@ -198,3 +198,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 K1.3 verifier PASS (hardware, base 11ae796): 0 blocking, 10 non-blocking; all 24 jack ranges and the main facts checked against the fetched sources → K1.4
 2026-12-12 K1.4 done: all 10 findings fixed (SPEC §3 normals and §5 UNVERIFIED list, citations, RUN gate, taper convention, selector levels, lint refs, jack ranges test)
 2026-12-12 K2.2 done: dsp::vco (blosc tri/square ±5 V, 1 V/oct, linear FM 209 Hz/V not through-zero, sync), dsp::pink (Kellet, corners in Hz: −3±0.5 dB/oct 50 Hz–10 kHz at 44.1–192 kHz), dsp::softsat (9 V tanh); tracking 0 cents C1–C7; FM depth 0 bit-identical; D-061
+2026-12-12 K2.1 done: dsp::ladder_bjt (bipolar ladder, secant ZDF, LP/HP): slope LP 23.97 / HP 23.49 dB/oct; LP osc from r 0.8, THD 0.26 % at full; HP osc 990 Hz at cutoff 1 kHz only; aliasing −103 dB at 4x; 400 random settings bounded; D-062. Engine-level fuzz runs with K2.4

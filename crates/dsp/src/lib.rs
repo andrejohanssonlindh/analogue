@@ -21,6 +21,7 @@ pub mod expconv;
 pub mod fastmath;
 pub mod filter;
 pub mod filter_cv;
+pub mod ladder_bjt;
 #[rustfmt::skip]
 mod minblep_table;
 pub mod lfo;

@@ -67,6 +67,7 @@ and golden-file regenerations need an entry here first.
 - D-059 Kettle: the clone's features are base features; clock scale divisions (K1.2)
 - D-060 Kettle envelopes: RC attack-decay, time definitions, velocity, retrigger (K2.3)
 - D-061 Kettle VCO, FM, pink noise and mixer saturation (K2.2)
+- D-062 Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1)
 
 ---
 
@@ -1901,4 +1902,32 @@ Choice and reason:
 - FM: linear, as the sources say [KV]. Depth 1 gives 209 Hz/V, index 4 at C4. Not through-zero: the carrier stalls at 0 Hz. Both are UNVERIFIED.
 - Pink noise: Kellet's refined filter with its corners held in hertz, so the slope does not depend on the rate. It is scaled to white's power over 20 Hz–20 kHz.
 - Saturation: 9 V × tanh(x / 9 V), so that "mild" [KS] at full level means about 10 %. UNVERIFIED.
+
+## D-062 Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1, 2026-12-12)
+Options considered:
+- Model: reuse Fivefold's OTA ladder (`filter::NlLadder4`: tanh of each stage's difference), or the bipolar ladder (tanh(in) − tanh(out) per stage).
+- Solver: Newton iteration or the secant linearisation (one closed-form solve per sample).
+- HP: (a) the binomial tap mix of the LP ladder, or (b) a separate 4-pole HP cascade.
+- HP resonance: the same as LP, or limited around 1 kHz.
+Evidence: sources [KV][KS] (verbatim, K1.3 follow-up):
+- "24dB/oct" for both modes;
+- LP self-oscillates past about 3 o'clock to a sine, with the "typical bass-lightening";
+- in HP "the resonance scales differently", and self-oscillation begins with the cutoff around 1 kHz at maximum resonance;
+- the HP resonance is "rather underwhelming";
+- HP is "more like a basic EQ" than a smooth sweep.
+dsp::ladder_bjt tests at 192 kHz:
+- slope LP 23.97, HP 23.49 dB/oct;
+- LP oscillation from r = 0.8 (rings down at 0.77): 1996 Hz at r 0.82 (THD 0.03 %) and 1968 Hz at r 1 (THD 0.26 %) for a 2 kHz cutoff;
+- HP oscillates at 990 Hz with the cutoff at 1 kHz and r = 1, and not at 250 Hz, at 4 kHz, or at r = 0.9;
+- aliasing −103 dB for a 5 kHz oscillation at 4x;
+- 400 random settings with inputs up to ±30 V stay bounded.
+Choice and reason:
+- Model: the bipolar ladder, since the original is a transistor ladder [KV][KT].
+- Drive: `SCALE_V` = 10 V (UNVERIFIED).
+- Solver: the secant linearisation. It is cheap and fixed-cost, and passes the acceptance.
+- No gain compensation: the bass loss is stated.
+- LP resonance law: k = 4 r / 0.8 up to the onset at 0.8 of the travel (D-058), then linear to 4.4 at full. With 5 at full, the oscillation sat 3 % flat (1938 Hz for 2 kHz).
+- HP: (a), with the same feedback from the fourth stage.
+- HP resonance: the feedback is 4.2 r / (1 + (log2(fc / 1 kHz))²), so it reaches the onset only with the cutoff within about ±0.2 octave of 1 kHz at full resonance, and is weak elsewhere.
+- All of the HP and law details are UNVERIFIED. Revisit with the manual or recordings (K1.1).
 

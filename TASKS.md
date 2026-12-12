@@ -193,7 +193,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K1.4 Verifier follow-ups: SPEC normals (VCF MOD), RUN button vs RUN gate, citation fixes, a §5 UNVERIFIED list, taper convention in D-058, stepped selectors' levels, controls lint ignores the table header and sources not obtained, jack ranges and normals tested (deps: K1.3) — test_k1_controls 7 passed
 
 ## Kettle — Phase K2: voice (model)
-- [ ] K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (deps: K1.2) — slope 24±1.5 dB/oct; LP self-osc sine THD < 3 %; HP self-osc per spec/D-entry; alias < −60 dBFS at 4x; fuzz-stable
+- [x] K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (deps: K1.2) — slope 24±1.5 dB/oct; LP self-osc sine THD < 3 %; HP self-osc per spec/D-entry; alias < −60 dBFS at 4x; fuzz-stable
 - [x] K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (deps: K1.2) — tracking < 5 cents over 6 oct at slop 0; FM depth 0 exact; pink slope −3±0.5 dB/oct
 - [x] K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (deps: K1.2) — decay times ±10 % of spec; velocity 0 silent
 - [ ] K2.4 crates/kettle engine + kit::Instrument + WASM crate (deps: K2.1, K2.2, K2.3, K0.2) — render CLI hit; allocation guard green; WASM real-time factor ≥ 10
