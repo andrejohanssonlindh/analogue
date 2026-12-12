@@ -76,6 +76,10 @@ interface Exports {
   inst_midi_realtime(status: number): void;
   inst_indicator_count(): number;
   inst_indicator(k: number): number;
+  inst_jack_in_count(): number;
+  inst_jack_out_count(): number;
+  inst_set_cable(inp: number, out: number): void;
+  inst_cable(inp: number): number;
   inst_setting_count(): number;
   inst_settings_in_ptr(): number;
   inst_apply_settings(): void;
@@ -84,7 +88,7 @@ interface Exports {
   inst_process(frames: number): number;
 }
 
-const ABI = 6;
+const ABI = 7;
 
 class InstrumentProcessor extends AudioWorkletProcessor {
   private readonly x: Exports;
@@ -129,6 +133,9 @@ class InstrumentProcessor extends AudioWorkletProcessor {
           break;
         case EventKind.Realtime:
           x.inst_midi_realtime(a);
+          break;
+        case EventKind.Cable:
+          x.inst_set_cable(a, b);
           break;
       }
     };

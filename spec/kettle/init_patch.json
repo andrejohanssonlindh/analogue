@@ -1,6 +1,6 @@
 {
   "format": "kettle-patch",
-  "version": 1,
+  "version": 2,
   "name": "Init",
   "params": {
     "vco_decay": 4.0,
@@ -42,5 +42,6 @@
     "velocity_6": 10.0,
     "velocity_7": 10.0,
     "velocity_8": 10.0
-  }
+  },
+  "cables": {}
 }

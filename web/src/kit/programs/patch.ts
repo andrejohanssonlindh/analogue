@@ -2,22 +2,32 @@
 // tools/patch_model.py and crates/render/src/patch.rs (P9.2): format "<instrument>-patch",
 // version 1..VERSION, keys format/version/name/params only, unknown control ids
 // rejected, missing programmable controls take their defaults, switches are booleans,
-// knobs finite numbers inside their panel range, snapped to the stored code.
+// knobs finite numbers inside their panel range, snapped to the stored code. An
+// instrument with jacks writes version 2, with "cables": {input id: output id} (D-070).
 
 import { instrument, type ControlDef } from "../instrument";
 
 /** The registered instrument's patch format, e.g. "<id>-patch". */
 export const format = () => `${instrument().id}-patch`;
 export const VERSION = 1;
+export const VERSION_CABLES = 2;
+/** The registered instrument's patch version: 2 with a patch bay, else 1. */
+export const version = () => (jacksIn().length ? VERSION_CABLES : VERSION);
 const DECIMALS = 4;
 
 export type Params = Record<string, number | boolean>;
+/** Cables: input jack id -> output jack id. */
+export type Cables = Record<string, string>;
+
+export const jacksIn = () => (instrument().jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
+export const jacksOut = () => (instrument().jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
 
 export interface Patch {
   name: string;
   params: Params;
   /** Programmable controls the file did not contain (given their defaults). */
   missing: string[];
+  cables: Cables;
 }
 
 export class PatchError extends Error {}
@@ -53,11 +63,13 @@ export function fromDict(d: unknown): Patch {
   const fmt = format();
   if (o.format !== fmt) throw new PatchError(`format must be "${fmt}", got ${JSON.stringify(o.format)}`);
   const v = o.version;
-  if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > VERSION) {
-    throw new PatchError(`unsupported version ${JSON.stringify(v)} (this build reads 1..${VERSION})`);
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > version()) {
+    throw new PatchError(`unsupported version ${JSON.stringify(v)} (this build reads 1..${version()})`);
   }
-  const extra = Object.keys(o).filter((k) => !["format", "version", "name", "params"].includes(k));
+  const keys = ["format", "version", "name", "params", ...(v >= VERSION_CABLES ? ["cables"] : [])];
+  const extra = Object.keys(o).filter((k) => !keys.includes(k));
   if (extra.length) throw new PatchError(`unknown keys ${extra.sort().join(", ")}`);
+  const cables = readCables(o.cables ?? {});
   const name = o.name ?? "";
   if (typeof name !== "string") throw new PatchError("name must be a string");
   const params = o.params ?? {};
@@ -84,16 +96,45 @@ export function fromDict(d: unknown): Patch {
       out[c.id] = snap(c, x);
     }
   }
-  return { name, params: out, missing };
+  return { name, params: out, missing, cables };
 }
 
-export function toDict(name: string, params: Params): { format: string; version: number; name: string; params: Params } {
+/** Validated cables in input jack order. */
+export function readCables(c: unknown): Cables {
+  if (typeof c !== "object" || c === null || Array.isArray(c)) throw new PatchError("cables must be an object");
+  const ins = jacksIn();
+  const outs = new Set(jacksOut());
+  const m = c as Record<string, unknown>;
+  for (const [i, o] of Object.entries(m)) {
+    if (!ins.includes(i)) throw new PatchError(`cables: unknown input jack ${JSON.stringify(i)}`);
+    if (typeof o !== "string" || !outs.has(o)) throw new PatchError(`cables: ${i}: unknown output jack ${JSON.stringify(o)}`);
+  }
+  return Object.fromEntries(ins.filter((i) => i in m).map((i) => [i, m[i] as string]));
+}
+
+export interface PatchDict {
+  format: string;
+  version: number;
+  name: string;
+  params: Params;
+  cables?: Cables;
+}
+
+export function toDict(name: string, params: Params, cables: Cables = {}): PatchDict {
   const out: Params = {};
   for (const c of patchControls()) {
     const x = params[c.id] ?? defaultOf(c);
     out[c.id] = isSwitch(c) ? Boolean(x) : snap(c, Number(x));
   }
-  return { format: format(), version: VERSION, name, params: out };
+  const d: PatchDict = { format: format(), version: version(), name, params: out };
+  if (jacksIn().length) d.cables = readCables(cables);
+  return d;
+}
+
+/** True when two cable sets differ. */
+export function cablesDiffer(a: Cables, b: Cables): boolean {
+  const ka = Object.keys(a);
+  return ka.length !== Object.keys(b).length || ka.some((k) => a[k] !== b[k]);
 }
 
 /** True when two parameter sets differ once snapped to stored codes. */

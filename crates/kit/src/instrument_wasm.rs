@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 6).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 7).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -12,10 +12,12 @@
 //! - `inst_setting_count()`, `inst_settings_in_ptr()` + `inst_apply_settings()`,
 //!   `inst_setting(k)`
 //! - `inst_indicator_count()`, `inst_indicator(k)` (read-only states for the page)
+//! - `inst_jack_in_count()`, `inst_jack_out_count()`, `inst_set_cable(inp, out)` (out < 0
+//!   removes the cable), `inst_cable(inp)` (-1 = none)
 //! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 6;
+pub const ABI_VERSION: u32 = 7;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
@@ -187,6 +189,30 @@ macro_rules! export_wasm {
             pub extern "C" fn inst_indicator(k: u32) -> f32 {
                 with(f32::NAN, |e| {
                     <$ty as $crate::Instrument>::indicator(e, k as usize)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_jack_in_count() -> u32 {
+                <$ty as $crate::Instrument>::JACKS_IN.len() as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_jack_out_count() -> u32 {
+                <$ty as $crate::Instrument>::JACKS_OUT.len() as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_set_cable(inp: u32, out: i32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::set_cable(
+                        e,
+                        inp as usize,
+                        usize::try_from(out).ok(),
+                    )
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_cable(inp: u32) -> i32 {
+                with(-1, |e| {
+                    <$ty as $crate::Instrument>::cable(e, inp as usize).map_or(-1, |o| o as i32)
                 })
             }
             #[unsafe(no_mangle)]

@@ -1,16 +1,17 @@
 // P10.6: render a patch + events file with the WASM module, the way crates/render does it
 // natively (same order: init, settings, patch, settle; events applied at the frame
 // round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE mono.
-// Any instrument module built with kit::export_wasm! (ABI 6).
+// Any instrument module built with kit::export_wasm! (ABI 7).
 // Usage: node tools/node/wasm_render.mjs <module.wasm> <patch.json> <events.json> <out.f32>
 //          [--rate 48000] [--seed 0] [--settle 0.5] [--init <init_patch.json>]
 //          [--settings v0,v1,...]      every setting, in the engine's SETTINGS order
+//          [--controls <controls.json>] jack ids, for a patch with cables (format v2)
 //          [--quality 2|4] [--voices 5] [--slop 1]   Fivefold shorthands (settings 0-2)
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [wasmPath, patchPath, eventsPath, outPath, ...rest] = process.argv.slice(2);
 const root = new URL("../../", import.meta.url);
-const opt = { rate: 48_000, seed: 0n, settle: 0.5, init: new URL("spec/init_patch.json", root), settings: null };
+const opt = { rate: 48_000, seed: 0n, settle: 0.5, init: new URL("spec/init_patch.json", root), settings: null, controls: null };
 const SHORT = { voices: 0, slop: 1, quality: 2 };
 const short = [];
 for (let i = 0; i < rest.length; i += 2) {
@@ -19,7 +20,7 @@ for (let i = 0; i < rest.length; i += 2) {
   if (k in SHORT) short.push([SHORT[k], Number(v)]);
   else if (!(k in opt)) throw new Error(`unknown option ${rest[i]}`);
   else if (k === "seed") opt.seed = BigInt(v);
-  else if (k === "init") opt.init = v;
+  else if (k === "init" || k === "controls") opt[k] = v;
   else if (k === "settings") opt.settings = v.split(",").map(Number);
   else opt[k] = Number(v);
 }
@@ -29,7 +30,7 @@ const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.inst_abi_version() !== 6) throw new Error("ABI 6 expected");
+if (x.inst_abi_version() !== 7) throw new Error("ABI 7 expected");
 if (!x.inst_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
 // Settings: the engine's defaults, then --settings, then the shorthands.
 const settings = Array.from({ length: x.inst_setting_count() }, (_, k) => x.inst_setting(k));
@@ -50,6 +51,19 @@ const num = (v) => (typeof v === "boolean" ? Number(v) : v);
 const patchIn = new Float32Array(x.memory.buffer, x.inst_patch_in_ptr(), x.inst_patch_count());
 for (let i = 0; i < patchIn.length; i++) patchIn[i] = num({ ...init, ...patch.params }[ids[i]]);
 if (!x.inst_load_patch()) throw new Error("load_patch");
+// Cables (D-070): jack ids to the engine's indices, the controls.json order.
+const cables = Object.entries(patch.cables ?? {});
+if (cables.length) {
+  if (!opt.controls) throw new Error("a patch with cables needs --controls <controls.json>");
+  const jacks = JSON.parse(readFileSync(opt.controls, "utf-8")).jacks ?? [];
+  const ins = jacks.filter((j) => j.direction === "in").map((j) => j.id);
+  const outs = jacks.filter((j) => j.direction === "out").map((j) => j.id);
+  if (ins.length !== x.inst_jack_in_count() || outs.length !== x.inst_jack_out_count()) throw new Error("jacks differ");
+  for (const [i, o] of cables) {
+    if (!ins.includes(i) || !outs.includes(o)) throw new Error(`cable ${i} <- ${o}`);
+    x.inst_set_cable(ins.indexOf(i), outs.indexOf(o));
+  }
+}
 x.inst_settle(opt.settle);
 
 const evs = events.events;

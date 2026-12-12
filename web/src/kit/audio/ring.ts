@@ -13,6 +13,8 @@ export const enum EventKind {
   Action = 4,
   /** MIDI real-time byte `a` (clock, start, continue, stop). */
   Realtime = 5,
+  /** Patch output jack `b` into input jack `a`; `b` < 0 removes the cable. */
+  Cable = 6,
 }
 
 /** Records the ring holds (a power of two). */

@@ -28,6 +28,11 @@ pub trait Instrument: Sized {
     /// Read-only states the page shows (e.g. "step", "running"), in index order; see
     /// [`Instrument::indicator`]. Default: none.
     const INDICATORS: &'static [&'static str] = &[];
+    /// Patch bay jacks (controls.json `jacks` ids, inputs and outputs in order). Default:
+    /// none. Cables are part of a patch (format version 2, D-070) but not of
+    /// `load_patch`'s values: hosts set them with [`Instrument::set_cable`].
+    const JACKS_IN: &'static [&'static str] = &[];
+    const JACKS_OUT: &'static [&'static str] = &[];
 
     /// Build the engine at `sample_rate` with every random element from `seed`. `None`
     /// for a rate the engine does not support.
@@ -65,6 +70,13 @@ pub trait Instrument: Sized {
     /// A MIDI system real-time message: 0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop
     /// (others ignored). Default: ignored.
     fn midi_realtime(&mut self, _status: u8) {}
+    /// Patch output `out` into input `inp`, or remove the cable at `inp` (`None`).
+    /// Indices out of range are ignored.
+    fn set_cable(&mut self, _inp: usize, _out: Option<usize>) {}
+    /// The output patched into input `inp`.
+    fn cable(&self, _inp: usize) -> Option<usize> {
+        None
+    }
     /// Indicator `k` now (`INDICATORS` order); NaN past the end.
     fn indicator(&self, _k: usize) -> f32 {
         f32::NAN

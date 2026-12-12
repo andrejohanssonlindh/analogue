@@ -38,6 +38,16 @@ export interface ControlDef {
   effect?: SwitchEffect;
 }
 
+/** A patch bay jack (controls.json `jacks`). Inputs and outputs keep their file order,
+ * which is the engine's index order (kit::Instrument::JACKS_IN / JACKS_OUT). */
+export interface JackDef {
+  id: string;
+  label: string;
+  direction: "in" | "out";
+  /** What an unpatched input reads. */
+  normal?: string;
+}
+
 export interface SectionDef {
   id: string;
   label: string;
@@ -72,6 +82,8 @@ export interface InstrumentDef<S = unknown> {
   name: string;
   controls: readonly ControlDef[];
   sections: readonly SectionDef[];
+  /** Patch bay jacks, if the instrument has a patch bay; cables are saved in patches. */
+  jacks?: readonly JackDef[];
   /** URL of the engine's WASM module. */
   wasmUrl(): string;
   settings: EngineSettings<S>;

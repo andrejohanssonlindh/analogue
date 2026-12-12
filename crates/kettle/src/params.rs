@@ -7,7 +7,7 @@
 //! knobs store `levels` codes (D-007); `quantise` snaps a value to its code.
 
 /// Patch format version (`version` in the JSON, tools/patch_model.py).
-pub const PATCH_VERSION: u32 = 1;
+pub const PATCH_VERSION: u32 = 2;
 
 pub use kit::params::{ControlInfo, Kind, quantise};
 

@@ -79,9 +79,42 @@ FIVEFOLD_CASES = [
 ]
 
 
-# Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands, and
-# "settings": {name: value} for any engine setting (render CLI --setting name=value).
-CASES = {"fivefold": FIVEFOLD_CASES}
+def _events_kettle_seq() -> dict:
+    ev = [{"t": 0.0, "type": "set", "id": "run", "value": 1},
+          {"t": 0.31, "type": "set", "id": "tempo", "value": 6.0},
+          {"t": 0.52, "type": "action", "id": "advance"},
+          {"t": 0.8, "type": "set", "id": "run", "value": 0},
+          {"t": 0.9, "type": "note_on", "note": 67, "velocity": 90},
+          {"t": 1.05, "type": "action", "id": "trigger"}]
+    return {"duration_s": 1.3, "events": ev}
+
+
+def _events_kettle_midi() -> dict:
+    ev = [{"t": 0.05, "type": "midi", "status": 250}]
+    ev += [{"t": round(0.06 + k * 0.0208333, 6), "type": "midi", "status": 248} for k in range(40)]
+    ev += [{"t": 0.95, "type": "midi", "status": 252}]
+    return {"duration_s": 1.1, "events": ev}
+
+
+KETTLE_BUSY = {"fm_amount": 3.0, "hard_sync": True, "vco2_level": 5.0, "noise_level": 2.0, "noise_pink": True,
+               "vcf_resonance": 6.0, "vcf_noise_mod": 3.0, "pitch_2": 7.0, "pitch_5": 2.5, "velocity_3": 4.0}
+
+KETTLE_CASES = [
+    # The sequencer, transport, a play-mode note and cables (VCO 2 into its own FM,
+    # the VCF EG into VCO 1's pitch, the trigger out into the tempo).
+    ("seq-cables-44k1", dict(KETTLE_BUSY), _events_kettle_seq(),
+     {"rate": 44100, "seed": 11, "settle": 0.2,
+      "cables": {"in_fm_amount": "out_vco2", "in_vco1_cv": "out_vcf_eg", "in_tempo": "out_trigger"}}),
+    # MIDI clock at 120 BPM (24 ppqn) with Clock Scale 1/16, at 96 kHz.
+    ("midi-clock-96k", dict(KETTLE_BUSY), _events_kettle_midi(),
+     {"rate": 96000, "seed": 12, "settle": 0.2, "settings": {"clock_source": 1}}),
+]
+
+
+# Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands,
+# "settings": {name: value} for any engine setting (render CLI --setting name=value), and
+# "cables": {input jack: output jack} (patch format v2, D-070).
+CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
 
@@ -105,8 +138,11 @@ def _native_settings(o: dict) -> list[str]:
 def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, params: dict,
              events: dict, o: dict) -> dict:
     ids = known_ids(inst)
-    patch = {"format": inst.patch_format, "version": 1, "name": name,
+    version = json.loads(inst.init_patch.read_text(encoding="utf-8"))["version"]
+    patch = {"format": inst.patch_format, "version": version, "name": name,
              "params": {k: v for k, v in params.items() if k in ids}}
+    if "cables" in o:
+        patch["cables"] = o["cables"]
     pp, ep = tmp / f"{name}.patch.json", tmp / f"{name}.events.json"
     pp.write_text(json.dumps(patch), encoding="utf-8")
     ep.write_text(json.dumps(events), encoding="utf-8")
@@ -120,7 +156,8 @@ def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, para
     web_opts = [a for k in ("rate", "seed", "settle") for a in (f"--{k}", str(o[k]))]
     web_opts += ["--settings", ",".join(repr(float(v)) for _, v in used)]
     subprocess.run(["node", str(ROOT / "tools" / "node" / "wasm_render.mjs"), str(inst.wasm_artifact),
-                    str(pp), str(ep), str(raw), "--init", str(inst.init_patch), *web_opts],
+                    str(pp), str(ep), str(raw), "--init", str(inst.init_patch), "--controls", str(inst.controls),
+                    *web_opts],
                    cwd=ROOT, check=True, capture_output=True)
     native, _ = sf.read(wav, dtype="float32")
     web = np.fromfile(raw, dtype="<f4")

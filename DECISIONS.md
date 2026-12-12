@@ -75,6 +75,7 @@ and golden-file regenerations need an entry here first.
 - D-067 Kettle play mode: notes play only while the sequencer is stopped (K3.3)
 - D-068 Kettle output stage: soft limit above 0.9 full scale (K2.8)
 - D-069 Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1)
+- D-070 Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a)
 
 ---
 
@@ -2037,4 +2038,19 @@ Choice and reason:
 - The engine's step, read through a new kit channel: `Instrument::INDICATORS`, `inst_indicator_count`/`inst_indicator` (WASM ABI 6), posted by the worklet on change. A page-side copy would drift from MIDI clock, the ADV/CLOCK jack and RUN/STOP gates.
 - No slop setting. Kettle's engine has no component tolerances or drift yet, and a setting that did nothing would mislead. Adding it is a model task for later.
 - A `choices` list in the value block names the positions of a stepped control (Seq Pitch: VCO 1 & 2 / Off / VCO 2), so no kit code knows an instrument's switch.
+
+## D-070 Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a, 2026-12-12)
+Options considered:
+- Cables as extra patch parameters (one per input, holding an output index).
+- A separate `cables` map in the file, with its own engine call.
+Evidence:
+- tests/python/test_k4_cables.py: round trip in jack order, version 1 files, bad jacks refused, Fivefold unchanged.
+- crates/render patch.rs kettle_cables_round_trip_and_bad_ones_are_refused.
+- render CLI kettle_cables_in_the_patch_file_take_effect: a 0 V cable at EXT AUDIO silences the noise hit; `--dump-patch` keeps the cables.
+- Parity, native against WASM, with cables and MIDI clock: max difference 0.0.
+Choice and reason:
+- A map, `"cables": {"in_vco1_cv": "out_vco2"}`, in format version 2 for instruments with jacks. It reads like a patch sheet and is checked against the jack ids. Parameters would have put fake knobs in the control table, the panel and the readouts.
+- Version 1 files still load, with no cables. Fivefold stays at version 1 and refuses a `cables` key.
+- The engine API is kit-level and default-empty: `Instrument::JACKS_IN`/`JACKS_OUT`, `set_cable`, `cable`. The WASM exports `inst_jack_in_count`, `inst_jack_out_count`, `inst_set_cable` and `inst_cable` make this ABI 7, and the event ring gains a `Cable` record.
+- `load_patch` keeps its float array, so hosts set cables after loading a program.
 

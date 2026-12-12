@@ -364,13 +364,19 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
         id: I::ID,
         version: I::PATCH_VERSION,
         controls: I::PATCH,
+        jacks_in: I::JACKS_IN,
+        jacks_out: I::JACKS_OUT,
     };
     let loaded = format
         .read(&read_json::<serde_json::Value>(&args.patch)?)
         .map_err(|e| format!("{}: {e}", args.patch.display()))?;
     if let Some(path) = &args.dump_patch {
-        let text = serde_json::to_string_pretty(&format.write(&loaded.name, &loaded.values))
-            .expect("patch serialises");
+        let text = serde_json::to_string_pretty(&format.write(
+            &loaded.name,
+            &loaded.values,
+            &loaded.cables,
+        ))
+        .expect("patch serialises");
         std::fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
     }
     let (duration_s, events) = load_events::<I>(&args.events)?;
@@ -390,6 +396,9 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
     let mut engine = I::with_settings(sr as f32, args.seed.unwrap_or(I::DEFAULT_SEED), &settings)
         .ok_or("sample rate not supported")?;
     engine.load_patch(&loaded.values);
+    for &(i, o) in &loaded.cables {
+        engine.set_cable(i, Some(o));
+    }
     engine.settle(args.settle_s.unwrap_or(I::SETTLE_S));
     let mut buf = [0.0f32; BLOCK_FRAMES];
     let mut next_event = 0;

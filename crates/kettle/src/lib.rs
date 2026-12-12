@@ -670,6 +670,8 @@ impl kit::Instrument for Engine {
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
     const SETTINGS: &'static [&'static str] = &["midi_channel", "clock_source"];
     const INDICATORS: &'static [&'static str] = &["step", "running"];
+    const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
+    const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
     fn new(sample_rate: f32, seed: u64) -> Option<Self> {
         (8_000.0..=384_000.0)
@@ -762,6 +764,19 @@ impl kit::Instrument for Engine {
 
     fn midi_realtime(&mut self, status: u8) {
         Engine::midi_realtime(self, status);
+    }
+
+    fn set_cable(&mut self, inp: usize, out: Option<usize>) {
+        match out {
+            Some(o) => {
+                self.connect(inp, o);
+            }
+            None => self.disconnect(inp),
+        }
+    }
+
+    fn cable(&self, inp: usize) -> Option<usize> {
+        self.bay.source(inp)
     }
 
     fn indicator(&self, k: usize) -> f32 {

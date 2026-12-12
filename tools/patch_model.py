@@ -3,6 +3,10 @@
 A patch file is JSON (`<instrument id>-patch`, one `PatchModel` per instrument):
   { "format": "fivefold-patch", "version": 1, "name": "Init",
     "params": { "<id>": value, ... } }
+An instrument with a patch bay (controls.json `jacks`) writes version 2, which adds
+  "cables": { "<input jack id>": "<output jack id>", ... }
+one entry per patched input, in jack order (D-070). Version 1 files of such an instrument
+load with no cables; Fivefold has no jacks and stays at version 1.
 `params` holds every programmable control (scope "patch") in controls.json order: knobs
 as dial values snapped to their stored codes (D-007) and rounded to 4 decimals, switches as
 true/false. Global and performance controls are not stored [S3 2-2].
@@ -27,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 1
+VERSION_CABLES = 2
 DECIMALS = 4
 
 
@@ -39,6 +44,7 @@ class Patch:
     name: str
     params: dict
     missing: list = field(default_factory=list)
+    cables: dict = field(default_factory=dict)
 
 
 def is_switch(c: dict) -> bool:
@@ -63,16 +69,20 @@ def snap(c: dict, v: float) -> float:
 class PatchModel:
     """The patch format of one instrument: `<id>-patch`, its programmable controls."""
 
-    def __init__(self, instrument_id: str, controls: list[dict]):
+    def __init__(self, instrument_id: str, controls: list[dict], jacks: list[dict] | None = None):
         self.format = f"{instrument_id}-patch"
-        self.version = VERSION
+        jacks = jacks or []
+        self.jacks_in = [j["id"] for j in jacks if j["direction"] == "in"]
+        self.jacks_out = [j["id"] for j in jacks if j["direction"] == "out"]
+        self.version = VERSION_CABLES if self.jacks_in else VERSION
         self.controls = controls
         self.patch_controls = [c for c in controls if c["scope"] == "patch"]
         self.by_id = {c["id"]: c for c in self.patch_controls}
 
     @classmethod
     def load(cls, instrument_id: str, controls_json: Path) -> "PatchModel":
-        return cls(instrument_id, json.loads(Path(controls_json).read_text(encoding="utf-8"))["controls"])
+        data = json.loads(Path(controls_json).read_text(encoding="utf-8"))
+        return cls(instrument_id, data["controls"], data.get("jacks"))
 
     def init_patch(self) -> Patch:
         return Patch("Init", {c["id"]: default(c) for c in self.patch_controls})
@@ -85,9 +95,11 @@ class PatchModel:
         v = d.get("version")
         if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= self.version:
             raise PatchError(f"unsupported version {v!r} (this build reads 1..{self.version})")
-        extra = set(d) - {"format", "version", "name", "params"}
+        keys = {"format", "version", "name", "params"} | ({"cables"} if v >= VERSION_CABLES else set())
+        extra = set(d) - keys
         if extra:
             raise PatchError(f"unknown keys {sorted(extra)}")
+        cables = self._cables(d.get("cables", {}))
         name = d.get("name", "")
         if not isinstance(name, str):
             raise PatchError("name must be a string")
@@ -115,14 +127,27 @@ class PatchModel:
                 if not c["panel"]["min"] <= x <= c["panel"]["max"]:
                     raise PatchError(f"{cid}: {x} outside {c['panel']['min']}..{c['panel']['max']}")
                 out[cid] = snap(c, x)
-        return Patch(name, out, missing)
+        return Patch(name, out, missing, cables)
+
+    def _cables(self, cables) -> dict:
+        if not isinstance(cables, dict):
+            raise PatchError("cables must be an object")
+        for i, o in cables.items():
+            if i not in self.jacks_in:
+                raise PatchError(f"cables: unknown input jack {i!r}")
+            if o not in self.jacks_out:
+                raise PatchError(f"cables: {i}: unknown output jack {o!r}")
+        return {i: cables[i] for i in self.jacks_in if i in cables}
 
     def to_dict(self, p: Patch) -> dict:
         params = {}
         for c in self.patch_controls:
             x = p.params.get(c["id"], default(c))
             params[c["id"]] = bool(x) if is_switch(c) else snap(c, x)
-        return {"format": self.format, "version": self.version, "name": p.name, "params": params}
+        d = {"format": self.format, "version": self.version, "name": p.name, "params": params}
+        if self.jacks_in:
+            d["cables"] = self._cables(p.cables)
+        return d
 
     def loads(self, text: str) -> Patch:
         return self.from_dict(json.loads(text))

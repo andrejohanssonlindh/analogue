@@ -3,7 +3,7 @@
 // engine module and settings. Import this module first in every Kettle page.
 
 import { useInstrument } from "../../kit/instrument";
-import { CONTROLS, SECTIONS } from "./controls.generated";
+import { CONTROLS, JACKS, SECTIONS } from "./controls.generated";
 import { ENGINE_SETTINGS, type Settings } from "./settings";
 
 export const KETTLE = useInstrument<Settings>({
@@ -11,6 +11,7 @@ export const KETTLE = useInstrument<Settings>({
   name: "Kettle",
   controls: CONTROLS,
   sections: SECTIONS,
+  jacks: JACKS,
   wasmUrl: () => `${import.meta.env.BASE_URL}wasm/kettle.wasm`,
   settings: ENGINE_SETTINGS,
 });

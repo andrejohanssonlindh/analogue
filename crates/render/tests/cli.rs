@@ -447,3 +447,50 @@ fn run_strings(args: &[String]) -> std::process::Output {
     let a: Vec<&std::ffi::OsStr> = args.iter().map(|s| s.as_ref()).collect();
     run(&a)
 }
+
+#[test]
+fn kettle_cables_in_the_patch_file_take_effect() {
+    // Noise only into the mixer; a cable from the PITCH output (0 V) at EXT AUDIO
+    // replaces the noise, so the hit is silent.
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/kettle/init_patch.json"
+    );
+    let mut p: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(init).unwrap()).unwrap();
+    p["params"]["vco1_level"] = serde_json::json!(0.0);
+    p["params"]["noise_level"] = serde_json::json!(10.0);
+    let ev = write(
+        "kettle.cable.events.json",
+        r#"{ "duration_s": 0.5, "events": [ { "t": 0.1, "type": "action", "id": "trigger" } ] }"#,
+    );
+    let peak = |patch: &serde_json::Value, name: &str| {
+        let pf = write(name, &patch.to_string());
+        let out = scratch(&format!("{name}.wav"));
+        let dump = scratch(&format!("{name}.dump.json"));
+        let o = run(&[
+            "--instrument".as_ref(),
+            "kettle".as_ref(),
+            "--patch".as_ref(),
+            pf.as_os_str(),
+            "--events".as_ref(),
+            ev.as_os_str(),
+            "--out".as_ref(),
+            out.as_os_str(),
+            "--dump-patch".as_ref(),
+            dump.as_os_str(),
+        ]);
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        let d: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&dump).unwrap()).unwrap();
+        assert_eq!(d["cables"], patch["cables"], "cables survive --dump-patch");
+        hound::WavReader::open(&out)
+            .unwrap()
+            .samples::<f32>()
+            .map(|s| s.unwrap().abs())
+            .fold(0.0f32, f32::max)
+    };
+    assert!(peak(&p, "kettle.nocable.json") > 0.05);
+    p["cables"] = serde_json::json!({ "in_ext_audio": "out_pitch" });
+    assert!(peak(&p, "kettle.cable.json") < 1e-4);
+}

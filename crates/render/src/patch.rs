@@ -1,6 +1,7 @@
 //! Versioned patch files (P9.2): the rules of tools/patch_model.py over an instrument's
 //! generated control table (`kit::Instrument::PATCH`). See that module for the format.
-//! Values are kept in patch order, as `kit::Instrument::load_patch` takes them.
+//! Values are kept in patch order, as `kit::Instrument::load_patch` takes them; cables
+//! (version 2, instruments with jacks, D-070) as (input, output) jack indices.
 
 use kit::params::{ControlInfo, quantise};
 use serde_json::{Map, Value, json};
@@ -14,7 +15,13 @@ pub struct Format {
     pub id: &'static str,
     pub version: u32,
     pub controls: &'static [ControlInfo],
+    /// Patch bay jack ids (`kit::Instrument::JACKS_IN` / `JACKS_OUT`); empty: no cables.
+    pub jacks_in: &'static [&'static str],
+    pub jacks_out: &'static [&'static str],
 }
+
+/// The first format version with cables.
+pub const VERSION_CABLES: u64 = 2;
 
 /// A loaded patch: name, values in patch order, and the ids that were missing (took
 /// their defaults).
@@ -23,6 +30,8 @@ pub struct Loaded {
     pub name: String,
     pub values: Vec<f32>,
     pub missing: Vec<&'static str>,
+    /// (input, output) jack indices, by input.
+    pub cables: Vec<(usize, usize)>,
 }
 
 fn round(v: f32) -> f64 {
@@ -47,8 +56,8 @@ impl Format {
             Some(Value::String(f)) if *f == fmt => {}
             other => return Err(format!("format must be \"{fmt}\", got {other:?}")),
         }
-        match obj.get("version").and_then(Value::as_u64) {
-            Some(v) if (1..=u64::from(self.version)).contains(&v) => {}
+        let version = match obj.get("version").and_then(Value::as_u64) {
+            Some(v) if (1..=u64::from(self.version)).contains(&v) => v,
             _ => {
                 return Err(format!(
                     "unsupported version {:?} (this build reads 1..{})",
@@ -56,13 +65,15 @@ impl Format {
                     self.version
                 ));
             }
-        }
-        if let Some(k) = obj
-            .keys()
-            .find(|k| !["format", "version", "name", "params"].contains(&k.as_str()))
-        {
+        };
+        let cables_key = version >= VERSION_CABLES && !self.jacks_in.is_empty();
+        if let Some(k) = obj.keys().find(|k| {
+            !(["format", "version", "name", "params"].contains(&k.as_str())
+                || (cables_key && k.as_str() == "cables"))
+        }) {
             return Err(format!("unknown key {k:?}"));
         }
+        let cables = self.read_cables(obj.get("cables"))?;
         let name = match obj.get("name") {
             None => String::new(),
             Some(Value::String(s)) => s.clone(),
@@ -112,10 +123,33 @@ impl Format {
             name,
             values,
             missing,
+            cables,
         })
     }
 
-    pub fn write(&self, name: &str, values: &[f32]) -> Value {
+    fn read_cables(&self, c: Option<&Value>) -> Result<Vec<(usize, usize)>, String> {
+        let Some(c) = c else {
+            return Ok(Vec::new());
+        };
+        let m = c.as_object().ok_or("cables must be an object")?;
+        let mut out = Vec::new();
+        for (k, v) in m {
+            let i = self
+                .jacks_in
+                .iter()
+                .position(|j| j == k)
+                .ok_or_else(|| format!("cables: unknown input jack {k:?}"))?;
+            let o = v
+                .as_str()
+                .and_then(|s| self.jacks_out.iter().position(|j| *j == s))
+                .ok_or_else(|| format!("cables: {k}: unknown output jack {v}"))?;
+            out.push((i, o));
+        }
+        out.sort_unstable();
+        Ok(out)
+    }
+
+    pub fn write(&self, name: &str, values: &[f32], cables: &[(usize, usize)]) -> Value {
         let mut m = Map::new();
         for (c, &v) in self.controls.iter().zip(values) {
             let x = if c.is_switch() {
@@ -125,7 +159,17 @@ impl Format {
             };
             m.insert(c.id.to_string(), x);
         }
-        json!({ "format": self.name(), "version": self.version, "name": name, "params": Value::Object(m) })
+        let mut d = json!({ "format": self.name(), "version": self.version, "name": name, "params": Value::Object(m) });
+        if !self.jacks_in.is_empty() {
+            let mut sorted = cables.to_vec();
+            sorted.sort_unstable();
+            let c: Map<String, Value> = sorted
+                .iter()
+                .map(|&(i, o)| (self.jacks_in[i].to_string(), json!(self.jacks_out[o])))
+                .collect();
+            d["cables"] = Value::Object(c);
+        }
+        d
     }
 }
 
@@ -139,7 +183,62 @@ mod tests {
         id: "fivefold",
         version: PATCH_VERSION,
         controls: &PATCH_CONTROLS,
+        jacks_in: &[],
+        jacks_out: &[],
     };
+    const KETTLE: Format = Format {
+        id: "kettle",
+        version: kettle::params::PATCH_VERSION,
+        controls: &kettle::params::PATCH_CONTROLS,
+        jacks_in: &kettle::jacks::INPUT_IDS,
+        jacks_out: &kettle::jacks::OUTPUT_IDS,
+    };
+
+    #[test]
+    fn kettle_cables_round_trip_and_bad_ones_are_refused() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../spec/kettle/init_patch.json"
+        );
+        let init: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let l = KETTLE.read(&init).unwrap();
+        assert!(l.cables.is_empty());
+        assert_eq!(KETTLE.write("Init", &l.values, &[]), init);
+        let cables = [(11, 5), (0, 4)];
+        let d = KETTLE.write("x", &l.values, &cables);
+        assert_eq!(
+            d["cables"],
+            json!({"in_trigger": "out_vco1", "in_vco2_cv": "out_vco2"})
+        );
+        assert_eq!(KETTLE.read(&d).unwrap().cables, vec![(0, 4), (11, 5)]);
+        let mut bad = d.clone();
+        bad["cables"]["in_nope"] = json!("out_vco1");
+        assert!(
+            KETTLE
+                .read(&bad)
+                .unwrap_err()
+                .contains("unknown input jack")
+        );
+        let mut bad = d.clone();
+        bad["cables"]["in_trigger"] = json!("in_tempo");
+        assert!(
+            KETTLE
+                .read(&bad)
+                .unwrap_err()
+                .contains("unknown output jack")
+        );
+        // Version 1 files have no cables key.
+        let mut v1 = d.clone();
+        v1["version"] = json!(1);
+        assert!(KETTLE.read(&v1).unwrap_err().contains("unknown key"));
+        v1.as_object_mut().unwrap().remove("cables");
+        assert!(KETTLE.read(&v1).unwrap().cables.is_empty());
+        // Fivefold has no cables at any version.
+        let mut f = FIVEFOLD.write("x", &FIVEFOLD.defaults(), &[]);
+        assert!(f.get("cables").is_none());
+        f["cables"] = json!({});
+        assert!(FIVEFOLD.read(&f).unwrap_err().contains("unknown key"));
+    }
 
     fn init_file() -> Value {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/init_patch.json");
@@ -162,7 +261,10 @@ mod tests {
         assert_eq!(l.values, FIVEFOLD.defaults());
         assert_eq!(l.name, "Init");
         assert!(l.missing.is_empty());
-        assert_eq!(FIVEFOLD.write("Init", &FIVEFOLD.defaults()), init_file());
+        assert_eq!(
+            FIVEFOLD.write("Init", &FIVEFOLD.defaults(), &[]),
+            init_file()
+        );
     }
 
     #[test]
@@ -181,9 +283,9 @@ mod tests {
                 params::set(&mut patch, &mut live, c.id, v);
             }
             let a = FIVEFOLD
-                .read(&FIVEFOLD.write("x", &values(&patch)))
+                .read(&FIVEFOLD.write("x", &values(&patch), &[]))
                 .unwrap();
-            let text = serde_json::to_string(&FIVEFOLD.write("x", &a.values)).unwrap();
+            let text = serde_json::to_string(&FIVEFOLD.write("x", &a.values, &[])).unwrap();
             let b = FIVEFOLD
                 .read(&serde_json::from_str(&text).unwrap())
                 .unwrap();

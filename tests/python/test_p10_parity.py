@@ -1,6 +1,8 @@
 """P10.6: native and WASM renders of the same patch, events, seed and settings agree
-within parity.max_abs_diff (tests/thresholds.toml). Three cases: 48 kHz/4x with live
-`set` events, 44.1 kHz/2x/8 voices/slop 2 with a program load, 96 kHz unison/glide with named settings (stepped, A4 432 Hz). The
+within parity.max_abs_diff (tests/thresholds.toml), per instrument (parity_report.CASES).
+Fivefold: 48 kHz/4x with live `set` events, 44.1 kHz/2x/8 voices/slop 2 with a program
+load, 96 kHz unison/glide with named settings (stepped, A4 432 Hz). Kettle: the sequencer
+with transport events and cables from the patch file (v2), and MIDI clock at 96 kHz. The
 WASM module runs in Node (V8) through tools/node/wasm_render.mjs. The committed metric
 reports/metrics/parity.json is written by `tools/parity_report.py --write`."""
 
