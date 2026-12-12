@@ -8,9 +8,13 @@
 //! runs at 4x up to 48 kHz (2x up to 96 kHz, 1x above) and is decimated by
 //! `dsp::oversample`.
 //!
-//! Until the sequencer (K3.1), a note-on is a hit: the note sets the step pitch (C4 =
-//! 0 V, routed by SEQ PITCH MOD) and its velocity the envelope peaks. The TRIGGER button
-//! fires the envelopes with the last velocity.
+//! Sequencer (K3.1, `kit::stepseq`): 8 steps of pitch and velocity on the internal TEMPO
+//! clock. A step that starts inside a host sample fires the envelopes at the matching
+//! oversampled sub-sample. RUN starts from the current step and plays it; ADVANCE moves to
+//! the next step without playing (the step pitch follows at once); TRIGGER plays the
+//! current step without moving [KV][KS]. The step pitch goes to the VCOs as SEQ PITCH MOD
+//! routes it. A note-on is a hit at the note's pitch (C4 = 0 V) and velocity (play mode,
+//! K3.3).
 //!
 //! Levels (D-063): the VCOs are ±5 V; full-level noise is 2.5 V RMS over the audio band;
 //! the output is `OUT_PER_V` full scale per volt at the VCA, AC-coupled at
@@ -28,6 +32,7 @@ use dsp::pink::ColourNoise;
 use dsp::rng::Rng;
 use dsp::softsat::{MIXER_LIMIT_V, saturate};
 use dsp::vco::{Vco, hz_from_volts, linear_fm_hz};
+use kit::stepseq::StepSeq;
 use params::{Live, Patch, SetResult};
 
 /// Block size of `settle` and the render tools.
@@ -49,6 +54,8 @@ pub const EG_ATTACK_S: f32 = 0.001;
 pub const OUT_COUPLING_HZ: f32 = 5.0;
 /// Control smoothing time constant, seconds.
 pub const SMOOTH_S: f32 = 0.002;
+/// Steps in the sequence [KV][KS].
+pub const STEPS: usize = 8;
 /// Note that is 0 V of step pitch.
 pub const PITCH_REF_NOTE: u8 = 60;
 
@@ -189,6 +196,7 @@ pub struct Engine {
     /// Output coupling: low-pass state and coefficient (output = input - low-pass).
     dc: f32,
     dc_a: f32,
+    seq: StepSeq<STEPS>,
     /// Step pitch in volts (0 V = `PITCH_REF_NOTE`) and the last hit's velocity.
     step_v: f32,
     velocity: f32,
@@ -229,6 +237,7 @@ impl Engine {
             noise_mod_norm: libm::sqrtf(48_000.0 / fs_os),
             dc: 0.0,
             dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
+            seq: StepSeq::new(f64::from(sample_rate)),
             step_v: 0.0,
             velocity: 1.0,
         };
@@ -265,6 +274,44 @@ impl Engine {
         self.targets = Targets::of(&self.patch, &self.live);
     }
 
+    /// Pitch (volts) and velocity (0..1) of step `i`.
+    pub fn step_values(&self, i: usize) -> (f32, f32) {
+        let p = &self.patch;
+        let (pitch, vel) = match i {
+            0 => (p.pitch_1, p.velocity_1),
+            1 => (p.pitch_2, p.velocity_2),
+            2 => (p.pitch_3, p.velocity_3),
+            3 => (p.pitch_4, p.velocity_4),
+            4 => (p.pitch_5, p.velocity_5),
+            5 => (p.pitch_6, p.velocity_6),
+            6 => (p.pitch_7, p.velocity_7),
+            _ => (p.pitch_8, p.velocity_8),
+        };
+        (
+            map::STEP_PITCH_ST.at(pitch) / 12.0,
+            map::STEP_VELOCITY.at(vel),
+        )
+    }
+
+    /// The sequencer's current step (for the step lights).
+    pub fn current_step(&self) -> usize {
+        self.seq.step()
+    }
+
+    /// Step pitch in volts now applied (0 V = C4).
+    pub fn step_pitch_v(&self) -> f32 {
+        self.step_v
+    }
+
+    /// Moves the step pitch to step `i` and, if `play`, fires the envelopes with its velocity.
+    fn go_to_step(&mut self, i: usize, play: bool) {
+        let (pitch_v, vel) = self.step_values(i);
+        self.step_v = pitch_v;
+        if play {
+            self.hit(vel);
+        }
+    }
+
     /// Fires the three envelopes at velocity `v` (0..1).
     pub fn hit(&mut self, v: f32) {
         self.velocity = v.clamp(0.0, 1.0);
@@ -275,11 +322,25 @@ impl Engine {
 
     /// Sets a control by id. Actions run; their value is ignored.
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let was_running = self.live.run;
         let r = params::set(&mut self.patch, &mut self.live, id, v);
         match r {
             SetResult::Patch | SetResult::Live => self.apply_patch(),
-            SetResult::Trigger => self.hit(self.velocity),
-            SetResult::Advance | SetResult::Unknown => {}
+            SetResult::Trigger => {
+                let i = self.seq.trigger();
+                self.go_to_step(i, true);
+            }
+            SetResult::Advance => {
+                let i = self.seq.advance();
+                self.go_to_step(i, false);
+            }
+            SetResult::Unknown => {}
+        }
+        if self.live.run != was_running {
+            // The RUN button: starting plays the current step [KS].
+            if let Some(i) = self.seq.set_running(self.live.run, true) {
+                self.go_to_step(i, true);
+            }
         }
         r
     }
@@ -349,8 +410,21 @@ impl Engine {
     pub fn process(&mut self, out: &mut [f32]) {
         let mut buf = [0.0f32; 4];
         let mut o = [0.0f32; 1];
+        let os = self.os;
         for x in out.iter_mut() {
-            for b in buf[..self.os].iter_mut() {
+            let rate = f64::from(map::TEMPO_HZ.at(self.patch.tempo));
+            // A step starting at fraction `at` of this interval fires before the first
+            // oversampled sample at or after it.
+            let fire = self.seq.tick(rate).map(|h| {
+                let j = libm::ceilf(h.at * os as f32) as usize;
+                (h.step, j.saturating_sub(1).min(os - 1))
+            });
+            for (j, b) in buf[..os].iter_mut().enumerate() {
+                if let Some((step, at)) = fire
+                    && at == j
+                {
+                    self.go_to_step(step, true);
+                }
                 *b = self.voice();
             }
             self.down.downsample(&buf[..self.os], &mut o);
@@ -562,5 +636,83 @@ mod tests {
         let mut e = Engine::new(48_000.0, 1);
         assert_eq!(e.set("trigger", 1.0), SetResult::Trigger);
         assert!(peak(&render(&mut e, 0.2)) > 0.05);
+    }
+
+    fn tempo_knob(hz: f32) -> f32 {
+        let l = map::TEMPO_HZ;
+        10.0 * libm::logf(hz / l.at_min) / libm::logf(l.at_max / l.at_min)
+    }
+
+    /// Base-rate sample indices at which the VCA envelope restarts its attack.
+    fn hit_times(e: &mut Engine, frames: usize) -> Vec<usize> {
+        let mut buf = [0.0f32; 1];
+        let mut prev = e.envelopes()[2];
+        let mut falling = true;
+        let mut t = Vec::new();
+        for i in 0..frames {
+            e.process(&mut buf);
+            let l = e.envelopes()[2];
+            if l > prev && falling {
+                t.push(i);
+            }
+            falling = l <= prev;
+            prev = l;
+        }
+        t
+    }
+
+    #[test]
+    fn sequencer_steps_land_on_the_grid() {
+        // 120 BPM in sixteenths (8 steps/s) and audio rate (700 steps/s).
+        for hz in [8.0f32, 700.0] {
+            let mut e = Engine::new(48_000.0, 1);
+            e.set("tempo", tempo_knob(hz));
+            e.set("vca_decay", 0.0);
+            e.set("run", 1.0);
+            let period = 48_000.0 / f64::from(map::TEMPO_HZ.at(e.patch().tempo));
+            let t = hit_times(&mut e, if hz < 10.0 { 48_000 } else { 4_800 });
+            assert!(t.len() > 5, "{hz}: {t:?}");
+            for (k, &ti) in t.iter().enumerate().skip(1) {
+                let ideal = k as f64 * period;
+                assert!(
+                    (ti as f64 - ideal).abs() <= 1.0,
+                    "{hz} Hz step {k}: {ti} vs {ideal}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn transport_and_step_values() {
+        let mut e = Engine::new(48_000.0, 1);
+        e.set("pitch_2", 6.0); // +12 semitones
+        e.set("velocity_2", 5.0);
+        e.set("velocity_3", 0.0);
+        // ADVANCE: moves and the pitch follows, nothing plays.
+        assert_eq!(e.set("advance", 1.0), SetResult::Advance);
+        assert_eq!(e.current_step(), 1);
+        assert!((e.step_pitch_v() - 1.0).abs() < 1e-6);
+        assert_eq!(e.envelopes(), [0.0; 3]);
+        // TRIGGER: plays step 2's velocity, does not move.
+        e.set("trigger", 1.0);
+        let mut buf = [0.0f32; 480];
+        e.process(&mut buf[..60]); // past the 1 ms attack
+        assert_eq!(e.current_step(), 1);
+        let l = e.envelopes()[2];
+        assert!(l > 0.45 && l < 0.51, "velocity 5 of 10: {l}");
+        // A step with velocity 0 is silent.
+        let mut e = Engine::new(48_000.0, 1);
+        e.set("velocity_1", 0.0);
+        e.set("run", 1.0);
+        e.process(&mut buf);
+        assert_eq!(e.envelopes(), [0.0; 3]);
+        // RUN plays the current step at once; stopping keeps the step.
+        let mut e = Engine::new(48_000.0, 1);
+        e.set("advance", 1.0);
+        e.set("run", 1.0);
+        e.process(&mut buf);
+        assert!(e.envelopes()[2] > 0.5);
+        e.set("run", 0.0);
+        assert_eq!(e.current_step(), 1);
     }
 }

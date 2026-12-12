@@ -102,7 +102,7 @@ impl<const N: usize> StepSeq<N> {
             return None;
         }
         let inc = rate_hz / self.fs;
-        if !(inc > 0.0) {
+        if inc.is_nan() || inc <= 0.0 {
             return None; // stopped clock, or not a number
         }
         let inc = inc.min(0.5);
