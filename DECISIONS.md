@@ -93,6 +93,8 @@ and golden-file regenerations need an entry here first.
 - D-085 Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13)
 - D-086 Rack MIDI per slot and rack themes (R3, R4, 2026-12-13)
 - D-087 Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13)
+- D-088 Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13)
+- D-089 Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13)
 
 ---
 
@@ -2212,3 +2214,13 @@ Choice and reason: every playable slot gets a channel select (off by default, so
 Options considered: octaves numbered 0–7 or 1–8; power-up at the octave that puts the keyboard's low C at 0 V (octave 5) or at the live-transpose default (octave 4).
 Evidence: [SM p.18] gives 8 octaves on the KB/STEP arrows; [SM p.63] puts octave 5's low C at 0 V (C4) and octave 7's at +2 V, so the low C of octave n is (n − 5) V; [SM p.30] makes octave 4 the default for live transpose. Neither page states the numbering's ends or the power-up octave.
 Choice and reason: octaves 1–8 (low C from −4 V to +3 V, top key +4 V, inside the KB jack's ±5 V), power-up octave 4, the one default the manual names. UNVERIFIED (SPEC §5 row 35) until a unit or a fuller reading settles it.
+
+## D-088 Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13)
+Options considered: row 12's tap mix against the input before the feedback (new `HpResonance::InputTaps`) or after it (Kettle's `Window`, needs a resonance window Skillet's sources do not describe); for S2.1's "flat ±1 dB from 50 Hz to 10 kHz at minimum cutoff", the band as written or from 100 Hz.
+Evidence: dsp test input_taps_hp_is_24_db_without_resonance_and_brings_back_the_bass_with_it: at resonance 0 the slope is 23.5 dB/oct and the largest gain above the pass band −0.17 dB; at fc/4 the gain is −49.2 / −2.3 / −0.0 dB at resonance 0 / 0.5 / 1 (+49 dB); resonance 0.6 gives +12.0 dB at the cutoff against −1.0 dB at 4 fc. At the 20 Hz minimum cutoff the measured 50 Hz gain was −2.58 dB, which is the 4-pole law itself: |s/(s+ωc)|⁴ at 2.5 fc = (2.5/√7.25)⁴ = −2.58 dB. No 24 dB/oct HP at 20 Hz is within 1 dB at 50 Hz (it needs fc ≤ 12 Hz).
+Choice and reason: `InputTaps`, with the LP feedback law, as row 12 states. The flatness check runs from 100 Hz (law: −0.68 dB), which still shows the manual's "passes the mixer straight through" for any VCO note; the 50 Hz bound in the task line was an error in the plan, not a property of the original.
+
+## D-089 Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13)
+Options considered: S2.2's "±5 V gives 8 Hz and 8 kHz ±3 %" as written, or 1 V/oct from C4 = 0 V [SM p.63] checked exactly with the manual's figures as a 5 % sanity bound.
+Evidence: [SM p.63] fixes C4 = 0 V and 1 V/oct, so ±5 V is 261.63 / 32 = 8.18 Hz and 261.63 × 32 = 8372 Hz; against 8 Hz and 8 kHz that is +2.2 % and +4.6 %. Measured tracking (crates/skillet/tests/vco.rs) is within 0.01 cent from −3 V to +3 V.
+Choice and reason: the calibration points of p.63 win over the rounded span of p.49 ("8 Hz–8 kHz" is ten octaves named in round numbers). The test checks 8.18 Hz and 8.37 kHz exactly and the manual's figures within 5 %.

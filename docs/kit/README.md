@@ -50,7 +50,7 @@ the circuit does.
 | `expconv`, `pitch`, `drift` | 1 V/oct exponential converter with tracking error; pitch CV summing; slow drift |
 | `filter`, `filter_cv`, `oversample` | 4-pole OTA ladder (linear and nonlinear, `NlLadder4xN` for SIMD voices); cutoff control law; 2x/4x halfband oversampling |
 | `env` | CEM3310-style ADSR (RC segments) |
-| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
+| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (HP resonance `Window`, `Flat` or `InputTaps`: the taps against the input before the feedback, S2.1) (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
 | `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |

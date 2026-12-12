@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 87 design decisions recorded with alternatives and evidence (section 4).
+- 89 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -183,6 +183,8 @@ measured evidence and the reason for the choice.
 | D-085 | Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13) |
 | D-086 | Rack MIDI per slot and rack themes (R3, R4, 2026-12-13) |
 | D-087 | Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13) |
+| D-088 | Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13) |
+| D-089 | Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13) |
 
 ## 5. Open items
 
@@ -195,12 +197,7 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - J13 (feature) When the first engine reads MIDI messages, data blocks or a no-cable jack (S2.6, C-phase engine): a render-file test that a bend/CC reaches `midi_message`; its realtime_alloc test drives `midi_message`, `set_data` and `data`; its Rust bay ignores the `cable: false` jack (open)
-- S1.5 (model) tests/python/test_s1_controls.py: every jack range and normal matches SPEC §3, every UNVERIFIED value in controls.json cites its DECISIONS entry, sources resolve to sources.md (open)
 - S1.6 Phase S1 verifier sign-off, hardware mode (open)
-- S2.1 (model) dsp::ladder_bjt HP variant for this original (SPEC §1.5, §5 row 12), an option beside Kettle's HP (open)
-- S2.2 (model) VCO: saw/pulse on dsp::blosc, PWM 2–98 % knob and modulation to 0/100 % (silent), 1 V/oct with KB 0 V = C4, FREQUENCY span, linear FM (open)
-- S2.3 (model) LFO (triangle/square, rate law of §5 row 6, 600 Hz ceiling, band-limited square), white noise, MIX crossfade with MIX CV and AC coupling, VC mixer (MIX 1 0 V / MIX 2 +5 V normals) and mult (open)
-- S2.4 (model) EG and VCA: attack 1.25 ms–3 s and decay 1.25 ms–7 s on the §5 taper; SUSTAIN ON (ASR, legato, no retrigger on overlapping notes) and OFF (AD, decay at attack end or release, retrigger); EG 0..+7.5 V; VCA ON/EG with VCA CV ranges; VOLUME (open)
 - S2.5 (model) Modulation routing and performance: VCO MOD source/amount/dest with the VCO MOD jack normal to the EG; VCF MOD source/amount/polarity; glide (RC lag, knob time, per-step flag input); accent (VCF + VCA, §5 row 20) (open)
 - S2.6 (model) crates/skillet engine + kit::Instrument + crates/skillet-wasm: voice wiring at 2x/4x as Kettle, live play from notes through kit::mono, KB/GATE/EG signals, MIDI note map (0 = −5 V, 120 = +5 V, 121–127 fold), pitch bend ±1 oct with RPN 0..12, tools/instruments.py entry, fuzz settings, parity cases (open)
 - S2.7 (model) Render-level measurements and headroom: EG and glide ends on renders; LP self-oscillation pitch follows the cutoff; worst-case patch (pulse 2 %, MIX at noise, full resonance, EG +7.5 oct to cutoff, accent) set so no patch clips (open)

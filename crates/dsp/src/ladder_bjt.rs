@@ -46,6 +46,11 @@ pub enum HpResonance {
         centre_hz: f32,
         width_oct: f32,
     },
+    /// The binomial taps taken against the input before the feedback subtraction,
+    /// x - 4 y1 + 6 y2 - 4 y3 + y4, with the LP feedback law (S2.1, D-083 row 12). At
+    /// k = 0 a true 24 dB/oct high-pass; with k > 0 the pass band below the cutoff comes
+    /// back as k / (1 + k) and a peak forms at the cutoff, up to self-oscillation.
+    InputTaps,
     /// No feedback in HP (no peak at the cutoff); resonance blends the LP output back
     /// in, `lp_mix` of it at full resonance ("resonance brings back the bass").
     Flat { lp_mix: f32 },
@@ -84,7 +89,7 @@ impl LadderConfig {
     pub fn feedback_k(&self, mode: Mode, r: f32, fc_hz: f32) -> f32 {
         let r = r.clamp(0.0, 1.0);
         match (mode, self.hp) {
-            (Mode::LowPass, _) => {
+            (Mode::LowPass, _) | (Mode::HighPass, HpResonance::InputTaps) => {
                 if r <= self.lp_osc_point {
                     4.0 * r / self.lp_osc_point
                 } else {
@@ -112,7 +117,7 @@ impl LadderConfig {
     fn hp_lp_mix(&self, r: f32) -> f32 {
         match self.hp {
             HpResonance::Flat { lp_mix } => lp_mix * r.clamp(0.0, 1.0),
-            HpResonance::Window { .. } => 0.0,
+            HpResonance::Window { .. } | HpResonance::InputTaps => 0.0,
         }
     }
 }
@@ -238,6 +243,9 @@ impl LadderBjt {
         self.y = y;
         let out = match self.mode {
             Mode::LowPass => y[3],
+            Mode::HighPass if self.cfg.hp == HpResonance::InputTaps => {
+                x - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3]
+            }
             Mode::HighPass if self.lp_mix == 0.0 => u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3],
             Mode::HighPass => u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3] + self.lp_mix * y[3],
         };
@@ -358,6 +366,98 @@ mod tests {
 
     fn gain_db_r(mode: Mode, fc: f32, r: f32, hz: f32) -> f64 {
         gain_cfg_db(LadderConfig::default(), mode, fc, r, hz)
+    }
+
+    /// The level of `hz` in the output for a sine at `hz` (in-phase and quadrature
+    /// correlation), dB: the filter's response at that frequency even while it also
+    /// self-oscillates at another.
+    fn narrow_gain_db(cfg: LadderConfig, mode: Mode, fc: f32, r: f32, hz: f32) -> f64 {
+        let mut f = LadderBjt::with_config(cfg);
+        f.set(fc, FS, r, mode);
+        let n = (FS as usize).max((40.0 * FS / hz) as usize);
+        let (mut i_sum, mut q_sum) = (0.0f64, 0.0f64);
+        let w = 2.0 * std::f64::consts::PI * f64::from(hz) / f64::from(FS);
+        let mut m = 0usize;
+        for i in 0..2 * n {
+            let x = 0.01 * (w * i as f64).sin();
+            let y = f64::from(f.process(x as f32));
+            if i >= n {
+                i_sum += y * (w * i as f64).sin();
+                q_sum += y * (w * i as f64).cos();
+                m += 1;
+            }
+        }
+        let amp = 2.0 * (i_sum * i_sum + q_sum * q_sum).sqrt() / m as f64;
+        20.0 * (amp / 0.01).log10()
+    }
+
+    const TAPS: LadderConfig = LadderConfig {
+        scale_v: SCALE_V,
+        lp_osc_point: LP_OSC_POINT,
+        lp_k_max: LP_K_MAX,
+        hp: HpResonance::InputTaps,
+    };
+
+    /// S2.1 (D-083 row 12): the input-tapped HP.
+    #[test]
+    fn input_taps_hp_is_24_db_without_resonance_and_brings_back_the_bass_with_it() {
+        let fc = 1000.0;
+        // r 0: 24 dB/oct below the cutoff, no peak above the pass band.
+        let slope = (gain_cfg_db(TAPS, Mode::HighPass, fc, 0.0, 250.0)
+            - gain_cfg_db(TAPS, Mode::HighPass, fc, 0.0, 62.5))
+            / 2.0;
+        let peak0 = [700.0, 1000.0, 1400.0, 2000.0, 4000.0, 10_000.0]
+            .map(|hz| gain_cfg_db(TAPS, Mode::HighPass, fc, 0.0, hz))
+            .into_iter()
+            .fold(f64::MIN, f64::max);
+        // fc/4 rises with resonance; a peak at the cutoff.
+        let low = |r: f32| narrow_gain_db(TAPS, Mode::HighPass, fc, r, fc / 4.0);
+        let (low0, low_half, low1) = (low(0.0), low(0.5), low(1.0));
+        let at_fc = narrow_gain_db(TAPS, Mode::HighPass, fc, 0.6, fc);
+        let above = narrow_gain_db(TAPS, Mode::HighPass, fc, 0.6, 4.0 * fc);
+        eprintln!(
+            "input-taps HP: slope {slope:.2} dB/oct, peak at r 0 {peak0:.2} dB; fc/4 at r 0/0.5/1: {low0:.1}/{low_half:.1}/{low1:.1} dB; r 0.6 at fc {at_fc:.1} dB, at 4 fc {above:.1} dB"
+        );
+        assert!((slope - 24.0).abs() <= 1.5, "{slope}");
+        assert!(peak0 <= 1.0, "{peak0}");
+        assert!(
+            low_half > low0 && low1 - low0 >= 6.0,
+            "{low0} {low_half} {low1}"
+        );
+        assert!(
+            at_fc > above + 3.0,
+            "no peak at the cutoff: {at_fc} vs {above}"
+        );
+        // At the lowest cutoff the HP passes the mixer straight through: ±1 dB from
+        // 100 Hz (a 4-pole HP at 20 Hz is itself −2.6 dB at 50 Hz, D-088).
+        for hz in [100.0, 200.0, 1000.0, 5000.0, 10_000.0] {
+            let g = gain_cfg_db(TAPS, Mode::HighPass, 20.0, 0.0, hz);
+            assert!(g.abs() <= 1.0, "{hz} Hz at 20 Hz cutoff: {g:.2} dB");
+        }
+        // LP is the default's.
+        assert_eq!(
+            gain_cfg_db(TAPS, Mode::LowPass, fc, 0.5, 300.0),
+            gain_db_r(Mode::LowPass, fc, 0.5, 300.0)
+        );
+    }
+
+    #[test]
+    fn input_taps_hp_is_stable_for_any_setting_and_input() {
+        let mut rng = crate::rng::Rng::new(7);
+        let mut f = LadderBjt::with_config(TAPS);
+        for _ in 0..400 {
+            let fc = 20.0 * libm::powf(1000.0, rng.next_f32());
+            let r = rng.next_f32() * 1.2 - 0.1;
+            let amp = 30.0 * rng.next_f32();
+            f.set(fc, FS, r, Mode::HighPass);
+            for _ in 0..480 {
+                let y = f.process(amp * rng.next_bipolar());
+                assert!(
+                    y.is_finite() && y.abs() < 200.0,
+                    "fc {fc} r {r} amp {amp}: {y}"
+                );
+            }
+        }
     }
 
     #[test]

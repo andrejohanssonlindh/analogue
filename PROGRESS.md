@@ -284,3 +284,8 @@ which HUMAN tasks are waiting. -->
 2026-12-13 R3 done: MIDI channel per rack slot, floating keyboard on the Keys slot; rack-midi.spec passes (chromium + webkit)
 2026-12-13 R4 done: five rack themes, per rack and per slot, kept; axe WCAG clean on each (rack-theme.spec 6 pass)
 2026-12-13 S1.4 done: Skillet controls.json in engine form (48 controls, 32 jacks), params.rs generated in crates/skillet; D-087 octave
+2026-12-13 S1.5 done: Skillet jacks match SPEC §3 (32, ranges, normals); UNVERIFIED cite decisions
+2026-12-13 S2.1 done: input-tapped HP (23.5 dB/oct, fc/4 +49 dB with resonance, +12 dB peak at r 0.6); flat band from 100 Hz (D-088)
+2026-12-13 S2.2 done: Skillet VCO, tracking ±0.01 cent over 6 oct, 4 kHz saw alias −134 dB at 2x; jack span per D-089
+2026-12-13 S2.3 done: LFO 0.1–350 Hz (CV 0.185–189 Hz), square alias −88 dB at 300 Hz, noise 1.7 V RMS flat ±1 dB, mixers linear
+2026-12-13 S2.4 done: Skillet EG ends within 0.5 % (1.26 ms–3.015 s, 1.25 ms–7.00 s), ASR/AD modes, VCA and VOLUME laws

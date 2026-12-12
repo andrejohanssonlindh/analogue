@@ -1977,7 +1977,7 @@
         "SM p.52",
         "SM p.10"
       ],
-      "notes": "= MULT in [SM p.52]"
+      "notes": "= MULT in, Eurorack levels [SM p.52]"
     },
     {
       "id": "out_mult_2",
@@ -1996,7 +1996,7 @@
         "SM p.52",
         "SM p.10"
       ],
-      "notes": "= MULT in [SM p.52]"
+      "notes": "= MULT in, Eurorack levels [SM p.52]"
     },
     {
       "id": "out_assign",
