@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 70 design decisions recorded with alternatives and evidence (section 4).
+- 71 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -166,6 +166,7 @@ measured evidence and the reason for the choice.
 | D-068 | Kettle output stage: soft limit above 0.9 full scale (K2.8, 2026-12-12) |
 | D-069 | Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1, 2026-12-12) |
 | D-070 | Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a, 2026-12-12) |
+| D-071 | Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2, 2026-12-12) |
 
 ## 5. Open items
 
@@ -177,7 +178,6 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
-- K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (open)
 - K4.3 Phase K4 verifier sign-off (open)
 - K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (open)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
