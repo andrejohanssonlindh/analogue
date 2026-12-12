@@ -7,6 +7,12 @@ An instrument with a patch bay (controls.json `jacks`) writes version 2, which a
   "cables": { "<input jack id>": "<output jack id>", ... }
 one entry per patched input, in jack order (D-070). Version 1 files of such an instrument
 load with no cables; Fivefold has no jacks and stays at version 1.
+An instrument with data blocks (controls.json `data`: sequencer memory, engine state;
+J5) writes version 3, which adds
+  "data": { "<block id>": [number, ...], ... }
+each block exactly its declared `length` long, every value finite and inside the block's
+min..max, rounded to 4 decimals. Version 1 and 2 files load with every block at its default
+(reported in `missing` as "data:<id>"); so does a version 3 file that leaves a block out.
 `params` holds every programmable control (scope "patch") in controls.json order: knobs
 as dial values snapped to their stored codes (D-007) and rounded to 4 decimals, switches as
 true/false. Global and performance controls are not stored [S3 2-2].
@@ -32,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 1
 VERSION_CABLES = 2
+VERSION_DATA = 3
 DECIMALS = 4
 
 
@@ -45,6 +52,7 @@ class Patch:
     params: dict
     missing: list = field(default_factory=list)
     cables: dict = field(default_factory=dict)
+    data: dict = field(default_factory=dict)
 
 
 def is_switch(c: dict) -> bool:
@@ -69,12 +77,14 @@ def snap(c: dict, v: float) -> float:
 class PatchModel:
     """The patch format of one instrument: `<id>-patch`, its programmable controls."""
 
-    def __init__(self, instrument_id: str, controls: list[dict], jacks: list[dict] | None = None):
+    def __init__(self, instrument_id: str, controls: list[dict], jacks: list[dict] | None = None,
+                 data: list[dict] | None = None):
         self.format = f"{instrument_id}-patch"
         jacks = jacks or []
         self.jacks_in = [j["id"] for j in jacks if j["direction"] == "in"]
         self.jacks_out = [j["id"] for j in jacks if j["direction"] == "out"]
-        self.version = VERSION_CABLES if self.jacks_in else VERSION
+        self.blocks = list(data or [])
+        self.version = VERSION_DATA if self.blocks else VERSION_CABLES if self.jacks_in else VERSION
         self.controls = controls
         self.patch_controls = [c for c in controls if c["scope"] == "patch"]
         self.by_id = {c["id"]: c for c in self.patch_controls}
@@ -82,10 +92,13 @@ class PatchModel:
     @classmethod
     def load(cls, instrument_id: str, controls_json: Path) -> "PatchModel":
         data = json.loads(Path(controls_json).read_text(encoding="utf-8"))
-        return cls(instrument_id, data["controls"], data.get("jacks"))
+        return cls(instrument_id, data["controls"], data.get("jacks"), data.get("data"))
+
+    def default_data(self) -> dict:
+        return {b["id"]: [round(float(b["default"]), DECIMALS) + 0.0] * b["length"] for b in self.blocks}
 
     def init_patch(self) -> Patch:
-        return Patch("Init", {c["id"]: default(c) for c in self.patch_controls})
+        return Patch("Init", {c["id"]: default(c) for c in self.patch_controls}, data=self.default_data())
 
     def from_dict(self, d: dict) -> Patch:
         if not isinstance(d, dict):
@@ -95,7 +108,8 @@ class PatchModel:
         v = d.get("version")
         if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= self.version:
             raise PatchError(f"unsupported version {v!r} (this build reads 1..{self.version})")
-        keys = {"format", "version", "name", "params"} | ({"cables"} if v >= VERSION_CABLES else set())
+        keys = ({"format", "version", "name", "params"} | ({"cables"} if v >= VERSION_CABLES else set())
+                | ({"data"} if v >= VERSION_DATA else set()))
         extra = set(d) - keys
         if extra:
             raise PatchError(f"unknown keys {sorted(extra)}")
@@ -127,7 +141,35 @@ class PatchModel:
                 if not c["panel"]["min"] <= x <= c["panel"]["max"]:
                     raise PatchError(f"{cid}: {x} outside {c['panel']['min']}..{c['panel']['max']}")
                 out[cid] = snap(c, x)
-        return Patch(name, out, missing, cables)
+        data, missing_data = self._data(d.get("data", {}))
+        return Patch(name, out, missing + missing_data, cables, data)
+
+    def _data(self, data) -> tuple[dict, list]:
+        if not isinstance(data, dict):
+            raise PatchError("data must be an object")
+        known = {b["id"] for b in self.blocks}
+        unknown = sorted(set(data) - known)
+        if unknown:
+            raise PatchError(f"unknown data blocks {unknown}")
+        out, missing = self.default_data(), []
+        for b in self.blocks:
+            bid = b["id"]
+            if bid not in data:
+                missing.append(f"data:{bid}")
+                continue
+            xs = data[bid]
+            if not isinstance(xs, list) or len(xs) != b["length"]:
+                n = len(xs) if isinstance(xs, list) else "not a list"
+                raise PatchError(f"data {bid}: length must be {b['length']}, got {n}")
+            vals = []
+            for k, x in enumerate(xs):
+                if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+                    raise PatchError(f"data {bid}[{k}]: value must be a number, got {x!r}")
+                if not b["min"] <= x <= b["max"]:
+                    raise PatchError(f"data {bid}[{k}]: {x} outside {b['min']}..{b['max']}")
+                vals.append(round(float(x), DECIMALS) + 0.0)
+            out[bid] = vals
+        return out, missing
 
     def _cables(self, cables) -> dict:
         if not isinstance(cables, dict):
@@ -147,6 +189,8 @@ class PatchModel:
         d = {"format": self.format, "version": self.version, "name": p.name, "params": params}
         if self.jacks_in:
             d["cables"] = self._cables(p.cables)
+        if self.blocks:
+            d["data"] = self._data(p.data)[0]
         return d
 
     def loads(self, text: str) -> Patch:

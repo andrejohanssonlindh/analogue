@@ -60,6 +60,7 @@ const SWEEP = 270; // knob travel, degrees
 const DRAG_PX = 200; // vertical pixels for the full range
 const TAP_MS = 350; // double-tap window
 const TOUCH_TIP_MS = 1500; // how long the readout stays after a touch
+const LONG_MS = 600; // a long press (second functions, J6)
 
 interface Entry {
   def: ControlDef;
@@ -73,6 +74,8 @@ export class Panel {
   /** Section strip (P11.5): jump buttons, shown in the mobile (swipe pages) layout. */
   readonly nav: HTMLElement;
   private readonly entries = new Map<string, Entry>();
+  /** Second functions (`hold`) by their parameter id, with the button that owns each. */
+  private readonly holds = new Map<string, { on: boolean; owner: string }>();
   private readonly tip: Tip;
 
   constructor(private readonly opts: PanelOptions = {}) {
@@ -239,6 +242,15 @@ export class Panel {
 
   /** Set a value (clamped); `notify` also reports it through onChange. */
   set(id: string, value: Value, notify = false): void {
+    const h = this.holds.get(id);
+    if (h) {
+      // A second function (J6): drawn on the button that owns it.
+      if (Boolean(value) === h.on) return;
+      h.on = Boolean(value);
+      this.entries.get(h.owner)!.render();
+      if (notify) this.opts.onChange?.(id, h.on);
+      return;
+    }
     const e = this.entries.get(id);
     if (!e) throw new Error(`unknown control ${id}`);
     if (typeof e.def.default === "number" && typeof value === "number") {
@@ -260,7 +272,7 @@ export class Panel {
   /** Every settable control's current value (buttons excluded). */
   values(): Map<string, Value> {
     const m = new Map<string, Value>();
-    for (const [id, e] of this.entries) if (e.def.kind !== "button") m.set(id, e.value);
+    for (const [id, e] of this.entries) if (e.def.kind !== "button" || e.def.button) m.set(id, e.value);
     return m;
   }
 
@@ -274,7 +286,7 @@ export class Panel {
       case "pedal":
         return c.lever ? this.lever(c, sectionLabel) : this.toggle(c, sectionLabel);
       case "button":
-        return this.action(c, sectionLabel);
+        return c.button ? this.paramButton(c, sectionLabel) : this.action(c, sectionLabel);
     }
   }
 
@@ -535,6 +547,137 @@ export class Panel {
       el.setAttribute("aria-pressed", String(this.get(c.id)));
     });
     return el;
+  }
+
+  /** A button that is a parameter (J6): momentary, cycling with a light row, or
+   * tri-state; with `hold`, a long press (or Shift+Enter) toggles a second function. */
+  private paramButton(c: ControlDef, label: string): HTMLElement {
+    const mode = c.button!.mode;
+    const el = document.createElement("button");
+    el.type = "button";
+    const push = this.opts.look === "scale";
+    el.className = `ctl param-button ${mode}${push ? " push" : ""}`;
+    const n = (c.max ?? 1) + 1;
+    const lights =
+      mode === "cycle"
+        ? `<span class="led-row" aria-hidden="true">${'<span class="led"></span>'.repeat(n)}</span>`
+        : mode === "tristate"
+          ? '<span class="led" aria-hidden="true"></span>'
+          : '<span class="led-space" aria-hidden="true"></span>';
+    el.innerHTML = `${lights}${push ? '<span class="push-cap" aria-hidden="true"></span>' : ""}<span class="ctl-label"></span>`;
+    el.querySelector(".ctl-label")!.textContent = c.label;
+    if (c.hold) this.holds.set(c.hold.id, { on: false, owner: c.id });
+    const v = () => Number(this.get(c.id));
+    if (mode === "momentary") this.momentary(el, c);
+    else {
+      const long = c.hold
+        ? () => this.set(c.hold!.id, !this.holds.get(c.hold!.id)!.on, true)
+        : mode === "tristate"
+          ? () => this.set(c.id, 2, true)
+          : undefined;
+      this.pressable(el, () => this.set(c.id, mode === "cycle" ? (v() + 1) % n : v() === 0 ? 1 : 0, true), long);
+    }
+    this.register(c, el, () => {
+      const x = v();
+      const h = c.hold && this.holds.get(c.hold.id);
+      const second = c.hold ? `, ${c.hold.label} ${h?.on ? "on" : "off"}` : "";
+      if (mode === "cycle") {
+        el.querySelectorAll(".led-row .led").forEach((l, i) => l.classList.toggle("on", i === x));
+        el.setAttribute("aria-label", `${label} ${c.label}, position ${x + 1} of ${n}${second}`);
+      } else {
+        el.setAttribute("aria-pressed", mode === "tristate" && x === 2 ? "mixed" : String(x >= 1));
+        el.setAttribute("aria-label", `${label} ${c.label}${second}`);
+        el.querySelector(".led")?.classList.toggle("blink", x === 2);
+      }
+      if (c.hold) el.dataset.hold = h?.on ? "on" : "off";
+    });
+    return el;
+  }
+
+  /** 1 while held: by any number of pointers, Space or Enter; blur lets go. With
+   * `touch_latch`, a touch tap holds it until the next tap (two-button combinations on
+   * one-finger screens). */
+  private momentary(el: HTMLElement, c: ControlDef): void {
+    const pointers = new Set<number>();
+    let key = false;
+    let latched = false;
+    const press = () => this.set(c.id, 1, true);
+    const maybeRelease = () => {
+      if (pointers.size === 0 && !key && !latched) this.set(c.id, 0, true);
+    };
+    el.addEventListener("pointerdown", (ev) => {
+      if (c.button!.touch_latch && ev.pointerType === "touch") {
+        latched = !latched;
+        if (latched) press();
+        else maybeRelease();
+        return;
+      }
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      try {
+        el.setPointerCapture(ev.pointerId);
+      } catch {
+        // A synthetic pointer: no capture, the up still arrives here.
+      }
+      pointers.add(ev.pointerId);
+      press();
+    });
+    const up = (ev: PointerEvent) => {
+      if (pointers.delete(ev.pointerId)) maybeRelease();
+    };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key !== " " && ev.key !== "Enter") return;
+      ev.preventDefault();
+      if (ev.repeat || key) return;
+      key = true;
+      press();
+    });
+    el.addEventListener("keyup", (ev) => {
+      if ((ev.key === " " || ev.key === "Enter") && key) {
+        key = false;
+        maybeRelease();
+      }
+    });
+    el.addEventListener("blur", () => {
+      key = false;
+      pointers.clear();
+      maybeRelease();
+    });
+  }
+
+  /** A press: `short` on click (mouse, touch, Space, Enter); with `long`, holding for
+   * LONG_MS or Shift+Enter runs `long` instead. */
+  private pressable(el: HTMLElement, short: () => void, long?: () => void): void {
+    let timer = 0;
+    let fired = false;
+    el.addEventListener("click", () => {
+      if (fired) fired = false;
+      else short();
+    });
+    if (!long) return;
+    el.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      fired = false;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        fired = true;
+        long();
+      }, LONG_MS);
+    });
+    const cancel = () => clearTimeout(timer);
+    el.addEventListener("pointerup", cancel);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("pointerleave", cancel);
+    el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    el.addEventListener("keydown", (ev) => {
+      fired = false;
+      if (ev.key === "Enter" && ev.shiftKey) {
+        ev.preventDefault();
+        long();
+      }
+    });
   }
 
   private action(c: ControlDef, label: string): HTMLElement {

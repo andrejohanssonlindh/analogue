@@ -1,0 +1,43 @@
+// Kit test page (web/dev/kit.html): kit parts on a toy instrument, no engine.
+// - J6: a panel of parameter buttons; every change is logged on window.changes
+//   (web/tests/buttons.spec.ts).
+// - J5: the patch model with data blocks, as window.kitPatch (web/tests/kit-patch.spec.ts).
+import { useInstrument, type ControlDef, type SectionDef } from "../instrument";
+import { defaultData, fromDict, toDict } from "../programs/patch";
+import { Panel, type Value } from "../ui/panel";
+
+const SECTIONS: readonly SectionDef[] = [{ id: "buttons", label: "Buttons" }];
+const base = { section: "buttons", kind: "button" as const, scope: "live", programmable: false, min: 0, default: 0 };
+const CONTROLS: readonly ControlDef[] = [
+  { id: "level", label: "Level", section: "buttons", kind: "knob", scope: "patch", programmable: true, min: 0, max: 10, default: 5 },
+  { ...base, id: "mom_a", label: "Hold A", max: 1, button: { mode: "momentary" } },
+  { ...base, id: "mom_b", label: "Hold B", max: 1, button: { mode: "momentary" } },
+  { ...base, id: "shift", label: "Shift", max: 1, button: { mode: "momentary", touch_latch: true } },
+  { ...base, id: "cyc", label: "Range", max: 3, button: { mode: "cycle" }, hold: { id: "cyc_alt", label: "Alt mode" } },
+  { ...base, id: "tri", label: "Envelope", max: 2, button: { mode: "tristate" } },
+];
+
+useInstrument({
+  id: "toy",
+  name: "Toy",
+  controls: CONTROLS,
+  sections: SECTIONS,
+  data: [
+    { id: "steps", label: "Step notes", length: 4, min: -5, max: 5, default: 0 },
+    { id: "flags", label: "Step flags", length: 2, min: 0, max: 255, default: 1 },
+  ],
+  wasmUrl: () => "",
+  settings: { defaults: {}, encode: () => [], decode: () => ({}), clamp: (s) => s },
+});
+
+const changes: [string, Value][] = [];
+const w = window as unknown as { changes: typeof changes; kitPatch: unknown };
+w.changes = changes;
+w.kitPatch = { fromDict, toDict, defaultData };
+const panel = new Panel({
+  look: "scale",
+  place: false,
+  onChange: (id, v) => changes.push([id, v]),
+});
+document.getElementById("panel")!.append(panel.root);
+document.getElementById("ready")!.textContent = "ready";

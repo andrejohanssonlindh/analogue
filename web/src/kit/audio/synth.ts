@@ -121,6 +121,11 @@ export class Synth<S = unknown> {
   }
 
   /** A MIDI real-time byte (0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop). */
+  /** A MIDI channel message (channel nibble 0) or song position (ABI 8). */
+  midi(status: number, d1: number, d2: number): void {
+    this.event(EventKind.Midi, status, (d1 & 0x7f) | ((d2 & 0x7f) << 8));
+  }
+
   realtime(status: number): void {
     this.event(EventKind.Realtime, status, 0);
   }
@@ -199,6 +204,22 @@ export class Synth<S = unknown> {
         resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables });
       });
       this.node.port.postMessage({ type: "debug" } satisfies PortCommand);
+    });
+  }
+
+  /** Replace data block `k` (format v3, J5; the instrument's `data` order). */
+  setData(k: number, values: ArrayLike<number>): Promise<void> {
+    return this.command({ type: "set-data", k, values: Float32Array.from(values) });
+  }
+
+  /** Data block `k` as the engine holds it now (sequencer memory, engine state). */
+  getData(k: number): Promise<number[]> {
+    return new Promise((resolve, reject) => {
+      this.pendingAcks.push((r) => {
+        if (r.type !== "data") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
+        resolve(r.values);
+      });
+      this.node.port.postMessage({ type: "get-data", k } satisfies PortCommand);
     });
   }
 

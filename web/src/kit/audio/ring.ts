@@ -15,6 +15,8 @@ export const enum EventKind {
   Realtime = 5,
   /** Patch output jack `b` into input jack `a`; `b` < 0 removes the cable. */
   Cable = 6,
+  /** MIDI channel message or song position: status `a`, data `b` = d1 | d2 << 8 (ABI 8). */
+  Midi = 7,
 }
 
 /** Records the ring holds (a power of two). */

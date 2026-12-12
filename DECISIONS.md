@@ -85,6 +85,8 @@ and golden-file regenerations need an entry here first.
 - D-077 Panels drawn at the original's places; push buttons; cable list as a dropdown (L3–L6, 2026-12-12)
 - D-078 Kettle's two clone extras placed in free panel space (L7, 2026-12-12)
 - D-079 Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12)
+- D-080 MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13)
+- D-081 Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13)
 
 ---
 
@@ -2122,4 +2124,14 @@ Choice and reason: Pink/White beside the noise level it colours, Clock Scale (a 
 Options considered: keys to a chosen slot via a menu; keys to every playable slot at once; keys to the playable slot last touched (pointer or focus), marked "Keys".
 Evidence: the user asked for several of one instrument. The only obstacle was the programs view's page-unique ids; it now takes an id suffix (rack: "-slot<n>") and its CSS keys on classes. rack.spec: three Kettles, no duplicate ids, independent panels and program lists.
 Choice and reason: last touched, because it needs no extra control and follows where the user is working; the "Keys" badge shows the target. A floating keyboard aimed at a slot stays in R3.
+
+## D-080 MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13)
+Options considered: (J4) one export per message type; one `midi_message(status, d1, d2)` for everything but notes and real-time. (J5) data blocks as hidden controls in `params`; a separate `data` map of named fixed-length blocks.
+Evidence: kit/tests/data_blocks.rs (a toy engine sees bend and a 14-bit CC; blocks set, refused out of range, read back); render cli.rs (messages checked, Kettle renders bit-identical with them); patch models in Python, Rust and web refuse wrong lengths, non-finite and out-of-range values; Fivefold and Kettle patches unchanged (v1, v2).
+Choice and reason: one message entry point, so engines decode only what they use (kit::midicc helps). Data blocks are a separate map because sequencer memory is hundreds of values that no panel control shows; version 3 adds `data`, older files load with defaults. One ABI bump (8) for both, as they landed together.
+
+## D-081 Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13)
+Options considered: actions with press and release events; buttons as parameters (`button.mode`), with a second function on a long press.
+Evidence: buttons.spec (desktop and phone, Chromium and WebKit): two touch pointers hold two buttons, the last finger lets go, keys press and release, blur releases, a touch latch holds SHIFT, Shift+Enter and a 0.6 s press give the second function; axe clean.
+Choice and reason: parameters, so combinations (SHIFT + step) are just two values the engine reads and long presses timed in the engine (save) work from render files with `set` 1/0. Long press is 600 ms; every second function also has Shift+Enter, and pages should offer it in Settings too (phones scroll on long touches).
 

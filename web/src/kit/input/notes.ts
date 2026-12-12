@@ -8,6 +8,8 @@ export interface NoteSink {
   set(id: string, value: number | boolean): void;
   /** MIDI real-time bytes, for instruments that follow MIDI clock. */
   realtime?(status: number): void;
+  /** Other MIDI channel messages (channel nibble 0) and song position (J4). */
+  midi?(status: number, d1: number, d2: number): void;
 }
 
 export type Source = "midi" | "keyboard" | "screen";
@@ -57,6 +59,11 @@ export class NoteRouter {
   }
 
   /** A MIDI real-time byte (clock, start, continue, stop) for the engine. */
+  /** A channel message or song position, for the engine (J4). */
+  message(status: number, d1: number, d2: number): void {
+    this.sink?.midi?.(status, d1, d2);
+  }
+
   realtime(status: number): void {
     this.sink?.realtime?.(status);
   }

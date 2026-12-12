@@ -10,6 +10,17 @@ pub enum Kind {
     Pedal,
 }
 
+/// A named block of numbers saved with a patch (format v3, J5): sequencer memory or
+/// engine state, `len` values in `min..=max`, each `default` in the init patch.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DataBlock {
+    pub id: &'static str,
+    pub len: usize,
+    pub min: f32,
+    pub max: f32,
+    pub default: f32,
+}
+
 /// One control's range, default and stored resolution (0 = continuous).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ControlInfo {

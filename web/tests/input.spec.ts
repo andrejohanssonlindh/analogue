@@ -122,12 +122,41 @@ test("MIDI clock, start, continue and stop reach the engine through the router",
       orig(s);
     };
   });
-  for (const b of [0xfa, 0xf8, 0xfb, 0xfc, 0xfe, 0xf2]) await midi(page, [b]);
-  // Active sensing (0xFE) and song position (0xF2) are not forwarded; the engine
-  // (Fivefold ignores real-time bytes) keeps playing.
+  for (const b of [0xfa, 0xf8, 0xfb, 0xfc, 0xfe]) await midi(page, [b]);
+  // Active sensing (0xFE) is not forwarded; the engine (Fivefold ignores real-time
+  // bytes) keeps playing.
   expect(await page.evaluate(() => (window as unknown as { realtimeSeen: number[] }).realtimeSeen)).toEqual([
     0xfa, 0xf8, 0xfb, 0xfc,
   ]);
   await midi(page, [0x90, 60, 100]);
   expect(await level(page)).toBeGreaterThan(0.01);
 });
+
+test("channel messages and song position reach the engine as messages (J4, ABI 8)", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: number[][] };
+    w.seen = [];
+    const r = window.fivefoldInput.router;
+    const orig = r.message.bind(r);
+    r.message = (s: number, d1: number, d2: number) => {
+      w.seen.push([s, d1, d2]);
+      orig(s, d1, d2);
+    };
+  });
+  // Omni: pitch bend, CC 74, program change, channel pressure, poly pressure, song position.
+  for (const m of [[0xe3, 0, 96], [0xb0, 74, 10], [0xc5, 7], [0xd0, 99], [0xa0, 60, 5], [0xf2, 16, 1]]) await midi(page, m);
+  // Channel messages arrive with the channel nibble cleared (the host filters channels).
+  expect(await page.evaluate(() => (window as unknown as { seen: number[][] }).seen)).toEqual([
+    [0xe0, 0, 96],
+    [0xb0, 74, 10],
+    [0xc0, 7, 0],
+    [0xd0, 99, 0],
+    [0xa0, 60, 5],
+    [0xf2, 16, 1],
+  ]);
+  // The engine still plays (Fivefold ignores what it does not use).
+  await midi(page, [0x90, 60, 100]);
+  expect(await level(page)).toBeGreaterThan(0.01);
+});
+

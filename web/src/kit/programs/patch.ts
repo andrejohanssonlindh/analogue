@@ -3,21 +3,30 @@
 // version 1..VERSION, keys format/version/name/params only, unknown control ids
 // rejected, missing programmable controls take their defaults, switches are booleans,
 // knobs finite numbers inside their panel range, snapped to the stored code. An
-// instrument with jacks writes version 2, with "cables": {input id: output id} (D-070).
+// instrument with jacks writes version 2, with "cables": {input id: output id} (D-070);
+// one with data blocks version 3, with "data": {block id: [numbers]} (J5).
 
-import { instrument, type ControlDef } from "../instrument";
+import { instrument, type ControlDef, type DataBlockDef } from "../instrument";
 
 /** The registered instrument's patch format, e.g. "<id>-patch". */
 export const format = () => `${instrument().id}-patch`;
 export const VERSION = 1;
 export const VERSION_CABLES = 2;
-/** The registered instrument's patch version: 2 with a patch bay, else 1. */
-export const version = () => (jacksIn().length ? VERSION_CABLES : VERSION);
+export const VERSION_DATA = 3;
+/** The registered instrument's patch version: 3 with data blocks, 2 with a patch bay, else 1. */
+export const version = () => (blocks().length ? VERSION_DATA : jacksIn().length ? VERSION_CABLES : VERSION);
 const DECIMALS = 4;
 
 export type Params = Record<string, number | boolean>;
 /** Cables: input jack id -> output jack id. */
 export type Cables = Record<string, string>;
+/** Data blocks: block id -> values (J5). */
+export type Data = Record<string, number[]>;
+
+export const blocks = (): readonly DataBlockDef[] => instrument().data ?? [];
+const round = (x: number) => Math.round(x * 10 ** DECIMALS) / 10 ** DECIMALS + 0;
+/** Every block at its default. */
+export const defaultData = (): Data => Object.fromEntries(blocks().map((b) => [b.id, new Array<number>(b.length).fill(round(b.default))]));
 
 export const jacksIn = () => (instrument().jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
 export const jacksOut = () => (instrument().jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
@@ -28,6 +37,8 @@ export interface Patch {
   /** Programmable controls the file did not contain (given their defaults). */
   missing: string[];
   cables: Cables;
+  /** Data blocks (format v3); blocks the file lacks are at their defaults ("data:<id>" in missing). */
+  data: Data;
 }
 
 export class PatchError extends Error {}
@@ -66,7 +77,7 @@ export function fromDict(d: unknown): Patch {
   if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > version()) {
     throw new PatchError(`unsupported version ${JSON.stringify(v)} (this build reads 1..${version()})`);
   }
-  const keys = ["format", "version", "name", "params", ...(v >= VERSION_CABLES ? ["cables"] : [])];
+  const keys = ["format", "version", "name", "params", ...(v >= VERSION_CABLES ? ["cables"] : []), ...(v >= VERSION_DATA ? ["data"] : [])];
   const extra = Object.keys(o).filter((k) => !keys.includes(k));
   if (extra.length) throw new PatchError(`unknown keys ${extra.sort().join(", ")}`);
   const cables = o.cables === undefined ? {} : readCables(o.cables);
@@ -96,7 +107,31 @@ export function fromDict(d: unknown): Patch {
       out[c.id] = snap(c, x);
     }
   }
-  return { name, params: out, missing, cables };
+  const data = readData(o.data ?? {}, missing);
+  return { name, params: out, missing, cables, data };
+}
+
+/** Validated data blocks; blocks left out take their defaults (named in `missing`). */
+export function readData(d: unknown, missing: string[] = []): Data {
+  if (typeof d !== "object" || d === null || Array.isArray(d)) throw new PatchError("data must be an object");
+  const m = d as Record<string, unknown>;
+  const unknown = Object.keys(m).filter((k) => !blocks().some((b) => b.id === k));
+  if (unknown.length) throw new PatchError(`unknown data blocks ${unknown.sort().join(", ")}`);
+  const out = defaultData();
+  for (const b of blocks()) {
+    if (!(b.id in m)) {
+      missing.push(`data:${b.id}`);
+      continue;
+    }
+    const xs = m[b.id];
+    if (!Array.isArray(xs) || xs.length !== b.length) throw new PatchError(`data ${b.id}: length must be ${b.length}`);
+    out[b.id] = xs.map((x, k) => {
+      if (typeof x !== "number" || !Number.isFinite(x)) throw new PatchError(`data ${b.id}[${k}]: value must be a number, got ${JSON.stringify(x)}`);
+      if (x < b.min || x > b.max) throw new PatchError(`data ${b.id}[${k}]: ${x} outside ${b.min}..${b.max}`);
+      return round(x);
+    });
+  }
+  return out;
 }
 
 /** Validated cables in input jack order. */
@@ -118,9 +153,10 @@ export interface PatchDict {
   name: string;
   params: Params;
   cables?: Cables;
+  data?: Data;
 }
 
-export function toDict(name: string, params: Params, cables: Cables = {}): PatchDict {
+export function toDict(name: string, params: Params, cables: Cables = {}, data: Data = defaultData()): PatchDict {
   const out: Params = {};
   for (const c of patchControls()) {
     const x = params[c.id] ?? defaultOf(c);
@@ -128,6 +164,7 @@ export function toDict(name: string, params: Params, cables: Cables = {}): Patch
   }
   const d: PatchDict = { format: format(), version: version(), name, params: out };
   if (jacksIn().length) d.cables = readCables(cables);
+  if (blocks().length) d.data = readData(data);
   return d;
 }
 

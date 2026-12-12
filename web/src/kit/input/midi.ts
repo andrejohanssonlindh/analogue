@@ -3,7 +3,9 @@
 // wheel (0..1), CC64 → release footswitch, CC120/123 → all notes off. Channel filter:
 // 0 = omni, else 1–16 (global setting, D-041). Clock, start, continue and stop (system
 // real-time, no channel) go to the engine; instruments that do not follow MIDI clock
-// ignore them.
+// ignore them. Every channel message other than notes (pressure, CC, program change,
+// pitch bend) and song position also go to the engine as messages (J4, ABI 8), after
+// the mappings above; engines ignore what they do not use.
 
 import type { NoteRouter } from "./notes";
 
@@ -18,6 +20,10 @@ export function handleMidi(router: NoteRouter, data: Uint8Array, channel: number
   if (data.length < 1) return;
   if (data[0] === 0xf8 || data[0] === 0xfa || data[0] === 0xfb || data[0] === 0xfc) {
     router.realtime(data[0]);
+    return;
+  }
+  if (data[0] === 0xf2) {
+    router.message(0xf2, (data[1] ?? 0) & 0x7f, (data[2] ?? 0) & 0x7f);
     return;
   }
   const status = data[0] & 0xf0;
@@ -45,6 +51,8 @@ export function handleMidi(router: NoteRouter, data: Uint8Array, channel: number
       else if (d1 === 120 || d1 === 123) router.allOff("midi");
       break;
   }
+  // Program change and channel pressure have one data byte.
+  if (status >= 0xa0) router.message(status, d1 & 0x7f, status === 0xc0 || status === 0xd0 ? 0 : d2 & 0x7f);
 }
 
 export class MidiInput {

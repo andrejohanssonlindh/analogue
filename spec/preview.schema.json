@@ -53,6 +53,8 @@
           "at": {"$ref": "controls.schema.json#/$defs/at"},
           "size": {"enum": ["small"]},
           "bipolar": {"type": "boolean"},
+          "button": {"$ref": "controls.schema.json#/$defs/button"},
+          "hold": {"$ref": "controls.schema.json#/$defs/hold"},
           "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
           "notes": {"type": "string"}
         }

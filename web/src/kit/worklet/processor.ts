@@ -27,12 +27,16 @@ export type PortCommand =
   /** Test aid (P13.4): spin for `ms` in every quantum to simulate a slow device. */
   | { type: "burn"; ms: number }
   /** Debug hook (P11.4/P11.7): read back every control value and the settings. */
-  | { type: "debug" };
+  | { type: "debug" }
+  /** Data block `k` (J5): replace it, or read it back (a "data" reply). */
+  | { type: "set-data"; k: number; values: Float32Array }
+  | { type: "get-data"; k: number };
 
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
   | { type: "ack"; what: string }
   | { type: "debug"; values: number[]; settings: number[]; cables: number[] }
+  | { type: "data"; k: number; values: number[] }
   | { type: "error"; message: string };
 
 /** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
@@ -74,6 +78,12 @@ interface Exports {
   inst_note_on(note: number, velocity: number): void;
   inst_note_off(note: number): void;
   inst_midi_realtime(status: number): void;
+  inst_midi_message(status: number, data: number): void;
+  inst_data_count(): number;
+  inst_data_len(k: number): number;
+  inst_data_ptr(): number;
+  inst_set_data(k: number): number;
+  inst_get_data(k: number): number;
   inst_indicator_count(): number;
   inst_indicator(k: number): number;
   inst_jack_in_count(): number;
@@ -88,7 +98,7 @@ interface Exports {
   inst_process(frames: number): number;
 }
 
-const ABI = 7;
+const ABI = 8;
 
 class InstrumentProcessor extends AudioWorkletProcessor {
   private readonly x: Exports;
@@ -136,6 +146,9 @@ class InstrumentProcessor extends AudioWorkletProcessor {
           break;
         case EventKind.Cable:
           x.inst_set_cable(a, b);
+          break;
+        case EventKind.Midi:
+          x.inst_midi_message(a, b);
           break;
       }
     };
@@ -189,6 +202,19 @@ class InstrumentProcessor extends AudioWorkletProcessor {
         case "burn":
           this.burnMs = Math.max(0, c.ms);
           break;
+        case "set-data": {
+          const n = x.inst_data_len(c.k);
+          if (n === 0 || c.values.length !== n) throw new Error(`data block ${c.k}: ${c.values.length} values, expected ${n}`);
+          new Float32Array(x.memory.buffer, x.inst_data_ptr(), n).set(c.values);
+          if (!x.inst_set_data(c.k)) throw new Error(`data block ${c.k} refused (non-finite or out of range)`);
+          break;
+        }
+        case "get-data": {
+          const n = x.inst_get_data(c.k);
+          const reply: PortReply = { type: "data", k: c.k, values: Array.from(new Float32Array(x.memory.buffer, x.inst_data_ptr(), n)) };
+          this.port.postMessage(reply);
+          return;
+        }
         case "debug": {
           // Not on the audio path: a port message, answered between quanta.
           const values: number[] = [];

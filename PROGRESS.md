@@ -266,3 +266,6 @@ which HUMAN tasks are waiting. -->
 2026-12-13 J3 done: kit::mono MonoNotes (last/low/high priority, 16 held)
 2026-12-13 J9 done: kit::quantize Scale (cent tables above a root)
 2026-12-13 J10 done: LadderConfig with HP Window (D-062 default) or Flat with an LP blend; flat HP no peak, 250 Hz −49 dB at r 0
+2026-12-13 J4 done: WASM ABI 8 midi_message (channel messages, song position) from Web MIDI and render files; Kettle and Fivefold renders unchanged
+2026-12-13 J5 done: patch format v3 data blocks in Python/Rust/web models, ABI 8 inst_data_*, render and parity renderer apply them; Fivefold/Kettle patches unchanged
+2026-12-13 J6 done: parameter buttons (momentary multi-pointer, touch latch, cycle with light row, tri-state, long press/Shift+Enter second functions); buttons.spec 22 pass

@@ -107,6 +107,7 @@
 
 /* Latching buttons */
 .toggle,
+.param-button,
 .action {
   justify-content: center;
   gap: 4px;
@@ -116,14 +117,18 @@
   background: #15212a;
   cursor: pointer;
 }
-.toggle .led {
+.toggle .led,
+.param-button .led {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: #3b2b14;
   box-shadow: inset 0 0 2px #000;
 }
-.toggle[aria-pressed="true"] .led {
+.toggle[aria-pressed="true"] .led,
+.param-button[aria-pressed="true"] .led,
+.param-button[aria-pressed="mixed"] .led,
+.param-button .led-row .led.on {
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent);
 }
@@ -374,6 +379,56 @@
 .look-scale .push .ctl-label {
   margin-top: 3px;
 }
+/* Parameter buttons (J6): momentary ones take no scrolling gesture; a cycling button's
+   row of lights; the tri-state third state blinks; a second function marks the cap. */
+.param-button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.param-button.momentary {
+  touch-action: none;
+}
+.param-button .led-row {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+.look-scale .push .led-row .led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--push-led-off);
+}
+.look-scale .push .led-row .led.on,
+.look-scale .push[aria-pressed="mixed"] .led {
+  background: var(--push-led-on);
+  box-shadow: 0 0 5px var(--push-led-on);
+}
+.param-button .led.blink {
+  animation: led-blink 0.8s steps(1) infinite;
+}
+@keyframes led-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .param-button .led.blink {
+    animation-duration: 2s;
+  }
+}
+.param-button.momentary[aria-pressed="true"] .push-cap {
+  background: radial-gradient(circle at 50% 55%, #2a2a2a, #0c0c0c 60%);
+  transform: translateY(1px);
+}
+.param-button[data-hold="on"] .push-cap {
+  box-shadow: 0 0 0 2px var(--accent), 0 1px 2px 2px rgb(0 0 0 / 0.6);
+}
+.param-button[data-hold="on"]:not(.push) {
+  border-color: var(--accent);
+}
 .look-scale .push:focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
 }
@@ -538,6 +593,12 @@
 }
 .panel.placed .panel-face .push .led-space {
   display: none;
+}
+.panel.placed .panel-face .push .led-row {
+  position: absolute;
+  bottom: 108%;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .panel.placed .panel-face .ctl .ctl-label[data-legend] {
   font-size: 0;

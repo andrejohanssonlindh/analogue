@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 79 design decisions recorded with alternatives and evidence (section 4).
+- 81 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -175,6 +175,8 @@ measured evidence and the reason for the choice.
 | D-077 | Panels drawn at the original's places; push buttons; cable list as a dropdown (L3–L6, 2026-12-12) |
 | D-078 | Kettle's two clone extras placed in free panel space (L7, 2026-12-12) |
 | D-079 | Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12) |
+| D-080 | MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13) |
+| D-081 | Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -189,9 +191,7 @@ measured evidence and the reason for the choice.
 - R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (open)
 - R3 Rack: MIDI in per slot (several of one instrument done in R3a), a floating keyboard aimed at a slot (open)
 - R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (open)
-- J4 WASM ABI 8: MIDI channel messages to the engine (`midi_message(status, d1, d2)`: pitch bend, CC with 14-bit pairing helper, channel pressure, program change) and Song Position; processor.ts and midi.ts forward them on the set channel; render `midi` event takes 1–3 bytes (from S0.2, C0.6, W0.3) (open)
-- J5 Patch format v3: named data blocks declared by the instrument (`Instrument::DATA`, `data_len`, `data`, `set_data`) for sequencer memory and engine state, in the Python, Rust and web patch models and the ABI; the render CLI and parity renderer apply them; v1/v2 patches still load (from S0.3, W0.3) (open)
-- J6 Panel buttons: momentary buttons as parameters (1 while held; several pointers at once; Space/Enter down/up; release on blur), cycling buttons with a light row, tri-state buttons (blinking third state), long-press second functions with a keyboard path (from S0.1, C0.7) (open)
+- J5a (feature, kit) Programs view saves and loads data blocks: save reads `getData` for every block into the patch, load calls `setData`; export/import keep them (open)
 - J7 kit/ui/leds.ts: rows of lights from indicator values (off, colours, steady or blinking; head and length bits), CSS-variable colours, optional click-to-toggle; Kettle's step lights move onto it (from S0.6, W0.5, C0.7) (open)
 - J8 Patch bay: a jack that takes no cable (MIDI IN on the original's bay), drawn with its light, refusing cables by drag and keyboard (from W0.6, C0.7) (open)
 - J11 Phase J verifier sign-off, feature mode (open)

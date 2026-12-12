@@ -7,7 +7,7 @@
 //! live controls (global, performance, extended), then actions (buttons such as retune).
 //! Ids are the instrument's `controls.json` ids.
 
-use crate::params::ControlInfo;
+use crate::params::{ControlInfo, DataBlock};
 
 pub trait Instrument: Sized {
     /// Short id: the patch format is `<ID>-patch` (tools/instruments.py).
@@ -70,6 +70,28 @@ pub trait Instrument: Sized {
     /// A MIDI system real-time message: 0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop
     /// (others ignored). Default: ignored.
     fn midi_realtime(&mut self, _status: u8) {}
+    /// A MIDI channel message other than notes (0xA0 poly pressure, 0xB0 control change,
+    /// 0xC0 program change, 0xD0 channel pressure, 0xE0 pitch bend; the channel nibble is
+    /// 0, the host has filtered the channel) or 0xF2 song position (`d1` LSB, `d2` MSB).
+    /// Data bytes are 0..127; unused ones are 0. Default: ignored (J4, ABI 8).
+    fn midi_message(&mut self, _status: u8, _d1: u8, _d2: u8) {}
+
+    /// Data blocks saved with a patch (format v3, J5): sequencer memory, engine state.
+    /// The generated `params::DATA`; empty for an instrument without any.
+    const DATA: &'static [DataBlock] = &[];
+    /// Length of data block `k` (0 for an unknown block).
+    fn data_len(k: usize) -> usize {
+        Self::DATA.get(k).map_or(0, |b| b.len)
+    }
+    /// Copy data block `k` into `out` (`data_len(k)` values). Default: the block's default.
+    fn data(&self, k: usize, out: &mut [f32]) {
+        if let Some(b) = Self::DATA.get(k) {
+            out.iter_mut().take(b.len).for_each(|v| *v = b.default);
+        }
+    }
+    /// Replace data block `k` with `values` (`data_len(k)` finite values inside the
+    /// block's range; callers check). Default: ignored.
+    fn set_data(&mut self, _k: usize, _values: &[f32]) {}
     /// Patch output `out` into input `inp`, or remove the cable at `inp` (`None`).
     /// Indices out of range are ignored.
     fn set_cable(&mut self, _inp: usize, _out: Option<usize>) {}

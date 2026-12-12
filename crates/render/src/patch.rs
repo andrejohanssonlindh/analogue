@@ -1,9 +1,10 @@
 //! Versioned patch files (P9.2): the rules of tools/patch_model.py over an instrument's
 //! generated control table (`kit::Instrument::PATCH`). See that module for the format.
 //! Values are kept in patch order, as `kit::Instrument::load_patch` takes them; cables
-//! (version 2, instruments with jacks, D-070) as (input, output) jack indices.
+//! (version 2, instruments with jacks, D-070) as (input, output) jack indices; data
+//! blocks (version 3, J5) in block order.
 
-use kit::params::{ControlInfo, quantise};
+use kit::params::{ControlInfo, DataBlock, quantise};
 use serde_json::{Map, Value, json};
 
 /// Decimals of a knob value in the file.
@@ -18,10 +19,14 @@ pub struct Format {
     /// Patch bay jack ids (`kit::Instrument::JACKS_IN` / `JACKS_OUT`); empty: no cables.
     pub jacks_in: &'static [&'static str],
     pub jacks_out: &'static [&'static str],
+    /// Data blocks (`kit::Instrument::DATA`); empty: none.
+    pub data: &'static [DataBlock],
 }
 
 /// The first format version with cables.
 pub const VERSION_CABLES: u64 = 2;
+/// The first format version with data blocks.
+pub const VERSION_DATA: u64 = 3;
 
 /// A loaded patch: name, values in patch order, and the ids that were missing (took
 /// their defaults).
@@ -32,6 +37,8 @@ pub struct Loaded {
     pub missing: Vec<&'static str>,
     /// (input, output) jack indices, by input.
     pub cables: Vec<(usize, usize)>,
+    /// One vector per data block, in block order.
+    pub data: Vec<Vec<f32>>,
 }
 
 fn round(v: f32) -> f64 {
@@ -47,6 +54,11 @@ impl Format {
     /// Default values in patch order (the init patch).
     pub fn defaults(&self) -> Vec<f32> {
         self.controls.iter().map(|c| c.default).collect()
+    }
+
+    /// Every data block at its default.
+    pub fn default_data(&self) -> Vec<Vec<f32>> {
+        self.data.iter().map(|b| vec![b.default; b.len]).collect()
     }
 
     pub fn read(&self, d: &Value) -> Result<Loaded, String> {
@@ -67,9 +79,11 @@ impl Format {
             }
         };
         let cables_key = version >= VERSION_CABLES && !self.jacks_in.is_empty();
+        let data_key = version >= VERSION_DATA && !self.data.is_empty();
         if let Some(k) = obj.keys().find(|k| {
             !(["format", "version", "name", "params"].contains(&k.as_str())
-                || (cables_key && k.as_str() == "cables"))
+                || (cables_key && k.as_str() == "cables")
+                || (data_key && k.as_str() == "data"))
         }) {
             return Err(format!("unknown key {k:?}"));
         }
@@ -119,12 +133,57 @@ impl Format {
                 quantise(c, f as f32)
             };
         }
+        let data = self.read_data(obj.get("data"), &mut missing)?;
         Ok(Loaded {
             name,
             values,
             missing,
             cables,
+            data,
         })
+    }
+
+    fn read_data(
+        &self,
+        d: Option<&Value>,
+        missing: &mut Vec<&'static str>,
+    ) -> Result<Vec<Vec<f32>>, String> {
+        let mut out = self.default_data();
+        let empty = Map::new();
+        let m = match d {
+            None => &empty,
+            Some(Value::Object(m)) => m,
+            Some(_) => return Err("data must be an object".into()),
+        };
+        if let Some(k) = m
+            .keys()
+            .find(|k| !self.data.iter().any(|b| b.id == k.as_str()))
+        {
+            return Err(format!("unknown data block {k:?}"));
+        }
+        for (b, slot) in self.data.iter().zip(out.iter_mut()) {
+            let Some(x) = m.get(b.id) else {
+                missing.push(b.id);
+                continue;
+            };
+            let xs = x
+                .as_array()
+                .filter(|a| a.len() == b.len)
+                .ok_or_else(|| format!("data {}: length must be {}", b.id, b.len))?;
+            for (k, (v, s)) in xs.iter().zip(slot.iter_mut()).enumerate() {
+                let f = v.as_f64().filter(|f| f.is_finite()).ok_or_else(|| {
+                    format!("data {}[{k}]: value must be a number, got {v}", b.id)
+                })?;
+                if !(f64::from(b.min)..=f64::from(b.max)).contains(&f) {
+                    return Err(format!(
+                        "data {}[{k}]: {f} outside {}..{}",
+                        b.id, b.min, b.max
+                    ));
+                }
+                *s = f as f32;
+            }
+        }
+        Ok(out)
     }
 
     fn read_cables(&self, c: Option<&Value>) -> Result<Vec<(usize, usize)>, String> {
@@ -149,7 +208,13 @@ impl Format {
         Ok(out)
     }
 
-    pub fn write(&self, name: &str, values: &[f32], cables: &[(usize, usize)]) -> Value {
+    pub fn write(
+        &self,
+        name: &str,
+        values: &[f32],
+        cables: &[(usize, usize)],
+        data: &[Vec<f32>],
+    ) -> Value {
         let mut m = Map::new();
         for (c, &v) in self.controls.iter().zip(values) {
             let x = if c.is_switch() {
@@ -169,6 +234,15 @@ impl Format {
                 .collect();
             d["cables"] = Value::Object(c);
         }
+        if !self.data.is_empty() {
+            let m: Map<String, Value> = self
+                .data
+                .iter()
+                .zip(data)
+                .map(|(b, xs)| (b.id.to_string(), xs.iter().map(|&x| round(x)).collect()))
+                .collect();
+            d["data"] = Value::Object(m);
+        }
         d
     }
 }
@@ -185,6 +259,7 @@ mod tests {
         controls: &PATCH_CONTROLS,
         jacks_in: &[],
         jacks_out: &[],
+        data: &[],
     };
     const KETTLE: Format = Format {
         id: "kettle",
@@ -192,7 +267,74 @@ mod tests {
         controls: &kettle::params::PATCH_CONTROLS,
         jacks_in: &kettle::jacks::INPUT_IDS,
         jacks_out: &kettle::jacks::OUTPUT_IDS,
+        data: &[],
     };
+    const TOY_DATA: [DataBlock; 2] = [
+        DataBlock {
+            id: "steps",
+            len: 4,
+            min: -5.0,
+            max: 5.0,
+            default: 0.0,
+        },
+        DataBlock {
+            id: "flags",
+            len: 2,
+            min: 0.0,
+            max: 255.0,
+            default: 1.0,
+        },
+    ];
+    const TOY: Format = Format {
+        id: "fivefold",
+        version: 3,
+        controls: &PATCH_CONTROLS,
+        jacks_in: &[],
+        jacks_out: &[],
+        data: &TOY_DATA,
+    };
+
+    #[test]
+    fn data_blocks_round_trip_and_bad_ones_are_refused() {
+        let mut data = TOY.default_data();
+        data[0] = vec![1.25, -5.0, 5.0, 0.5];
+        let d = TOY.write("x", &TOY.defaults(), &[], &data);
+        assert_eq!(d["version"], json!(3));
+        assert_eq!(d["data"]["steps"], json!([1.25, -5.0, 5.0, 0.5]));
+        let l = TOY.read(&d).unwrap();
+        assert_eq!(l.data, data);
+        assert!(l.missing.is_empty());
+        let bad = |f: &dyn Fn(&mut Value)| {
+            let mut v = d.clone();
+            f(&mut v);
+            TOY.read(&v).unwrap_err()
+        };
+        assert!(bad(&|v| v["data"]["steps"] = json!([0, 0, 0])).contains("length"));
+        assert!(bad(&|v| v["data"]["steps"] = json!([0, 0, 0, 9])).contains("outside"));
+        assert!(bad(&|v| v["data"]["steps"] = json!([0, 0, 0, "x"])).contains("number"));
+        assert!(bad(&|v| v["data"]["nope"] = json!([0])).contains("unknown data"));
+        assert!(bad(&|v| v["data"] = json!([1, 2])).contains("object"));
+        // A missing block takes its default; versions 1 and 2 have no data key.
+        let mut v = d.clone();
+        v["data"].as_object_mut().unwrap().remove("flags");
+        let l = TOY.read(&v).unwrap();
+        assert_eq!(
+            (l.data[1].clone(), l.missing),
+            (vec![1.0, 1.0], vec!["flags"])
+        );
+        let mut v1 = d.clone();
+        v1["version"] = json!(2);
+        assert!(TOY.read(&v1).unwrap_err().contains("unknown key"));
+        v1.as_object_mut().unwrap().remove("data");
+        assert_eq!(TOY.read(&v1).unwrap().data, TOY.default_data());
+        // Without blocks there is no data key.
+        assert!(
+            FIVEFOLD
+                .write("x", &FIVEFOLD.defaults(), &[], &[])
+                .get("data")
+                .is_none()
+        );
+    }
 
     #[test]
     fn kettle_cables_round_trip_and_bad_ones_are_refused() {
@@ -203,9 +345,9 @@ mod tests {
         let init: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let l = KETTLE.read(&init).unwrap();
         assert!(l.cables.is_empty());
-        assert_eq!(KETTLE.write("Init", &l.values, &[]), init);
+        assert_eq!(KETTLE.write("Init", &l.values, &[], &[]), init);
         let cables = [(11, 5), (0, 4)];
-        let d = KETTLE.write("x", &l.values, &cables);
+        let d = KETTLE.write("x", &l.values, &cables, &[]);
         assert_eq!(
             d["cables"],
             json!({"in_trigger": "out_vco1", "in_vco2_cv": "out_vco2"})
@@ -234,7 +376,7 @@ mod tests {
         v1.as_object_mut().unwrap().remove("cables");
         assert!(KETTLE.read(&v1).unwrap().cables.is_empty());
         // Fivefold has no cables at any version.
-        let mut f = FIVEFOLD.write("x", &FIVEFOLD.defaults(), &[]);
+        let mut f = FIVEFOLD.write("x", &FIVEFOLD.defaults(), &[], &[]);
         assert!(f.get("cables").is_none());
         f["cables"] = json!({});
         assert!(FIVEFOLD.read(&f).unwrap_err().contains("unknown key"));
@@ -262,7 +404,7 @@ mod tests {
         assert_eq!(l.name, "Init");
         assert!(l.missing.is_empty());
         assert_eq!(
-            FIVEFOLD.write("Init", &FIVEFOLD.defaults(), &[]),
+            FIVEFOLD.write("Init", &FIVEFOLD.defaults(), &[], &[]),
             init_file()
         );
     }
@@ -283,9 +425,9 @@ mod tests {
                 params::set(&mut patch, &mut live, c.id, v);
             }
             let a = FIVEFOLD
-                .read(&FIVEFOLD.write("x", &values(&patch), &[]))
+                .read(&FIVEFOLD.write("x", &values(&patch), &[], &[]))
                 .unwrap();
-            let text = serde_json::to_string(&FIVEFOLD.write("x", &a.values, &[])).unwrap();
+            let text = serde_json::to_string(&FIVEFOLD.write("x", &a.values, &[], &[])).unwrap();
             let b = FIVEFOLD
                 .read(&serde_json::from_str(&text).unwrap())
                 .unwrap();

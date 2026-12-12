@@ -440,7 +440,78 @@ fn kettle_follows_midi_clock_events() {
         out.as_os_str(),
     ]);
     assert!(!o.status.success());
-    assert!(String::from_utf8_lossy(&o.stderr).contains("not a real-time byte"));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("needs 2 data bytes"));
+}
+
+/// J4 (ABI 8): `midi` events carry channel messages and song position with `data`;
+/// an engine that ignores them renders exactly as without them; malformed ones are refused.
+#[test]
+fn midi_channel_messages_reach_the_engine_and_are_checked() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/kettle/init_patch.json"
+    );
+    let render = |name: &str, events: &str| {
+        let ev = write(
+            &format!("kettle.{name}.events.json"),
+            &format!(
+                r#"{{ "duration_s": 0.5, "events": [ {{ "t": 0.0, "type": "action", "id": "trigger" }}{events} ] }}"#
+            ),
+        );
+        let out = scratch(&format!("kettle.{name}.wav"));
+        let o = run(&[
+            "--instrument".as_ref(),
+            "kettle".as_ref(),
+            "--patch".as_ref(),
+            init.as_ref(),
+            "--events".as_ref(),
+            ev.as_os_str(),
+            "--out".as_ref(),
+            out.as_os_str(),
+        ]);
+        (o, out)
+    };
+    let (o, plain) = render("plainmsg", "");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let msgs = r#", { "t": 0.1, "type": "midi", "status": 224, "data": [0, 96] },
+        { "t": 0.1, "type": "midi", "status": 176, "data": [5, 64] },
+        { "t": 0.2, "type": "midi", "status": 192, "data": [3] },
+        { "t": 0.2, "type": "midi", "status": 208, "data": [100] },
+        { "t": 0.3, "type": "midi", "status": 242, "data": [16, 0] }"#;
+    let (o, with) = render("msgs", msgs);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        std::fs::read(&plain).unwrap(),
+        std::fs::read(&with).unwrap(),
+        "Kettle ignores them"
+    );
+    for (bad, why) in [
+        (
+            r#", { "t": 0.1, "type": "midi", "status": 224, "data": [0] }"#,
+            "needs 2 data bytes",
+        ),
+        (
+            r#", { "t": 0.1, "type": "midi", "status": 192, "data": [1, 2] }"#,
+            "needs 1 data byte",
+        ),
+        (
+            r#", { "t": 0.1, "type": "midi", "status": 176, "data": [1, 200] }"#,
+            "data byte",
+        ),
+        (
+            r#", { "t": 0.1, "type": "midi", "status": 248, "data": [1] }"#,
+            "needs 0 data bytes",
+        ),
+        (
+            r#", { "t": 0.1, "type": "midi", "status": 240, "data": [] }"#,
+            "not supported",
+        ),
+    ] {
+        let (o, _) = render("badmsg", bad);
+        assert!(!o.status.success(), "{bad}");
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(err.contains(why), "{bad}: {err}");
+    }
 }
 
 fn run_strings(args: &[String]) -> std::process::Output {

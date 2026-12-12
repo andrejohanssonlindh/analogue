@@ -43,9 +43,28 @@
       "description": "Patch-bay jacks of a semi-modular instrument (Kettle, PLAN K4).",
       "type": "array",
       "items": {"$ref": "#/$defs/jack"}
+    },
+    "data": {
+      "description": "Data blocks saved with a patch (format v3, J5): sequencer memory, engine state.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/data_block"}
     }
   },
   "$defs": {
+    "data_block": {
+      "type": "object",
+      "required": ["id", "label", "length", "min", "max", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "label": {"type": "string", "minLength": 1},
+        "length": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "min": {"type": "number"},
+        "max": {"type": "number"},
+        "default": {"type": "number"},
+        "notes": {"type": "string"}
+      }
+    },
     "jack": {
       "type": "object",
       "required": ["id", "label", "direction", "range", "unit", "sources"],
@@ -84,6 +103,26 @@
         "top": {"enum": ["on", "off", "min", "max"]}
       }
     },
+    "button": {
+      "description": "A button that is a parameter, not an action (J6): momentary (1 while held; touch_latch: a tap holds it on touch screens), cycle (0..max, a row of lights) or tristate (0/1, a long press gives 2).",
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["momentary", "cycle", "tristate"]},
+        "touch_latch": {"type": "boolean"}
+      }
+    },
+    "hold": {
+      "description": "A second function on a long press (or Shift+Enter): toggles the live parameter `id` (J6).",
+      "type": "object",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "label": {"type": "string", "minLength": 1}
+      }
+    },
     "control": {
       "type": "object",
       "required": ["id", "label", "label_hw", "section", "kind", "scope", "programmable",
@@ -97,6 +136,8 @@
         "at": {"$ref": "#/$defs/at"},
         "size": {"enum": ["small"], "description": "A small knob on the original's panel (D-075)."},
         "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
+        "button": {"$ref": "#/$defs/button"},
+        "hold": {"$ref": "#/$defs/hold"},
         "section": {"type": "string"},
         "kind": {"enum": ["knob", "switch", "wheel", "button", "pedal"]},
         "scope": {"enum": ["patch", "global", "performance", "action", "extended"]},

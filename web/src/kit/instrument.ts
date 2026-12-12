@@ -47,6 +47,24 @@ export interface ControlDef {
   at?: [number, number];
   /** The legend drawn on a placed panel when shorter than the label (the printed one). */
   legend?: string;
+  /** A button that is a parameter, not an action (J6): "momentary" is 1 while held (with
+   * `touch_latch`, a tap on a touch screen holds it until the next tap); "cycle" steps
+   * 0..max on each press and shows a row of max + 1 lights; "tristate" toggles 0/1 and a
+   * long press (or Shift+Enter) gives 2, its light blinking. */
+  button?: { mode: "momentary" | "cycle" | "tristate"; touch_latch?: boolean };
+  /** A second function on a long press (or Shift+Enter): toggles the live parameter `id`
+   * (named `label` in announcements). */
+  hold?: { id: string; label: string };
+}
+
+/** A named block of numbers saved with a patch (controls.json `data`, format v3, J5). */
+export interface DataBlockDef {
+  id: string;
+  label: string;
+  length: number;
+  min: number;
+  max: number;
+  default: number;
 }
 
 /** The original's panel in mm (controls.json `layout`, D-077): controls with `at` are
@@ -112,6 +130,8 @@ export interface InstrumentDef<S = unknown> {
   jacks?: readonly JackDef[];
   /** The original's panel, for drawing controls at their places (D-077). */
   layout?: PanelLayout;
+  /** Data blocks saved with a patch (format v3, J5): sequencer memory, engine state. */
+  data?: readonly DataBlockDef[];
   /** URL of the engine's WASM module. */
   wasmUrl(): string;
   settings: EngineSettings<S>;

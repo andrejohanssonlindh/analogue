@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 7).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 8).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -8,20 +8,37 @@
 //! - `inst_set(i, v)` (1 = applied), `inst_get(i)` (NaN for actions)
 //! - `inst_patch_in_ptr()` + `inst_load_patch()` (program change; 0 if a value is not
 //!   finite, nothing changed)
-//! - `inst_note_on(note, velocity)`, `inst_note_off(note)`, `inst_midi_realtime(status)`
+//! - `inst_note_on(note, velocity)`, `inst_note_off(note)`, `inst_midi_realtime(status)`,
+//!   `inst_midi_message(status, data)` (data = d1 | d2 << 8; ABI 8)
 //! - `inst_setting_count()`, `inst_settings_in_ptr()` + `inst_apply_settings()`,
 //!   `inst_setting(k)`
 //! - `inst_indicator_count()`, `inst_indicator(k)` (read-only states for the page)
 //! - `inst_jack_in_count()`, `inst_jack_out_count()`, `inst_set_cable(inp, out)` (out < 0
 //!   removes the cable), `inst_cable(inp)` (-1 = none)
+//! - `inst_data_count()`, `inst_data_len(k)`, `inst_data_ptr()` + `inst_set_data(k)` (1 =
+//!   applied; 0 if a value is not finite or outside the block's range) and
+//!   `inst_get_data(k)` (copies the block there, returns its length; ABI 8, J5)
 //! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 7;
+pub const ABI_VERSION: u32 = 8;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
 pub const MAX_SETTINGS: usize = 16;
+
+/// The longest data block (the size of the exchange buffer).
+pub const fn max_data_len(blocks: &[crate::params::DataBlock]) -> usize {
+    let mut n = 0;
+    let mut i = 0;
+    while i < blocks.len() {
+        if blocks[i].len > n {
+            n = blocks[i].len;
+        }
+        i += 1;
+    }
+    n
+}
 
 /// Generate the WASM exports for an engine type implementing [`crate::Instrument`].
 /// Use once, in the instrument's `cdylib` crate: `kit::export_wasm!(engine::Engine);`
@@ -36,12 +53,15 @@ macro_rules! export_wasm {
             const NS: usize = <$ty as $crate::Instrument>::SETTINGS.len();
             const _: () = assert!(NS <= $crate::instrument_wasm::MAX_SETTINGS);
             const MAXF: usize = $crate::instrument_wasm::MAX_FRAMES;
+            const ND: usize =
+                $crate::instrument_wasm::max_data_len(<$ty as $crate::Instrument>::DATA);
 
             pub struct State {
                 pub engine: Option<$ty>,
                 pub out: [f32; MAXF],
                 pub patch_in: [f32; NP],
                 pub settings_in: [f32; NS],
+                pub data: [f32; ND],
             }
             struct Global(UnsafeCell<State>);
             // SAFETY: one instance per module instance, called from one thread (the audio
@@ -52,6 +72,7 @@ macro_rules! export_wasm {
                 out: [0.0; MAXF],
                 patch_in: [0.0; NP],
                 settings_in: [0.0; NS],
+                data: [0.0; ND],
             }));
 
             #[inline]
@@ -159,6 +180,59 @@ macro_rules! export_wasm {
                 with((), |e| {
                     <$ty as $crate::Instrument>::midi_realtime(e, status.min(255) as u8)
                 });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_midi_message(status: u32, data: u32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::midi_message(
+                        e,
+                        status.min(255) as u8,
+                        (data & 0x7F) as u8,
+                        ((data >> 8) & 0x7F) as u8,
+                    )
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_data_count() -> u32 {
+                <$ty as $crate::Instrument>::DATA.len() as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_data_len(k: u32) -> u32 {
+                <$ty as $crate::Instrument>::data_len(k as usize) as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_data_ptr() -> *mut f32 {
+                state().data.as_mut_ptr()
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_set_data(k: u32) -> u32 {
+                let s = state();
+                let Some(b) = <$ty as $crate::Instrument>::DATA.get(k as usize) else {
+                    return 0;
+                };
+                let v = &s.data[..b.len];
+                if v.iter().any(|x| !x.is_finite() || *x < b.min || *x > b.max) {
+                    return 0;
+                }
+                match s.engine.as_mut() {
+                    Some(e) => {
+                        <$ty as $crate::Instrument>::set_data(e, k as usize, v);
+                        1
+                    }
+                    None => 0,
+                }
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_get_data(k: u32) -> u32 {
+                let s = state();
+                let n = <$ty as $crate::Instrument>::data_len(k as usize);
+                match s.engine.as_ref() {
+                    Some(e) if n > 0 => {
+                        <$ty as $crate::Instrument>::data(e, k as usize, &mut s.data[..n]);
+                        n as u32
+                    }
+                    _ => 0,
+                }
             }
             #[unsafe(no_mangle)]
             pub extern "C" fn inst_setting_count() -> u32 {

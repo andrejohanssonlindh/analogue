@@ -4,6 +4,7 @@
 //! - [`arp`]: arpeggiator between the keys and the allocator (13 patterns, D-053).
 //! - [`gate`]: gate inputs with hysteresis and fixed-length trigger pulses.
 //! - [`law`]: panel units to physical values, checked against controls.json.
+//! - [`midicc`]: 14-bit controllers (MSB/LSB pairs), pitch bend, song position.
 //! - [`midiclock`]: MIDI or analog clock follower, fractional ticks per step.
 //! - [`mono`]: monophonic note priority (last, low, high) over held keys.
 //! - [`quantize`]: pitch quantizing to cent tables with a root.
@@ -22,6 +23,7 @@ pub mod instrument;
 
 pub mod instrument_wasm;
 pub mod law;
+pub mod midicc;
 pub mod midiclock;
 pub mod mono;
 pub mod params;

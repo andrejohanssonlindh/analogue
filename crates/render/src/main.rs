@@ -12,8 +12,11 @@
 //!               { "t": 0.95, "type": "midi", "status": 248 },
 //!               { "t": 1.0, "type": "note_off", "note": 60 } ] }
 //! ```
-//! `retune` is shorthand for the action of that id. `midi` sends a MIDI real-time byte
-//! (0xF8 clock = 248, 0xFA start = 250, 0xFB continue = 251, 0xFC stop = 252). Patch file: the versioned patch
+//! `retune` is shorthand for the action of that id. `midi` sends a MIDI message: a
+//! real-time byte (0xF8 clock = 248, 0xFA start = 250, 0xFB continue = 251, 0xFC stop =
+//! 252) alone, or a channel message (note off/on, poly pressure, CC, program change,
+//! channel pressure, pitch bend; channel nibble ignored) or song position (242) with its
+//! `data` bytes, e.g. `{ "type": "midi", "status": 224, "data": [0, 96] }` (J4). Patch file: the versioned patch
 //! format (P9.2, tools/patch_model.py, `patch.rs`), e.g. spec/init_patch.json. Global and
 //! performance controls (volume, wheels, ...) are not part of a patch: set them with
 //! `set` events. `--dump-patch <json>` writes the loaded patch back in canonical form.
@@ -76,6 +79,8 @@ enum TimedEvent {
     Midi {
         t: f64,
         status: u8,
+        #[serde(default)]
+        data: Vec<u8>,
     },
 }
 
@@ -120,6 +125,7 @@ enum Resolved {
     NoteOff(u8),
     Set(usize, f32),
     Midi(u8),
+    Message(u8, u8, u8),
 }
 
 impl Resolved {
@@ -128,6 +134,12 @@ impl Resolved {
             Resolved::NoteOn(note, velocity) => engine.note_on(note, velocity),
             Resolved::NoteOff(note) => engine.note_off(note),
             Resolved::Midi(status) => engine.midi_realtime(status),
+            Resolved::Message(status, d1, d2) => match status {
+                0x80 => engine.note_off(d1),
+                0x90 if d2 == 0 => engine.note_off(d1),
+                0x90 => engine.note_on(d1, d2),
+                _ => engine.midi_message(status, d1, d2),
+            },
             Resolved::Set(i, v) => {
                 engine.set(i, v);
             }
@@ -284,13 +296,39 @@ fn load_events<I: Instrument>(path: &Path) -> Result<(f64, Vec<(f64, Resolved)>)
             }
             TimedEvent::Retune { .. } => Resolved::Set(action::<I>("retune").map_err(at)?, 1.0),
             TimedEvent::Action { id, .. } => Resolved::Set(action::<I>(id).map_err(at)?, 1.0),
-            &TimedEvent::Midi { status, .. } if status < 0xF8 => {
-                return Err(format!(
-                    "{}: event {i} midi status {status} is not a real-time byte (248-255)",
-                    path.display()
-                ));
+            TimedEvent::Midi { status, data, .. } => {
+                let status = *status;
+                let need = match status {
+                    0xF8..=0xFF => 0,
+                    0xC0..=0xDF => 1,
+                    0x80..=0xBF | 0xE0..=0xEF | 0xF2 => 2,
+                    _ => {
+                        return Err(format!(
+                            "{}: event {i} midi status {status} is not supported (real-time, channel messages, song position)",
+                            path.display()
+                        ));
+                    }
+                };
+                if data.len() != need {
+                    return Err(format!(
+                        "{}: event {i} midi status {status} needs {need} data byte{}",
+                        path.display(),
+                        if need == 1 { "" } else { "s" }
+                    ));
+                }
+                if let Some(b) = data.iter().find(|&&b| b > 127) {
+                    return Err(format!(
+                        "{}: event {i} midi data byte {b} is over 127",
+                        path.display()
+                    ));
+                }
+                let d = |k: usize| data.get(k).copied().unwrap_or(0);
+                match need {
+                    0 => Resolved::Midi(status),
+                    _ if status == 0xF2 => Resolved::Message(0xF2, d(0), d(1)),
+                    _ => Resolved::Message(status & 0xF0, d(0), d(1)),
+                }
             }
-            &TimedEvent::Midi { status, .. } => Resolved::Midi(status),
         };
         out.push((t, r));
     }
@@ -366,6 +404,7 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
         controls: I::PATCH,
         jacks_in: I::JACKS_IN,
         jacks_out: I::JACKS_OUT,
+        data: I::DATA,
     };
     let loaded = format
         .read(&read_json::<serde_json::Value>(&args.patch)?)
@@ -375,6 +414,7 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
             &loaded.name,
             &loaded.values,
             &loaded.cables,
+            &loaded.data,
         ))
         .expect("patch serialises");
         std::fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
@@ -398,6 +438,9 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
     engine.load_patch(&loaded.values);
     for &(i, o) in &loaded.cables {
         engine.set_cable(i, Some(o));
+    }
+    for (k, block) in loaded.data.iter().enumerate() {
+        engine.set_data(k, block);
     }
     engine.settle(args.settle_s.unwrap_or(I::SETTLE_S));
     let mut buf = [0.0f32; BLOCK_FRAMES];
