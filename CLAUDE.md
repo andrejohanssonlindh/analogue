@@ -48,5 +48,6 @@ Choice and reason: ...
 - WASM build: `cargo build -p wasm --target wasm32-unknown-unknown --profile wasm-release` (SIMD via .cargo/config.toml); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
 - Filter audition renders (web/public/audition/filter/): `.venv/Scripts/python tools/filter_audition.py`
 - Listening page renders (web/public/audition/presets/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (page: web/audition/index.html)
+- WASM real-time factor, alone (check.py step web-cpu): `npm --prefix web run test:cpu`
 - Web tests: `npm --prefix web run test` (first time: `npm --prefix web ci` and `cd web; npx playwright install chromium webkit`)
 (Update this list when commands change.)

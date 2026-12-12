@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --noEmit && playwright test"
+    "test": "tsc --noEmit && playwright test",
+    "test:cpu": "playwright test -c playwright.cpu.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

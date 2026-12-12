@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "tests", "bench", "vite.config.ts", "playwright.config.ts", "playwright.cpu.config.ts"]
 }

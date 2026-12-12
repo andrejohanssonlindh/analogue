@@ -14,6 +14,7 @@ Runs, in order, and keeps going after a failure so the summary is complete:
   thresholds tests/thresholds.toml parses; every metric in reports/metrics/*.json
              has a threshold and meets it
   web-test   npm --prefix web run test (only once web/package.json exists)
+  web-cpu    npm --prefix web run test:cpu: the WASM real-time factor, alone (D-055)
 
 Threshold file format (tests/thresholds.toml): nested tables whose leaves are
 inline tables with `min` and/or `max` (and optional `unit`, `note`), e.g.
@@ -277,6 +278,8 @@ def all_steps() -> list[Step]:
     ]
     if (ROOT / "web" / "package.json").is_file():
         steps.append(Step("web-test", ["npm", "--prefix", "web", "run", "test"]))
+        # After web-test, in its own invocation: a throughput measurement (D-055).
+        steps.append(Step("web-cpu", ["npm", "--prefix", "web", "run", "test:cpu"]))
     return steps
 
 

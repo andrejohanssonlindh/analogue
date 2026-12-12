@@ -162,3 +162,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 P15.5d PASS tests/python/test_p15_arp.py: render CLI arp onsets 7-22 samples after the 6000-sample grid, gate gaps, C4/G4 alternation; arp off holds the chord
 2026-12-12 P15.5e PASS mobile.spec extended-on variants (swipe pages incl. Arpeggiator tab, 44 px targets): 24 passed chromium+webkit
 2026-12-12 P15.5f PASS D-055: cpu real-time factor runs alone in project chromium-cpu after the suite; alone 3.31/3.32/3.36 (min 3.0), was 2.77-2.99 beside 8 workers; check.py all PASS
+2026-12-12 P15.5g PASS D-055 corrected: WASM real-time factor in its own invocation (web/bench, playwright.cpu.config.ts, check.py step web-cpu); 5 suite + web-cpu rounds: suite exit 0 each, factor 3.81/3.80/3.79/3.78/3.77 (min 3.0); check.py all PASS incl. web-cpu

@@ -60,7 +60,7 @@ and golden-file regenerations need an entry here first.
 - D-052 FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7)
 - D-053 Extended (post-original) features behind a setting; the arpeggiator (P15.1)
 - D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3)
-- D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f)
+- D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g)
 
 ---
 
@@ -1748,7 +1748,7 @@ stuck-offset tests still fail. Remaining blind spot: an offset that decays faste
 per 50 ms but never goes away cannot exist after the output coupling; one injected after
 it would show in the longer (1 s) fuzz runs.
 
-## D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, 2026-12-12)
+## D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g, 2026-12-12)
 Changes when a threshold test runs, not the threshold: cpu.wasm_desktop_realtime_factor
 stays min 3.0 (D-043).
 Evidence (web/tests/cpu.spec.ts, 5 voices, 3 x 5 s, dev PC):
@@ -1766,7 +1766,15 @@ Options considered:
 3. Put the factor test in its own Playwright project (chromium-cpu) that depends on every
    other local project, so it starts once they have finished and runs alone; the chromium
    project skips it (grepInvert). The CPU-meter test stays in the parallel suite.
-Choice and reason: option 3. The measurement matches the threshold's definition and the
-suite's time is unchanged apart from the one test running at the end. If another project
-fails, chromium-cpu is skipped and the run still fails. The margin alone (3.3 against 3.0)
-is small while other programs run on the PC; a quiet-machine value is in PROGRESS.
+4. Run the factor test in its own Playwright invocation after the suite, one worker.
+First choice: option 3. The P15.5 verifier (second pass) measured the chromium-cpu project
+inside the full run at 2.99 (fail), 3.01 and 3.05, but 3.79, 3.78 and 3.83 as its own
+invocation (`--no-deps`), and 3.77 and 3.80 straight after a full suite in a separate
+invocation. So the PC is not heat-limited after the suite; something shared within one
+`playwright test` run (servers, browser or worker reuse) costs about 20 %. Option 3 does
+not measure alone.
+Choice and reason (P15.5g): option 4. The test moved to web/bench/cpu-bench.spec.ts with
+its own config (web/playwright.cpu.config.ts: one worker, the dev server only), run as
+`npm --prefix web run test:cpu` in check.py step web-cpu after web-test. The main run no
+longer contains it; tests/cpu.spec.ts keeps the CPU-meter test. Measured values for five
+consecutive suite + web-cpu rounds are in PROGRESS (P15.5g).

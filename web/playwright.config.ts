@@ -15,18 +15,9 @@ export default defineConfig({
     {
       name: "chromium",
       testIgnore: /pages\.spec\.ts/,
-      grepInvert: /real-time factor/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${devPort}/` },
     },
-    // The WASM real-time factor (cpu.spec) is a throughput measurement: it runs alone,
-    // after every other project, not beside the parallel suite's workers (D-055).
-    {
-      name: "chromium-cpu",
-      testMatch: /cpu\.spec\.ts/,
-      grep: /real-time factor/,
-      dependencies: ["chromium", "webkit", "pages-chromium"],
-      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${devPort}/` },
-    },
+    // The WASM real-time factor runs alone: web/bench, playwright.cpu.config.ts (D-055).
     // Playwright's WebKit on Windows has no Web Audio (no AudioContext or
     // OfflineAudioContext), so locally the audio tests run in Chromium. The webkit-audio
     // project runs them in WebKit on Linux, in CI (.github/workflows/web-audio.yml).

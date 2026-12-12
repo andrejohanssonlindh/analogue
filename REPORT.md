@@ -150,7 +150,7 @@ measured evidence and the reason for the choice.
 | D-052 | FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7, 2026-12-12) |
 | D-053 | Extended (post-original) features behind a setting; the arpeggiator (P15.1, 2026-12-12) |
 | D-054 | Fuzz DC check: a draining DC step is not a stuck offset (P15.3, 2026-12-12) |
-| D-055 | The WASM real-time factor test runs alone after the parallel suite (P15.5f, 2026-12-12) |
+| D-055 | The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g, 2026-12-12) |
 
 ## 5. Open items
 

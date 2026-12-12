@@ -169,7 +169,8 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] P15.5d Render-CLI arp test: set events arp_on, tempo, division; onsets on the step grid in the WAV (verifier finding 6) (deps: P15.4) — pytest
 - [x] P15.5e Mobile: extended-on variants of the swipe-page and 44 px target tests cover the Arpeggiator page (verifier finding 7) (deps: P15.4) — Playwright
 - [x] P15.5f cpu.spec real-time factor measured without the parallel suite's load (2.77-2.99 in the full run, 3.13-4.25 alone, since P14.7); DECISIONS entry (verifier finding 9) (deps: P15.4) — check.py web-test green
-- [ ] P15.5 Phase 15 verifier sign-off (deps: P15.1, P15.2, P15.3, P15.4, P15.5a, P15.5b, P15.5c, P15.5d, P15.5e, P15.5f) — verifier PASS logged
+- [x] P15.5g WASM real-time factor measured in its own Playwright invocation (web/bench, playwright.cpu.config.ts, check.py step web-cpu); D-055 corrected (verifier P15.5 second pass: 2.99/3.01/3.05 inside the run, 3.77-3.83 alone) (deps: P15.5f) — 5 consecutive suite + web-cpu rounds each >= 3.0, values logged
+- [ ] P15.5 Phase 15 verifier sign-off (deps: P15.1, P15.2, P15.3, P15.4, P15.5a, P15.5b, P15.5c, P15.5d, P15.5e, P15.5f, P15.5g) — verifier PASS logged
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
