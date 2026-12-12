@@ -10,7 +10,9 @@ Runs, in order, and keeps going after a failure so the summary is complete:
              web/public/wasm/fivefold.wasm
   wasm-report tools/wasm_report.py: simd128 enabled, exports present; writes
              reports/wasm-size.json
-  pytest     .venv python -m pytest tools/tests (and tests/ python tests)
+  pytest     .venv python -m pytest tools/tests and tests/python, one process per test
+             file in parallel; files that read other tests' outputs (LATE) and timing
+             tests (TIMED) run afterwards, alone
   thresholds tests/thresholds.toml parses; every metric in reports/metrics/*.json
              has a threshold and meets it
   web-test   npm --prefix web run test (only once web/package.json exists)
@@ -36,6 +38,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +53,13 @@ THRESHOLDS = ROOT / "tests" / "thresholds.toml"
 METRICS_DIR = ROOT / "reports" / "metrics"
 SUMMARY = ROOT / "reports" / "check-summary.txt"
 WASM_MODULE = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release" / "wasm.wasm"
+# The instrument ABI every engine module exports (crates/kit/src/instrument_wasm.rs, ABI 4).
+INST_EXPORTS = [
+    "inst_abi_version", "inst_init", "inst_settle", "inst_param_count", "inst_patch_count",
+    "inst_param_id_ptr", "inst_param_id_len", "inst_set", "inst_get", "inst_patch_in_ptr",
+    "inst_load_patch", "inst_note_on", "inst_note_off", "inst_setting_count",
+    "inst_settings_in_ptr", "inst_apply_settings", "inst_setting", "inst_out_ptr", "inst_process",
+]
 
 
 @dataclass
@@ -211,6 +221,74 @@ def venv_python() -> str:
     return "venv-python (run: py -3 -m venv .venv; .venv/Scripts/python -m pip install -r requirements.txt)"
 
 
+# Run after the parallel files, one process, in this order: readers of other tests'
+# report files, then the tests that measure speed (alone, so the machine is quiet).
+LATE = ["test_p4_report.py", "test_p5_oversampling.py", "test_p9_cpu.py", "test_p10_bench_patch.py"]
+PYTEST_TIMES = ROOT / "target" / "check-pytest-times.json"
+
+
+def pytest_groups(paths: list[str]) -> tuple[dict[str, list[str]], list[str]]:
+    """One group per test file, plus the LATE files in LATE order."""
+    groups: dict[str, list[str]] = {}
+    late: dict[str, str] = {}
+    for d in paths:
+        for f in sorted((ROOT / d).glob("test_*.py")):
+            rel = f.relative_to(ROOT).as_posix()
+            if f.name in LATE:
+                late[f.name] = rel
+            else:
+                groups[rel] = [rel]
+    return groups, [late[n] for n in LATE if n in late]
+
+
+def pytest_step(py: str, paths: list[str], shards: int | None = None) -> tuple[bool, str]:
+    """Run the groups in parallel processes (longest first, by the last run's times),
+    then the timing tests alone. Each process gets -p no:cacheprovider."""
+    groups, timed = pytest_groups(paths)
+    try:
+        times = json.loads(PYTEST_TIMES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        times = {}
+    shards = shards or max(2, min(8, (os.cpu_count() or 4) // 2))
+    order = sorted(groups, key=lambda k: -times.get(k, 10.0))
+    base = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    pending, running, out, new_times, failed = list(order), {}, [], {}, []
+    while pending or running:
+        while pending and len(running) < shards:
+            k = pending.pop(0)
+            log = tempfile.TemporaryFile()  # a file, not a pipe: no buffer to fill
+            proc = subprocess.Popen([*base, *groups[k]], cwd=ROOT, stdout=log,
+                                    stderr=subprocess.STDOUT, env=env)
+            running[k] = (proc, time.perf_counter(), log)
+        for k, (proc, t0, log) in list(running.items()):
+            if proc.poll() is None:
+                continue
+            log.seek(0)
+            text = log.read().decode("utf-8", errors="replace")
+            log.close()
+            new_times[k] = round(time.perf_counter() - t0, 1)
+            if proc.returncode not in (0, 5):  # 5: nothing collected
+                failed.append(k)
+                out.append(f"--- {k}\n{text.rstrip()[-3000:]}")
+            del running[k]
+        time.sleep(0.05)
+    if timed:
+        proc = subprocess.run([*base, *timed], cwd=ROOT, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                              errors="replace", env=env)
+        if proc.returncode != 0:
+            failed.append("timed")
+            out.append(f"--- timed\n{proc.stdout.rstrip()[-3000:]}")
+    PYTEST_TIMES.parent.mkdir(parents=True, exist_ok=True)
+    PYTEST_TIMES.write_text(json.dumps({**times, **new_times}, indent=1), encoding="utf-8")
+    detail = f"{len(groups)} groups in {shards} shards + {len(timed)} timed files"
+    if failed:
+        print("\n".join(out))
+        return False, f"failed: {', '.join(failed)}; {detail}"
+    return True, detail
+
+
 def all_steps() -> list[Step]:
     py = venv_python()
     pytest_paths = ["tools/tests"] + (["tests/python"] if (ROOT / "tests" / "python").is_dir() else [])
@@ -229,42 +307,7 @@ def all_steps() -> list[Step]:
                 "--report",
                 "reports/wasm-size.json",
                 "--no-imports",
-                "--require-export",
-                "fivefold_abi_version",
-                "--require-export",
-                "fivefold_init",
-                "--require-export",
-                "fivefold_settle",
-                "--require-export",
-                "fivefold_param_count",
-                "--require-export",
-                "fivefold_patch_count",
-                "--require-export",
-                "fivefold_param_id_ptr",
-                "--require-export",
-                "fivefold_param_id_len",
-                "--require-export",
-                "fivefold_set",
-                "--require-export",
-                "fivefold_patch_in_ptr",
-                "--require-export",
-                "fivefold_load_patch",
-                "--require-export",
-                "fivefold_note_on",
-                "--require-export",
-                "fivefold_note_off",
-                "--require-export",
-                "fivefold_retune",
-                "--require-export",
-                "fivefold_set_settings",
-                "--require-export",
-                "fivefold_get",
-                "--require-export",
-                "fivefold_setting",
-                "--require-export",
-                "fivefold_out_ptr",
-                "--require-export",
-                "fivefold_process",
+                *(x for name in INST_EXPORTS for x in ("--require-export", name)),
                 "--require-export",
                 "memory",
             ],
@@ -273,7 +316,7 @@ def all_steps() -> list[Step]:
         Step("audition-build", [py, "tools/build_audition.py"]),
         # REPORT.md and its plots from the records (P14.3); commit what it changes.
         Step("report", [py, "tools/make_report.py"]),
-        Step("pytest", [py, "-m", "pytest", "-q", *pytest_paths]),
+        Step("pytest", func=lambda: pytest_step(py, pytest_paths)),
         Step("thresholds", func=threshold_step),
     ]
     if (ROOT / "web" / "package.json").is_file():
@@ -284,7 +327,13 @@ def all_steps() -> list[Step]:
 
 
 def write_summary(results: list[Result]) -> None:
-    lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}"]
+    def git(*a: str) -> str:
+        r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else "?"
+    # The commit and whether the tree was clean, so a verifier can reuse this run.
+    tree = "clean" if git("status", "--porcelain") == "" else "dirty"
+    lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}  "
+             f"commit {git('rev-parse', '--short', 'HEAD')} {tree}"]
     for r in results:
         lines.append(f"{'PASS' if r.ok else 'FAIL'}  {r.name:<11} {r.seconds:6.1f}s  {r.detail}".rstrip())
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)

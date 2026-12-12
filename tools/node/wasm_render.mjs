@@ -19,20 +19,21 @@ const events = JSON.parse(readFileSync(eventsPath, "utf-8"));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.fivefold_abi_version() !== 3) throw new Error("ABI 3 expected");
-if (!x.fivefold_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
-x.fivefold_set_settings(opt.voices, opt.slop, opt.quality, 0, 440, 0, 0);
+if (x.inst_abi_version() !== 4) throw new Error("ABI 4 expected");
+if (!x.inst_init(opt.rate, Number(opt.seed & 0xffffffffn), Number(opt.seed >> 32n))) throw new Error("init");
+new Float32Array(x.memory.buffer, x.inst_settings_in_ptr(), x.inst_setting_count()).set([opt.voices, opt.slop, opt.quality, 0, 440, 0, 0]);
+x.inst_apply_settings();
 const ids = [];
-for (let i = 0; i < x.fivefold_param_count(); i++) {
-  const b = new Uint8Array(x.memory.buffer, x.fivefold_param_id_ptr(i), x.fivefold_param_id_len(i));
+for (let i = 0; i < x.inst_param_count(); i++) {
+  const b = new Uint8Array(x.memory.buffer, x.inst_param_id_ptr(i), x.inst_param_id_len(i));
   ids.push(String.fromCharCode(...b));
 }
 const index = new Map(ids.map((id, i) => [id, i]));
 const num = (v) => (typeof v === "boolean" ? Number(v) : v);
-const patchIn = new Float32Array(x.memory.buffer, x.fivefold_patch_in_ptr(), x.fivefold_patch_count());
+const patchIn = new Float32Array(x.memory.buffer, x.inst_patch_in_ptr(), x.inst_patch_count());
 for (let i = 0; i < patchIn.length; i++) patchIn[i] = num({ ...init, ...patch.params }[ids[i]]);
-if (!x.fivefold_load_patch()) throw new Error("load_patch");
-x.fivefold_settle(opt.settle);
+if (!x.inst_load_patch()) throw new Error("load_patch");
+x.inst_settle(opt.settle);
 
 const evs = events.events;
 const at = (e) => Math.round(e.t * opt.rate);
@@ -43,17 +44,17 @@ let next = 0;
 while (pos < frames) {
   while (next < evs.length && at(evs[next]) <= pos) {
     const e = evs[next++];
-    if (e.type === "note_on") x.fivefold_note_on(e.note, e.velocity ?? 100);
-    else if (e.type === "note_off") x.fivefold_note_off(e.note);
-    else if (e.type === "retune") x.fivefold_retune();
+    if (e.type === "note_on") x.inst_note_on(e.note, e.velocity ?? 100);
+    else if (e.type === "note_off") x.inst_note_off(e.note);
+    else if (e.type === "retune") x.inst_set(index.get("retune"), 1);
     else if (e.type === "set") {
-      if (!x.fivefold_set(index.get(e.id), num(e.value))) throw new Error(`set ${e.id}`);
+      if (!x.inst_set(index.get(e.id), num(e.value))) throw new Error(`set ${e.id}`);
     } else throw new Error(`event type ${e.type}`);
   }
   const untilEvent = next < evs.length ? at(evs[next]) - pos : Infinity;
   const n = Math.min(128, frames - pos, untilEvent);
-  x.fivefold_process(n);
-  out.set(new Float32Array(x.memory.buffer, x.fivefold_out_ptr(), n), pos);
+  x.inst_process(n);
+  out.set(new Float32Array(x.memory.buffer, x.inst_out_ptr(), n), pos);
   pos += n;
 }
 writeFileSync(outPath, Buffer.from(out.buffer));

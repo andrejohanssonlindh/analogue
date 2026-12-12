@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alloc-guard", "crates/dsp", "crates/engine", "crates/render", "crates/wasm"]
+members = ["crates/alloc-guard", "crates/dsp", "crates/engine", "crates/kit", "crates/render", "crates/wasm"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,11 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [workspace.lints.clippy]
 all = "warn"
+
+# Tests run the DSP at audio rates for seconds; unoptimized they took 75 s of the
+# engine suite. Optimized with debug assertions (overflow checks) kept.
+[profile.test]
+opt-level = 2
 
 [profile.release]
 opt-level = 3

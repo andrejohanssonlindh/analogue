@@ -1,34 +1,74 @@
 # CLAUDE.md — standing rules for this repo
 
-Project: browser emulation of a Prophet-5 rev3. Full plan in `PLAN.md`; work queue in `TASKS.md`.
+Project: analog instruments in the browser, built from a shared kit.
+- Instruments: **Fivefold** (a Prophet-5 rev3 emulation; `PLAN.md`, `SPEC.md`).
+  The next instrument is planned in `docs/instruments/kettle/PLAN.md`.
+- Shared parts and the new-instrument recipe: `docs/kit/README.md`.
+- Work queue: `TASKS.md`.
 
-## Start of every session (and after any context compaction)
-1. Read `TASKS.md`, the last 20 lines of `PROGRESS.md`, `BLOCKERS.md`, and the `DECISIONS.md` index.
-2. Read the PLAN.md section for the phase you are about to work in.
+## Start of a session (and after a context compaction)
+1. Read `TASKS.md`, the last 20 lines of `PROGRESS.md`, `BLOCKERS.md` and the `DECISIONS.md` index.
+2. For work on an instrument, read that instrument's PLAN section for the phase. For kit work, read `docs/kit/README.md`.
 3. Pick the first open `[ ]` task whose deps are all `[x]` and that is not tagged `[HUMAN]`.
 
+## Two kinds of task
+- **Model tasks** reproduce a hardware behaviour, such as a filter response, an envelope curve or a tuning error.
+  - They need a measurement or test against the SPEC value first.
+  - Unknown hardware facts are marked `UNVERIFIED` and settled by a DECISIONS entry. Never invent them.
+- **Feature tasks** cover everything else: post-original extras, UI, tooling, kit refactors.
+  - They need tests that prove the behaviour, plus one short DECISIONS entry for the design choice when there is a real choice.
+  - No SPEC work, no hardware citations.
+
 ## Working a task
-- Write or extend the test/measurement first, then the implementation.
-- Done = the task's acceptance criterion passes AND `py -3 tools/check.py` passes. Then:
-  mark `[x]` in TASKS.md, append one line to PROGRESS.md (`YYYY-MM-DD ID result key-metrics`), commit with the task ID in the message.
-- Retry budget: 3 substantially different approaches. Then write diagnostics (what was tried, measured numbers, error output) to BLOCKERS.md, mark `[!]`, move to the next runnable task.
-- New work discovered mid-task: append a new task with a new ID (e.g. `P5.6a`) and correct deps. Never renumber.
+- Write the test or measurement first, then the implementation.
+- While iterating, run only the relevant tests, for example:
+  - `cargo test -p <crate>`
+  - `.venv/Scripts/python -m pytest <file>`
+  - `npm --prefix web run test -- <spec>`
+- Run the full `py -3 tools/check.py` (about 4 min) once per commit, not once per task.
+  - Related tasks may share one commit and one check run.
+  - Commit with the task IDs in the message.
+  - Mark them `[x]` and add one PROGRESS line each: `YYYY-MM-DD ID result key-metrics`.
+- Size tasks so that one sits on the critical path for about 15–45 minutes of work.
+  - Don't split a feature into tasks that can only be tested together.
+- Retry budget: 3 substantially different approaches. Then:
+  - write the diagnostics to BLOCKERS.md (what was tried, the measured numbers, the error output);
+  - mark the task `[!]`;
+  - move on.
+- New work found mid-task gets a new task ID (e.g. `P5.6a`) with correct deps. Never renumber.
 
 ## Hard rules
-- Never loosen a threshold in `tests/thresholds.toml`, skip a test, or regenerate a golden file without a DECISIONS.md entry stating measured values, reason and what was tried first.
-- Never invent hardware facts. Unknown values are marked `UNVERIFIED` in SPEC.md and resolved by a DECISIONS.md entry with a rationale.
+- Never loosen a threshold in `tests/thresholds.toml`, skip a test or regenerate a golden file without a DECISIONS.md entry. The entry states the measured values, the reason and what was tried first.
+  - This rule covers acceptance tests.
+  - Test infrastructure is exempt: parallelism, timeouts, moving a test to its own run, seeding of fuzz streams. Note those changes in the commit message.
+- Never invent hardware facts. Mark unknown values `UNVERIFIED` in the instrument's SPEC.
 - No allocation, locks, logging or I/O inside `process()` paths. The allocation-guard test must stay green.
 - All randomness is seeded. Renders must be reproducible.
-- `spec/controls.json` is the single source of truth for parameters; UI and patch model are generated from it.
-- No "Prophet", "Sequential" or their logos in product name, UI text or artwork. Panel layout may follow the original; styling is our own.
-- Do not commit files from `refs/` (manuals, datasheets) — they are gitignored.
+- Each instrument's `controls.json` is the single source of truth for its parameters. UI and patch model are generated from it.
+- Kit code (`crates/kit`, `crates/dsp`, `web/src/kit`) names no instrument. A difference between instruments becomes an option or a variant, never a branch on the instrument id.
+- No trademarked product or maker names or logos in product names, UI text or artwork. That means no "Prophet", "Sequential", "Moog", "DFAM", "Behringer" or similar.
+  - Panel layout may follow an original.
+  - The styling is our own.
+- Do not commit files from `refs/` (manuals, datasheets). They are gitignored.
 
 ## Human tasks
-- For `[HUMAN]` tasks: prepare everything the user needs (audition page, instructions in the task line), then continue with other runnable work. Do not wait.
-- Stop only when no runnable non-HUMAN task remains. Then write a short summary at the top of PROGRESS.md: what is done, what is blocked, which HUMAN tasks are waiting.
+- For `[HUMAN]` tasks:
+  - prepare everything the user needs (audition page, instructions in the task line);
+  - then continue with other runnable work. Do not wait.
+- Stop only when no runnable non-HUMAN task remains. Then write a short summary at the top of PROGRESS.md:
+  - what is done;
+  - what is blocked;
+  - which HUMAN tasks are waiting.
 
 ## Phase ends
-- Run the `verifier` subagent on the phase. Mark the sign-off task `[x]` only on PASS. On FAIL, add fix tasks for each finding.
+- Run the `verifier` subagent once per phase. Give it:
+  - the base commit;
+  - the mode: hardware or feature.
+- It reuses `reports/check-summary.txt` when that matches HEAD.
+- Mark the sign-off `[x]` on PASS.
+  - Only blocking findings fail a phase.
+  - Non-blocking findings become follow-up tasks; they do not trigger a re-run.
+- A re-run after fixes checks only the failed items.
 
 ## DECISIONS.md entry format
 ```
@@ -37,15 +77,16 @@ Options considered: ...
 Evidence: measured numbers / plots in reports/...
 Choice and reason: ...
 ```
+Feature decisions may be three lines.
 
 ## Commands
 - Python: use `py -3` (the launcher; plain `py` follows `#!/usr/bin/env python3` shebangs to a broken Store alias). `python`/`python3` are not on PATH; inside an activated venv, `python` works.
 - Python env: `py -3 -m venv .venv` then `.venv/Scripts/python -m pip install -r requirements.txt`; analysis code and pytest run with `.venv/Scripts/python`.
-- All checks: `py -3 tools/check.py`
-- Render: `cargo run -p render --release -- --patch <json> --events <json> --out <wav>` (options: `--sample-rate`, `--voices`, `--seed`, `--slop`, `--settle-s`, `--dump-patch`; patch = versioned format, e.g. spec/init_patch.json; events may also be `set` (any control id) and `retune`)
-- Patch model: after editing spec/controls.json run `py -3 tools/gen_patch.py` (writes crates/engine/src/params.rs and spec/init_patch.json; a test fails if they are stale)
-- Web dev server: `npm --prefix web run dev`
-- WASM build: `cargo build -p wasm --target wasm32-unknown-unknown --profile wasm-release` (SIMD via .cargo/config.toml); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
+- All checks: `py -3 tools/check.py`. pytest runs one process per test file in parallel; `cargo test` uses opt-level 2.
+- Render (Fivefold): `cargo run -p render --release -- --patch <json> --events <json> --out <wav>` (options: `--sample-rate`, `--voices`, `--seed`, `--slop`, `--settle-s`, `--dump-patch`; patch = versioned format, e.g. spec/init_patch.json; events may also be `set` (any control id) and `retune`)
+- Patch model: after editing spec/controls.json run `py -3 tools/gen_patch.py` (writes crates/engine/src/params.rs, spec/init_patch.json and web/src/instruments/fivefold/controls.generated.ts; a test fails if they are stale)
+- Web dev server: `npm --prefix web run dev` (lander at `/`, Fivefold at `/fivefold/`)
+- WASM build: `py -3 tools/build_wasm.py` (cargo build `-p wasm --target wasm32-unknown-unknown --profile wasm-release`, SIMD via .cargo/config.toml, copied to web/public/wasm/fivefold.wasm); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`
 - Filter audition renders (web/public/audition/filter/): `.venv/Scripts/python tools/filter_audition.py`
 - Listening page renders (web/public/audition/presets/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (page: web/audition/index.html)
 - WASM real-time factor, alone (check.py step web-cpu): `npm --prefix web run test:cpu`

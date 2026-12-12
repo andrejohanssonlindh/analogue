@@ -21,7 +21,7 @@ async function start(page: Page) {
     (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
       listeners.forEach((f) => f({ data: new Uint8Array(b) }));
   });
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
   await expect(page.locator("#midi-status")).toHaveText("MIDI: Test MIDI input");

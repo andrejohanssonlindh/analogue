@@ -20,7 +20,7 @@ async function drag(page: Page, l: Locator, dy: number, shift = false) {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("./");
+  await page.goto("./fivefold/");
 });
 
 test("vertical drag: 200 px up covers the full range; Shift drags 10x finer", async ({ page }) => {

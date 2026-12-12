@@ -3,6 +3,19 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-12, after the meta tasks M1–M4)
+- Process (M1, D-056):
+  - check.py runs in about 4 min;
+  - the verifier is diff-scoped and fails only on blocking findings;
+  - the stop hook lets a stop through while waiting;
+  - CLAUDE.md splits model tasks from feature tasks.
+- Kit (M2, D-057): shared Rust and web parts, WASM ABI 4, docs/kit/README.md. The lander is at / and Fivefold is at /fivefold/ (M3).
+- Kettle plan (M4): docs/instruments/kettle/PLAN.md, phases K0–K5 in TASKS.md.
+- HUMAN tasks waiting:
+  - K0.0 approve the plan;
+  - K1.1 manual into refs/kettle/;
+  - P14.4, P14.5, P1.8.
+
 ## Run summary (2026-12-12, end of run after P15.5)
 - Phase 15 (post-original extended features, user request): arpeggiator behind
   Settings → Extended features; verifier PASS on the third pass (P15.5). check.py now has
@@ -170,3 +183,7 @@ which HUMAN tasks are waiting. -->
 2026-12-12 P15.5f PASS D-055: cpu real-time factor runs alone in project chromium-cpu after the suite; alone 3.31/3.32/3.36 (min 3.0), was 2.77-2.99 beside 8 workers; check.py all PASS
 2026-12-12 P15.5g PASS D-055 corrected: WASM real-time factor in its own invocation (web/bench, playwright.cpu.config.ts, check.py step web-cpu); 5 suite + web-cpu rounds: suite exit 0 each, factor 3.81/3.80/3.79/3.78/3.77 (min 3.0); check.py all PASS incl. web-cpu
 2026-12-12 P15.5 PASS verifier third pass: Phase 15 signed off (first pass FAIL -> P15.5a-f, second FAIL -> P15.5g); check.py exit 0 x4 web-test+web-cpu, factor 3.77-3.81; fuzz 300 seed 13 0 failures; low notes left: Pinky/Thumb place after a mid-run change (arp.rs build), keys past 16 not re-sounded on arp off (D-053)
+2026-12-12 M1 done: check.py ~4 min (cargo test 125→6 s, pytest 420→153 s), fuzz per-control streams, scoped verifier, stop-hook quiet window, CLAUDE.md rewritten (D-056)
+2026-12-12 M2 done: crates/kit + web/src/kit, WASM ABI 4 (inst_*), Fivefold as first instrument; cargo 199 + web chromium 91 green (D-057)
+2026-12-12 M3 done: lander at /, Fivefold at /fivefold/; lander and Pages tests pass
+2026-12-12 M4 done: Kettle plan (docs/instruments/kettle/PLAN.md), phases K0–K5 in TASKS

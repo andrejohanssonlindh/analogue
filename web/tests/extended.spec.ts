@@ -15,7 +15,7 @@ async function setExtended(page: Page, on: boolean) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 });

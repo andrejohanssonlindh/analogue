@@ -30,7 +30,7 @@ async function play(page: Page, key: string): Promise<number[]> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 });

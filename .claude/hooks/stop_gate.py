@@ -5,15 +5,20 @@ Blocks the stop (decision=block) and names the next task when there is an open,
 non-HUMAN task whose deps are all done. Allows the stop when:
   - no runnable task remains (only done / blocked / HUMAN / waiting-on-deps), or
   - the file .claude/state/PAUSE exists (manual escape hatch), or
-  - the continuation cap is reached (safety limit against endless loops).
+  - the continuation cap is reached (safety limit against endless loops), or
+  - the same next task was named in a block less than QUIET_S seconds ago: Claude is
+    then waiting on background work (a check run, a subagent) that wakes it when done.
+    Blocking every turn while it waits only produced empty turns (Phase 15 review).
 """
 import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 CAP = int(os.environ.get("STOP_GATE_CAP", "300"))
+QUIET_S = int(os.environ.get("STOP_GATE_QUIET_S", "900"))
 
 TASK_RE = re.compile(r"^- \[( |x|X|!)\] (\S+) (.*)$")
 DEPS_RE = re.compile(r"\(deps:\s*([^)]*)\)")
@@ -76,6 +81,14 @@ def main():
     counter.write_text(str(count + 1))
 
     nxt = ready[0]
+    last = state / "last_block"
+    try:
+        last_id, last_t = last.read_text(encoding="utf-8").split("\t")
+        if last_id == nxt["id"] and time.time() - float(last_t) < QUIET_S:
+            return 0
+    except (OSError, ValueError):
+        pass
+    last.write_text(f"{nxt['id']}\t{time.time()}", encoding="utf-8")
     others = ", ".join(t["id"] for t in ready[1:6])
     reason = (f"Runnable tasks remain in TASKS.md. Next: {nxt['id']} {nxt['title']}."
               + (f" Also runnable: {others}." if others else "")

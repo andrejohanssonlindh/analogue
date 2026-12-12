@@ -14,10 +14,10 @@ test("Pages build loads under /analogue/ with no failed requests", async ({ page
   });
   page.on("pageerror", (e) => consoleErrors.push(e.message));
 
-  const response = await page.goto("./");
+  const response = await page.goto("./fivefold/");
   expect(response?.status()).toBe(200);
   await isolated(page).toBe(true); // after the service worker's one reload (P10.8)
-  expect(new URL(page.url()).pathname).toBe("/analogue/");
+  expect(new URL(page.url()).pathname).toBe("/analogue/fivefold/");
   await expect(page).toHaveTitle("Fivefold");
   await expect(page.getByRole("heading", { name: "Fivefold" })).toBeVisible();
 
@@ -60,7 +60,7 @@ async function startAndPlay(page: import("@playwright/test").Page): Promise<numb
 test("service worker makes the Pages build cross-origin isolated; audio uses shared memory", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await isolated(page).toBe(true);
   await expect(page.getByText("shared-memory audio path available")).toBeVisible();
   expect(await startAndPlay(page)).toBeGreaterThan(0.01);
@@ -71,7 +71,7 @@ test("service worker makes the Pages build cross-origin isolated; audio uses sha
 test.describe("service workers blocked", () => {
   test.use({ serviceWorkers: "block" });
   test("the Pages build stays unisolated and plays through the message-port fallback", async ({ page }) => {
-    await page.goto("./");
+    await page.goto("./fivefold/");
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false);
     await expect(page.getByText("message-port audio path")).toBeVisible();
@@ -127,4 +127,13 @@ test("listening page under /analogue/audition/ serves every render", async ({ pa
     expect(new URL(src).pathname.startsWith("/analogue/audition/presets/")).toBe(true);
     expect((await request.get(src)).status(), src).toBe(200);
   }
+});
+
+test("the lander lists the instruments and opens Fivefold under the base path", async ({ page }) => {
+  const res = await page.goto("./");
+  expect(res?.status()).toBe(200);
+  const card = page.getByRole("list", { name: "Instruments" }).getByRole("listitem").filter({ hasText: "Fivefold" });
+  await card.getByRole("link", { name: /Fivefold/ }).click();
+  await expect(page).toHaveURL(/\/analogue\/fivefold\/$/);
+  await expect(page.getByRole("heading", { name: "Fivefold" })).toBeVisible();
 });

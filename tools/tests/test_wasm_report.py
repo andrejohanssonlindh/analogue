@@ -51,10 +51,10 @@ def test_leb_multibyte_roundtrip():
 
 
 def test_reads_features_and_exports():
-    wasm = module(export_section("memory", "fivefold_abi_version"), features_section("simd128", "mutable-globals"))
+    wasm = module(export_section("memory", "inst_abi_version"), features_section("simd128", "mutable-globals"))
     info = wasm_report.inspect(wasm)
     assert info["target_features"] == ["mutable-globals", "simd128"]
-    assert info["exports"] == ["fivefold_abi_version", "memory"]
+    assert info["exports"] == ["inst_abi_version", "memory"]
     assert info["bytes"] == len(wasm)
 
 
@@ -71,14 +71,14 @@ def test_truncated_section_is_an_error():
 
 def test_check_requires_simd_and_exports(tmp_path):
     good = tmp_path / "good.wasm"
-    good.write_bytes(module(export_section("fivefold_abi_version"), features_section("simd128")))
+    good.write_bytes(module(export_section("inst_abi_version"), features_section("simd128")))
     bad = tmp_path / "bad.wasm"
-    bad.write_bytes(module(export_section("fivefold_abi_version")))
+    bad.write_bytes(module(export_section("inst_abi_version")))
 
     report = tmp_path / "r.json"
-    assert wasm_report.main([str(good), "--report", str(report), "--require-export", "fivefold_abi_version"]) == 0
+    assert wasm_report.main([str(good), "--report", str(report), "--require-export", "inst_abi_version"]) == 0
     assert json.loads(report.read_text())["simd128"] is True
-    assert wasm_report.main([str(bad), "--report", str(report), "--require-export", "fivefold_abi_version"]) == 1
+    assert wasm_report.main([str(bad), "--report", str(report), "--require-export", "inst_abi_version"]) == 1
     assert wasm_report.main([str(good), "--report", str(report), "--require-export", "missing_fn"]) == 1
 
 

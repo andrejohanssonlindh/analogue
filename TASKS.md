@@ -172,6 +172,49 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] P15.5g WASM real-time factor measured in its own Playwright invocation (web/bench, playwright.cpu.config.ts, check.py step web-cpu); D-055 corrected (verifier P15.5 second pass: 2.99/3.01/3.05 inside the run, 3.77-3.83 alone) (deps: P15.5f) — 5 consecutive suite + web-cpu rounds each >= 3.0, values logged
 - [x] P15.5 Phase 15 verifier sign-off (deps: P15.1, P15.2, P15.3, P15.4, P15.5a, P15.5b, P15.5c, P15.5d, P15.5e, P15.5f, P15.5g) — verifier PASS logged
 
+## Meta — process and kit (user request 2026-12-12)
+- [x] M1 Lighter process: check.py about 4 min (parallel pytest, test opt-level 2), fuzz streams per control, scoped verifier, stop-hook quiet window, CLAUDE.md model/feature tasks (D-056) (deps: P15.5) — cargo test 125 s → 6 s; pytest 420 s → 153 s
+- [x] M2 Instrument kit: crates/kit (Instrument trait, export_wasm! ABI 4, alloc, arp), web/src/kit + web/src/instruments/fivefold, docs/kit/README.md (D-057) (deps: M1) — Fivefold suites green unchanged
+- [x] M3 Lander at /, Fivefold at /fivefold/ (deps: M2) — lander.spec.ts and pages.spec.ts pass
+- [x] M4 Kettle plan: docs/instruments/kettle/PLAN.md, phases K0–K5 below (deps: M2) — plan written from cited sources
+
+## Kettle — Phase K0: kit prerequisites (feature; docs/instruments/kettle/PLAN.md §4)
+- [ ] K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (deps: M4) — user says go
+- [ ] K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs byte-identical (deps: M2, K0.0) — test: Fivefold outputs unchanged, a two-control test spec generates all three files
+- [ ] K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (deps: K0.1) — Fivefold renders bit-identical to before; parity test parametrized
+- [ ] K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (deps: M3, K0.0) — suite green for Fivefold through the parametrized specs
+- [ ] K0.4 Phase K0 verifier sign-off, feature mode (deps: K0.1, K0.2, K0.3) — verifier PASS logged
+
+## Kettle — Phase K1: spec (model)
+- [ ] K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (deps: M4) — files present
+- [ ] K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (deps: K0.1) — controls lint passes for kettle
+- [ ] K1.3 Phase K1 verifier sign-off, hardware mode (deps: K1.2) — verifier PASS logged
+
+## Kettle — Phase K2: voice (model)
+- [ ] K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (deps: K1.2) — slope 24±1.5 dB/oct; LP self-osc sine THD < 3 %; HP self-osc per spec/D-entry; alias < −60 dBFS at 4x; fuzz-stable
+- [ ] K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (deps: K1.2) — tracking < 5 cents over 6 oct at slop 0; FM depth 0 exact; pink slope −3±0.5 dB/oct
+- [ ] K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (deps: K1.2) — decay times ±10 % of spec; velocity 0 silent
+- [ ] K2.4 crates/kettle engine + kit::Instrument + WASM crate (deps: K2.1, K2.2, K2.3, K0.2) — render CLI hit; allocation guard green; WASM real-time factor ≥ 10
+- [ ] K2.5 Phase K2 verifier sign-off, hardware mode (deps: K2.4) — verifier PASS logged
+
+## Kettle — Phase K3: sequencer and clock
+- [ ] K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (deps: K2.4) — steps on the grid ±1 sample at 120 BPM and at 700 Hz
+- [ ] K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (deps: K3.1) — scripted 24 ppqn clock: steps on expected ticks for every SCALE
+- [ ] K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (deps: K3.1) — engine and Playwright tests
+- [ ] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
+
+## Kettle — Phase K4: patch bay (feature, kit)
+- [ ] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
+- [ ] K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (deps: K4.1, K5.1) — Playwright desktop and phone; patch round trip
+- [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
+
+## Kettle — Phase K5: page, presets, ship
+- [ ] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (deps: K3.1, K0.3) — generic UI specs green for Kettle
+- [ ] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
+- [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
+- [ ] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output
+- [ ] K5.5 Kettle verifier sign-off (deps: K5.1, K5.2, K4.3, K3.4) — verifier PASS logged
+
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
 - [x] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio

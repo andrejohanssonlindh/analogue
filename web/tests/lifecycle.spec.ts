@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function startAt(page: Page, rate: number) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`./?rate=${rate}`);
+  await page.goto(`./fivefold/?rate=${rate}`);
   const status = page.locator("#audio-status");
   await expect(status).toHaveText("Audio: off");
   await page.getByRole("button", { name: "Start audio" }).click();
@@ -40,7 +40,7 @@ for (const rate of [44_100, 48_000, 96_000]) {
 }
 
 test("context does not start without a gesture", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.fivefoldRuntime.ctx)).toBeUndefined();
   await expect(page.locator("#audio-status")).toHaveText("Audio: off");

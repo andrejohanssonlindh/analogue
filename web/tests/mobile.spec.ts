@@ -36,7 +36,7 @@ for (const vp of MOBILE) {
     const ext = extended ? " (extended features on)" : "";
     test(`sections are swipe pages with a section strip${ext}`, async ({ page }) => {
       if (extended) await page.addInitScript(() => localStorage.setItem("fivefold.extended.v1", "true"));
-      await page.goto("./");
+      await page.goto("./fivefold/");
       const panel = page.locator(".panel");
       await expect(panel).toHaveCSS("scroll-snap-type", /x mandatory/);
       const nav = page.getByRole("navigation", { name: "Panel sections" });
@@ -67,7 +67,7 @@ for (const vp of MOBILE) {
 
     test(`every touch target is at least 44 px${ext}`, async ({ page }) => {
       if (extended) await page.addInitScript(() => localStorage.setItem("fivefold.extended.v1", "true"));
-      await page.goto("./");
+      await page.goto("./fivefold/");
       const sections = page.locator(".panel-section:visible"); // extended panes are hidden (P15.4)
       const bad = new Set<string>();
       for (const s of await sections.all()) {
@@ -79,7 +79,7 @@ for (const vp of MOBILE) {
     }
 
     test("keyboard strip: octave shift, every key at least 44 px wide", async ({ page }) => {
-      await page.goto("./");
+      await page.goto("./fivefold/");
       const keys = page.locator(".osk-key");
       const first = Number(await keys.first().getAttribute("data-note"));
       expect(first % 12).toBe(0);
@@ -94,7 +94,7 @@ for (const vp of MOBILE) {
 
     if (vp.name === "landscape") {
       test("landscape: the panel page and the keyboard fit on one screen", async ({ page }) => {
-        await page.goto("./");
+        await page.goto("./fivefold/");
         const panel = (await page.locator(".panel").boundingBox())!;
         const kb = (await page.locator(".osk").boundingBox())!;
         expect(panel.y).toBeGreaterThanOrEqual(0);
@@ -110,14 +110,14 @@ test("prototype measurement: zoom-to-fit vs swipe pages (D-049)", async ({ page 
   for (const vp of MOBILE) {
     // Zoom/pan prototype: the desktop panel laid out at 1440 px, scaled to fit the width.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("./");
+    await page.goto("./fivefold/");
     const natural = (await page.locator(".panel").boundingBox())!;
     const knob = (await page.locator('[data-control="filter_cutoff"] svg').boundingBox())!;
     const toggle = (await page.locator('[data-control="osc_a_saw"]').boundingBox())!;
     const scale = vp.width / natural.width;
     // Swipe pages: measured in the real mobile layout.
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto("./");
+    await page.goto("./fivefold/");
     const mKnob = (await page.locator('[data-control="filter_cutoff"] svg').boundingBox())!;
     const mToggle = (await page.locator('[data-control="osc_a_saw"]').boundingBox())!;
     result[`${vp.width}x${vp.height}`] = {

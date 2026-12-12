@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 test("CPU meter reports load while playing", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
   await page.evaluate(() => window.fivefoldInput.router.on(57, 100, "screen"));

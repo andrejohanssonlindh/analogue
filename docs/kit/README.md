@@ -1,0 +1,124 @@
+# The instrument kit
+
+Parts for building another instrument without rebuilding the host, the UI or the tests.
+Fivefold, the polysynth at `/fivefold/`, is the first instrument built from these parts
+and the reference for every recipe below.
+
+The layout:
+
+```
+crates/dsp/            DSP blocks, no_std, no allocation (Rust)
+crates/kit/            instrument-neutral engine parts + the WASM ABI (Rust)
+crates/engine/         Fivefold's engine (voices, params.rs generated from spec/controls.json)
+crates/wasm/           Fivefold's WASM module: one line, kit::export_wasm!(engine::Engine)
+web/src/kit/           the browser host and UI, instrument-neutral (TypeScript)
+web/src/instruments/fivefold/   Fivefold's page code: definition, settings, panel CSS, audition pages
+web/src/lander/        the front page (instrument picker)
+web/<id>/index.html    one page per instrument
+```
+
+## 1. What you can take
+
+### Rust: `crates/kit`
+
+| Part | What it is | Variants / extension points |
+|---|---|---|
+| `Instrument` trait (`instrument.rs`) | The contract a WASM host drives: `new(rate, seed)`, parameters by index (`param_id`, `set`, `get`, `load_patch`), notes, a settings array (`SETTINGS` names), `process(&mut [f32])` mono out. | Implement it for any engine. Action controls (buttons such as Retune) are parameters set to 1. |
+| `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 4) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
+| `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
+| `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
+
+### Rust: `crates/dsp`
+
+Blocks modelled on specific chips. Each module's header says which circuit it models and
+names its DECISIONS entries. They take volts and seconds, not 0..1, so they compose like
+the circuit does.
+
+| Module | Block |
+|---|---|
+| `osc`, `blosc`, `blep`, `minblep_table` | CEM3340-style oscillator: saw, triangle, pulse; band-limited with BLEP/BLAMP or minBLEP; through-zero FM break points |
+| `expconv`, `pitch`, `drift` | 1 V/oct exponential converter with tracking error; pitch CV summing; slow drift |
+| `filter`, `filter_cv`, `oversample` | 4-pole OTA ladder (linear and nonlinear, `NlLadder4xN` for SIMD voices); cutoff control law; 2x/4x halfband oversampling |
+| `env` | CEM3310-style ADSR (RC segments) |
+| `vca`, `mixer`, `output` | OTA VCA, per-voice mixer, output stage |
+| `lfo`, `noise`, `rng` | LFO, seeded white noise, seeded RNG (xoshiro128++), random walk, tolerance profiles |
+| `smooth`, `perf`, `denormal`, `fastmath` | parameter smoothing (with stepped mode), glide and bend, denormal flush, fast exp2/tanh/tan with measured error |
+| `pmod`, `wmod` | Fivefold's modulation buses (instrument-specific, examples to copy) |
+
+A new instrument whose circuit differs (another filter topology, a VCO with a different
+core) adds a module here next to the existing one. It does not change the existing one: Fivefold's
+tests and goldens pin its behaviour.
+
+### Web: `web/src/kit`
+
+Every kit module reads the page's instrument from `kit/instrument.ts`. The entry module
+registers it first with `useInstrument(def)`.
+
+| Module | What it does | Needs from the instrument |
+|---|---|---|
+| `instrument.ts` | `InstrumentDef`: id, name, controls, sections, `wasmUrl()`, settings codec, factory programs; `storageKey(name)` | — |
+| `audio/runtime.ts` | `AudioRuntime<S>`: AudioContext lifecycle (gesture start, iOS unlock, resume), meter, CPU fallback | `settings.defaults`, `settings.lower` (optional) |
+| `audio/synth.ts`, `audio/ring.ts`, `worklet/processor.ts` | the AudioWorklet host of any ABI 4 module: SharedArrayBuffer event ring or message-port fallback, `set`, `noteOn/Off`, `action(id)`, `setSettings`, `debug()` | `wasmUrl()`, `settings.encode/decode` |
+| `audio/fallback.ts` | `QualityGovernor`: lowers settings when the CPU meter stays over budget | `settings.lower` |
+| `app/coi.ts` | cross-origin isolation through a service worker (for GitHub Pages) | — |
+| `input/notes.ts`, `keyboard.ts`, `keymap.ts`, `midi.ts` | note routing, computer keyboard with a learnable key map, on-screen key strip, Web MIDI in (notes, pitch bend, CC1 mod wheel, CC64 footswitch, all-notes-off, channel filter) | — |
+| `programs/patch.ts`, `programs/store.ts` | versioned patch format `<id>-patch`, validation and snapping; user programs in localStorage, factory programs read-only | `controls`, `factory()` |
+| `ui/panel.ts` + `panel.css` | the front panel from the control table: knobs, switches, wheels, buttons; sections; swipe pages on phones; readouts | `controls`, `sections` |
+| `ui/format.ts` | readouts in physical units from each control's value curve | unit strings (below) |
+| `ui/programs.ts` | program list: search, load, save, rename, import/export | — |
+| `ui/settings.ts` | the settings sheet (dialog, storage, Reset) | a `SettingsForm<S>`: field HTML, `read`, `show` |
+| `ui/keymap.ts`, `ui/extended.ts` | key map editor; Extended features toggle (shows sections marked `extended`) | — |
+
+**Readout units** (`ui/format.ts`): `Hz`, `s`, `semitones`, `semitones above …`, `octaves…`,
+`octaves per second…`, `% duty`, `gain`, `level`, `normalised`, `fraction…`, `wheel…`,
+`noise fraction…`, `arp pattern`, `note division`, `octave span`, `BPM`, `% of step`,
+`% swing`. A new unit is one more line in `formatValue`.
+
+**Control kinds** (`ui/panel.ts`): `knob`, `switch`, `wheel`, `pedal`, `button`. Variants:
+a new kind is a new `build` branch in `Panel`. Sequencer step rows, for example, would be
+a section whose controls are knobs. A widget that is not a control (a step-position
+light) belongs in the instrument's page code.
+
+### Tests you get for free
+
+- `web/tests/panel.spec.ts`: every control in the table is on the panel with its role and label.
+  It also checks there are no protected names.
+- `web/tests/a11y.spec.ts`, `mobile.spec.ts`, `settings.spec.ts`, `programs.spec.ts`:
+  these run against `./fivefold/`. To cover a new instrument, copy them and point them at its page.
+- `crates/kit` unit tests: the allocator, the arp, the `export_wasm!` macro (through `crates/wasm`).
+- `tools/fuzz.py`: random patches, settings and live events against the render CLI,
+  checking for NaN, DC and runaway output. Each control draws its own random stream,
+  so adding a control does not change the other values of a case.
+
+## 2. Recipe: a new instrument
+
+Each step is small. The order keeps something playable from step 3 on.
+
+1. **Spec.** Write `spec/<id>/controls.json` with the same schema as `spec/controls.json`
+   (sections, controls with `panel` range, `value` curve, `scope`, `programmable`).
+   Mark unknown hardware facts `UNVERIFIED` and decide them in DECISIONS.md.
+2. **Engine crate.** Add `crates/<id>/`, which depends on `dsp` and `kit`. Generate its
+   parameter table from its controls.json (`tools/gen_patch.py` writes Fivefold's;
+   give it the instrument's paths). Implement `kit::Instrument`.
+3. **WASM crate.** Add `crates/<id>-wasm/` with `kit::export_wasm!(<id>::Engine);` and
+   build it to `web/public/wasm/<id>.wasm`. `crates/wasm/` is the template, with its
+   five ABI tests.
+4. **Page.** Create `web/<id>/index.html`, `web/src/instruments/<id>/instrument.ts`
+   (`useInstrument({...})`), `settings.ts` (an `EngineSettings` codec and a `SettingsForm`),
+   `main.ts` (copy Fivefold's and drop what the instrument has no use for) and
+   `<id>.css` (the panel grid). Add the page to `vite.config.ts` inputs and an entry to
+   `web/src/lander/instruments.ts`.
+5. **Tests.** Write unit tests in the engine crate (the behaviour the spec names),
+   and copy `panel.spec.ts` and `settings.spec.ts` against the new page. Add one
+   render-based measurement per acceptance criterion that needs audio.
+6. **Presets** (optional): `presets/<id>/…`, returned by `factory()`.
+
+## 3. Rules that keep the kit reusable
+
+- Kit code names no instrument. Instrument facts (settings, units, presets, panel CSS)
+  live in `instruments/<id>/` or the instrument's crate.
+- Change a kit part in a way that keeps every instrument's tests green; if an
+  instrument needs different behaviour, add an option or a variant (a new module, a
+  new `Pattern`, a new control kind), never a branch on the instrument id.
+- The WASM ABI is shared: export changes bump `ABI_VERSION` in both
+  `crates/kit/src/instrument_wasm.rs` and `web/src/kit/worklet/processor.ts`.

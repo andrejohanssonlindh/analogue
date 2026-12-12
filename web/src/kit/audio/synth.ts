@@ -1,0 +1,187 @@
+// P10.2: main-thread handle on the engine running in an AudioWorklet.
+//
+// Mode "sab": events go through a SharedArrayBuffer ring (needs crossOriginIsolated).
+// Mode "message": events are posted over the MessagePort and queued by the worklet.
+// "auto" picks "sab" when the page is isolated. The same API in both modes.
+
+import workletUrl from "../worklet/processor.ts?worker&url";
+import { instrument } from "../instrument";
+import { EventKind, EventRing, ringBytes } from "./ring";
+import type { MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
+
+export type Mode = "sab" | "message";
+
+export interface SynthOptions {
+  mode?: Mode | "auto";
+  /** URL of the engine module (default: the registered instrument's wasmUrl()). */
+  wasmUrl?: string;
+  /** Module bytes, if already fetched (skips the fetch). */
+  wasmBytes?: ArrayBuffer;
+  seed?: bigint;
+  /** Power-on warm-up, seconds (D-039). */
+  settleSeconds?: number;
+}
+
+const loadedContexts = new WeakSet<BaseAudioContext>();
+
+/** The host side of an instrument's engine; `S` is its settings type. */
+export class Synth<S = unknown> {
+  private readonly index: Map<string, number>;
+  private readonly ring?: EventRing;
+  private pendingAcks: ((r: PortReply) => void)[] = [];
+  /** Latest CPU meter report from the worklet (P10.5). */
+  meter?: MeterReport;
+  onMeter?: (m: MeterReport) => void;
+
+  private constructor(
+    readonly node: AudioWorkletNode,
+    readonly mode: Mode,
+    readonly params: readonly string[],
+    readonly patchCount: number,
+    ring: SharedArrayBuffer | undefined,
+    /** The worklet's clock for the CPU meter: "performance" (sub-ms) or "date" (1 ms). */
+    readonly timer: string = "performance",
+  ) {
+    this.index = new Map(params.map((id, i) => [id, i]));
+    if (ring) this.ring = new EventRing(ring);
+    node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
+      const r = e.data;
+      if (r.type === "meter") {
+        this.meter = r;
+        this.onMeter?.(r);
+        return;
+      }
+      if (r.type === "error") console.error(`${instrument().id} worklet: ${r.message}`);
+      this.pendingAcks.shift()?.(r);
+    };
+  }
+
+  static async create<S = unknown>(ctx: BaseAudioContext, opts: SynthOptions = {}): Promise<Synth<S>> {
+    const want = opts.mode ?? "auto";
+    const canShare = globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === "function";
+    if (want === "sab" && !canShare) throw new Error("SAB mode needs a cross-origin isolated page");
+    const mode: Mode = want === "auto" ? (canShare ? "sab" : "message") : want;
+    const wasm =
+      opts.wasmBytes ??
+      (await (await fetch(opts.wasmUrl ?? instrument().wasmUrl())).arrayBuffer());
+    if (!loadedContexts.has(ctx)) {
+      await ctx.audioWorklet.addModule(workletUrl);
+      loadedContexts.add(ctx);
+    }
+    const ring = mode === "sab" ? new SharedArrayBuffer(ringBytes()) : undefined;
+    const seed = opts.seed ?? 0x5eedf1e5n;
+    const processorOptions: ProcessorOptions = {
+      wasm,
+      ring,
+      seedLo: Number(seed & 0xffffffffn),
+      seedHi: Number((seed >> 32n) & 0xffffffffn),
+      settleSeconds: opts.settleSeconds ?? 1.0,
+    };
+    const node = new AudioWorkletNode(ctx, "kit-instrument", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      processorOptions,
+    });
+    const ready = await new Promise<PortReply>((resolve, reject) => {
+      node.onprocessorerror = () => reject(new Error("worklet failed to start"));
+      node.port.onmessage = (e: MessageEvent<PortReply | MeterReport>) => {
+        if (e.data.type !== "meter") resolve(e.data);
+      };
+    });
+    if (ready.type !== "ready") throw new Error(`worklet: ${ready.type === "error" ? ready.message : ready.type}`);
+    return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
+  }
+
+  /** Index of a controls.json id (or an action such as "retune"); throws if unknown. */
+  indexOf(id: string): number {
+    const i = this.index.get(id);
+    if (i === undefined) throw new Error(`unknown control ${id}`);
+    return i;
+  }
+
+  set(id: string, value: number | boolean): void {
+    this.event(EventKind.Set, this.indexOf(id), typeof value === "boolean" ? Number(value) : value);
+  }
+
+  noteOn(note: number, velocity = 100): void {
+    this.event(EventKind.NoteOn, note, velocity);
+  }
+
+  noteOff(note: number): void {
+    this.event(EventKind.NoteOff, note, 0);
+  }
+
+  /** Run an action control (a button such as "retune"). */
+  action(id: string): void {
+    this.event(EventKind.Action, this.indexOf(id), 0);
+  }
+
+  retune(): void {
+    this.action("retune");
+  }
+
+  /** Program change: values in controls.json patch order (`params.slice(0, patchCount)`). */
+  loadPatch(values: Float32Array): Promise<void> {
+    if (values.length !== this.patchCount) throw new Error(`expected ${this.patchCount} values`);
+    return this.command({ type: "patch", values });
+  }
+
+  /** Program change from a {id: value} map; missing ids keep their current value. */
+  loadPatchParams(params: Record<string, number | boolean>, base: Float32Array): Promise<void> {
+    const values = base.slice();
+    for (const [id, v] of Object.entries(params)) {
+      const i = this.indexOf(id);
+      if (i >= this.patchCount) throw new Error(`${id} is not a programmable control`);
+      values[i] = typeof v === "boolean" ? Number(v) : v;
+    }
+    return this.loadPatch(values);
+  }
+
+  setSettings(s: S): Promise<void> {
+    return this.command({ type: "settings", values: instrument<S>().settings.encode(s) });
+  }
+
+  /** Debug hook (P11.4/P11.7): the engine's current control values by id (actions
+   * omitted) and its settings after clamping. */
+  debug(): Promise<{ values: Record<string, number>; settings: S }> {
+    return new Promise((resolve, reject) => {
+      this.pendingAcks.push((r) => {
+        if (r.type !== "debug") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
+        const values: Record<string, number> = {};
+        r.values.forEach((v, i) => {
+          if (!Number.isNaN(v)) values[this.params[i]] = v;
+        });
+        resolve({ values, settings: instrument<S>().settings.decode(r.settings) });
+      });
+      this.node.port.postMessage({ type: "debug" } satisfies PortCommand);
+    });
+  }
+
+  /** Test aid (P13.4): make every quantum take at least `ms` (simulated slow device). */
+  burn(ms: number): Promise<void> {
+    return this.command({ type: "burn", ms });
+  }
+
+  /** Resolves when the worklet has taken every event sent so far (message mode), or at
+   * once (SAB mode: events are in shared memory already). */
+  flush(): Promise<void> {
+    return this.mode === "sab" ? Promise.resolve() : this.command({ type: "events", records: new Float32Array(0), count: 0 });
+  }
+
+  private event(kind: EventKind, a: number, b: number): void {
+    if (this.ring) {
+      if (!this.ring.push(kind, a, b)) console.warn("kit: event ring full, event dropped");
+      return;
+    }
+    const records = new Float32Array([kind, a, b]);
+    void this.command({ type: "events", records, count: 1 });
+  }
+
+  private command(c: PortCommand): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.pendingAcks.push((r) => (r.type === "error" ? reject(new Error(r.message)) : resolve()));
+      this.node.port.postMessage(c);
+    });
+  }
+}

@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 engine = { path = "../engine" }
+kit = { path = "../kit" }
 
 [lints]
 workspace = true

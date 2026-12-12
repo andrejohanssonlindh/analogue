@@ -13,7 +13,7 @@ const valueOf = (page: Page, id: string) => page.locator(`[data-control="${id}"]
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 });

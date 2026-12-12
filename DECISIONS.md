@@ -61,6 +61,8 @@ and golden-file regenerations need an entry here first.
 - D-053 Extended (post-original) features behind a setting; the arpeggiator (P15.1)
 - D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3)
 - D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g)
+- D-056 Lighter process: check once per commit, faster checks, scoped verifier (meta, 2026-12-12)
+- D-057 Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12)
 
 ---
 
@@ -1778,3 +1780,56 @@ its own config (web/playwright.cpu.config.ts: one worker, the dev server only), 
 `npm --prefix web run test:cpu` in check.py step web-cpu after web-test. The main run no
 longer contains it; tests/cpu.spec.ts keeps the CPU-meter test. Measured values for five
 consecutive suite + web-cpu rounds are in PROGRESS (P15.5g).
+
+## D-056 Lighter process: check once per commit, faster checks, scoped verifier (meta, 2026-12-12)
+Options considered: keep the rules and only speed up check.py; speed up check.py and
+change the rules that made a small feature cost two hours.
+Evidence: the arpeggiator (Phase 15) took about 2 h of wall time, from 15:35 to 17:37.
+- About 45 min went on implementation. That includes about 20 min on a fuzz detour: adding controls
+  reshuffled every random fuzz case and surfaced an old DC case.
+- About 75 min went on verification:
+  - the full check.py ran 4 times by hand and 3 more times inside 3 verifier passes, at about 11 min each;
+  - the verifier failed the phase on non-blocking nits;
+  - the Stop hook forced an empty turn while background runs were going.
+- Measured before → after (this machine):
+  - `cargo test` 125 s → 6 s (`[profile.test] opt-level = 2`; the engine tests are DSP-heavy);
+  - pytest about 420 s serial → 153 s (one process per file, 8 at a time; the 4 CPU-timing
+    files run serially afterwards so their timings stay alone).
+Choice and reason: both.
+- check.py:
+  - parallel pytest;
+  - optimised test profile;
+  - the summary records the commit and whether the tree was clean.
+- fuzz.py: each control draws from its own stream (`Random(f"{seed}:{name}")`), so a new
+  control does not change the other values of existing cases. A test pins this.
+- Verifier:
+  - diff-scoped, 10-minute budget;
+  - reuses the check summary when it matches HEAD;
+  - only blocking findings fail;
+  - a re-run checks only the failed items.
+- Stop hook: lets a stop through when the same next task was named less than 15 min ago.
+- CLAUDE.md:
+  - model vs feature tasks;
+  - targeted tests while iterating, the full check once per commit;
+  - task sizing;
+  - test-infrastructure changes need no DECISIONS entry. Acceptance thresholds, tests and goldens still do.
+
+## D-057 Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12)
+Options considered:
+1. Copy Fivefold per new instrument.
+2. A kit with an instrument interface, where Fivefold is the first user.
+Evidence: Fivefold's tests unchanged and green after the move:
+- cargo test: 199;
+- web Chromium suite: 91;
+- WASM parity: pytest test_p10_parity.
+Choice and reason: 2.
+- `crates/kit`:
+  - the `Instrument` trait;
+  - `export_wasm!`, which generates the `inst_*` exports. This is ABI 4: settings go in as an f32 array, and actions such as retune are set to 1;
+  - the voice allocator and the arpeggiator, moved from the engine.
+- `web/src/kit` holds the host, worklet, input, programs and UI. They read an `InstrumentDef` that
+  the page registers; instrument facts live in `web/src/instruments/<id>/`.
+- The site root is a lander. Fivefold moved to `/fivefold/`.
+- Storage keys stay `fivefold.*`, so saved programs, settings and key maps survive.
+- Catalogue and recipe: docs/kit/README.md.
+

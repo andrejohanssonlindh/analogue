@@ -1,0 +1,192 @@
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 4).
+//!
+//! One engine per module instance (one per AudioWorklet), static buffers in linear
+//! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
+//! uses these names for every instrument:
+//! - `inst_abi_version()`, `inst_init(rate, seed_lo, seed_hi)` (1 = ok), `inst_settle(s)`
+//! - `inst_param_count()`, `inst_patch_count()`, `inst_param_id_ptr(i)` / `_len(i)`
+//! - `inst_set(i, v)` (1 = applied), `inst_get(i)` (NaN for actions)
+//! - `inst_patch_in_ptr()` + `inst_load_patch()` (program change; 0 if a value is not
+//!   finite, nothing changed)
+//! - `inst_note_on(note, velocity)`, `inst_note_off(note)`
+//! - `inst_setting_count()`, `inst_settings_in_ptr()` + `inst_apply_settings()`,
+//!   `inst_setting(k)`
+//! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
+
+/// ABI version of `export_wasm!`; bumped when the exports change.
+pub const ABI_VERSION: u32 = 4;
+/// Frames per `inst_process` call at most (one Web Audio render quantum).
+pub const MAX_FRAMES: usize = 128;
+/// Most global settings an instrument may have.
+pub const MAX_SETTINGS: usize = 16;
+
+/// Generate the WASM exports for an engine type implementing [`crate::Instrument`].
+/// Use once, in the instrument's `cdylib` crate: `kit::export_wasm!(engine::Engine);`
+#[macro_export]
+macro_rules! export_wasm {
+    ($ty:ty) => {
+        mod __kit_wasm {
+            use super::*;
+            use core::cell::UnsafeCell;
+
+            const NP: usize = <$ty as $crate::Instrument>::PATCH_COUNT;
+            const NS: usize = <$ty as $crate::Instrument>::SETTINGS.len();
+            const _: () = assert!(NS <= $crate::instrument_wasm::MAX_SETTINGS);
+            const MAXF: usize = $crate::instrument_wasm::MAX_FRAMES;
+
+            pub struct State {
+                pub engine: Option<$ty>,
+                pub out: [f32; MAXF],
+                pub patch_in: [f32; NP],
+                pub settings_in: [f32; NS],
+            }
+            struct Global(UnsafeCell<State>);
+            // SAFETY: one instance per module instance, called from one thread (the audio
+            // thread); native tests serialise access.
+            unsafe impl Sync for Global {}
+            static STATE: Global = Global(UnsafeCell::new(State {
+                engine: None,
+                out: [0.0; MAXF],
+                patch_in: [0.0; NP],
+                settings_in: [0.0; NS],
+            }));
+
+            #[inline]
+            #[allow(clippy::mut_from_ref)]
+            pub fn state() -> &'static mut State {
+                // SAFETY: see `Global`; no reference outlives a single exported call.
+                unsafe { &mut *STATE.0.get() }
+            }
+            #[inline]
+            fn with<R>(default: R, f: impl FnOnce(&mut $ty) -> R) -> R {
+                match state().engine.as_mut() {
+                    Some(e) => f(e),
+                    None => default,
+                }
+            }
+            fn id(i: u32) -> Option<&'static str> {
+                <$ty as $crate::Instrument>::param_id(i as usize)
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_abi_version() -> u32 {
+                $crate::instrument_wasm::ABI_VERSION
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_init(rate: f32, seed_lo: u32, seed_hi: u32) -> u32 {
+                let seed = (u64::from(seed_hi) << 32) | u64::from(seed_lo);
+                let s = state();
+                s.engine = <$ty as $crate::Instrument>::new(rate, seed);
+                s.out = [0.0; MAXF];
+                u32::from(s.engine.is_some())
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_settle(seconds: f32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::settle(e, seconds.max(0.0))
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_param_count() -> u32 {
+                <$ty as $crate::Instrument>::param_count() as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_patch_count() -> u32 {
+                NP as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_param_id_ptr(i: u32) -> *const u8 {
+                id(i).map_or(core::ptr::null(), str::as_ptr)
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_param_id_len(i: u32) -> u32 {
+                id(i).map_or(0, |s| s.len() as u32)
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_set(i: u32, value: f32) -> u32 {
+                if !value.is_finite() {
+                    return 0;
+                }
+                with(0, |e| {
+                    u32::from(<$ty as $crate::Instrument>::set(e, i as usize, value))
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_get(i: u32) -> f32 {
+                with(f32::NAN, |e| {
+                    <$ty as $crate::Instrument>::get(e, i as usize)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_patch_in_ptr() -> *mut f32 {
+                state().patch_in.as_mut_ptr()
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_load_patch() -> u32 {
+                let s = state();
+                if s.patch_in.iter().any(|v| !v.is_finite()) {
+                    return 0;
+                }
+                match s.engine.as_mut() {
+                    Some(e) => {
+                        <$ty as $crate::Instrument>::load_patch(e, &s.patch_in);
+                        1
+                    }
+                    None => 0,
+                }
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_note_on(note: u32, velocity: u32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::note_on(
+                        e,
+                        note.min(127) as u8,
+                        velocity.min(127) as u8,
+                    )
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_note_off(note: u32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::note_off(e, note.min(127) as u8)
+                });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_setting_count() -> u32 {
+                NS as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_settings_in_ptr() -> *mut f32 {
+                state().settings_in.as_mut_ptr()
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_apply_settings() {
+                let s = state();
+                if let Some(e) = s.engine.as_mut() {
+                    <$ty as $crate::Instrument>::set_settings(e, &s.settings_in);
+                }
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_setting(k: u32) -> f32 {
+                with(f32::NAN, |e| {
+                    <$ty as $crate::Instrument>::setting(e, k as usize)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_out_ptr() -> *const f32 {
+                state().out.as_ptr()
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_process(frames: u32) -> u32 {
+                let n = (frames as usize).min(MAXF);
+                let s = state();
+                match s.engine.as_mut() {
+                    Some(e) => <$ty as $crate::Instrument>::process(e, &mut s.out[..n]),
+                    None => s.out[..n].fill(0.0),
+                }
+                n as u32
+            }
+        }
+        pub use __kit_wasm::*;
+    };
+}

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 55 design decisions recorded with alternatives and evidence (section 4).
+- 57 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -151,6 +151,8 @@ measured evidence and the reason for the choice.
 | D-053 | Extended (post-original) features behind a setting; the arpeggiator (P15.1, 2026-12-12) |
 | D-054 | Fuzz DC check: a draining DC step is not a stuck offset (P15.3, 2026-12-12) |
 | D-055 | The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g, 2026-12-12) |
+| D-056 | Lighter process: check once per commit, faster checks, scoped verifier (meta, 2026-12-12) |
+| D-057 | Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12) |
 
 ## 5. Open items
 
@@ -161,6 +163,31 @@ measured evidence and the reason for the choice.
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
+- K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (waiting for the user)
+- K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs byte-identical (open)
+- K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (open)
+- K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (open)
+- K0.4 Phase K0 verifier sign-off, feature mode (open)
+- K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
+- K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (open)
+- K1.3 Phase K1 verifier sign-off, hardware mode (open)
+- K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (open)
+- K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (open)
+- K2.3 dsp::decay_env: VCO/VCF/VCA decay envelopes, VCA attack 1/100 ms, velocity scaling (open)
+- K2.4 crates/kettle engine + kit::Instrument + WASM crate (open)
+- K2.5 Phase K2 verifier sign-off, hardware mode (open)
+- K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (open)
+- K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (open)
+- K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (open)
+- K3.4 Phase K3 verifier sign-off (open)
+- K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (open)
+- K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (open)
+- K4.3 Phase K4 verifier sign-off (open)
+- K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (open)
+- K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (open)
+- K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
+- K5.4 Optional: Web MIDI out of step pitch/velocity (open)
+- K5.5 Kettle verifier sign-off (open)
 
 ## 6. Known differences from the hardware
 

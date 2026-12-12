@@ -1,0 +1,97 @@
+// The instrument contract of the web kit (docs/kit/README.md). A page hosts one
+// instrument: its entry module calls `useInstrument(def)` first, then builds kit
+// components (panel, programs, settings, audio runtime), which read the definition from
+// here. Control tables are generated from the instrument's controls.json
+// (tools/gen_patch.py); the engine is a WASM module built with `kit::export_wasm!`.
+
+export type ControlKind = "knob" | "switch" | "wheel" | "pedal" | "button";
+
+export interface ValueCurve {
+  unit: string;
+  curve: string;
+  at_min: number;
+  at_max: number;
+}
+
+/** A switch that re-maps a knob: volts = offset_v + knob / max * knob_range_v. */
+export interface SwitchEffect {
+  target: string;
+  offset_v: number;
+  knob_range_v: number;
+}
+
+export interface ControlDef {
+  id: string;
+  label: string;
+  section: string;
+  kind: ControlKind;
+  scope: string;
+  programmable: boolean;
+  min?: number;
+  max?: number;
+  default?: number | boolean;
+  detent?: number;
+  levels?: number;
+  value?: ValueCurve;
+  effect?: SwitchEffect;
+}
+
+export interface SectionDef {
+  id: string;
+  label: string;
+  /** Post-original: shown only with Settings → Extended features. */
+  extended?: boolean;
+}
+
+/** A factory program as stored (the patch file format, see programs/patch.ts). */
+export interface FactoryEntry {
+  file: string;
+  name: string;
+  category: string;
+  data: unknown;
+}
+
+/** How the host talks to the engine's global settings (kit::Instrument::SETTINGS). */
+export interface EngineSettings<S> {
+  defaults: S;
+  /** Values in the engine's SETTINGS order. */
+  encode(s: S): number[];
+  decode(v: number[]): S;
+  /** Clamp to the engine's ranges (the sheet and stored values use this). */
+  clamp(s: S): S;
+  /** CPU fallback: cheaper settings, or undefined when nothing is left to lower. */
+  lower?(s: S): S | undefined;
+}
+
+export interface InstrumentDef<S = unknown> {
+  /** Short id: storage keys, patch format, worklet messages. */
+  id: string;
+  /** Product name shown on the page. */
+  name: string;
+  controls: readonly ControlDef[];
+  sections: readonly SectionDef[];
+  /** URL of the engine's WASM module. */
+  wasmUrl(): string;
+  settings: EngineSettings<S>;
+  /** Factory programs, read-only (optional). */
+  factory?(): FactoryEntry[];
+}
+
+let current: InstrumentDef<unknown> | undefined;
+
+/** Register the page's instrument; call before building any kit component. */
+export function useInstrument<S>(def: InstrumentDef<S>): InstrumentDef<S> {
+  current = def as InstrumentDef<unknown>;
+  return def;
+}
+
+/** The page's instrument. */
+export function instrument<S = unknown>(): InstrumentDef<S> {
+  if (!current) throw new Error("no instrument registered: call useInstrument(def) first");
+  return current as InstrumentDef<S>;
+}
+
+/** A localStorage key for this instrument (e.g. "fivefold.programs.v1"). */
+export function storageKey(name: string): string {
+  return `${instrument().id}.${name}`;
+}

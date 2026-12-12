@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 test("page is cross-origin isolated", async ({ page }) => {
-  const response = await page.goto("./");
+  const response = await page.goto("./fivefold/");
   expect(response?.status()).toBe(200);
   const headers = response!.headers();
   expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
@@ -13,7 +13,7 @@ test("page is cross-origin isolated", async ({ page }) => {
 });
 
 test("app shell renders", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await expect(page).toHaveTitle("Fivefold");
   await expect(page.locator("#app")).toBeVisible();
 });

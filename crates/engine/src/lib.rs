@@ -8,8 +8,7 @@
 
 #![cfg_attr(not(test), no_std)]
 
-pub mod alloc;
-pub mod arp;
+pub use kit::{alloc, arp};
 pub mod params;
 pub mod settings;
 pub mod voice;
@@ -493,7 +492,15 @@ impl Engine {
             filter: p.wmod_filter,
         };
         self.sync_arp();
-        let arp_params = arp::Params::from_live(&live);
+        let arp_params = arp::Params::from_panel(&arp::Panel {
+            pattern: live.arp_pattern,
+            octaves: live.arp_octaves,
+            tempo: live.arp_tempo,
+            division: live.arp_division,
+            gate: live.arp_gate,
+            swing: live.arp_swing,
+            latch: live.arp_latch,
+        });
         let mut arp_out = arp::OutBuf::default();
         let tuning_v = self.settings.tuning_v();
         let ratio = self.settings.quality.factor().ratio();
@@ -652,3 +659,116 @@ impl Engine {
 
 #[cfg(test)]
 mod tests;
+
+/// The shared interface (kit::Instrument): WASM exports, web host and tools use this.
+impl kit::Instrument for Engine {
+    const PATCH_COUNT: usize = params::PATCH_CONTROLS.len();
+    const SETTINGS: &'static [&'static str] = &[
+        "voices",
+        "slop",
+        "quality",
+        "stepped",
+        "a4_hz",
+        "velocity",
+        "midi_channel",
+    ];
+
+    fn new(sample_rate: f32, seed: u64) -> Option<Self> {
+        (8_000.0..=384_000.0).contains(&sample_rate).then(|| {
+            Engine::with_options(
+                f64::from(sample_rate),
+                Options {
+                    seed,
+                    ..Options::default()
+                },
+            )
+        })
+    }
+
+    fn param_count() -> usize {
+        params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len() + params::ACTION_IDS.len()
+    }
+
+    fn param_id(i: usize) -> Option<&'static str> {
+        let (np, nl) = (params::PATCH_CONTROLS.len(), params::LIVE_CONTROLS.len());
+        if i < np {
+            Some(params::PATCH_CONTROLS[i].id)
+        } else if i < np + nl {
+            Some(params::LIVE_CONTROLS[i - np].id)
+        } else {
+            params::ACTION_IDS.get(i - np - nl).copied()
+        }
+    }
+
+    fn settle(&mut self, seconds: f32) {
+        Engine::settle(self, f64::from(seconds));
+    }
+
+    fn set(&mut self, i: usize, value: f32) -> bool {
+        <Self as kit::Instrument>::param_id(i)
+            .is_some_and(|id| Engine::set(self, id, value) != SetResult::Unknown)
+    }
+
+    fn get(&self, i: usize) -> f32 {
+        <Self as kit::Instrument>::param_id(i)
+            .and_then(|id| params::get(&self.patch, &self.live, id))
+            .unwrap_or(f32::NAN)
+    }
+
+    fn load_patch(&mut self, values: &[f32]) {
+        let mut patch = self.patch;
+        let mut live = Live::default();
+        for (c, &v) in params::PATCH_CONTROLS.iter().zip(values) {
+            params::set(&mut patch, &mut live, c.id, params::quantise(c, v));
+        }
+        self.set_patch(&patch);
+    }
+
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        self.handle(Event::NoteOn { note, velocity });
+    }
+
+    fn note_off(&mut self, note: u8) {
+        self.handle(Event::NoteOff { note });
+    }
+
+    fn set_settings(&mut self, v: &[f32]) {
+        let d = Settings::default();
+        let at = |k: usize, def: f32| v.get(k).copied().filter(|x| x.is_finite()).unwrap_or(def);
+        let s = Settings {
+            voices: at(0, d.voices as f32).max(0.0) as usize,
+            slop: at(1, d.slop),
+            quality: if at(2, 4.0) == 2.0 {
+                Quality::Standard
+            } else {
+                Quality::High
+            },
+            stepped: at(3, 0.0) != 0.0,
+            a4_hz: at(4, d.a4_hz),
+            velocity: at(5, 0.0) != 0.0,
+            midi_channel: at(6, 0.0).clamp(0.0, 16.0) as u8,
+        };
+        Engine::set_settings(self, &s);
+    }
+
+    fn setting(&self, k: usize) -> f32 {
+        let s = &self.settings;
+        match k {
+            0 => s.voices as f32,
+            1 => s.slop,
+            2 => match s.quality {
+                Quality::Standard => 2.0,
+                Quality::High => 4.0,
+            },
+            3 => f32::from(u8::from(s.stepped)),
+            4 => s.a4_hz,
+            5 => f32::from(u8::from(s.velocity)),
+            6 => f32::from(s.midi_channel),
+            _ => f32::NAN,
+        }
+    }
+
+    fn process(&mut self, out: &mut [f32]) {
+        Engine::process(self, out);
+    }
+}

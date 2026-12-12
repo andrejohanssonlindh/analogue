@@ -6,12 +6,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { CONTROLS } from "../src/generated/controls";
+import { CONTROLS } from "../src/instruments/fivefold/controls.generated";
 
 const repo = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 
 async function start(page: Page) {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem("fivefold.extended.v1", "true"); // the arp pane too (P15.4)

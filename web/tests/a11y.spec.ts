@@ -4,7 +4,7 @@
 // physical units (aria-valuetext) or its state (aria-pressed).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { CONTROLS } from "../src/generated/controls";
+import { CONTROLS } from "../src/instruments/fivefold/controls.generated";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -20,14 +20,14 @@ for (const vp of [
 ]) {
   test(`axe: no violations at ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize(vp);
-    await page.goto("./");
+    await page.goto("./fivefold/");
     expect(await violations(page)).toEqual([]);
   });
 }
 
 test("axe: no violations with the extended (arpeggiator) pane shown", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => localStorage.setItem("fivefold.extended.v1", "true"));
   await page.reload();
   await expect(page.locator('.panel-section[data-section="arp"]')).toBeVisible();
@@ -36,14 +36,14 @@ test("axe: no violations with the extended (arpeggiator) pane shown", async ({ p
 });
 
 test("axe: no violations with the settings sheet open", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.getByRole("button", { name: "Settings" }).click();
   expect(await violations(page)).toEqual([]);
 });
 
 test("Tab reaches every panel control, in panel order", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("./");
+  await page.goto("./fivefold/");
   // Every control, the extended (post-original) pane too (P15.4).
   await page.evaluate(() => localStorage.setItem("fivefold.extended.v1", "true"));
   await page.reload();
@@ -60,7 +60,7 @@ test("Tab reaches every panel control, in panel order", async ({ page }) => {
 });
 
 test("focused controls show a focus ring", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.locator('[data-control="filter_cutoff"]').focus();
   await page.keyboard.press("ArrowDown"); // keyboard modality: :focus-visible applies
   const ring = await page.locator('[data-control="filter_cutoff"]').evaluate((el) => getComputedStyle(el).boxShadow);
@@ -68,7 +68,7 @@ test("focused controls show a focus ring", async ({ page }) => {
 });
 
 test("sliders announce values in physical units; switches their state", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   const cut = page.locator('[data-control="filter_cutoff"]');
   await expect(cut).toHaveAttribute("aria-valuetext", /kHz|Hz/);
   await cut.focus();

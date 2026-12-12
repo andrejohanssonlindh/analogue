@@ -1,0 +1,19 @@
+//! Instrument-neutral parts shared by every instrument (docs/kit/README.md).
+//!
+//! - [`alloc`]: polyphonic voice assignment with unison (last-assigned, steal oldest).
+//! - [`arp`]: arpeggiator between the keys and the allocator (13 patterns, D-053).
+//! - [`instrument`]: the [`Instrument`] interface every engine implements, so the
+//!   WASM exports ([`export_wasm!`]), the web host and the tools work with any of them.
+//!
+//! DSP building blocks (oscillators, filters, envelopes, ...) live in the `dsp` crate.
+//! Everything here is `no_std`, fixed-size and allocation-free in the audio path.
+
+#![cfg_attr(not(test), no_std)]
+
+pub mod alloc;
+pub mod arp;
+pub mod instrument;
+
+pub mod instrument_wasm;
+
+pub use instrument::Instrument;

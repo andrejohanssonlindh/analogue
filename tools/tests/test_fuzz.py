@@ -180,3 +180,15 @@ def test_extreme_cases_push_every_modulation_to_the_limit():
         assert s[s.index("--voices") + 1] == "10" and s[s.index("--slop") + 1] == "2.0"
         assert s[s.index("--a4") + 1] in ("415.0", "466.0")
         assert c["events"]["duration_s"] == 10.0
+
+
+def test_adding_a_control_does_not_change_the_other_values(monkeypatch):
+    # P15.3 lesson: a new control used to shift every random draw after it.
+    before = fuzz.make_case(random.Random(3), 4, 1.0)
+    extra = {"id": "zz_new", "kind": "knob", "scope": "extended", "panel": {"min": 0, "max": 1}}
+    monkeypatch.setattr(fuzz, "SETTABLE", [extra, *fuzz.SETTABLE])
+    after = fuzz.make_case(random.Random(3), 4, 1.0)
+    assert after["patch"] == before["patch"] and after["settings"] == before["settings"]
+    old = {e["id"]: e["value"] for e in before["events"]["events"] if e.get("t") == 0.0 and e["type"] == "set"}
+    new = {e["id"]: e["value"] for e in after["events"]["events"] if e.get("t") == 0.0 and e["type"] == "set"}
+    assert {k: v for k, v in new.items() if k in old} == old and "zz_new" in new

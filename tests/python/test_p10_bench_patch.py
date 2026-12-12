@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_bench_patch_matches_native():
     rs = (ROOT / "crates/engine/examples/engine_bench.rs").read_text(encoding="utf-8")
-    ts = (ROOT / "web/src/dev/bench-patch.ts").read_text(encoding="utf-8")
+    ts = (ROOT / "web/src/instruments/fivefold/dev/bench-patch.ts").read_text(encoding="utf-8")
     native = [(k, float(v)) for k, v in re.findall(r'\("([a-z0-9_]+)", ([0-9.]+)\)', rs)]
     web = [(k, float(v)) for k, v in re.findall(r'\["([a-z0-9_]+)", ([0-9.]+)\]', ts)]
     assert len(native) >= 20 and native == web

@@ -10,7 +10,7 @@ async function start(page: Page) {
 const engineSettings = (page: Page) => page.evaluate(async () => (await window.fivefoldRuntime.synth!.debug()).settings);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 });

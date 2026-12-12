@@ -1,0 +1,68 @@
+:root {
+  color-scheme: dark;
+  --bg: #16181b;
+  --card: #22252a;
+  --ink: #e8e6e1;
+  --muted: #a3a09a;
+  --accent: #e0a040;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+#lander {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+}
+.lander-intro {
+  margin: 0 0 2rem;
+  color: var(--muted);
+}
+.lander-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.lander-card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 1.25rem 1.25rem 1rem;
+}
+.lander-card p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+.lander-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lander-open:hover .lander-name,
+.lander-open:focus-visible .lander-name {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.lander-name {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.lander-kind {
+  color: var(--muted);
+}
+.lander-links a {
+  color: var(--accent);
+  margin-right: 1rem;
+}

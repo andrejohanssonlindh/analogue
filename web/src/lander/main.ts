@@ -1,0 +1,45 @@
+// The site's front page: pick an instrument (src/lander/instruments.ts).
+
+import { INSTRUMENTS } from "./instruments";
+import "./lander.css";
+
+const base = import.meta.env.BASE_URL;
+const root = document.querySelector<HTMLElement>("#lander")!;
+
+const h1 = document.createElement("h1");
+h1.textContent = "Analogue";
+const intro = document.createElement("p");
+intro.className = "lander-intro";
+intro.textContent = "Analog instruments in the browser. Pick one to play.";
+const list = document.createElement("ul");
+list.className = "lander-list";
+list.setAttribute("aria-label", "Instruments");
+
+for (const inst of INSTRUMENTS) {
+  const li = document.createElement("li");
+  li.className = "lander-card";
+  li.dataset.instrument = inst.id;
+  const a = document.createElement("a");
+  a.className = "lander-open";
+  a.href = `${base}${inst.path}`;
+  a.innerHTML = `<span class="lander-name"></span><span class="lander-kind"></span>`;
+  a.querySelector(".lander-name")!.textContent = inst.name;
+  a.querySelector(".lander-kind")!.textContent = inst.kind;
+  const p = document.createElement("p");
+  p.textContent = inst.blurb;
+  li.append(a, p);
+  if (inst.links?.length) {
+    const more = document.createElement("p");
+    more.className = "lander-links";
+    for (const l of inst.links) {
+      const la = document.createElement("a");
+      la.href = `${base}${l.path}`;
+      la.textContent = l.label;
+      more.append(la);
+    }
+    li.append(more);
+  }
+  list.append(li);
+}
+
+root.append(h1, intro, list);

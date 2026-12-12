@@ -21,10 +21,11 @@ export default defineConfig({
   preview: { headers: isolationHeaders, port: 4173, strictPort: true },
   build: {
     target: "es2022",
-    // Multi-page: the app and the audition pages (P5.10).
+    // Multi-page: the lander, one page per instrument, the audition and dev pages.
     rollupOptions: {
       input: {
-        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        lander: fileURLToPath(new URL("./index.html", import.meta.url)),
+        fivefold: fileURLToPath(new URL("./fivefold/index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
         guide: fileURLToPath(new URL("./audition/guide.html", import.meta.url)),
         listening: fileURLToPath(new URL("./audition/index.html", import.meta.url)),

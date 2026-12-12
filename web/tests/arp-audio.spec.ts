@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function start(page: Page) {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem("fivefold.extended.v1", "true");

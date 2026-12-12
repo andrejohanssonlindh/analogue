@@ -7,9 +7,9 @@ type R = { load: number; peak: number };
 
 async function decide(page: import("@playwright/test").Page, reports: R[]): Promise<number> {
   return page.evaluate(async (reports) => {
-    const path = "/src/audio/fallback.ts"; // served by the Vite dev server
-    const { QualityGovernor } = (await import(/* @vite-ignore */ path)) as typeof import("../src/audio/fallback");
-    type Settings = import("../src/audio/synth").Settings;
+    const path = "/src/kit/audio/fallback.ts"; // served by the Vite dev server (the page registered Fivefold)
+    const { QualityGovernor } = (await import(/* @vite-ignore */ path)) as typeof import("../src/kit/audio/fallback");
+    type Settings = import("../src/instruments/fivefold/settings").Settings;
     let s = { quality: 4 } as unknown as Settings;
     const g = new QualityGovernor(
       () => s,
@@ -26,7 +26,7 @@ async function decide(page: import("@playwright/test").Page, reports: R[]): Prom
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
 });
 
 test("late quanta at low mean load (CI runner pauses) do not lower quality", async ({ page }) => {

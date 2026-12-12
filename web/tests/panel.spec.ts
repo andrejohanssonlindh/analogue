@@ -10,7 +10,7 @@ const ROLE: Record<string, string> = { knob: "slider", wheel: "slider", switch: 
 
 test("every control in controls.json is on the panel with its role and label", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("./");
+  await page.goto("./fivefold/");
   for (const c of spec.controls) {
     const el = page.locator(`[data-control="${c.id}"]`);
     await expect(el, c.id).toHaveCount(1);
@@ -31,13 +31,13 @@ test("every control in controls.json is on the panel with its role and label", a
 });
 
 test("sections follow the controls.json order", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   const ids = await page.locator("[data-section]").evaluateAll((els) => els.map((e) => e.getAttribute("data-section")));
   expect(ids).toEqual(spec.sections.map((s: { id: string }) => s.id));
 });
 
 test("no protected names in the UI text", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   const text = (await page.locator("body").innerText()).toLowerCase();
   expect(text).not.toContain("prophet");
   expect(text).not.toContain("sequential");
@@ -47,7 +47,7 @@ test("no protected names in the UI text", async ({ page }) => {
 for (const [w, h] of [[1440, 900], [844, 390], [390, 844]]) {
   test(`panel screenshot at ${w}x${h}`, async ({ page }, info) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto("./");
+    await page.goto("./fivefold/");
     await expect(page.locator('[data-section="filter"]')).toBeVisible();
     await page.screenshot({ path: info.outputPath(`panel-${w}x${h}.png`), fullPage: true });
   });
@@ -56,7 +56,7 @@ for (const [w, h] of [[1440, 900], [844, 390], [390, 844]]) {
 // P11.8a (verifier finding): with Lo Freq on, OSC B FREQ maps linearly to about
 // 0.09–46 Hz (D-017), so its readout is in Hz, not semitones.
 test("Osc B Frequency reads in Hz when Lo Freq is on", async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   const freq = page.locator('[data-control="osc_b_freq"]');
   const lo = page.locator('[data-control="osc_b_lo_freq"]');
   await expect(freq).toHaveAttribute("aria-valuetext", /st$/);

@@ -324,11 +324,12 @@ All of these are seeded and scaled by a single global **slop** setting (0 = idea
 
 ## 9. How the run is organised (for Claude Code)
 
+The rules live in `CLAUDE.md`; this section only explains them.
+
 - **TASKS.md** is the queue. Format: `- [ ] P5.2 Title (deps: P5.1) [HUMAN]`. Status marks: `[ ]` open, `[x]` done, `[!]` blocked.
-- **Picking work:** always take the first open task whose dependencies are all `[x]` and that isn't tagged HUMAN. Tasks in different phases with satisfied dependencies may be interleaved.
-- **Done means:** the task's acceptance criterion passes, `python tools/check.py` passes, a commit is made with the task ID in the message, and a line is added to `PROGRESS.md`.
-- **Retry budget:** at most 3 substantially different approaches per task. After that, write diagnostics to `BLOCKERS.md`, mark the task `[!]`, and move on to the next runnable task.
-- **Human tasks:** prepare everything the human needs (audition pages, instructions in the task line), then continue with other runnable work. Stop only when nothing runnable remains.
-- **Stop hook:** `.claude/hooks/stop_gate.py` blocks stopping while runnable tasks remain, and tells Claude which task is next. It stops forcing continuation after a cap (default 300 continuations) as a safety limit.
-- **Verifier subagent** (`.claude/agents/verifier.md`): runs at the end of every phase. It hasn't seen the implementation discussion; it reads `SPEC.md`, `thresholds.toml`, the phase's tasks and the code, reruns the checks itself, and reports pass/fail with evidence. A phase is signed off only on a pass, which is recorded in `PROGRESS.md`.
-- **Context hygiene:** long runs span many context windows. Everything needed to resume lives in `TASKS.md`, `PROGRESS.md`, `DECISIONS.md` and `BLOCKERS.md`. Re-read them after any compaction.
+- **Model and feature tasks.** Model tasks reproduce hardware and are proven against the SPEC. Feature tasks are our own design: tests plus a short DECISIONS entry, no SPEC work.
+- **Checks once per commit.** Targeted tests while iterating; the full `tools/check.py` (about 4 minutes since D-056) once before each commit. Related tasks may share a commit.
+- **Stop hook:** `.claude/hooks/stop_gate.py` blocks stopping while runnable tasks remain and names the next one. It lets a stop through when the same task was named less than 15 minutes ago (Claude is waiting on a background run), and after a cap of 300 continuations.
+- **Verifier subagent** (`.claude/agents/verifier.md`): once per phase, scoped to the phase's diff, in hardware or feature mode. Only blocking findings fail a phase; the rest become follow-up tasks.
+- **Context hygiene:** everything needed to resume lives in `TASKS.md`, `PROGRESS.md`, `DECISIONS.md` and `BLOCKERS.md`.
+- **More instruments:** shared parts and the recipe are in `docs/kit/README.md`; each instrument has its own plan (`docs/instruments/<id>/PLAN.md`) and its own phases in TASKS.md.

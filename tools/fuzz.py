@@ -127,10 +127,17 @@ def control_value(rng: random.Random, c: dict) -> float | bool:
     return round(rng.uniform(lo, hi), 4)
 
 
+def _sub(seed: int, name: str) -> random.Random:
+    """An independent stream per name: adding a control or an event kind does not shift
+    the values drawn for the others (a new control reshuffled every case, P15.3)."""
+    return random.Random(f"{seed}:{name}")
+
+
 def make_patch(rng: random.Random) -> dict:
     """A versioned patch with every programmable control set; raises if it does not
     validate against the patch model."""
-    params = {c["id"]: control_value(rng, c) for c in patch_model.PATCH_CONTROLS}
+    seed = rng.getrandbits(64)
+    params = {c["id"]: control_value(_sub(seed, c["id"]), c) for c in patch_model.PATCH_CONTROLS}
     p = patch_model.to_dict(patch_model.Patch(f"fuzz {rng.getrandbits(32):08x}", params))
     patch_model.from_dict(p)
     return p
@@ -139,7 +146,8 @@ def make_patch(rng: random.Random) -> dict:
 def live_events(rng: random.Random) -> list[dict]:
     """Global, performance and extended (the arpeggiator, D-053) controls as set events
     at t = 0."""
-    return [{"t": 0.0, "type": "set", "id": c["id"], "value": control_value(rng, c)}
+    seed = rng.getrandbits(64)
+    return [{"t": 0.0, "type": "set", "id": c["id"], "value": control_value(_sub(seed, c["id"]), c)}
             for c in SETTABLE if c["scope"] in ("global", "performance", "extended")]
 
 
@@ -176,9 +184,12 @@ def make_extreme_patch(rng: random.Random) -> dict:
 
 def make_case(rng: random.Random, index: int, duration: float, extreme: bool = False) -> dict:
     kind = KIND_CYCLE[index % len(KIND_CYCLE)]
-    patch = make_extreme_patch(rng) if extreme else make_patch(rng)
-    settings = make_settings(rng)
-    live = live_events(rng)
+    seed = rng.getrandbits(64)  # one draw per case; each part has its own stream
+    part = lambda name: _sub(seed, name)  # noqa: E731
+    patch = make_extreme_patch(part("patch")) if extreme else make_patch(part("patch"))
+    settings = make_settings(part("settings"))
+    live = live_events(part("live"))
+    rng = part("rest")
     if extreme:
         settings = ["--voices", "10", "--slop", "2.0", "--quality", rng.choice(("2", "4")),
                     "--a4", rng.choice(("415.0", "466.0"))] + [f for f in settings if f in ("--stepped", "--velocity")]

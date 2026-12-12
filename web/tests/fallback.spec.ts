@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function start(page: Page) {
-  await page.goto("./");
+  await page.goto("./fivefold/");
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
   await page.evaluate(() => window.fivefoldInput.router.on(57, 100, "screen"));
