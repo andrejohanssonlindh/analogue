@@ -3,7 +3,7 @@
 // engine module, settings and factory programs. Import this module first in every Kettle page.
 
 import { useInstrument, type FactoryEntry } from "../../kit/instrument";
-import { CONTROLS, JACKS, SECTIONS } from "./controls.generated";
+import { CONTROLS, JACKS, LAYOUT, SECTIONS } from "./controls.generated";
 import { ENGINE_SETTINGS, type Settings } from "./settings";
 
 // The factory bank (K5.2): presets/kettle/index.json and presets/kettle/factory/*.json.
@@ -31,6 +31,7 @@ export const KETTLE = useInstrument<Settings>({
   controls: CONTROLS,
   sections: SECTIONS,
   jacks: JACKS,
+  layout: LAYOUT,
   wasmUrl: () => `${import.meta.env.BASE_URL}wasm/kettle.wasm`,
   settings: ENGINE_SETTINGS,
   factory,

@@ -170,3 +170,48 @@
 .pb-grid-mode .pb-socket[aria-pressed="true"] {
   background: radial-gradient(circle, var(--pb-accent) 0 30%, #9a9a96 32% 40%, var(--pb-accent) 42% 100%);
 }
+
+/* Menu mode (D-077): the cable list as a dropdown over the page; status for screen
+ * readers only. */
+.pb-menu {
+  position: relative;
+  font-size: 11px;
+}
+.pb-menu summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--pb-edge);
+  border-radius: 6px;
+  color: var(--pb-dim);
+  cursor: pointer;
+  list-style: none;
+}
+.pb-menu summary::-webkit-details-marker {
+  display: none;
+}
+.pb-menu summary::after {
+  content: " ▾";
+}
+.pb-menu[open] .pb-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--pb-edge);
+  border-radius: 8px;
+  background: var(--pb-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+.pb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

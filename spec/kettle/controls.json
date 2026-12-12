@@ -1,6 +1,12 @@
 {
   "version": 1,
   "notes": "Kettle (docs/instruments/kettle/PLAN.md). Single source of truth for its parameters (CLAUDE.md). Facts cite spec/kettle/sources.md IDs; provisional values for UNVERIFIED facts are D-058; the clone's features and our design choices are D-059. Panel units are a 0-10 dial unless stated. Defaults are this project's init patch (a simple kick pattern), not hardware facts.",
+  "layout": {
+    "width_mm": 304.8,
+    "height_mm": 129.1,
+    "bay_x_mm": 260.0,
+    "source": "owner's manual p.8 panel drawing, measured (vector)"
+  },
   "sections": [
     {
       "id": "vco",
@@ -33,6 +39,10 @@
       "label": "VCO Decay",
       "label_hw": "VCO DECAY",
       "section": "vco",
+      "at": [
+        18.6,
+        24.3
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -103,13 +113,21 @@
           "VCO 2"
         ],
         "top": "min"
-      }
+      },
+      "at": [
+        40.0,
+        24.3
+      ]
     },
     {
       "id": "vco1_eg_amount",
       "label": "VCO 1 EG",
       "label_hw": "VCO 1 EG AMOUNT",
       "section": "vco",
+      "at": [
+        61.4,
+        24.3
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -143,6 +161,10 @@
       "label": "VCO 1 Freq",
       "label_hw": "VCO 1 FREQUENCY",
       "section": "vco",
+      "at": [
+        90.5,
+        24.3
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -195,13 +217,21 @@
           "Tri"
         ],
         "top": "on"
-      }
+      },
+      "at": [
+        111.9,
+        24.3
+      ]
     },
     {
       "id": "vco2_eg_amount",
       "label": "VCO 2 EG",
       "label_hw": "VCO 2 EG AMOUNT",
       "section": "vco",
+      "at": [
+        61.4,
+        56.7
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -235,6 +265,10 @@
       "label": "VCO 2 Freq",
       "label_hw": "VCO 2 FREQUENCY",
       "section": "vco",
+      "at": [
+        90.5,
+        56.7
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -287,13 +321,21 @@
           "Tri"
         ],
         "top": "on"
-      }
+      },
+      "at": [
+        111.9,
+        56.6
+      ]
     },
     {
       "id": "fm_amount",
       "label": "1→2 FM",
       "label_hw": "1-2 FM AMOUNT",
       "section": "vco",
+      "at": [
+        18.4,
+        56.6
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -345,13 +387,21 @@
           "Off"
         ],
         "top": "on"
-      }
+      },
+      "at": [
+        40.0,
+        56.6
+      ]
     },
     {
       "id": "vco1_level",
       "label": "VCO 1",
       "label_hw": "VCO 1 LEVEL",
       "section": "mixer",
+      "at": [
+        131.0,
+        18.7
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -382,6 +432,10 @@
       "label": "VCO 2",
       "label_hw": "VCO 2 LEVEL",
       "section": "mixer",
+      "at": [
+        131.0,
+        62.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -412,6 +466,10 @@
       "label": "Noise / Ext",
       "label_hw": "NOISE / EXT LEVEL",
       "section": "mixer",
+      "at": [
+        131.0,
+        40.5
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -469,6 +527,10 @@
       "label": "Cutoff",
       "label_hw": "CUTOFF",
       "section": "vcf",
+      "at": [
+        173.4,
+        24.3
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -500,6 +562,10 @@
       "label": "Resonance",
       "label_hw": "RESONANCE",
       "section": "vcf",
+      "at": [
+        202.4,
+        24.3
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -552,13 +618,21 @@
           "LP"
         ],
         "top": "on"
-      }
+      },
+      "at": [
+        151.2,
+        24.3
+      ]
     },
     {
       "id": "vcf_noise_mod",
       "label": "Noise / VCF Mod",
       "label_hw": "NOISE / VCF MOD",
       "section": "vcf",
+      "at": [
+        215.7,
+        56.6
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -591,6 +665,10 @@
       "label": "VCF Decay",
       "label_hw": "VCF DECAY",
       "section": "vcf",
+      "at": [
+        157.6,
+        56.7
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -622,6 +700,10 @@
       "label": "VCF EG",
       "label_hw": "VCF EG AMOUNT",
       "section": "vcf",
+      "at": [
+        186.7,
+        56.7
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -672,13 +754,21 @@
           "Slow"
         ],
         "top": "off"
-      }
+      },
+      "at": [
+        225.2,
+        24.3
+      ]
     },
     {
       "id": "vca_decay",
       "label": "VCA Decay",
       "label_hw": "VCA DECAY",
       "section": "vca",
+      "at": [
+        247.1,
+        56.6
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -711,6 +801,10 @@
       "label": "Volume",
       "label_hw": "VOLUME",
       "section": "vca",
+      "at": [
+        247.4,
+        24.3
+      ],
       "kind": "knob",
       "scope": "global",
       "programmable": false,
@@ -742,6 +836,10 @@
       "label": "Tempo",
       "label_hw": "TEMPO",
       "section": "seq",
+      "at": [
+        46.2,
+        87.9
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -774,6 +872,10 @@
       "label": "Run",
       "label_hw": "RUN/STOP",
       "section": "seq",
+      "at": [
+        36.7,
+        108.8
+      ],
       "kind": "switch",
       "scope": "performance",
       "programmable": false,
@@ -792,6 +894,10 @@
       "label": "Trigger",
       "label_hw": "TRIGGER",
       "section": "seq",
+      "at": [
+        18.6,
+        87.9
+      ],
       "kind": "button",
       "scope": "action",
       "programmable": false,
@@ -809,6 +915,10 @@
       "label": "Advance",
       "label_hw": "ADVANCE",
       "section": "seq",
+      "at": [
+        55.7,
+        108.8
+      ],
       "kind": "button",
       "scope": "action",
       "programmable": false,
@@ -858,6 +968,10 @@
       "label": "Pitch 1",
       "label_hw": "PITCH 1",
       "section": "steps",
+      "at": [
+        79.7,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -890,6 +1004,10 @@
       "label": "Pitch 2",
       "label_hw": "PITCH 2",
       "section": "steps",
+      "at": [
+        103.7,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -922,6 +1040,10 @@
       "label": "Pitch 3",
       "label_hw": "PITCH 3",
       "section": "steps",
+      "at": [
+        127.6,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -954,6 +1076,10 @@
       "label": "Pitch 4",
       "label_hw": "PITCH 4",
       "section": "steps",
+      "at": [
+        151.6,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -986,6 +1112,10 @@
       "label": "Pitch 5",
       "label_hw": "PITCH 5",
       "section": "steps",
+      "at": [
+        175.5,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1018,6 +1148,10 @@
       "label": "Pitch 6",
       "label_hw": "PITCH 6",
       "section": "steps",
+      "at": [
+        199.5,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1050,6 +1184,10 @@
       "label": "Pitch 7",
       "label_hw": "PITCH 7",
       "section": "steps",
+      "at": [
+        223.4,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1082,6 +1220,10 @@
       "label": "Pitch 8",
       "label_hw": "PITCH 8",
       "section": "steps",
+      "at": [
+        247.4,
+        85.0
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1114,6 +1256,10 @@
       "label": "Velocity 1",
       "label_hw": "VELOCITY 1",
       "section": "steps",
+      "at": [
+        79.7,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1146,6 +1292,10 @@
       "label": "Velocity 2",
       "label_hw": "VELOCITY 2",
       "section": "steps",
+      "at": [
+        103.7,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1178,6 +1328,10 @@
       "label": "Velocity 3",
       "label_hw": "VELOCITY 3",
       "section": "steps",
+      "at": [
+        127.6,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1210,6 +1364,10 @@
       "label": "Velocity 4",
       "label_hw": "VELOCITY 4",
       "section": "steps",
+      "at": [
+        151.6,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1242,6 +1400,10 @@
       "label": "Velocity 5",
       "label_hw": "VELOCITY 5",
       "section": "steps",
+      "at": [
+        175.5,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1274,6 +1436,10 @@
       "label": "Velocity 6",
       "label_hw": "VELOCITY 6",
       "section": "steps",
+      "at": [
+        199.5,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1306,6 +1472,10 @@
       "label": "Velocity 7",
       "label_hw": "VELOCITY 7",
       "section": "steps",
+      "at": [
+        223.4,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -1338,6 +1508,10 @@
       "label": "Velocity 8",
       "label_hw": "VELOCITY 8",
       "section": "steps",
+      "at": [
+        247.4,
+        108.8
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,

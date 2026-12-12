@@ -251,3 +251,10 @@ which HUMAN tasks are waiting. -->
 2026-12-12 R1 done: rack 2x2 at 3440x1392 uses 3424x995 px with all four slots; Kettle plays on the shared context; rack.spec 6/6
 2026-12-12 V1 done: Skillet 43 controls/32 jacks, Colander 56/32, Whisk 45/32, from the owners' manuals; preview schema test 3/3
 2026-12-12 K1.1a done: all Kettle numbers match the manual; 2 UNVERIFIED rows settled (VCO/VCF attack 1 ms, normals); 15 rows remain (not in the manual); no engine change (D-076)
+2026-12-12 L3 done: push buttons in the desktop look; Kettle's Run/Trigger/Advance one style, only Run lit
+2026-12-12 L4 done: cable list as a dropdown ("Cables: n"), status line for screen readers only
+2026-12-12 L5 done: panels drawn at the original's places from controls.json layout/at (D-077); faces within 0.5 mm; phones unchanged
+2026-12-12 L6 done: Kettle, Skillet, Colander, Whisk measured from the manuals' vector drawings (42/44, 43/43, 56/56, 45/45 placed); rack of four fits 3440 × 1392
+2026-12-12 S0 done: Skillet PLAN (6 phases, 46 tasks) and SPEC (34 UNVERIFIED rows) from the owner's manual and one review
+2026-12-12 C0 done: Colander PLAN (6 phases, 35 tasks) and SPEC (30 UNVERIFIED rows) from the owner's manual and four articles
+2026-12-12 W0 done: Whisk PLAN (6 phases, 37 tasks) and SPEC (36 UNVERIFIED rows) from the owner's manual and two reviews

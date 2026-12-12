@@ -108,3 +108,18 @@ test("the patch bay is the original's 3 × 8 grid, outputs marked", async ({ pag
   expect(Math.abs(last.x - c.x)).toBeLessThan(2);
   await expect(page.locator(".pb-name.out")).toHaveCount(9);
 });
+
+test("Run, Trigger and Advance are one push-button style; only Run has a light", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const caps: { w: number; h: number }[] = [];
+  for (const id of ["run", "trigger", "advance"]) {
+    const b = page.locator(`[data-control="${id}"]`);
+    await expect(b).toHaveClass(/push/);
+    const cap = (await b.locator(".push-cap").boundingBox())!;
+    const label = (await b.locator(".ctl-label").boundingBox())!;
+    expect(label.y).toBeGreaterThan(cap.y + cap.height - 1); // label below the cap
+    caps.push({ w: cap.width, h: cap.height });
+    await expect(b.locator(".led")).toHaveCount(id === "run" ? 1 : 0);
+  }
+  for (const c of caps) expect(c).toEqual(caps[0]);
+});

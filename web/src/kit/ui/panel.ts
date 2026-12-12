@@ -6,7 +6,7 @@
 //
 // Interaction here is the basic set; P11.2 extends and tests it.
 
-import { instrument, type ControlDef, type SectionDef } from "../instrument";
+import { instrument, type ControlDef, type PanelLayout, type SectionDef } from "../instrument";
 import { formatValue } from "./format";
 import "./panel.css";
 
@@ -17,7 +17,7 @@ export interface PanelOptions {
   onAction?: (id: string) => void;
   /** The controls to show; default the page's instrument. A page with several
    * instruments (the rack) passes each its own. */
-  def?: { sections: readonly SectionDef[]; controls: readonly ControlDef[] };
+  def?: { sections: readonly SectionDef[]; controls: readonly ControlDef[]; layout?: PanelLayout };
   /** Knob face: "arc" (a coloured arc follows the value) or "scale" (fixed white scale
    * marks round a dark skirted knob with a pointer line, D-075). Default "arc". */
   look?: "arc" | "scale";
@@ -26,6 +26,34 @@ export interface PanelOptions {
   values?: boolean;
   /** Readout override: return text for a control's value, or undefined for the default. */
   format?: (c: ControlDef, v: number) => string | undefined;
+  /** When to draw the controls at the original's places (D-077; needs the table's
+   * `layout`): a media query, default the desktop one; false never. Otherwise sections
+   * flow in rows (and become swipe pages on phones). */
+  place?: string | false;
+}
+
+/** The desktop media query (the kit's phone layout is below it, P11.5). */
+export const DESKTOP = "(min-width: 901px) and (min-height: 501px)";
+
+/** Face sizes in mm for a placed panel (D-077): from the closest spacing of each kind,
+ * so neighbours never touch; capped at a usual hardware size. */
+function faceSizes(controls: readonly ControlDef[]): { knob: number; small: number; cap: number; lever: number } {
+  const placed = controls.filter((c) => c.at);
+  const near = (c: ControlDef) =>
+    Math.min(...placed.filter((o) => o !== c).map((o) => Math.hypot(o.at![0] - c.at![0], o.at![1] - c.at![1])));
+  const closest = (f: (c: ControlDef) => boolean) => Math.min(Infinity, ...placed.filter(f).map(near));
+  const knob = Math.min(15, 0.72 * closest((c) => c.kind === "knob" && !c.lever && c.size !== "small"));
+  const small = Math.min(knob * 0.72, 0.72 * closest((c) => c.kind === "knob" && !c.lever && c.size === "small"));
+  const cap = Math.min(7.5, 0.6 * closest((c) => !c.lever && (c.kind === "button" || c.kind === "switch")));
+  const lever = Math.min(7, 0.5 * closest((c) => !!c.lever));
+  return { knob, small, cap, lever };
+}
+
+/** Distance in mm to a control's nearest neighbour: room for its label (D-077). */
+function room(c: ControlDef, controls: readonly ControlDef[]): number {
+  let d = Infinity;
+  for (const o of controls) if (o !== c && o.at) d = Math.min(d, Math.hypot(o.at[0] - c.at![0], o.at[1] - c.at![1]));
+  return d;
 }
 
 const SWEEP = 270; // knob travel, degrees
@@ -86,20 +114,49 @@ export class Panel {
       },
       { passive: true },
     );
+    // Drawn at the original's places (D-077): one face, sized in mm; every control keeps
+    // its section in the DOM (for the rows and swipe pages below the media query).
+    const layout = this.def.layout;
+    const placing = layout && opts.place !== false && CONTROLS.some((c) => c.at);
+    const host = placing ? document.createElement("div") : this.root;
+    if (placing) {
+      host.className = "panel-face";
+      const f = faceSizes(CONTROLS);
+      const vars: Record<string, number> = {
+        "--pw": layout.bay_x_mm,
+        "--ph": layout.height_mm,
+        "--knob": f.knob,
+        "--knob-s": f.small,
+        "--cap": f.cap,
+        "--lever": f.lever,
+      };
+      for (const [k, v] of Object.entries(vars)) host.style.setProperty(k, String(Math.round(v * 100) / 100));
+      for (const s of SECTIONS.filter((s) => s.frame)) {
+        const fr = document.createElement("div");
+        fr.className = "panel-frame";
+        fr.setAttribute("aria-hidden", "true");
+        fr.textContent = s.label;
+        const [x, y, w, h] = s.frame!;
+        fr.style.cssText = `--fx:${x};--fy:${y};--fw:${w};--fh:${h}`;
+        host.append(fr);
+      }
+      this.root.append(host);
+    }
     // Sections that name a panel row are grouped into one row each (in file order).
     const rows = new Map<number, HTMLElement>();
     const holder = (s: SectionDef): HTMLElement => {
-      if (s.row === undefined) return this.root;
+      if (s.row === undefined) return host;
       let r = rows.get(s.row);
       if (!r) {
         r = document.createElement("div");
         r.className = "panel-row";
         r.dataset.row = String(s.row);
         rows.set(s.row, r);
-        this.root.append(r);
+        host.append(r);
       }
       return r;
     };
+    const unplaced: [HTMLElement, ControlDef][] = [];
     for (const s of SECTIONS) {
       const sec = document.createElement("section");
       sec.className = `panel-section sec-${s.id}`;
@@ -114,12 +171,39 @@ export class Panel {
       const body = document.createElement("div");
       body.className = "panel-controls";
       sec.append(h, body);
-      for (const c of CONTROLS.filter((c) => c.section === s.id)) body.append(this.build(c, s.label));
+      for (const c of CONTROLS.filter((c) => c.section === s.id)) {
+        const el = this.build(c, s.label);
+        if (placing && c.at) {
+          el.style.setProperty("--x", String(c.at[0]));
+          el.style.setProperty("--y", String(c.at[1]));
+          el.style.setProperty("--room", String(Math.round(room(c, CONTROLS) * 10) / 10));
+          // Drawn as the original prints it (capitals, the shorter legend).
+          el.querySelector(".ctl-label")?.setAttribute("data-legend", c.legend ?? c.label);
+        } else if (placing) unplaced.push([el, c]);
+        body.append(el);
+      }
       holder(s).append(sec);
+    }
+    if (placing) {
+      // Controls the original's panel lacks (clone extras) are drawn in a strip under
+      // the original's face, in a row; they stay in their sections (D-077).
+      const STRIP = 17;
+      unplaced.forEach(([el, c], i) => {
+        el.classList.add("extra");
+        el.style.setProperty("--x", String(10 + i * 18));
+        el.style.setProperty("--y", String(layout.height_mm + STRIP / 2));
+        el.style.setProperty("--room", "17");
+        el.querySelector(".ctl-label")?.setAttribute("data-legend", c.legend ?? c.label);
+      });
+      if (unplaced.length) host.style.setProperty("--strip", String(STRIP));
+      const mq = window.matchMedia(opts.place || DESKTOP);
+      const apply = () => this.root.classList.toggle("placed", mq.matches);
+      mq.addEventListener("change", apply);
+      apply();
     }
   }
 
-  private readonly def: { sections: readonly SectionDef[]; controls: readonly ControlDef[] };
+  private readonly def: { sections: readonly SectionDef[]; controls: readonly ControlDef[]; layout?: PanelLayout };
 
   /** Show or hide the values under the controls. */
   showValues(on: boolean): void {
@@ -420,10 +504,14 @@ export class Panel {
   private toggle(c: ControlDef, label: string): HTMLElement {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = `ctl toggle${c.kind === "pedal" ? " pedal" : ""}`;
+    const push = this.opts.look === "scale";
+    el.className = `ctl toggle${c.kind === "pedal" ? " pedal" : ""}${push ? " push latch" : ""}`;
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${label} ${c.label}`);
-    el.innerHTML = `<span class="led" aria-hidden="true"></span><span class="ctl-label"></span>`;
+    // Desktop look (D-077): a round push cap with its light above and the label below.
+    el.innerHTML = push
+      ? `<span class="led" aria-hidden="true"></span><span class="push-cap" aria-hidden="true"></span><span class="ctl-label"></span>`
+      : `<span class="led" aria-hidden="true"></span><span class="ctl-label"></span>`;
     el.querySelector(".ctl-label")!.textContent = c.label;
     if (c.kind === "pedal") {
       // Momentary: held while pressed.
@@ -452,10 +540,14 @@ export class Panel {
   private action(c: ControlDef, label: string): HTMLElement {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "ctl action";
+    el.className = this.opts.look === "scale" ? "ctl action push" : "ctl action";
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${label} ${c.label}`);
-    el.textContent = c.label;
+    if (this.opts.look === "scale") {
+      // As a latching push button, without the light (D-077).
+      el.innerHTML = `<span class="led-space" aria-hidden="true"></span><span class="push-cap" aria-hidden="true"></span><span class="ctl-label"></span>`;
+      el.querySelector(".ctl-label")!.textContent = c.label;
+    } else el.textContent = c.label;
     el.addEventListener("click", () => this.opts.onAction?.(c.id));
     this.register(c, el, () => {});
     return el;

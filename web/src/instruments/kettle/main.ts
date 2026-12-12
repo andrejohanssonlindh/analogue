@@ -17,6 +17,7 @@ import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
 import { SETTINGS_FORM, setMidiOutputs, type Settings } from "./settings";
+import { placeLights } from "./lights";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
 import "./app.css";
 
@@ -155,14 +156,19 @@ if (stepKnobs) {
   }
   row.append(...lights);
   stepKnobs.before(row);
+  placeLights(lights);
   showStep(0);
 }
 
 // The patch bay (K4.2): cables go to the engine as they change and are part of programs.
-const bay = new PatchBayView(KETTLE.jacks ?? [], (cables) => {
-  runtime.synth?.setCables(cables);
-  programs?.changed();
-});
+const bay = new PatchBayView(
+  KETTLE.jacks ?? [],
+  (cables) => {
+    runtime.synth?.setCables(cables);
+    programs?.changed();
+  },
+  { menu: true },
+);
 
 programs = new ProgramsView(
   new ProgramStore(),

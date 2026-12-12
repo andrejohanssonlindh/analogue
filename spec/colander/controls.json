@@ -2,46 +2,100 @@
   "version": 1,
   "preview": true,
   "notes": "Colander (panel only; no engine yet). Panel facts from the owner's manual (refs/subh/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "layout": {
+    "width_mm": 304.8,
+    "height_mm": 120.6,
+    "bay_x_mm": 256.4,
+    "source": "owner's manual p.6 panel drawing, measured"
+  },
   "sections": [
     {
       "id": "seq",
       "label": "Sequencers",
-      "row": 1
+      "row": 1,
+      "frame": [
+        1.5,
+        3.0,
+        74.3,
+        47.4
+      ]
     },
     {
       "id": "osc",
       "label": "Oscillators",
-      "row": 1
+      "row": 1,
+      "frame": [
+        77.4,
+        3.0,
+        123.3,
+        57.4
+      ]
     },
     {
       "id": "vcf",
       "label": "Filter",
-      "row": 1
+      "row": 1,
+      "frame": [
+        201.9,
+        3.0,
+        52.9,
+        57.4
+      ]
     },
     {
       "id": "vca",
       "label": "Volume",
-      "row": 1
+      "row": 1,
+      "frame": [
+        228.8,
+        3.0,
+        26.0,
+        27.5
+      ]
     },
     {
       "id": "poly",
       "label": "Polyrhythm",
-      "row": 2
+      "row": 2,
+      "frame": [
+        1.5,
+        52.0,
+        74.3,
+        37.1
+      ]
     },
     {
       "id": "transport",
       "label": "Transport",
-      "row": 2
+      "row": 2,
+      "frame": [
+        1.6,
+        90.7,
+        74.3,
+        26.8
+      ]
     },
     {
       "id": "mixer",
       "label": "Mixer",
-      "row": 2
+      "row": 2,
+      "frame": [
+        77.4,
+        61.9,
+        123.3,
+        55.6
+      ]
     },
     {
       "id": "env",
       "label": "Envelopes",
-      "row": 2
+      "row": 2,
+      "frame": [
+        201.9,
+        61.9,
+        52.9,
+        55.6
+      ]
     }
   ],
   "controls": [
@@ -65,7 +119,11 @@
         "p.11",
         "p.25"
       ],
-      "notes": "Pitch offset of step 1 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 1 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        12.8,
+        15.6
+      ]
     },
     {
       "id": "seq1_step2",
@@ -87,7 +145,11 @@
         "p.11",
         "p.25"
       ],
-      "notes": "Pitch offset of step 2 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 2 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        29.8,
+        15.6
+      ]
     },
     {
       "id": "seq1_step3",
@@ -109,7 +171,11 @@
         "p.11",
         "p.25"
       ],
-      "notes": "Pitch offset of step 3 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 3 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        46.8,
+        15.6
+      ]
     },
     {
       "id": "seq1_step4",
@@ -131,7 +197,11 @@
         "p.11",
         "p.25"
       ],
-      "notes": "Pitch offset of step 4 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 4 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        63.8,
+        15.6
+      ]
     },
     {
       "id": "seq2_step1",
@@ -153,7 +223,11 @@
         "p.11",
         "p.26"
       ],
-      "notes": "Pitch offset of step 1 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 1 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        12.8,
+        38.3
+      ]
     },
     {
       "id": "seq2_step2",
@@ -175,7 +249,11 @@
         "p.11",
         "p.26"
       ],
-      "notes": "Pitch offset of step 2 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 2 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        29.8,
+        38.3
+      ]
     },
     {
       "id": "seq2_step3",
@@ -197,7 +275,11 @@
         "p.11",
         "p.26"
       ],
-      "notes": "Pitch offset of step 3 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 3 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        46.8,
+        38.3
+      ]
     },
     {
       "id": "seq2_step4",
@@ -219,7 +301,11 @@
         "p.11",
         "p.26"
       ],
-      "notes": "Pitch offset of step 4 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Pitch offset of step 4 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        63.8,
+        38.3
+      ]
     },
     {
       "id": "vco1_wave",
@@ -258,7 +344,11 @@
         "p.11",
         "p.18"
       ],
-      "notes": "Up: square from VCO 1 and both subs. Middle: VCO 1 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 1 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11)."
+      "notes": "Up: square from VCO 1 and both subs. Middle: VCO 1 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 1 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11).",
+      "at": [
+        91.3,
+        26.4
+      ]
     },
     {
       "id": "vco1_freq",
@@ -278,7 +368,11 @@
         "p.11",
         "p.17"
       ],
-      "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        108.3,
+        26.4
+      ]
     },
     {
       "id": "vco2_freq",
@@ -298,7 +392,11 @@
         "p.11",
         "p.18"
       ],
-      "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        171.6,
+        26.4
+      ]
     },
     {
       "id": "vco2_wave",
@@ -337,7 +435,11 @@
         "p.11",
         "p.19"
       ],
-      "notes": "Up: square from VCO 2 and both subs. Middle: VCO 2 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 2 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11)."
+      "notes": "Up: square from VCO 2 and both subs. Middle: VCO 2 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 2 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11).",
+      "at": [
+        188.6,
+        26.4
+      ]
     },
     {
       "id": "seq_oct",
@@ -352,7 +454,11 @@
         "p.11",
         "p.27"
       ],
-      "notes": "Shared by both sequencers. Each press cycles the STEP knob range, shown by three LEDs: ±5, ±2, ±1 octaves. The basic settings (p.11) show ±5 lit. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks output at ±5 whatever the setting (oscillators still follow it); hold again to return."
+      "notes": "Shared by both sequencers. Each press cycles the STEP knob range, shown by three LEDs: ±5, ±2, ±1 octaves. The basic settings (p.11) show ±5 lit. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks output at ±5 whatever the setting (oscillators still follow it); hold again to return.",
+      "at": [
+        138.1,
+        35.3
+      ]
     },
     {
       "id": "vco1_sub1_freq",
@@ -396,7 +502,11 @@
         "p.11",
         "p.17"
       ],
-      "notes": "Sub 1 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12."
+      "notes": "Sub 1 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
+      "at": [
+        95.8,
+        49.6
+      ]
     },
     {
       "id": "vco1_sub2_freq",
@@ -440,7 +550,11 @@
         "p.11",
         "p.18"
       ],
-      "notes": "Sub 2 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12."
+      "notes": "Sub 2 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
+      "at": [
+        120.8,
+        49.6
+      ]
     },
     {
       "id": "vco2_sub1_freq",
@@ -484,7 +598,11 @@
         "p.11",
         "p.19"
       ],
-      "notes": "Sub 1 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12."
+      "notes": "Sub 1 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
+      "at": [
+        159.1,
+        49.6
+      ]
     },
     {
       "id": "vco2_sub2_freq",
@@ -528,7 +646,11 @@
         "p.11",
         "p.19"
       ],
-      "notes": "Sub 2 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12."
+      "notes": "Sub 2 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
+      "at": [
+        184.1,
+        49.6
+      ]
     },
     {
       "id": "cutoff",
@@ -548,7 +670,11 @@
         "p.11",
         "p.22"
       ],
-      "notes": "Cutoff of the 4-pole (-24 dB/oct) ladder low-pass, 20 Hz to 20 kHz. Default about 3 o'clock, read from the basic-settings drawing (p.11)."
+      "notes": "Cutoff of the 4-pole (-24 dB/oct) ladder low-pass, 20 Hz to 20 kHz. Default about 3 o'clock, read from the basic-settings drawing (p.11).",
+      "at": [
+        215.5,
+        18.2
+      ]
     },
     {
       "id": "resonance",
@@ -568,7 +694,11 @@
         "p.11",
         "p.22"
       ],
-      "notes": "Filter resonance; self-oscillates near maximum. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Filter resonance; self-oscillates near maximum. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        215.5,
+        46.0
+      ]
     },
     {
       "id": "vcf_eg_amount",
@@ -590,7 +720,11 @@
         "p.15",
         "p.23"
       ],
-      "notes": "Depth of the VCF EG on cutoff, bidirectional: centre none, CW positive, CCW inverted (printed (-)/(+)). Default about 3 o'clock, read from the basic-settings drawing (p.11)."
+      "notes": "Depth of the VCF EG on cutoff, bidirectional: centre none, CW positive, CCW inverted (printed (-)/(+)). Default about 3 o'clock, read from the basic-settings drawing (p.11).",
+      "at": [
+        242.3,
+        46.0
+      ]
     },
     {
       "id": "volume",
@@ -610,7 +744,11 @@
         "p.11",
         "p.22"
       ],
-      "notes": "Output level of the rear audio output. Default fully CCW, as drawn in the basic settings (p.11); the setup text (p.7) also starts it all the way down."
+      "notes": "Output level of the rear audio output. Default fully CCW, as drawn in the basic settings (p.11); the setup text (p.7) also starts it all the way down.",
+      "at": [
+        242.3,
+        18.2
+      ]
     },
     {
       "id": "rhythm1",
@@ -656,7 +794,11 @@
         "p.14",
         "p.29"
       ],
-      "notes": "Rhythm generator 1: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11)."
+      "notes": "Rhythm generator 1: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
+      "at": [
+        13.0,
+        64.4
+      ]
     },
     {
       "id": "rhythm2",
@@ -702,7 +844,11 @@
         "p.14",
         "p.29"
       ],
-      "notes": "Rhythm generator 2: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11)."
+      "notes": "Rhythm generator 2: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
+      "at": [
+        30.0,
+        64.4
+      ]
     },
     {
       "id": "rhythm3",
@@ -748,7 +894,11 @@
         "p.14",
         "p.29"
       ],
-      "notes": "Rhythm generator 3: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11)."
+      "notes": "Rhythm generator 3: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
+      "at": [
+        47.0,
+        64.4
+      ]
     },
     {
       "id": "rhythm4",
@@ -794,7 +944,11 @@
         "p.14",
         "p.29"
       ],
-      "notes": "Rhythm generator 4: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11)."
+      "notes": "Rhythm generator 4: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
+      "at": [
+        64.0,
+        64.4
+      ]
     },
     {
       "id": "rhythm1_seq1",
@@ -809,7 +963,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        13.0,
+        75.8
+      ]
     },
     {
       "id": "rhythm2_seq1",
@@ -824,7 +982,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 2 advances sequencer 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 2 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        30.0,
+        75.8
+      ]
     },
     {
       "id": "rhythm3_seq1",
@@ -839,7 +1001,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 3 advances sequencer 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 3 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        47.0,
+        75.8
+      ]
     },
     {
       "id": "rhythm4_seq1",
@@ -854,7 +1020,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 4 advances sequencer 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 4 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        64.0,
+        75.8
+      ]
     },
     {
       "id": "rhythm1_seq2",
@@ -869,7 +1039,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 1 advances sequencer 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 1 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        13.0,
+        83.8
+      ]
     },
     {
       "id": "rhythm2_seq2",
@@ -884,7 +1058,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 2 advances sequencer 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 2 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        30.0,
+        83.8
+      ]
     },
     {
       "id": "rhythm3_seq2",
@@ -899,7 +1077,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 3 advances sequencer 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 3 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        47.0,
+        83.8
+      ]
     },
     {
       "id": "rhythm4_seq2",
@@ -914,7 +1096,11 @@
         "p.6",
         "p.29"
       ],
-      "notes": "Lit: rhythm generator 4 advances sequencer 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: rhythm generator 4 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        64.0,
+        83.8
+      ]
     },
     {
       "id": "tempo",
@@ -934,7 +1120,11 @@
         "p.11",
         "p.24"
       ],
-      "notes": "Base clock 0.333-50 Hz (20-3000 BPM at 1 PPQ). Overridden by the CLOCK input and by MIDI clock. Also sets fine tune (±50 cents) in fine-tune mode (p.40). Default centre, as drawn in the basic settings (p.11)."
+      "notes": "Base clock 0.333-50 Hz (20-3000 BPM at 1 PPQ). Overridden by the CLOCK input and by MIDI clock. Also sets fine tune (±50 cents) in fine-tune mode (p.40). Default centre, as drawn in the basic settings (p.11).",
+      "at": [
+        19.9,
+        106.2
+      ]
     },
     {
       "id": "reset",
@@ -949,7 +1139,11 @@
         "p.12",
         "p.28"
       ],
-      "notes": "Resets the sequencers to step 1 and the rhythm generators to their start. Held: hold function (sequencers stay on step 1, EGs keep triggering; NEXT advances while held). Combined with the RESET input."
+      "notes": "Resets the sequencers to step 1 and the rhythm generators to their start. Held: hold function (sequencers stay on step 1, EGs keep triggering; NEXT advances while held). Combined with the RESET input.",
+      "at": [
+        40.2,
+        98.8
+      ]
     },
     {
       "id": "eg",
@@ -967,7 +1161,11 @@
         "p.28",
         "p.29"
       ],
-      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        51.8,
+        98.8
+      ]
     },
     {
       "id": "next",
@@ -982,7 +1180,11 @@
         "p.13",
         "p.28"
       ],
-      "notes": "Advances the sequencer(s) one step at once; does not retrigger the EGs except while RESET is held or gated."
+      "notes": "Advances the sequencer(s) one step at once; does not retrigger the EGs except while RESET is held or gated.",
+      "at": [
+        63.5,
+        98.8
+      ]
     },
     {
       "id": "play",
@@ -998,7 +1200,11 @@
         "p.14",
         "p.27"
       ],
-      "notes": "Lit: sequencers and rhythm generators run and the CLOCK output is active. Also toggled by the PLAY input. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "Lit: sequencers and rhythm generators run and the CLOCK output is active. Also toggled by the PLAY input. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        43.0,
+        108.0
+      ]
     },
     {
       "id": "trigger",
@@ -1013,7 +1219,11 @@
         "p.27",
         "p.28"
       ],
-      "notes": "EG on: restarts both EGs (not during their attack). EG off: acts as a gate, EGs held at maximum while pressed. EG held: no effect. Its triggers also go to the TRIGGER output."
+      "notes": "EG on: restarts both EGs (not during their attack). EG off: acts as a gate, EGs held at maximum while pressed. EG held: no effect. Its triggers also go to the TRIGGER output.",
+      "at": [
+        59.7,
+        108.0
+      ]
     },
     {
       "id": "seq1_assign_osc",
@@ -1029,7 +1239,11 @@
         "p.12",
         "p.25"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the VCO 1 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the VCO 1 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        96.5,
+        72.6
+      ]
     },
     {
       "id": "seq1_assign_sub1",
@@ -1045,7 +1259,11 @@
         "p.12",
         "p.25"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        108.2,
+        72.6
+      ]
     },
     {
       "id": "seq1_assign_sub2",
@@ -1061,7 +1279,11 @@
         "p.12",
         "p.26"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        119.8,
+        72.6
+      ]
     },
     {
       "id": "seq2_assign_osc",
@@ -1077,7 +1299,11 @@
         "p.12",
         "p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the VCO 2 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the VCO 2 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        161.1,
+        72.6
+      ]
     },
     {
       "id": "seq2_assign_sub1",
@@ -1093,7 +1319,11 @@
         "p.12",
         "p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 1. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 1. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        172.7,
+        72.6
+      ]
     },
     {
       "id": "seq2_assign_sub2",
@@ -1109,7 +1339,11 @@
         "p.12",
         "p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 2. Default off is ours (the panel drawings do not show button lights)."
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 2. Default off is ours (the panel drawings do not show button lights).",
+      "at": [
+        184.3,
+        72.6
+      ]
     },
     {
       "id": "vco1_level",
@@ -1129,7 +1363,11 @@
         "p.11",
         "p.20"
       ],
-      "notes": "Mixer level of VCO 1; near-maximum levels drive the mixer into distortion. Default centre, as drawn in the basic settings (p.11) ; the tour on the same page also sets it to centre."
+      "notes": "Mixer level of VCO 1; near-maximum levels drive the mixer into distortion. Default centre, as drawn in the basic settings (p.11) ; the tour on the same page also sets it to centre.",
+      "at": [
+        108.2,
+        88.3
+      ]
     },
     {
       "id": "quantize",
@@ -1144,7 +1382,11 @@
         "p.11",
         "p.20"
       ],
-      "notes": "Shared by both VCOs. Each press cycles the quantizer, shown by four LEDs: off (no LED), 12-ET, 8-ET, 12-JI, 8-JI. The basic settings (p.11) show all LEDs off. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks become unquantized (oscillators still quantized). Holding OSC 1 + OSC 2 enters fine-tune mode; QUANTIZE exits it (p.40)."
+      "notes": "Shared by both VCOs. Each press cycles the quantizer, shown by four LEDs: off (no LED), 12-ET, 8-ET, 12-JI, 8-JI. The basic settings (p.11) show all LEDs off. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks become unquantized (oscillators still quantized). Holding OSC 1 + OSC 2 enters fine-tune mode; QUANTIZE exits it (p.40).",
+      "at": [
+        138.0,
+        87.3
+      ]
     },
     {
       "id": "vco2_level",
@@ -1164,7 +1406,11 @@
         "p.11",
         "p.21"
       ],
-      "notes": "Mixer level of VCO 2. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Mixer level of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        172.7,
+        88.3
+      ]
     },
     {
       "id": "vco1_sub1_level",
@@ -1184,7 +1430,11 @@
         "p.11",
         "p.21"
       ],
-      "notes": "Mixer level of Sub 1 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Mixer level of Sub 1 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        95.6,
+        108.8
+      ]
     },
     {
       "id": "vco1_sub2_level",
@@ -1204,7 +1454,11 @@
         "p.11",
         "p.21"
       ],
-      "notes": "Mixer level of Sub 2 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Mixer level of Sub 2 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        120.7,
+        108.8
+      ]
     },
     {
       "id": "vco2_sub1_level",
@@ -1224,7 +1478,11 @@
         "p.11",
         "p.21"
       ],
-      "notes": "Mixer level of Sub 1 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Mixer level of Sub 1 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        160.2,
+        108.8
+      ]
     },
     {
       "id": "vco2_sub2_level",
@@ -1244,7 +1502,11 @@
         "p.11",
         "p.21"
       ],
-      "notes": "Mixer level of Sub 2 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "Mixer level of Sub 2 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        185.2,
+        108.8
+      ]
     },
     {
       "id": "vcf_attack",
@@ -1264,7 +1526,11 @@
         "p.11",
         "p.23"
       ],
-      "notes": "VCF EG attack, 1 ms to 10 s; the EG does not retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "VCF EG attack, 1 ms to 10 s; the EG does not retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        215.5,
+        79.4
+      ]
     },
     {
       "id": "vcf_decay",
@@ -1284,7 +1550,11 @@
         "p.11",
         "p.23"
       ],
-      "notes": "VCF EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11)."
+      "notes": "VCF EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11).",
+      "at": [
+        242.3,
+        79.4
+      ]
     },
     {
       "id": "vca_attack",
@@ -1304,7 +1574,11 @@
         "p.11",
         "p.23"
       ],
-      "notes": "VCA EG attack, 1 ms to 10 s, rising to the VOLUME level; no retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11)."
+      "notes": "VCA EG attack, 1 ms to 10 s, rising to the VOLUME level; no retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11).",
+      "at": [
+        215.5,
+        107.1
+      ]
     },
     {
       "id": "vca_decay",
@@ -1324,7 +1598,11 @@
         "p.11",
         "p.24"
       ],
-      "notes": "VCA EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11)."
+      "notes": "VCA EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11).",
+      "at": [
+        242.3,
+        107.1
+      ]
     }
   ],
   "jacks": [

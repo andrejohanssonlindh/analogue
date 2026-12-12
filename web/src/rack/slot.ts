@@ -30,7 +30,7 @@ export class PreviewModule implements SlotModule {
   ) {
     const def = info.def!;
     this.panel = new PanelView({ def, look: "scale", values: false });
-    this.bay = new Bay(def.jacks, () => {}, { id: `patchbay-${slot}` });
+    this.bay = new Bay(def.jacks, () => {}, { id: `patchbay-${slot}`, menu: true });
     const note = document.createElement("span");
     note.className = "slot-note";
     note.textContent = "Panel only: no sound yet";

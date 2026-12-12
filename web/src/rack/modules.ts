@@ -2,7 +2,7 @@
 // panel-only previews of instruments still to be built (tools/instruments.py PREVIEWS).
 // A preview's controls turn and its patch bay takes cables, but nothing sounds yet.
 
-import type { ControlDef, JackDef, SectionDef } from "../kit/instrument";
+import type { ControlDef, JackDef, PanelLayout, SectionDef } from "../kit/instrument";
 import * as skillet from "../instruments/skillet/controls.generated";
 import * as colander from "../instruments/colander/controls.generated";
 import * as whisk from "../instruments/whisk/controls.generated";
@@ -16,13 +16,24 @@ export interface ModuleInfo {
   playable: boolean;
   /** At most one of it in the rack (its programs view uses page-unique ids). */
   single?: boolean;
-  def?: { sections: readonly SectionDef[]; controls: readonly ControlDef[]; jacks: readonly JackDef[] };
+  def?: {
+    sections: readonly SectionDef[];
+    controls: readonly ControlDef[];
+    jacks: readonly JackDef[];
+    layout?: PanelLayout;
+  };
 }
 
-const table = (t: { SECTIONS: readonly SectionDef[]; CONTROLS: readonly ControlDef[]; JACKS: readonly JackDef[] }) => ({
+const table = (t: {
+  SECTIONS: readonly SectionDef[];
+  CONTROLS: readonly ControlDef[];
+  JACKS: readonly JackDef[];
+  LAYOUT?: PanelLayout;
+}) => ({
   sections: t.SECTIONS,
   controls: t.CONTROLS,
   jacks: t.JACKS,
+  layout: t.LAYOUT,
 });
 
 export const MODULES: readonly ModuleInfo[] = [

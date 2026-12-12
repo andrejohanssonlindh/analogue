@@ -43,6 +43,19 @@ export interface ControlDef {
   size?: "small";
   /** Centre-zero scale. */
   bipolar?: boolean;
+  /** Centre on the original's panel, [x, y] in mm from the top left (D-077). */
+  at?: [number, number];
+  /** The legend drawn on a placed panel when shorter than the label (the printed one). */
+  legend?: string;
+}
+
+/** The original's panel in mm (controls.json `layout`, D-077): controls with `at` are
+ * drawn at their places on desktop screens. */
+export interface PanelLayout {
+  width_mm: number;
+  height_mm: number;
+  /** Where the patch bay starts; the panel face is drawn from 0 to here. */
+  bay_x_mm: number;
 }
 
 /** A patch bay jack (controls.json `jacks`). Inputs and outputs keep their file order,
@@ -64,6 +77,8 @@ export interface SectionDef {
   extended?: boolean;
   /** Panel row on the original (1 = top); sections of a row are laid out together. */
   row?: number;
+  /** A frame printed round the section on the original, [x, y, w, h] in mm (D-077). */
+  frame?: [number, number, number, number];
 }
 
 /** A factory program as stored (the patch file format, see programs/patch.ts). */
@@ -95,6 +110,8 @@ export interface InstrumentDef<S = unknown> {
   sections: readonly SectionDef[];
   /** Patch bay jacks, if the instrument has a patch bay; cables are saved in patches. */
   jacks?: readonly JackDef[];
+  /** The original's panel, for drawing controls at their places (D-077). */
+  layout?: PanelLayout;
   /** URL of the engine's WASM module. */
   wasmUrl(): string;
   settings: EngineSettings<S>;

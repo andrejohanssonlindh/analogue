@@ -323,3 +323,231 @@
   gap: 6px;
   width: 100%;
 }
+
+/* Push buttons in the desktop look (D-077): one style for momentary and latching
+ * buttons, a round cap with the label below; latching ones have a light above. */
+.look-scale .ctl.push {
+  --push-cap: #1a1a1a;
+  --push-rim: #6d6d69;
+  --push-led-off: #2a1d10;
+  --push-led-on: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-weight: 400;
+  cursor: pointer;
+}
+.look-scale .push .led,
+.look-scale .push .led-space {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.look-scale .push .led {
+  background: var(--push-led-off);
+  box-shadow: inset 0 0 2px #000;
+}
+.look-scale .push[aria-pressed="true"] .led {
+  background: var(--push-led-on);
+  box-shadow: 0 0 6px var(--push-led-on);
+}
+.look-scale .push-cap {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #3a3a3a, var(--push-cap) 60%);
+  box-shadow: 0 0 0 2px var(--push-rim), 0 1px 2px 2px rgb(0 0 0 / 0.6);
+}
+.look-scale .push:active .push-cap,
+.look-scale .push.pedal[aria-pressed="true"] .push-cap {
+  background: radial-gradient(circle at 50% 55%, #2a2a2a, #0c0c0c 60%);
+  transform: translateY(1px);
+}
+.look-scale .push .ctl-label {
+  margin-top: 3px;
+}
+.look-scale .push:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Drawn at the original's places (D-077). Below the media query (phones) the face is
+ * transparent to layout and the sections flow as before. Lengths are in panel mm:
+ * --mm is one millimetre of the face, whose width the page may set (--face-width). */
+.panel-face {
+  display: contents;
+}
+.panel-frame {
+  display: none;
+}
+.panel.placed {
+  display: block;
+  overflow: visible;
+}
+.panel.placed .panel-face {
+  --mm: calc(100cqw / var(--pw));
+  display: block;
+  position: relative;
+  container-type: inline-size;
+  width: var(--face-width, calc(var(--pw) * 4px));
+  aspect-ratio: var(--pw) / calc(var(--ph) + var(--strip, 0));
+  font-size: max(9px, calc(var(--mm) * 2.3));
+}
+/* The strip of extras under the original's face. */
+.panel.placed .panel-face[style*="--strip"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ph) * var(--mm));
+  border-top: 1px dashed var(--panel-edge, #444);
+}
+.panel.placed .panel-row,
+.panel.placed .panel-section,
+.panel.placed .panel-controls {
+  display: contents;
+}
+.panel.placed .panel-section > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.panel.placed .panel-frame {
+  display: block;
+  position: absolute;
+  left: calc(var(--fx) * var(--mm));
+  top: calc(var(--fy) * var(--mm));
+  width: calc(var(--fw) * var(--mm));
+  height: calc(var(--fh) * var(--mm));
+  border: 1px solid var(--scale-mark, currentColor);
+  border-radius: calc(var(--mm) * 1.5);
+  opacity: 0.55;
+  padding: 0 calc(var(--mm) * 1.2);
+  font-size: max(8px, calc(var(--mm) * 2));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  pointer-events: none;
+}
+/* A control's box is its face (knob, lever, cap), centred on the measured point; the
+ * legends hang round it. */
+.panel.placed .panel-face .ctl {
+  --f: var(--knob);
+  position: absolute;
+  left: calc((var(--x) - var(--f) / 2) * var(--mm));
+  top: calc((var(--y) - var(--f) / 2) * var(--mm));
+  width: calc(var(--f) * var(--mm));
+  height: calc(var(--f) * var(--mm));
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: block;
+  font-size: 1em;
+}
+.panel.placed .panel-face .knob.small {
+  --f: var(--knob-s);
+}
+.panel.placed .panel-face .ctl.push {
+  --f: var(--cap);
+  gap: 0;
+}
+.panel.placed .panel-face .ctl.lever {
+  --f: var(--lever);
+  top: calc((var(--y) - var(--f) * 0.7) * var(--mm));
+  height: calc(var(--f) * 1.4 * var(--mm));
+}
+.panel.placed .panel-face .knob svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.panel.placed .panel-face .ctl .ctl-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(var(--room) * var(--mm) - 2px);
+  margin: 0.15em 0 0;
+  font-size: 1em;
+  line-height: 1.1;
+  text-align: center;
+}
+.panel.placed .panel-face .ctl .ctl-value {
+  position: absolute;
+  top: calc(100% + 1.4em);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.panel.placed .panel-face .lever-body,
+.panel.placed .panel-face .lever-hit,
+.panel.placed .panel-face .lever svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.panel.placed .panel-face .lever-legend {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8em;
+}
+.panel.placed .panel-face .lever-top {
+  bottom: 100%;
+}
+.panel.placed .panel-face .lever-bottom {
+  top: 100%;
+}
+.panel.placed .panel-face .lever .ctl-label {
+  top: calc(100% + max(8px, calc(var(--mm) * 1.9)));
+}
+.panel.placed .panel-face .lever-mid {
+  left: calc(100% + 0.2em);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.panel.placed .panel-face .push-cap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.panel.placed .panel-face .push .led {
+  position: absolute;
+  bottom: 88%;
+  left: 88%;
+  width: max(5px, calc(var(--mm) * 1.6));
+  height: max(5px, calc(var(--mm) * 1.6));
+}
+.panel.placed .panel-face .push .led-space {
+  display: none;
+}
+.panel.placed .panel-face .ctl .ctl-label[data-legend] {
+  font-size: 0;
+}
+.panel.placed .panel-face .ctl .ctl-label[data-legend]::after {
+  content: attr(data-legend);
+  font-size: max(8px, calc(var(--mm) * 1.9));
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.panel.placed .panel-face .lever-legend {
+  font-size: max(7px, calc(var(--mm) * 1.6));
+}

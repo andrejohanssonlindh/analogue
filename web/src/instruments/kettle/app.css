@@ -350,6 +350,10 @@ body {
   .statusbar {
     font-size: 11px;
   }
+  /* The panel drawn to scale (D-077): about 4.2 px per mm, less on narrow windows. */
+  .panel.placed .panel-face {
+    width: min(calc(var(--pw) * 4.2px), calc(100vw - 330px));
+  }
   .module {
     display: flex;
     align-items: stretch;

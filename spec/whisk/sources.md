@@ -16,3 +16,10 @@ analog synth. Panel-only preview: spec/whisk/controls.json has no engine values 
 | | | p.34–36 | envelopes, TRIGGER, RUN/STOP, sequencer transport and sequencer knobs |
 | | | p.37–38 | button combos (QTZ SCALE legend, SEQ1 = top button row), quantizer scales |
 | | | p.39–45 | every patch-bay jack: direction, function, normalled connections |
+| | | p.6–7, p.10–11 | output jack, warm-up drift; voice overview, sequencer overview (bits, play and write heads, CORRUPT) for spec/whisk/SPEC.md |
+| | | p.46–47 | global settings (RESET IN behaviour, CV out polarity), MIDI operations (clock division, 5 s timeout, Start/Stop/Continue, Song Position, Note On transpose and trigger) |
+| | | p.48–53 | patch ideas (preset drawings and notes): starting points for Whisk's factory programs, renamed |
+| | | p.58–59 | signal-flow diagram: XOR bit-write logic, trigger and clock normals, ORDER-dependent VCW IN / VCF IN normals, summing points |
+| | | p.60 | specifications: sources, processors, 2 decay-only EGs, 2 × 8-step sequencers, 32 jacks (20 in, 12 out), power, size |
+| WS | Sound On Sound review of the original (R. Vincent, August 2024), https://www.soundonsound.com/reviews/moog-labyrinth | read 2026-12-12 | mixer unity at noon, FM source normalled, 2-pole filter character (resonance restrained, no loss of brightness), envelopes ~10 ms–5 s, EG TRIG MIX 50 % in the middle with full height on coincident triggers, CORRUPT shape |
+| WR | MusicRadar review of the original (S. Truss, 11 July 2024), https://www.musicradar.com/reviews/moog-labyrinth-review | read 2026-12-12 | MOD VCO down to LFO rates, mixer overdrive, CORRUPT shape, EG TRIG MIX accents |

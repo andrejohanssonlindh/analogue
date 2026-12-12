@@ -9,6 +9,7 @@
     "version": {"type": "integer", "minimum": 1},
     "preview": {"const": true},
     "notes": {"type": "string"},
+    "layout": {"$ref": "controls.schema.json#/properties/layout"},
     "sections": {
       "type": "array", "minItems": 1,
       "items": {
@@ -16,7 +17,8 @@
         "properties": {
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
           "label": {"type": "string", "minLength": 1},
-          "row": {"type": "integer", "minimum": 1}
+          "row": {"type": "integer", "minimum": 1},
+          "frame": {"$ref": "controls.schema.json#/$defs/rect"}
         }
       }
     },
@@ -48,6 +50,7 @@
           },
           "default_on": {"type": "boolean"},
           "lever": {"$ref": "controls.schema.json#/$defs/lever"},
+          "at": {"$ref": "controls.schema.json#/$defs/at"},
           "size": {"enum": ["small"]},
           "bipolar": {"type": "boolean"},
           "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},

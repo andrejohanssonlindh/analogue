@@ -252,8 +252,17 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] R1 Rack page: four slots 2 × 2, filled from a picker and kept across reloads, bays facing the middle, Kettle playable on one shared audio context (D-075)
 - [x] V1 Panel-only Skillet, Colander and Whisk from the owners' manuals: preview controls.json, schema, web tables, shown in the rack (D-075)
 - [x] K1.1a Check Kettle's UNVERIFIED values (spec/kettle/SPEC.md, controls.json) against the original's manual, now in refs/kettle/ (model task; deps: K1.1)
-- [ ] U1 Look at the rack (/rack/) and the Skillet, Colander and Whisk panels; comment, and pick the next step: Skillet's engine, cables between modules, or panel fixes. The user asked to be asked before this ground is built on [HUMAN] (deps: R1, V1)
+- [x] U1 Look at the rack (/rack/) and the Skillet, Colander and Whisk panels; comment, and pick the next step [HUMAN] (deps: R1, V1) — user, 2026-12-12: the new style is good; latching buttons still old style; Run/Trigger/Advance should be one push-button style (Run with a light, labels below); Skillet, Colander and Whisk spacing uneven; cable readout to become a dropdown like programs; plan all three, then start; work through the night
 - [ ] R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (deps: R1, U1)
 - [ ] R3 Rack: several of one instrument (programs view without page-unique ids), MIDI in per slot, a floating keyboard aimed at a slot (deps: R1, U1)
 - [ ] R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (deps: R1, U1)
-- [ ] S0 Skillet plan: PLAN and SPEC from refs/m32 (the user picked it as the next engine) (deps: V1, U1)
+
+## Overnight plan (user request 2026-12-12, after U1)
+- [x] L3 Push buttons in the desktop look: latching buttons and momentary buttons as round caps with the label below, a light only on latching ones; Kettle's Run/Trigger/Advance alike (deps: L2) — Run/Trigger/Advance one push style, only Run lit (kettle.spec)
+- [x] L4 Patch bay cable list as a dropdown ("Cables: n"), status line for screen readers only, in the desktop look (deps: L2) — patch bay option menu; Kettle page and rack use it (kettle-patchbay.spec)
+- [x] L5 Panels at the original's places: controls.json `layout` (panel size, bay start) and per-control `at` (mm), measured from the manuals' vector drawings; the kit panel draws them to scale; phones keep swipe pages (deps: L3) — kit panel draws `at` to scale; phones keep swipe pages (panel-layout.spec, D-077)
+- [x] L6 Kettle, Skillet, Colander and Whisk measured and drawn at their places; the rack sized to fit four (deps: L5) — Kettle 42/44, Skillet 43, Colander 56, Whisk 45 placed; rack fits 3440 × 1392 (panel-layout.spec)
+- [x] S0 Skillet PLAN and SPEC from the owner's manual (deps: V1) — docs/instruments/skillet/PLAN.md, spec/skillet/SPEC.md: 46 tasks, 34 UNVERIFIED rows
+- [x] C0 Colander PLAN and SPEC from the owner's manual (deps: V1) — docs/instruments/colander/PLAN.md, spec/colander/SPEC.md: 35 tasks, 30 UNVERIFIED rows
+- [x] W0 Whisk PLAN and SPEC from the owner's manual (deps: V1) — docs/instruments/whisk/PLAN.md, spec/whisk/SPEC.md: 37 tasks, 36 UNVERIFIED rows
+- [ ] N1 Merge the three plans into TASKS.md, shared kit work first (deps: S0, C0, W0)

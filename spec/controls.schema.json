@@ -8,6 +8,16 @@
   "properties": {
     "version": {"type": "integer", "minimum": 1},
     "notes": {"type": "string"},
+    "layout": {
+      "description": "The original's panel in millimetres (D-077): its size, and where the patch bay starts (x). Controls with `at` are drawn at their places.",
+      "type": "object", "required": ["width_mm", "height_mm", "bay_x_mm"], "additionalProperties": false,
+      "properties": {
+        "width_mm": {"type": "number", "exclusiveMinimum": 0},
+        "height_mm": {"type": "number", "exclusiveMinimum": 0},
+        "bay_x_mm": {"type": "number", "minimum": 0},
+        "source": {"type": "string"}
+      }
+    },
     "sections": {
       "type": "array",
       "minItems": 1,
@@ -19,7 +29,8 @@
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
           "label": {"type": "string"},
           "extended": {"type": "boolean", "description": "Post-original section, hidden unless Settings → Extended features is on (D-053)."},
-          "row": {"type": "integer", "minimum": 1, "description": "Panel row on the original, 1 = top (D-075)."}
+          "row": {"type": "integer", "minimum": 1, "description": "Panel row on the original, 1 = top (D-075)."},
+          "frame": {"$ref": "#/$defs/rect"}
         }
       }
     },
@@ -51,6 +62,14 @@
         "pos": {"$ref": "#/$defs/pos"}
       }
     },
+    "at": {
+      "description": "Centre of a control on the original's panel, [x, y] in mm from the top left (D-077).",
+      "type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2
+    },
+    "rect": {
+      "description": "A printed frame on the original's panel, [x, y, width, height] in mm (D-077).",
+      "type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 4, "maxItems": 4
+    },
     "pos": {
       "description": "Place in the original's bay grid, [row, column] from 1 at the top left (D-075).",
       "type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2
@@ -75,6 +94,7 @@
         "label": {"type": "string", "minLength": 1},
         "label_hw": {"type": "string", "minLength": 1},
         "lever": {"$ref": "#/$defs/lever"},
+        "at": {"$ref": "#/$defs/at"},
         "size": {"enum": ["small"], "description": "A small knob on the original's panel (D-075)."},
         "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
         "section": {"type": "string"},

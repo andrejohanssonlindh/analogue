@@ -34,11 +34,17 @@ export class PatchBayView {
   private readonly statusEl: HTMLElement;
   private drag?: { from: JackDef; pointer: number; x0: number; y0: number; moved: boolean; path?: SVGPathElement };
   private suppressClick = false;
+  private summary?: HTMLElement;
 
   constructor(
     private readonly jacks: readonly JackDef[],
     private readonly onChange: (cables: Cables) => void,
-    opts: { id?: string } = {},
+    opts: {
+      id?: string;
+      /** The cable list as a dropdown ("Cables: n") and the status line for screen
+       * readers only (D-077); else both are shown under the jacks. */
+      menu?: boolean;
+    } = {},
   ) {
     this.root = document.createElement("section");
     this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
@@ -54,6 +60,16 @@ export class PatchBayView {
     this.field = this.root.querySelector(".pb-field")!;
     this.listEl = this.root.querySelector(".pb-list")!;
     this.statusEl = this.root.querySelector(".pb-status")!;
+    if (opts.menu) {
+      const menu = document.createElement("details");
+      menu.className = "pb-menu";
+      this.summary = document.createElement("summary");
+      menu.append(this.summary);
+      this.listEl.replaceWith(menu);
+      menu.append(this.listEl);
+      this.statusEl.classList.add("pb-sr");
+      this.root.classList.add("pb-menu-mode");
+    }
     this.svg = document.createElementNS(SVG, "svg");
     this.svg.classList.add("pb-cables");
     this.svg.setAttribute("aria-hidden", "true");
@@ -265,6 +281,10 @@ export class PatchBayView {
       items.push(li);
     }
     this.listEl.replaceChildren(...items);
+    if (this.summary) {
+      const n = Object.keys(this.cables).length;
+      this.summary.textContent = n ? `Cables: ${n}` : "No cables";
+    }
     this.draw();
   }
 

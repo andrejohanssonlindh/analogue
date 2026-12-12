@@ -218,8 +218,9 @@ button {
   max-width: 240px;
 }
 
-/* Kettle in a slot: sections in two rows as on the original, steps in eight columns. */
-.slot[data-module="kettle"] .panel {
+/* Kettle in a slot: sections in two rows as on the original, steps in eight columns
+ * (when the panel is not drawn to scale). */
+.slot[data-module="kettle"] .panel:not(.placed) {
   display: grid;
   grid-template-columns: repeat(6, auto);
   grid-template-areas:
@@ -233,7 +234,7 @@ button {
 .slot[data-module="kettle"] .sec-vca { grid-area: vca; }
 .slot[data-module="kettle"] .sec-seq { grid-area: seq; }
 .slot[data-module="kettle"] .sec-steps { grid-area: steps; }
-.slot[data-module="kettle"] .sec-steps .panel-controls {
+.slot[data-module="kettle"] .panel:not(.placed) .sec-steps .panel-controls {
   display: grid;
   grid-template-columns: repeat(8, minmax(44px, 1fr));
   justify-items: center;
@@ -252,6 +253,13 @@ button {
 .step-light.on {
   background: #e0a23a;
   box-shadow: 0 0 8px #e0a23a;
+}
+
+/* Panels drawn to scale (D-077): as wide as the slot allows, and low enough that two
+ * rows of slots fit the screen. */
+.rack .panel.placed .panel-face {
+  width: min(100%, calc((50vh - 145px) * var(--pw) / var(--ph)));
+  margin: 0 auto;
 }
 
 /* Previews: the original's panel rows, one under the other. */

@@ -11,6 +11,11 @@ import { expect, test, type Page } from "@playwright/test";
 const jack = (page: Page, id: string) => page.locator(`[data-jack="${id}"]`);
 const cables = (page: Page) => page.evaluate(() => window.kettleBay.get());
 const listed = (page: Page) => page.locator(".pb-list li[data-cable]");
+/** The cable list is a dropdown (D-077): open it. */
+async function openList(page: Page): Promise<void> {
+  const menu = page.locator(".pb-menu");
+  if ((await menu.count()) && (await menu.getAttribute("open")) === null) await menu.locator("summary").click();
+}
 
 async function drag(page: Page, from: string, to: string) {
   await jack(page, from).scrollIntoViewIfNeeded();
@@ -71,6 +76,7 @@ test("tap: select one jack, then the other; tap a patched input to remove; a new
   await jack(page, "in_adv_clock").click();
   expect(await cables(page)).toEqual({ in_adv_clock: "out_pitch" });
   // The list's Remove button.
+  await openList(page);
   await page.getByRole("button", { name: "Remove cable Pitch → Adv/Clock" }).click();
   expect(await cables(page)).toEqual({});
 });
@@ -104,6 +110,7 @@ test("phone: tap to patch, cables listed, remove from the list; targets are 44 p
   await jack(page, "in_vcf_mod").tap();
   expect(await cables(page)).toEqual({ in_vcf_mod: "out_vcf_eg", in_fm_amount: "out_vco2" });
   await expect(listed(page)).toHaveCount(2);
+  await openList(page);
   const rm = page.getByRole("button", { name: "Remove cable VCO 2 → 1→2 FM Amt" });
   expect((await rm.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await rm.tap();
@@ -122,6 +129,7 @@ test("cables are part of a program: edited flag, save, reload, export, import", 
   await page.getByRole("button", { name: "Save as" }).click();
   await expect(page.locator("#program-edited")).toBeHidden();
   // Changing only a cable marks the program edited.
+  await openList(page);
   await page.getByRole("button", { name: "Remove cable Trigger → Tempo" }).click();
   await expect(page.locator("#program-edited")).toBeVisible();
   await page.reload();

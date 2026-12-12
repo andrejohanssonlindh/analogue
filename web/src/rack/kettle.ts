@@ -3,6 +3,7 @@
 // settings and MIDI out; the rack gives every slot the same compact face.
 
 import { INDICATOR, KETTLE, STEPS } from "../instruments/kettle/instrument";
+import { placeLights } from "../instruments/kettle/lights";
 import { Synth } from "../kit/audio/synth";
 import { physical } from "../kit/ui/format";
 import { Panel } from "../kit/ui/panel";
@@ -43,6 +44,7 @@ export class KettleModule implements SlotModule {
       }
       row.append(...this.lights);
       first.before(row);
+      placeLights(this.lights);
       this.showStep(0);
     }
     this.bay = new PatchBayView(
@@ -51,7 +53,7 @@ export class KettleModule implements SlotModule {
         this.synth?.setCables(cables);
         programs?.changed();
       },
-      { id: `patchbay-${slot}` },
+      { id: `patchbay-${slot}`, menu: true },
     );
     programs = this.programs = new ProgramsView(
       new ProgramStore(),

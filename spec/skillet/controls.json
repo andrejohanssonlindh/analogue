@@ -2,6 +2,12 @@
   "version": 1,
   "preview": true,
   "notes": "Skillet (panel only; no engine yet). Panel facts from the owner's manual (refs/m32/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "layout": {
+    "width_mm": 304.8,
+    "height_mm": 128.8,
+    "bay_x_mm": 247.5,
+    "source": "owner's manual p.10 panel drawing, measured"
+  },
   "sections": [
     {
       "id": "vco",
@@ -70,6 +76,10 @@
       "label": "Frequency",
       "label_hw": "FREQUENCY",
       "section": "vco",
+      "at": [
+        23.9,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -90,6 +100,10 @@
       "label": "VCO Wave",
       "label_hw": "VCO WAVE",
       "section": "vco",
+      "at": [
+        53.0,
+        18.3
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -112,6 +126,10 @@
       "label": "Pulse Width",
       "label_hw": "PULSE WIDTH",
       "section": "vco",
+      "at": [
+        82.0,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -131,6 +149,10 @@
       "label": "Mix",
       "label_hw": "MIX",
       "section": "mix",
+      "at": [
+        111.1,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -151,6 +173,10 @@
       "label": "Cutoff",
       "label_hw": "CUTOFF",
       "section": "vcf",
+      "at": [
+        146.1,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -170,6 +196,10 @@
       "label": "Resonance",
       "label_hw": "RESONANCE",
       "section": "vcf",
+      "at": [
+        181.2,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -189,6 +219,10 @@
       "label": "VCF Mode",
       "label_hw": "VCF MODE",
       "section": "vcf",
+      "at": [
+        140.1,
+        47.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -211,6 +245,10 @@
       "label": "VCA Mode",
       "label_hw": "VCA MODE",
       "section": "vca",
+      "at": [
+        205.3,
+        18.3
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -233,6 +271,10 @@
       "label": "Volume",
       "label_hw": "VOLUME",
       "section": "vca",
+      "at": [
+        227.3,
+        18.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -252,6 +294,10 @@
       "label": "Glide",
       "label_hw": "GLIDE",
       "section": "glide",
+      "at": [
+        23.9,
+        47.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -273,6 +319,10 @@
       "label": "VCO Mod Source",
       "label_hw": "VCO MOD SOURCE",
       "section": "vco_mod",
+      "at": [
+        52.9,
+        47.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -296,6 +346,10 @@
       "label": "VCO Mod Amount",
       "label_hw": "VCO MOD AMOUNT",
       "section": "vco_mod",
+      "at": [
+        82.0,
+        47.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -315,6 +369,10 @@
       "label": "VCO Mod Dest",
       "label_hw": "VCO MOD DEST",
       "section": "vco_mod",
+      "at": [
+        111.1,
+        47.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -337,6 +395,10 @@
       "label": "VCF Mod Source",
       "label_hw": "VCF MOD SOURCE",
       "section": "vcf_mod",
+      "at": [
+        169.3,
+        47.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -359,6 +421,10 @@
       "label": "VCF Mod Amount",
       "label_hw": "VCF MOD AMOUNT",
       "section": "vcf_mod",
+      "at": [
+        198.2,
+        47.1
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -378,6 +444,10 @@
       "label": "VCF Polarity",
       "label_hw": "VCF MOD POLARITY",
       "section": "vcf_mod",
+      "at": [
+        227.3,
+        47.1
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -400,6 +470,10 @@
       "label": "Tempo / Gate",
       "label_hw": "TEMPO / GATE LENGTH",
       "section": "tempo",
+      "at": [
+        42.9,
+        76.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -422,6 +496,10 @@
       "label": "LFO Rate",
       "label_hw": "LFO RATE",
       "section": "lfo",
+      "at": [
+        82.0,
+        76.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -441,6 +519,10 @@
       "label": "LFO Wave",
       "label_hw": "LFO WAVE",
       "section": "lfo",
+      "at": [
+        111.1,
+        76.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -463,6 +545,10 @@
       "label": "Attack",
       "label_hw": "ATTACK",
       "section": "eg",
+      "at": [
+        140.1,
+        76.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -482,6 +568,10 @@
       "label": "Sustain",
       "label_hw": "SUSTAIN",
       "section": "eg",
+      "at": [
+        169.3,
+        76.2
+      ],
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
@@ -504,6 +594,10 @@
       "label": "Decay",
       "label_hw": "DECAY",
       "section": "eg",
+      "at": [
+        198.2,
+        76.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -523,6 +617,10 @@
       "label": "VC Mix",
       "label_hw": "VC MIX",
       "section": "vc_mix",
+      "at": [
+        227.3,
+        76.2
+      ],
       "kind": "knob",
       "scope": "patch",
       "programmable": true,
@@ -544,6 +642,10 @@
       "label": "Hold / Rest",
       "label_hw": "HOLD / REST",
       "section": "seq",
+      "at": [
+        41.9,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -559,6 +661,10 @@
       "label": "Pattern / Bank",
       "label_hw": "PATTERN (BANK)",
       "section": "seq",
+      "at": [
+        71.9,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -573,6 +679,10 @@
       "label": "Page 1-8",
       "label_hw": "1-8",
       "section": "seq",
+      "at": [
+        134.3,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -588,6 +698,10 @@
       "label": "Page 9-16",
       "label_hw": "9-16",
       "section": "seq",
+      "at": [
+        149.3,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -603,6 +717,10 @@
       "label": "Page 17-24",
       "label_hw": "17-24",
       "section": "seq",
+      "at": [
+        179.4,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -618,6 +736,10 @@
       "label": "Page 25-32",
       "label_hw": "25-32",
       "section": "seq",
+      "at": [
+        194.5,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -633,6 +755,10 @@
       "label": "Set End",
       "label_hw": "SET END",
       "section": "seq",
+      "at": [
+        209.4,
+        96.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -648,6 +774,10 @@
       "label": "Reset / Accent",
       "label_hw": "RESET / ACCENT",
       "section": "seq",
+      "at": [
+        41.9,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -662,6 +792,10 @@
       "label": "Shift",
       "label_hw": "(SHIFT)",
       "section": "seq",
+      "at": [
+        56.9,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -676,6 +810,10 @@
       "label": "Run / Stop",
       "label_hw": "RUN / STOP (REC)",
       "section": "seq",
+      "at": [
+        72.0,
+        108.2
+      ],
       "kind": "switch",
       "scope": "performance",
       "programmable": false,
@@ -692,6 +830,10 @@
       "label": "KB / Oct Down",
       "label_hw": "(KB)",
       "section": "seq",
+      "at": [
+        90.5,
+        108.7
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -707,6 +849,10 @@
       "label": "Step / Oct Up",
       "label_hw": "(STEP)",
       "section": "seq",
+      "at": [
+        107.3,
+        108.7
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -722,6 +868,10 @@
       "label": "Step 1",
       "label_hw": "1",
       "section": "seq",
+      "at": [
+        126.8,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -737,6 +887,10 @@
       "label": "Step 2",
       "label_hw": "2",
       "section": "seq",
+      "at": [
+        141.8,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -752,6 +906,10 @@
       "label": "Step 3",
       "label_hw": "3",
       "section": "seq",
+      "at": [
+        156.9,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -767,6 +925,10 @@
       "label": "Step 4",
       "label_hw": "4",
       "section": "seq",
+      "at": [
+        171.8,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -782,6 +944,10 @@
       "label": "Step 5",
       "label_hw": "5",
       "section": "seq",
+      "at": [
+        186.9,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -797,6 +963,10 @@
       "label": "Step 6",
       "label_hw": "6",
       "section": "seq",
+      "at": [
+        201.9,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -812,6 +982,10 @@
       "label": "Step 7",
       "label_hw": "7",
       "section": "seq",
+      "at": [
+        217.0,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
@@ -827,6 +1001,10 @@
       "label": "Step 8",
       "label_hw": "8",
       "section": "seq",
+      "at": [
+        232.0,
+        108.2
+      ],
       "kind": "button",
       "scope": "performance",
       "programmable": false,
