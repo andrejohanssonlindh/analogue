@@ -1,9 +1,11 @@
 {
-  "bytes": 90685,
+  "bytes": 90811,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
     "inst_get",
+    "inst_indicator",
+    "inst_indicator_count",
     "inst_init",
     "inst_load_patch",
     "inst_midi_realtime",
@@ -27,15 +29,15 @@
   "module": "kettle_wasm.wasm",
   "sections": {
     "1": 302,
-    "10": 72049,
+    "10": 72116,
     "11": 11638,
-    "3": 110,
+    "3": 111,
     "4": 5,
     "5": 3,
     "6": 9,
-    "7": 356,
+    "7": 396,
     "9": 12,
-    "custom:name": 5927,
+    "custom:name": 5945,
     "custom:producers": 78,
     "custom:target_features": 157
   },

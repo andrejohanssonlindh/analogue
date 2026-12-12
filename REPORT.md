@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 68 design decisions recorded with alternatives and evidence (section 4).
+- 69 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -164,6 +164,7 @@ measured evidence and the reason for the choice.
 | D-066 | Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2, 2026-12-12) |
 | D-067 | Kettle play mode: notes play only while the sequencer is stopped (K3.3, 2026-12-12) |
 | D-068 | Kettle output stage: soft limit above 0.9 full scale (K2.8, 2026-12-12) |
+| D-069 | Kettle page: indicators for the step lights, no slop setting yet, named stepped readouts (K5.1, 2026-12-12) |
 
 ## 5. Open items
 
@@ -177,7 +178,6 @@ measured evidence and the reason for the choice.
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K4.2 web kit/ui/patchbay.ts: cables by drag and by keyboard, saved in the patch (format v2 for Kettle) (open)
 - K4.3 Phase K4 verifier sign-off (open)
-- K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (open)
 - K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (open)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - K5.4 Optional: Web MIDI out of step pitch/velocity (open)
