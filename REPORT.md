@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 57 design decisions recorded with alternatives and evidence (section 4).
+- 59 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -153,6 +153,8 @@ measured evidence and the reason for the choice.
 | D-055 | The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g, 2026-12-12) |
 | D-056 | Lighter process: check once per commit, faster checks, scoped verifier (meta, 2026-12-12) |
 | D-057 | Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12) |
+| D-058 | Kettle: provisional values for UNVERIFIED facts (K1.2, 2026-12-12) |
+| D-059 | Kettle: the clone's features are base features; clock scale divisions (K1.2, 2026-12-12) |
 
 ## 5. Open items
 
@@ -163,9 +165,7 @@ measured evidence and the reason for the choice.
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
-- K0.4 Phase K0 verifier sign-off, feature mode (open)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
-- K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (open)
 - K1.3 Phase K1 verifier sign-off, hardware mode (open)
 - K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (open)
 - K2.2 VCOs (tri/square, linear 1→2 FM, hard sync), pink/white noise, mixer with filter-input saturation (open)
