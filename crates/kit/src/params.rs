@@ -8,6 +8,8 @@ pub enum Kind {
     Wheel,
     Switch,
     Pedal,
+    /// A parameter button (J6): momentary 0/1, cycling 0..=max, or tri-state 0..=2.
+    Button,
 }
 
 /// A named block of numbers saved with a patch (format v3, J5): sequencer memory or

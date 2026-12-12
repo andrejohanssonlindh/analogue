@@ -128,7 +128,7 @@ def render_bin():
     return exe
 
 
-@pytest.mark.parametrize("instrument", sorted(instruments.INSTRUMENTS))
+@pytest.mark.parametrize("instrument", sorted(instruments.ENGINES))
 def test_runs_100_cases_against_render_cli(render_bin, tmp_path, instrument):
     summary_path = tmp_path / "summary.json"
     code = fuzz.main(

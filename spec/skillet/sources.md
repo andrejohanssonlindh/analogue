@@ -1,7 +1,15 @@
 # Skillet sources
 
-Panel-only preview. "The original" is the 2015 semi-modular mono synth whose panel Skillet follows.
-Page numbers (p.N) in spec/skillet/controls.json are PDF pages of the manual; the printed page number is N-1.
+"The original" is the 2015 semi-modular mono synth Skillet follows. IDs are cited in
+spec/skillet/SPEC.md and spec/skillet/controls.json; "SM p.N" is PDF page N of the manual
+(the printed page number is N-1).
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| SM | Owner's manual of the original, refs/m32/manual.pdf (not committed; refs/ is gitignored) | read | panel, controls, jacks, sequencer, setup, MIDI; the pages each fact uses are below |
+| SS | Sound On Sound review of the original, January 2016 | read | the maker's nominal EG times, a measured cutoff range, the HP character |
+
+Pages of SM by subject:
 
 | Source | Pages (PDF) | Used for |
 |---|---|---|

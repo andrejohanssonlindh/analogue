@@ -1,0 +1,15 @@
+[package]
+name = "skillet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Skillet: monophonic semi-modular voice with a 32-step sequencer."
+
+[dependencies]
+dsp = { path = "../dsp" }
+kit = { path = "../kit" }
+libm = "0.2"
+
+[lints]
+workspace = true

@@ -31,7 +31,7 @@ def main(argv: list[str]) -> int:
     if "--instrument" in argv:
         insts = [instruments.get(argv[argv.index("--instrument") + 1])]
     else:
-        insts = list(instruments.INSTRUMENTS.values())
+        insts = list(instruments.ENGINES.values())
     for inst in insts:
         build(inst)
     return 0

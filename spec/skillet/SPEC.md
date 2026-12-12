@@ -4,9 +4,9 @@ Facts for the emulation, each citing spec/skillet/sources.md:
 - [SM p.N] is the original's owner's manual, refs/m32/manual.pdf, PDF page N (the printed page number is N−1);
 - [SS] is the Sound On Sound review of the original.
 
-Unknowns are UNVERIFIED. Each has a value in §5, settled in D-083 (the voice, S1.2) or D-084 (the sequencer, jacks and MIDI, S1.3).
+Unknowns are UNVERIFIED. Each has a value in §5, settled in D-083 (the voice, S1.2), D-084 (the sequencer, jacks and MIDI, S1.3) or D-087 (the keyboard octave, S1.4).
 
-Panel controls and jacks are in spec/skillet/controls.json, the single source of truth. That file is in preview form until S1.4. "The original" is the 2015 desktop semi-modular synth Skillet follows (docs/instruments/skillet/PLAN.md).
+Panel controls and jacks are in spec/skillet/controls.json, the single source of truth. Since S1.4 it is in the engine form: every control's value law, and every jack's range and normal. "The original" is the 2015 desktop semi-modular synth Skillet follows (docs/instruments/skillet/PLAN.md).
 
 Voltages are the original's: Skillet's engine works in volts, as Kettle's does.
 
@@ -428,3 +428,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 32 | MIDI transpose reference note | note 48 (−1 V, octave 4 low C, [SM p.30]) is no transposition | D-084 |
 | 33 | Live-play note priority and release | last-note priority; on release, return to the latest still-held note (legato per SUSTAIN) | D-084 |
 | 34 | CC 64 and CC 5 | CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves | D-084 |
+| 35 | Keyboard octave numbering and power-up octave | octaves 1–8, low C of octave n = (n − 5) V; power-up octave 4 | D-087 |

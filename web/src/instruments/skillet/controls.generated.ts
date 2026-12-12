@@ -63,6 +63,11 @@ export const SECTIONS: readonly SectionDef[] = [
     "id": "seq",
     "label": "Sequencer",
     "row": 4
+  },
+  {
+    "id": "shifted",
+    "label": "Shift functions",
+    "row": 5
   }
 ];
 
@@ -77,6 +82,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "oct",
+      "curve": "linear",
+      "at_min": -1.1,
+      "at_max": 1.1
+    },
     "bipolar": true,
     "at": [
       23.9,
@@ -113,6 +124,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "%",
+      "curve": "linear",
+      "at_min": 2,
+      "at_max": 98
+    },
     "at": [
       82.0,
       18.1
@@ -128,6 +145,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "noise share",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       111.1,
       18.1
@@ -143,6 +166,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 4,
+    "value": {
+      "unit": "Hz",
+      "curve": "exp",
+      "at_min": 20,
+      "at_max": 20000
+    },
     "at": [
       146.1,
       18.1
@@ -158,6 +187,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "travel",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       181.2,
       18.1
@@ -213,6 +248,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "gain",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       227.3,
       18.1
@@ -228,6 +269,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "s",
+      "curve": "exp",
+      "at_min": 0.001,
+      "at_max": 3.0
+    },
     "at": [
       23.9,
       47.1
@@ -263,6 +310,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "oct/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       82.0,
       47.1
@@ -318,6 +371,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "oct/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       198.2,
       47.1
@@ -353,6 +412,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 7.5,
+    "value": {
+      "unit": "BPM",
+      "curve": "exp",
+      "at_min": 20,
+      "at_max": 300
+    },
     "at": [
       42.9,
       76.2
@@ -368,6 +433,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "Hz",
+      "curve": "exp",
+      "at_min": 0.1,
+      "at_max": 350
+    },
     "at": [
       82.0,
       76.2
@@ -403,6 +474,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "s",
+      "curve": "exp",
+      "at_min": 0.00125,
+      "at_max": 3.0
+    },
     "at": [
       140.1,
       76.2
@@ -438,6 +515,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 4.5,
+    "value": {
+      "unit": "s",
+      "curve": "exp",
+      "at_min": 0.00125,
+      "at_max": 7.0
+    },
     "at": [
       198.2,
       76.2
@@ -453,6 +536,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "MIX 2 share",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       227.3,
       76.2
@@ -465,10 +554,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       41.9,
       96.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "pattern_bank",
@@ -477,10 +572,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       71.9,
       96.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "page_1_8",
@@ -489,10 +590,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       134.3,
       96.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "1-8"
   },
   {
@@ -502,10 +609,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       149.3,
       96.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "9-16"
   },
   {
@@ -515,10 +628,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       179.4,
       96.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "17-24"
   },
   {
@@ -528,10 +647,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       194.5,
       96.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "25-32"
   },
   {
@@ -541,10 +666,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       209.4,
       96.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "reset_accent",
@@ -553,10 +684,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       41.9,
       108.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "shift",
@@ -565,10 +702,17 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       56.9,
       108.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary",
+      "touch_latch": true
+    }
   },
   {
     "id": "run_stop",
@@ -590,10 +734,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       90.5,
       108.7
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "(KB)"
   },
   {
@@ -603,10 +753,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       107.3,
       108.7
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "(STEP)"
   },
   {
@@ -616,10 +772,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       126.8,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "1"
   },
   {
@@ -629,10 +791,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       141.8,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "2"
   },
   {
@@ -642,10 +810,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       156.9,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "3"
   },
   {
@@ -655,10 +829,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       171.8,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "4"
   },
   {
@@ -668,10 +848,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       186.9,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "5"
   },
   {
@@ -681,10 +867,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       201.9,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "6"
   },
   {
@@ -694,10 +886,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       217.0,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "7"
   },
   {
@@ -707,11 +905,159 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       232.0,
       108.2
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "8"
+  },
+  {
+    "id": "swing_amount",
+    "label": "Swing",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": -100,
+    "max": 100,
+    "default": 0,
+    "value": {
+      "unit": "%",
+      "curve": "linear",
+      "at_min": -100,
+      "at_max": 100
+    },
+    "bipolar": true
+  },
+  {
+    "id": "swing_interval",
+    "label": "Swing Interval",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 0,
+    "max": 23,
+    "default": 16,
+    "levels": 24,
+    "value": {
+      "unit": "note value",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 23,
+      "choices": [
+        "2/1 dotted",
+        "2/1",
+        "2/1 triplet",
+        "1/1 dotted",
+        "1/1",
+        "1/1 triplet",
+        "1/2 dotted",
+        "1/2",
+        "1/2 triplet",
+        "1/4 dotted",
+        "1/4",
+        "1/4 triplet",
+        "1/8 dotted",
+        "1/8",
+        "1/8 triplet",
+        "1/16 dotted",
+        "1/16",
+        "1/16 triplet",
+        "1/32 dotted",
+        "1/32",
+        "1/32 triplet",
+        "1/64 dotted",
+        "1/64",
+        "1/64 triplet"
+      ]
+    }
+  },
+  {
+    "id": "clock_division",
+    "label": "Clock Division",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 0,
+    "max": 23,
+    "default": 16,
+    "levels": 24,
+    "value": {
+      "unit": "note value",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 23,
+      "choices": [
+        "2/1 dotted",
+        "2/1",
+        "2/1 triplet",
+        "1/1 dotted",
+        "1/1",
+        "1/1 triplet",
+        "1/2 dotted",
+        "1/2",
+        "1/2 triplet",
+        "1/4 dotted",
+        "1/4",
+        "1/4 triplet",
+        "1/8 dotted",
+        "1/8",
+        "1/8 triplet",
+        "1/16 dotted",
+        "1/16",
+        "1/16 triplet",
+        "1/32 dotted",
+        "1/32",
+        "1/32 triplet",
+        "1/64 dotted",
+        "1/64",
+        "1/64 triplet"
+      ]
+    }
+  },
+  {
+    "id": "live_ratchet",
+    "label": "Live Ratchet",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 1,
+    "max": 4,
+    "default": 1,
+    "levels": 4,
+    "value": {
+      "unit": "notes per step",
+      "curve": "stepped",
+      "at_min": 1,
+      "at_max": 4
+    }
+  },
+  {
+    "id": "octave",
+    "label": "Octave",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 1,
+    "max": 8,
+    "default": 4,
+    "levels": 8,
+    "value": {
+      "unit": "octave",
+      "curve": "stepped",
+      "at_min": 1,
+      "at_max": 8
+    }
   }
 ];
 
@@ -720,7 +1066,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_ext_audio",
     "label": "Ext Audio",
     "direction": "in",
-    "normal": "the NOISE output (white noise to the MIX knob's max side)",
+    "normal": "the NOISE output",
     "pos": [
       1,
       1
@@ -829,7 +1175,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_vco_mod",
     "label": "VCO Mod",
     "direction": "in",
-    "normal": "the EG (at the up position of the VCO MOD SOURCE switch)",
+    "normal": "the EG (VCO MOD SOURCE up)",
     "pos": [
       4,
       1

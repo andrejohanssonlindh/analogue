@@ -30,7 +30,7 @@ import instruments  # noqa: E402
 import patch_model  # noqa: E402
 
 BOOL_KINDS = ("switch", "pedal")
-KIND_RUST = {"knob": "Knob", "wheel": "Wheel", "switch": "Switch", "pedal": "Pedal"}
+KIND_RUST = {"knob": "Knob", "wheel": "Wheel", "switch": "Switch", "pedal": "Pedal", "button": "Button"}
 
 
 def _f32(x: float) -> str:
@@ -38,17 +38,26 @@ def _f32(x: float) -> str:
     return s if ("." in s or "e" in s) else s + ".0"
 
 
+def _range(c: dict) -> tuple[float, float, float]:
+    """Panel min, max and default; a parameter button (J6) is 0..1 (0..2 tristate) unless
+    its `panel` says otherwise."""
+    if c["kind"] in BOOL_KINDS:
+        return 0.0, 1.0, 1.0 if c.get("default_on") else 0.0
+    pnl = c.get("panel") or {}
+    if c["kind"] == "button" and "button" in c:
+        hi = 2 if c["button"]["mode"] == "tristate" else 1
+        return pnl.get("min", 0), pnl.get("max", hi), pnl.get("default", 0)
+    return pnl["min"], pnl["max"], pnl["default"]
+
+
 def _default(c: dict) -> str:
     if c["kind"] in BOOL_KINDS:
         return "true" if c.get("default_on") else "false"
-    return _f32(c["panel"]["default"])
+    return _f32(_range(c)[2])
 
 
 def _info(c: dict) -> str:
-    if c["kind"] in BOOL_KINDS:
-        lo, hi, d = 0.0, 1.0, 1.0 if c.get("default_on") else 0.0
-    else:
-        lo, hi, d = c["panel"]["min"], c["panel"]["max"], c["panel"]["default"]
+    lo, hi, d = _range(c)
     levels = (c.get("resolution") or {}).get("stored_levels") or 0
     return (f'    ControlInfo {{ id: "{c["id"]}", kind: Kind::{KIND_RUST[c["kind"]]}, '
             f"min: {_f32(lo)}, max: {_f32(hi)}, default: {_f32(d)}, levels: {levels} }},")
@@ -165,7 +174,8 @@ def rust_source(controls: list[dict], version: int, source: str = "spec/controls
             if c["kind"] in BOOL_KINDS:
                 expr = "v > 0.5"
             else:
-                expr = f"v.clamp({_f32(c['panel']['min'])}, {_f32(c['panel']['max'])})"
+                lo, hi, _ = _range(c)
+                expr = f"v.clamp({_f32(lo)}, {_f32(hi)})"
             w(f'        "{c["id"]}" => {{')
             w(f"            {scope}.{c['id']} = {expr};")
             w(f"            SetResult::{res}")
@@ -210,10 +220,8 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
                 e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max", "choices") if k in val}
         elif c["kind"] == "button" and "button" in c:
             # A button that is a parameter (J6): its range, default and mode.
-            mode = c["button"]["mode"]
-            pnl = c.get("panel") or {}
-            e.update(min=pnl.get("min", 0), max=pnl.get("max", 2 if mode == "tristate" else 1),
-                     default=pnl.get("default", 0))
+            lo, hi, d = _range(c)
+            e.update(min=lo, max=hi, default=d)
         elif c["kind"] in BOOL_KINDS:
             e["default"] = bool(c.get("default_on"))
             eff = c.get("effect") or {}

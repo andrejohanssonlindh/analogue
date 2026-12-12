@@ -283,3 +283,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 J5a done: programs keep data blocks (save, select, export v3, import, edited flag); programs-data.spec passes
 2026-12-13 R3 done: MIDI channel per rack slot, floating keyboard on the Keys slot; rack-midi.spec passes (chromium + webkit)
 2026-12-13 R4 done: five rack themes, per rack and per slot, kept; axe WCAG clean on each (rack-theme.spec 6 pass)
+2026-12-13 S1.4 done: Skillet controls.json in engine form (48 controls, 32 jacks), params.rs generated in crates/skillet; D-087 octave

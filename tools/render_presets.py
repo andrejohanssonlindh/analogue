@@ -84,7 +84,7 @@ def bank(inst: instruments.Instrument) -> list[dict]:
 
 
 def with_bank() -> list[instruments.Instrument]:
-    return [i for i in instruments.INSTRUMENTS.values() if i.presets and (i.presets / "index.json").exists()]
+    return [i for i in instruments.ENGINES.values() if i.presets and (i.presets / "index.json").exists()]
 
 # K-weighting at 48 kHz (BS.1770-4, table 1 and 2).
 K1 = ([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585])
@@ -115,7 +115,7 @@ def render_exe() -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--instrument", choices=sorted(instruments.INSTRUMENTS))
+    ap.add_argument("--instrument", choices=sorted(instruments.ENGINES))
     ap.add_argument("--only")
     a = ap.parse_args()
     exe = render_exe()

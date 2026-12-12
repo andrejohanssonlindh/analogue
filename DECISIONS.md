@@ -92,6 +92,7 @@ and golden-file regenerations need an entry here first.
 - D-084 Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13)
 - D-085 Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13)
 - D-086 Rack MIDI per slot and rack themes (R3, R4, 2026-12-13)
+- D-087 Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13)
 
 ---
 
@@ -2206,3 +2207,8 @@ Choice and reason: one "kit-rack" worklet with one output per engine; each cable
 Options considered: MIDI to the Keys slot only, or a channel per slot; themes as stylesheet classes per theme, or as variable sets applied inline.
 Evidence: rack-midi.spec (channels 1 and 2 reach their own Kettle, "all" takes both, kept), rack-theme.spec (axe WCAG clean for all five themes).
 Choice and reason: every playable slot gets a channel select (off by default, so a new slot never doubles notes), and all inputs merge; the computer keys and the floating keyboard play the Keys slot. Themes are data (rack/themes.ts) setting the kit's own variables inline, so a slot overrides the rack without new CSS and a new theme is one object.
+
+## D-087 Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13)
+Options considered: octaves numbered 0–7 or 1–8; power-up at the octave that puts the keyboard's low C at 0 V (octave 5) or at the live-transpose default (octave 4).
+Evidence: [SM p.18] gives 8 octaves on the KB/STEP arrows; [SM p.63] puts octave 5's low C at 0 V (C4) and octave 7's at +2 V, so the low C of octave n is (n − 5) V; [SM p.30] makes octave 4 the default for live transpose. Neither page states the numbering's ends or the power-up octave.
+Choice and reason: octaves 1–8 (low C from −4 V to +3 V, top key +4 V, inside the KB jack's ±5 V), power-up octave 4, the one default the manual names. UNVERIFIED (SPEC §5 row 35) until a unit or a fuller reading settles it.

@@ -36,7 +36,7 @@ web/<id>/index.html    one page per instrument
 | `mono::MonoNotes` | Monophonic note priority (last, low, high) over 16 held keys, with legato (J3). | |
 | `quantize::Scale` | Quantizes 1 V/oct voltages to a cent table above a root; ties go down (J9). | The scales are the instrument's. |
 | `patchbay::PatchBay<I, O>` | Cables from `O` outputs to `I` inputs: one cable per input, fan-out allowed; an unpatched input reads its normal. `set_external(inp, Some(v))` drives an input from outside the engine (another instrument's output in the rack, R2a): it reads as patched with that value until cleared; `Instrument::jack_out` / `set_jack_external` expose this to hosts. Inputs read the outputs of the previous sample, so any cable (feedback too) evaluates. | The engine supplies each input's normal and fills the outputs array each sample. |
-| `params` | `ControlInfo`, `Kind` and `quantise`, shared by the generated parameter tables. | |
+| `params` | `ControlInfo`, `Kind` (knob, wheel, switch, pedal, parameter button) and `quantise`, shared by the generated parameter tables. | |
 
 ### Rust: `crates/dsp`
 

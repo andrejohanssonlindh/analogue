@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "preview": true,
-  "notes": "Skillet (panel only; no engine yet). Panel facts from the owner's manual (refs/m32/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "notes": "Skillet (docs/instruments/skillet/PLAN.md). Single source of truth for its parameters (CLAUDE.md). Facts cite spec/skillet/sources.md IDs (SM p.N = the manual's PDF page N; SS = the review). Provisional values for UNVERIFIED facts are D-083 (voice), D-084 (sequencer, jacks, MIDI) and D-087 (keyboard octave). Panel units are a 0-10 dial unless stated. Defaults are the manual's default settings drawing (SM p.10) where it gives them. The setup pages (SPEC §2.5) are instrument settings, not controls: they join the engine's settings in S2.6/S3.",
   "layout": {
     "width_mm": 304.8,
     "height_mm": 128.8,
@@ -68,6 +67,11 @@
       "id": "seq",
       "label": "Sequencer",
       "row": 4
+    },
+    {
+      "id": "shifted",
+      "label": "Shift functions",
+      "row": 5
     }
   ],
   "controls": [
@@ -89,10 +93,24 @@
         "default": 5
       },
       "bipolar": true,
+      "value": {
+        "unit": "oct",
+        "curve": "linear",
+        "at_min": -1.1,
+        "at_max": 1.1,
+        "note": "slightly more than +/-1 octave around centre [SM p.12]; +/-1.1 oct linear in volts (row 1)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.12",
-        "p.10"
+        "SM p.12",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Tunes the VCO a little more than +/-1 octave around centre (p.12). Default from the manual's default-settings drawing (p.10): centre."
     },
     {
@@ -115,10 +133,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.12",
-        "p.10"
+        "SM p.12",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Panel legends are waveform symbols: pulse up, saw down. Selects the wave sent to the MIX knob; both waves have their own jacks (p.12). Default saw (p.10)."
     },
     {
@@ -138,10 +158,24 @@
         "max": 10,
         "default": 5
       },
+      "value": {
+        "unit": "%",
+        "curve": "linear",
+        "at_min": 2,
+        "at_max": 98,
+        "note": "about 2 % to 98 %, 50 % at centre [SM p.12] (row 5)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.12",
-        "p.10"
+        "SM p.12",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "About 2% at min to about 98% at max, square at mid (p.12). Default from the manual's default-settings drawing (p.10): centre."
     },
     {
@@ -161,11 +195,25 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "noise share",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "0 = the selected VCO wave, 1 = noise or EXT. AUDIO; linear crossfade, AC coupled at 5 Hz (row 9)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.14",
-        "p.48",
-        "p.10"
+        "SM p.14",
+        "SM p.48",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Blends the selected VCO wave (min, printed VCO) with noise or the EXT. AUDIO input (max, printed NOISE / EXT) (p.14). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -185,10 +233,25 @@
         "max": 10,
         "default": 4
       },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 20000,
+        "note": "20 Hz-20 kHz [SM p.15]; the jack adds 1 oct/V (row 10)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.15",
-        "p.10"
+        "SM p.15",
+        "SM p.10",
+        "SM p.49"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "20 Hz to 20 kHz (p.15); scale printed 20Hz, 200Hz, 2KHz, 20KHz (p.10). Default from the manual's default-settings drawing (p.10): about 4 (pointer read from the drawing)."
     },
     {
@@ -208,10 +271,25 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "travel",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the ladder law of D-062: LP self-oscillation from 0.8 of the travel (3 o'clock [SM p.15]), k 4.4 at full; the RES jack adds 0.1 of the travel per volt (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.15",
-        "p.10"
+        "SM p.15",
+        "SM p.10",
+        "SM p.49"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Self-oscillates above about 3 o'clock (p.15). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -234,10 +312,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.15",
-        "p.10"
+        "SM p.15",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "24 dB/oct low pass (resonant) or high pass (p.15). Default low pass (p.10)."
     },
     {
@@ -260,10 +340,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.17",
-        "p.10"
+        "SM p.17",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "ON holds the VCA open; EG lets the envelope shape it (p.17). Default EG (p.10)."
     },
     {
@@ -283,10 +365,24 @@
         "max": 10,
         "default": 5
       },
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "audio taper: -40 dB at 10 % of the travel, silent at 0 [SM p.17] (row 18)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.17",
-        "p.10"
+        "SM p.17",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Main output level, also sets the VCA jack level (p.17). Default from the manual's default-settings drawing (p.10): centre."
     },
     {
@@ -306,12 +402,26 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.001,
+        "at_max": 3.0,
+        "note": "RC lag on the KB CV; knob 1 ms-3 s, 0 = off (row 19)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.18",
-        "p.20",
-        "p.22",
-        "p.10"
+        "SM p.18",
+        "SM p.20",
+        "SM p.22",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Glide time for keyboard, MIDI and sequencer notes (p.18). SHIFT + GLIDE sets ratchets; KB and/or STEP + GLIDE sets the swing interval (p.20, p.22). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -334,11 +444,13 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.13",
-        "p.50",
-        "p.10"
+        "SM p.13",
+        "SM p.50",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Up = EG, or the VCO MOD jack when patched; down = LFO (p.13, p.50). Default LFO (p.10)."
     },
     {
@@ -358,10 +470,24 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "oct/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "full = 1 oct per volt of the source (to frequency) or +/-50 % duty per 5 V (to pulse width); squared taper (rows 4, 5)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.13",
-        "p.10"
+        "SM p.13",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Amount of the selected source sent to the selected VCO destination (p.13). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -384,10 +510,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.13",
-        "p.10"
+        "SM p.13",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Up = pulse width, down = frequency (p.13). Default frequency (p.10)."
     },
     {
@@ -410,10 +538,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.16",
-        "p.10"
+        "SM p.16",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Up = EG, down = LFO (p.16). Default EG (p.10)."
     },
     {
@@ -433,10 +563,24 @@
         "max": 10,
         "default": 5
       },
+      "value": {
+        "unit": "oct/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "full = 1 oct per volt of the source: EG +7.5 oct, LFO +/-5 oct (row 14)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.16",
-        "p.10"
+        "SM p.16",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "How far the selected source moves the cutoff (p.16). Default from the manual's default-settings drawing (p.10): centre."
     },
     {
@@ -459,10 +603,12 @@
         ],
         "top": "off"
       },
+      "taper": "switch",
       "sources": [
-        "p.16",
-        "p.10"
+        "SM p.16",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Up = +, down = - (inverted) (p.16). Default + (p.10)."
     },
     {
@@ -482,13 +628,27 @@
         "max": 10,
         "default": 7.5
       },
+      "value": {
+        "unit": "BPM",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 300,
+        "note": "20-300 BPM [SM p.55]; a BPM counts quarter notes, the step lasts the clock division (row 24). Shifted: swing amount; while a step is written: gate length"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.19",
-        "p.20",
-        "p.29",
-        "p.55",
-        "p.10"
+        "SM p.19",
+        "SM p.20",
+        "SM p.29",
+        "SM p.55",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-084",
       "notes": "Internal clock 20-300 BPM (p.55); sets a step's gate length while editing (p.19); SHIFT + TEMPO sets swing amount, printed (SWING) (p.20, p.29); KB and/or STEP + TEMPO sets clock division (p.55). Default from the manual's default-settings drawing (p.10): about 7.5 (pointer read from the drawing)."
     },
     {
@@ -508,10 +668,25 @@
         "max": 10,
         "default": 5
       },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.1,
+        "at_max": 350,
+        "note": "about 0.1-350 Hz on the knob, up to 600 Hz with CV [SM p.14]; the jack adds 1 oct/V (row 6)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.14",
-        "p.10"
+        "SM p.14",
+        "SM p.10",
+        "SM p.50"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "About 0.1 Hz to about 350 Hz (p.14). Default from the manual's default-settings drawing (p.10): centre."
     },
     {
@@ -534,10 +709,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.14",
-        "p.10"
+        "SM p.14",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Panel legends are waveform symbols: square up, triangle down. Feeds both mod source switches; both waves have their own jacks (p.14). Default triangle (p.10)."
     },
     {
@@ -557,10 +734,25 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.00125,
+        "at_max": 3.0,
+        "note": "1.25 ms-3 s, the maker's nominal times [SS] (row 15)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.16",
-        "p.10"
+        "SM p.16",
+        "SM p.10",
+        "SS"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Attack time; clockwise is slower (p.16). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -583,10 +775,12 @@
         ],
         "top": "on"
       },
+      "taper": "switch",
       "sources": [
-        "p.17",
-        "p.10"
+        "SM p.17",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "ON holds the envelope at maximum while the note is held, with legato (no retrigger); OFF goes straight to decay (p.17). Default ON (p.10)."
     },
     {
@@ -606,10 +800,25 @@
         "max": 10,
         "default": 4.5
       },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.00125,
+        "at_max": 7.0,
+        "note": "1.25 ms-7 s to -40 dB [SS] (rows 15, 16)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.17",
-        "p.10"
+        "SM p.17",
+        "SM p.10",
+        "SS"
       ],
+      "unverified": true,
+      "decision": "D-083",
       "notes": "Decay time; clockwise is longer (p.17). Default from the manual's default-settings drawing (p.10): about 4.5 (pointer read from the drawing)."
     },
     {
@@ -629,12 +838,26 @@
         "max": 10,
         "default": 0
       },
+      "value": {
+        "unit": "MIX 2 share",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "DC crossfade from MIX 1 to MIX 2; the CTRL jack adds 0.1 of the travel per volt (row 21)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
       "sources": [
-        "p.22",
-        "p.51",
-        "p.52",
-        "p.10"
+        "SM p.22",
+        "SM p.51",
+        "SM p.52",
+        "SM p.10"
       ],
+      "unverified": true,
+      "decision": "D-084",
       "notes": "Crossfades MIX 1 (min, printed LO / MIX 1) and MIX 2 (max, printed HI / MIX 2); not wired to the voice, patch only (p.22, p.51-52). Default from the manual's default-settings drawing (p.10): min."
     },
     {
@@ -649,11 +872,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.20",
-        "p.29",
-        "p.10"
+        "SM p.20",
+        "SM p.29",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Running: repeats the current step while held; editing: toggles a rest (p.20)."
     },
     {
@@ -668,10 +896,15 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.19",
-        "p.10"
+        "SM p.19",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Shows or selects the pattern; with SHIFT, the bank (p.19)."
     },
     {
@@ -686,11 +919,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
     },
     {
@@ -705,11 +943,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
     },
     {
@@ -724,11 +967,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
     },
     {
@@ -743,11 +991,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (upper row) in KB mode; pattern page selector (p.37, p.44)."
     },
     {
@@ -762,11 +1015,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (upper row) in KB mode; sets the pattern's last step (p.37, p.44)."
     },
     {
@@ -781,10 +1039,15 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.20",
-        "p.10"
+        "SM p.20",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Running: back to step 1; editing: toggles an accent (p.20)."
     },
     {
@@ -799,10 +1062,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary",
+        "touch_latch": true
+      },
+      "taper": "momentary",
       "sources": [
-        "p.19",
-        "p.10"
+        "SM p.19",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Held with other controls for their second functions (p.19)."
     },
     {
@@ -818,11 +1087,13 @@
       "scope": "performance",
       "programmable": false,
       "default_on": false,
+      "taper": "switch",
       "sources": [
-        "p.19",
-        "p.29",
-        "p.10"
+        "SM p.19",
+        "SM p.29",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Starts and pauses the sequencer; SHIFT + REC starts recording in KB mode (p.19). No light of its own is drawn on this button; the tempo LED above SHIFT shows the clock (p.10, p.19). Modelled as a latching run state."
     },
     {
@@ -837,11 +1108,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.18",
-        "p.24",
-        "p.10"
+        "SM p.18",
+        "SM p.24",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Left arrow: octave down in KB mode; SHIFT + (KB) selects KB mode (p.18, p.24)."
     },
     {
@@ -856,11 +1132,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.18",
-        "p.24",
-        "p.10"
+        "SM p.18",
+        "SM p.24",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Right arrow: octave up in KB mode; SHIFT + (STEP) selects Step mode (p.18, p.24)."
     },
     {
@@ -875,11 +1156,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -894,11 +1180,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -913,11 +1204,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -932,11 +1228,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -951,11 +1252,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -970,11 +1276,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -989,11 +1300,16 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
     },
     {
@@ -1008,12 +1324,233 @@
       "kind": "button",
       "scope": "performance",
       "programmable": false,
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
-        "p.37",
-        "p.44",
-        "p.10"
+        "SM p.37",
+        "SM p.44",
+        "SM p.10"
       ],
+      "unverified": false,
       "notes": "Keyboard key (lower row) in KB mode; step button, LED below (p.37, p.44)."
+    },
+    {
+      "id": "swing_amount",
+      "label": "Swing",
+      "label_hw": "SHIFT + TEMPO",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": -100,
+        "max": 100,
+        "default": 0
+      },
+      "bipolar": true,
+      "value": {
+        "unit": "%",
+        "curve": "linear",
+        "at_min": -100,
+        "at_max": 100,
+        "note": "on-beat share 0.5 + 0.5 a for a in -1..1 (row 26); 0 = no swing"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "kept per pattern in the sequencer data (S3)"
+      },
+      "sources": [
+        "SM p.20",
+        "SM p.29"
+      ],
+      "unverified": true,
+      "decision": "D-084",
+      "notes": "Stored per pattern [SM p.20]; the knob chases after SHIFT is released [SM p.20]."
+    },
+    {
+      "id": "swing_interval",
+      "label": "Swing Interval",
+      "label_hw": "KB/STEP + GLIDE",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 23,
+        "default": 16
+      },
+      "value": {
+        "unit": "note value",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 23,
+        "choices": [
+          "2/1 dotted",
+          "2/1",
+          "2/1 triplet",
+          "1/1 dotted",
+          "1/1",
+          "1/1 triplet",
+          "1/2 dotted",
+          "1/2",
+          "1/2 triplet",
+          "1/4 dotted",
+          "1/4",
+          "1/4 triplet",
+          "1/8 dotted",
+          "1/8",
+          "1/8 triplet",
+          "1/16 dotted",
+          "1/16",
+          "1/16 triplet",
+          "1/32 dotted",
+          "1/32",
+          "1/32 triplet",
+          "1/64 dotted",
+          "1/64",
+          "1/64 triplet"
+        ],
+        "note": "24 values: 8 lengths, each dotted, straight or triplet [SM p.21-22]"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 24,
+        "note": "kept per pattern in the sequencer data (S3)"
+      },
+      "sources": [
+        "SM p.21",
+        "SM p.22"
+      ],
+      "unverified": false,
+      "notes": "Setting the clock division resets it to the division [SM p.22]."
+    },
+    {
+      "id": "clock_division",
+      "label": "Clock Division",
+      "label_hw": "KB/STEP + TEMPO",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 23,
+        "default": 16
+      },
+      "value": {
+        "unit": "note value",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 23,
+        "choices": [
+          "2/1 dotted",
+          "2/1",
+          "2/1 triplet",
+          "1/1 dotted",
+          "1/1",
+          "1/1 triplet",
+          "1/2 dotted",
+          "1/2",
+          "1/2 triplet",
+          "1/4 dotted",
+          "1/4",
+          "1/4 triplet",
+          "1/8 dotted",
+          "1/8",
+          "1/8 triplet",
+          "1/16 dotted",
+          "1/16",
+          "1/16 triplet",
+          "1/32 dotted",
+          "1/32",
+          "1/32 triplet",
+          "1/64 dotted",
+          "1/64",
+          "1/64 triplet"
+        ],
+        "note": "the step's note value; an initialized pattern is 1/16 straight (row 25)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 24,
+        "note": "kept per pattern in the sequencer data (S3)"
+      },
+      "sources": [
+        "SM p.55"
+      ],
+      "unverified": true,
+      "decision": "D-084",
+      "notes": "On an external clock TEMPO alone selects it [SM p.55]."
+    },
+    {
+      "id": "live_ratchet",
+      "label": "Live Ratchet",
+      "label_hw": "SHIFT + GLIDE",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 1,
+        "max": 4,
+        "default": 1
+      },
+      "value": {
+        "unit": "notes per step",
+        "curve": "stepped",
+        "at_min": 1,
+        "at_max": 4,
+        "note": "1-4 notes in every step while running, not stored [SM p.30][SM p.42]"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "1-4 notes; not stored"
+      },
+      "sources": [
+        "SM p.30",
+        "SM p.42"
+      ],
+      "unverified": false,
+      "notes": "A live function: not stored [SM p.30]."
+    },
+    {
+      "id": "octave",
+      "label": "Octave",
+      "label_hw": "KB / STEP arrows",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 1,
+        "max": 8,
+        "default": 4
+      },
+      "value": {
+        "unit": "octave",
+        "curve": "stepped",
+        "at_min": 1,
+        "at_max": 8,
+        "note": "8 octaves [SM p.18]; the low C of octave n is (n - 5) V, so octave 5 is 0 V = C4 and octave 7 is +2 V [SM p.63]; power-up octave 4 (D-087)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 8,
+        "note": "not stored"
+      },
+      "sources": [
+        "SM p.18",
+        "SM p.30",
+        "SM p.63"
+      ],
+      "unverified": true,
+      "decision": "D-087",
+      "notes": "The keyboard's octave, also the live-transpose reference [SM p.30]."
     }
   ],
   "jacks": [
@@ -1021,425 +1558,617 @@
       "id": "in_ext_audio",
       "label": "Ext Audio",
       "direction": "in",
-      "normal": "the NOISE output (white noise to the MIX knob's max side)",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "normal": "the NOISE output",
       "pos": [
         1,
         1
       ],
       "sources": [
-        "p.48",
-        "p.11",
-        "p.10"
-      ]
+        "SM p.48",
+        "SM p.11",
+        "SM p.10"
+      ],
+      "notes": "unity gain, 10 V peak to peak [SM p.48]; a cable replaces the noise; a dead cable silences that side"
     },
     {
       "id": "in_mix_cv",
       "label": "Mix CV",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         1,
         2
       ],
       "sources": [
-        "p.48",
-        "p.10"
-      ]
+        "SM p.48",
+        "SM p.10"
+      ],
+      "notes": "summed with MIX; +/-5 V at centre spans the crossfade [SM p.48]"
     },
     {
       "id": "in_vca_cv",
       "label": "VCA CV",
       "direction": "in",
+      "range": [
+        -5,
+        8
+      ],
+      "unit": "V",
       "pos": [
         1,
         3
       ],
       "sources": [
-        "p.48",
-        "p.10"
-      ]
+        "SM p.48",
+        "SM p.10"
+      ],
+      "notes": "0..+8 V in EG mode, +/-5 V in ON mode, summed with the ON/EG signal [SM p.48]; 1/7.5 of full gain per volt (row 17)"
     },
     {
       "id": "out_vca",
       "label": "VCA",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         1,
         4
       ],
       "sources": [
-        "p.48",
-        "p.10"
-      ]
+        "SM p.48",
+        "SM p.10"
+      ],
+      "notes": "after VOLUME, +/-5 V typical [SM p.48]"
     },
     {
       "id": "out_noise",
       "label": "Noise",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         2,
         1
       ],
       "sources": [
-        "p.49",
-        "p.10"
-      ]
+        "SM p.49",
+        "SM p.10"
+      ],
+      "notes": "white noise, +/-5 V typical [SM p.49]; 1.7 V RMS (row 8)"
     },
     {
       "id": "in_vcf_cutoff",
       "label": "VCF Cutoff",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         2,
         2
       ],
       "sources": [
-        "p.49",
-        "p.10"
-      ]
+        "SM p.49",
+        "SM p.10"
+      ],
+      "notes": "summed with CUTOFF and VCF mod; 1 oct/V (row 10) [SM p.49]"
     },
     {
       "id": "in_vcf_res",
       "label": "VCF Res",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         2,
         3
       ],
       "sources": [
-        "p.49",
-        "p.10"
-      ]
+        "SM p.49",
+        "SM p.10"
+      ],
+      "notes": "summed with RESONANCE; 0.1 of the travel per volt (row 11) [SM p.49]"
     },
     {
       "id": "out_vcf",
       "label": "VCF",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         2,
         4
       ],
       "sources": [
-        "p.49",
-        "p.10"
-      ]
+        "SM p.49",
+        "SM p.10"
+      ],
+      "notes": "the ladder's output, about +/-5 V max [SM p.49]"
     },
     {
       "id": "in_vco_1v_oct",
       "label": "VCO 1V/Oct",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         3,
         1
       ],
       "sources": [
-        "p.49",
-        "p.10"
-      ]
+        "SM p.49",
+        "SM p.10"
+      ],
+      "notes": "exponential 1 V/oct, summed with FREQUENCY, the KB CV and VCO mod [SM p.49]"
     },
     {
       "id": "in_vco_lin_fm",
       "label": "VCO Lin FM",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         3,
         2
       ],
       "sources": [
-        "p.50",
-        "p.10"
-      ]
+        "SM p.50",
+        "SM p.10"
+      ],
+      "notes": "linear FM: f0 x v / 5 V, not through zero (row 3) [SM p.50]"
     },
     {
       "id": "out_vco_saw",
       "label": "VCO Saw",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         3,
         3
       ],
       "sources": [
-        "p.50",
-        "p.10"
-      ]
+        "SM p.50",
+        "SM p.10"
+      ],
+      "notes": "rising ramp (row 2) [SM p.50]"
     },
     {
       "id": "out_vco_pulse",
       "label": "VCO Pulse",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         3,
         4
       ],
       "sources": [
-        "p.50",
-        "p.10"
-      ]
+        "SM p.50",
+        "SM p.10"
+      ],
+      "notes": "[SM p.50]"
     },
     {
       "id": "in_vco_mod",
       "label": "VCO Mod",
       "direction": "in",
-      "normal": "the EG (at the up position of the VCO MOD SOURCE switch)",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "normal": "the EG (VCO MOD SOURCE up)",
       "pos": [
         4,
         1
       ],
       "sources": [
-        "p.50",
-        "p.10"
-      ]
+        "SM p.50",
+        "SM p.10"
+      ],
+      "notes": "the manual states no range [SM p.50]; read as the other CV inputs, +/-5 V (ours); replaces the EG at the up position of VCO MOD SOURCE"
     },
     {
       "id": "in_lfo_rate",
       "label": "LFO Rate",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         4,
         2
       ],
       "sources": [
-        "p.50",
-        "p.10"
-      ]
+        "SM p.50",
+        "SM p.10"
+      ],
+      "notes": "summed with RATE, 1 oct/V; +/-5 V at centre spans about 0.18-190 Hz; ceiling 600 Hz (row 6) [SM p.50]"
     },
     {
       "id": "out_lfo_tri",
       "label": "LFO Tri",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         4,
         3
       ],
       "sources": [
-        "p.51",
-        "p.10"
-      ]
+        "SM p.51",
+        "SM p.10"
+      ],
+      "notes": "[SM p.51]"
     },
     {
       "id": "out_lfo_sq",
       "label": "LFO Sq",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         4,
         4
       ],
       "sources": [
-        "p.51",
-        "p.10"
-      ]
+        "SM p.51",
+        "SM p.10"
+      ],
+      "notes": "high while the triangle rises (row 7) [SM p.51]"
     },
     {
       "id": "in_mix_1",
       "label": "Mix 1",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "normal": "0 V",
       "pos": [
         5,
         1
       ],
       "sources": [
-        "p.51",
-        "p.22",
-        "p.10"
-      ]
+        "SM p.51",
+        "SM p.22",
+        "SM p.10"
+      ],
+      "notes": "DC, VC MIX counter-clockwise side [SM p.51]"
     },
     {
       "id": "in_mix_2",
       "label": "Mix 2",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "normal": "+5 V",
       "pos": [
         5,
         2
       ],
       "sources": [
-        "p.51",
-        "p.22",
-        "p.10"
-      ]
+        "SM p.51",
+        "SM p.22",
+        "SM p.10"
+      ],
+      "notes": "DC, VC MIX clockwise side [SM p.51]; normal exactly +5.0 V (row 21)"
     },
     {
       "id": "in_vc_mix_ctrl",
       "label": "VC Mix Ctrl",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         5,
         3
       ],
       "sources": [
-        "p.51",
-        "p.10"
-      ]
+        "SM p.51",
+        "SM p.10"
+      ],
+      "notes": "summed with VC MIX; +/-5 V at centre crossfades fully [SM p.51]"
     },
     {
       "id": "out_vc_mix",
       "label": "VC Mix",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         5,
         4
       ],
       "sources": [
-        "p.52",
-        "p.10"
-      ]
+        "SM p.52",
+        "SM p.10"
+      ],
+      "notes": "DC blend; unpatched, a 0..+5 V source set by the knob [SM p.52]"
     },
     {
       "id": "in_mult",
       "label": "Mult",
       "direction": "in",
+      "range": [
+        -10,
+        10
+      ],
+      "unit": "V",
       "pos": [
         6,
         1
       ],
       "sources": [
-        "p.52",
-        "p.10"
-      ]
+        "SM p.52",
+        "SM p.10"
+      ],
+      "notes": "buffered splitter at Eurorack levels [SM p.52]"
     },
     {
       "id": "out_mult_1",
       "label": "Mult 1",
       "direction": "out",
+      "range": [
+        -10,
+        10
+      ],
+      "unit": "V",
       "pos": [
         6,
         2
       ],
       "sources": [
-        "p.52",
-        "p.10"
-      ]
+        "SM p.52",
+        "SM p.10"
+      ],
+      "notes": "= MULT in [SM p.52]"
     },
     {
       "id": "out_mult_2",
       "label": "Mult 2",
       "direction": "out",
+      "range": [
+        -10,
+        10
+      ],
+      "unit": "V",
       "pos": [
         6,
         3
       ],
       "sources": [
-        "p.52",
-        "p.10"
-      ]
+        "SM p.52",
+        "SM p.10"
+      ],
+      "notes": "= MULT in [SM p.52]"
     },
     {
       "id": "out_assign",
       "label": "Assign",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         6,
         4
       ],
       "sources": [
-        "p.53",
-        "p.23",
-        "p.10"
-      ]
+        "SM p.53",
+        "SM p.23",
+        "SM p.10"
+      ],
+      "notes": "0..+5 V for clocks, triggers and accent, +/-5 V for CVs; source from setup page 1, default the sequencer clock [SM p.53]; pulses 5 ms (row 30)"
     },
     {
       "id": "in_gate",
       "label": "Gate",
       "direction": "in",
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
       "pos": [
         7,
         1
       ],
       "sources": [
-        "p.54",
-        "p.10"
-      ]
+        "SM p.54",
+        "SM p.10"
+      ],
+      "notes": "gate, 10 V tolerant [SM p.54]; rises at 2.5 V, falls at 1.5 V, OR with the internal gate (row 22)"
     },
     {
       "id": "out_eg",
       "label": "EG",
       "direction": "out",
+      "range": [
+        0,
+        7.5
+      ],
+      "unit": "V",
       "pos": [
         7,
         2
       ],
       "sources": [
-        "p.54",
-        "p.10"
-      ]
+        "SM p.54",
+        "SM p.10"
+      ],
+      "notes": "[SM p.54]"
     },
     {
       "id": "out_kb",
       "label": "KB",
       "direction": "out",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         7,
         3
       ],
       "sources": [
-        "p.54",
-        "p.10"
-      ]
+        "SM p.54",
+        "SM p.10"
+      ],
+      "notes": "pitch after glide and pitch bend; also drives the VCO [SM p.54]"
     },
     {
       "id": "out_gate",
       "label": "Gate",
       "direction": "out",
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
       "pos": [
         7,
         4
       ],
       "sources": [
-        "p.54",
-        "p.10"
-      ]
+        "SM p.54",
+        "SM p.10"
+      ],
+      "notes": "the keyboard/sequencer/MIDI gate; also drives the EG [SM p.54]"
     },
     {
       "id": "in_tempo",
       "label": "Tempo",
       "direction": "in",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
       "pos": [
         8,
         1
       ],
       "sources": [
-        "p.56",
-        "p.10"
-      ]
+        "SM p.56",
+        "SM p.10"
+      ],
+      "notes": "four modes (SPEC §3.1), default Single Clock Advance; 0..+5 V by setup [SM p.56]; clock threshold 3.2 V and 1 V/ms (row 23)"
     },
     {
       "id": "in_run_stop",
       "label": "Run/Stop",
       "direction": "in",
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
       "pos": [
         8,
         2
       ],
       "sources": [
-        "p.57",
-        "p.10"
-      ]
+        "SM p.57",
+        "SM p.10"
+      ],
+      "notes": "gate, at least about +3.2 V, safe to +15 V [SM p.57]"
     },
     {
       "id": "in_reset",
       "label": "Reset",
       "direction": "in",
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
       "pos": [
         8,
         3
       ],
       "sources": [
-        "p.57",
-        "p.10"
-      ]
+        "SM p.57",
+        "SM p.10"
+      ],
+      "notes": "gate, at least about +3.2 V [SM p.57]"
     },
     {
       "id": "in_hold",
       "label": "Hold",
       "direction": "in",
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
       "pos": [
         8,
         4
       ],
       "sources": [
-        "p.57",
-        "p.10"
-      ]
+        "SM p.57",
+        "SM p.10"
+      ],
+      "notes": "gate, at least about +3.2 V [SM p.57]"
     }
   ]
 }

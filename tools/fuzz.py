@@ -310,7 +310,7 @@ def default_render_bin() -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--instrument", default="fivefold", choices=sorted(instruments.INSTRUMENTS))
+    ap.add_argument("--instrument", default="fivefold", choices=sorted(instruments.ENGINES))
     ap.add_argument("--cases", type=int, default=100)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--duration-s", type=float, default=1.0)

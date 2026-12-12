@@ -318,7 +318,7 @@ def all_steps() -> list[Step]:
                     "memory",
                 ],
             )
-            for inst in instruments.INSTRUMENTS.values()
+            for inst in instruments.ENGINES.values()
         ),
         # Preset renders for the listening page (P14.1), into web/public/audition/presets/.
         Step("audition-build", [py, "tools/build_audition.py"]),

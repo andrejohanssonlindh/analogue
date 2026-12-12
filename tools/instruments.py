@@ -7,7 +7,7 @@ INSTRUMENTS; Fivefold predates the layout and keeps its original paths.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +32,9 @@ class Instrument:
     preset_report: Path | None = None
     preset_renders: Path | None = None
     audition: Path | None = None
+    # False while the engine crate is still being built (the control table and its
+    # generated files exist; no WASM, renders or fuzzing yet). See ENGINES.
+    engine: bool = True
 
     @property
     def patch_format(self) -> str:
@@ -78,7 +81,11 @@ FIVEFOLD = Instrument(
     audition=ROOT / "web" / "public" / "audition" / "presets",
 )
 
-INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in (FIVEFOLD, layout("kettle", "Kettle"))}
+INSTRUMENTS: dict[str, Instrument] = {
+    i.id: i for i in (FIVEFOLD, layout("kettle", "Kettle"), replace(layout("skillet", "Skillet"), engine=False))
+}
+# The instruments that have an engine: WASM builds, renders, fuzzing, parity.
+ENGINES: dict[str, Instrument] = {k: v for k, v in INSTRUMENTS.items() if v.engine}
 
 
 @dataclass(frozen=True)
@@ -98,8 +105,7 @@ def preview(id: str, name: str, root: Path = ROOT) -> Preview:
                    root / "web" / "src" / "instruments" / id / "controls.generated.ts")
 
 
-PREVIEWS: dict[str, Preview] = {p.id: p for p in (preview("skillet", "Skillet"), preview("colander", "Colander"),
-                                                   preview("whisk", "Whisk"))}
+PREVIEWS: dict[str, Preview] = {p.id: p for p in (preview("colander", "Colander"), preview("whisk", "Whisk"))}
 
 
 def get(id: str) -> Instrument:

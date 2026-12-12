@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 86 design decisions recorded with alternatives and evidence (section 4).
+- 87 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -182,6 +182,7 @@ measured evidence and the reason for the choice.
 | D-084 | Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13) |
 | D-085 | Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13) |
 | D-086 | Rack MIDI per slot and rack themes (R3, R4, 2026-12-13) |
+| D-087 | Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13) |
 
 ## 5. Open items
 
@@ -194,7 +195,6 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - J13 (feature) When the first engine reads MIDI messages, data blocks or a no-cable jack (S2.6, C-phase engine): a render-file test that a bend/CC reaches `midi_message`; its realtime_alloc test drives `midi_message`, `set_data` and `data`; its Rust bay ignores the `cable: false` jack (open)
-- S1.4 (model) controls.json engine form (after V1's panel-position work lands): drop `preview`; value curves, units and scopes for every control from SPEC/§5; momentary buttons (S0.1); hidden live parameters for the shifted functions (swing amount, swing interval, clock division, live ratchet, octave); jack ranges, units and normals from SPEC §3; setup values as settings; run gen_patch for skillet (open)
 - S1.5 (model) tests/python/test_s1_controls.py: every jack range and normal matches SPEC §3, every UNVERIFIED value in controls.json cites its DECISIONS entry, sources resolve to sources.md (open)
 - S1.6 Phase S1 verifier sign-off, hardware mode (open)
 - S2.1 (model) dsp::ladder_bjt HP variant for this original (SPEC §1.5, §5 row 12), an option beside Kettle's HP (open)
