@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 72 design decisions recorded with alternatives and evidence (section 4).
+- 73 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -168,6 +168,7 @@ measured evidence and the reason for the choice.
 | D-070 | Cables in the patch: format version 2, a `cables` map, set apart from load_patch (K4.1a, 2026-12-12) |
 | D-071 | Patch bay UI: jack buttons, drag or select-then-target, a cable list (K4.2, 2026-12-12) |
 | D-072 | Kettle factory bank: sequencer patterns as demos, per-instrument banks (K5.2, 2026-12-12) |
+| D-073 | MIDI out from hit indicators (K5.4, 2026-12-12) |
 
 ## 5. Open items
 
@@ -180,7 +181,6 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- K5.4 Optional: Web MIDI out of step pitch/velocity (open)
 - K5.5 Kettle verifier sign-off (open)
 
 ## 6. Known differences from the hardware
