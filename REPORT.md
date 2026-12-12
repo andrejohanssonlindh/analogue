@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 63 design decisions recorded with alternatives and evidence (section 4).
+- 64 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -159,6 +159,7 @@ measured evidence and the reason for the choice.
 | D-061 | Kettle VCO, FM, pink noise and mixer saturation (K2.2, 2026-12-12) |
 | D-062 | Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1, 2026-12-12) |
 | D-063 | Kettle engine: oversampling, levels, output coupling, hits before the sequencer (K2.4, 2026-12-12) |
+| D-064 | Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1, 2026-12-12) |
 
 ## 5. Open items
 
@@ -170,8 +171,8 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
-- K2.5 Phase K2 verifier sign-off, hardware mode (open)
-- K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (open)
+- K2.7 Measurement gaps: envelope range ends on renders (VCO 1 ms and 6 s, VCF and VCA 10 s); Welch PSD slope of the real pink output at 192 kHz (open)
+- K2.8 Output headroom: the worst-case patch (all levels full, both squares, HP, VCF EG +8 oct, FM full) peaks at 1.30 full scale; set the output scale or a soft limit so no patch clips (open)
 - K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (open)
 - K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (open)
 - K3.4 Phase K3 verifier sign-off (open)
