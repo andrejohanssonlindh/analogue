@@ -1,5 +1,8 @@
-// P10.2: the AudioWorkletProcessor hosting an instrument's WASM engine (kit::export_wasm!,
-// ABI 4: the same exports for every instrument, crates/kit/src/instrument_wasm.rs).
+// P10.2: the AudioWorkletProcessor hosting an instrument's WASM engine (kit::export_wasm!:
+// the same exports for every instrument, crates/kit/src/instrument_wasm.rs).
+// R2b: "kit-rack" hosts several engines in one worklet, one output each, each with its own
+// MessagePort; cables between them carry each output's last value of a block to the input
+// for the next block (`inst_jack_out` / `inst_set_jack_external`).
 //
 // Construction (processorOptions): the module bytes, the event ring buffer (shared in
 // SAB mode; absent in message mode), the seed and the warm-up time. Events arrive
@@ -90,6 +93,9 @@ interface Exports {
   inst_jack_out_count(): number;
   inst_set_cable(inp: number, out: number): void;
   inst_cable(inp: number): number;
+  inst_jack_out(k: number): number;
+  inst_set_jack_external(inp: number, v: number): void;
+  inst_clear_jack_external(inp: number): void;
   inst_setting_count(): number;
   inst_settings_in_ptr(): number;
   inst_apply_settings(): void;
@@ -98,10 +104,11 @@ interface Exports {
   inst_process(frames: number): number;
 }
 
-const ABI = 8;
+const ABI = 9;
 
-class InstrumentProcessor extends AudioWorkletProcessor {
-  private readonly x: Exports;
+/** One engine: its WASM instance, event ring, port and meters (both processors use it). */
+class EngineCore {
+  readonly x: Exports;
   private readonly ring: EventRing;
   private readonly apply: (kind: number, a: number, b: number) => void;
   private out: Float32Array;
@@ -114,9 +121,10 @@ class InstrumentProcessor extends AudioWorkletProcessor {
   private readonly indicators: IndicatorReport;
   private indicatorFrames = 0;
 
-  constructor(options: AudioWorkletNodeOptions) {
-    super(options);
-    const o = options.processorOptions as ProcessorOptions;
+  constructor(
+    o: ProcessorOptions,
+    private readonly port: MessagePort,
+  ) {
     const instance = new WebAssembly.Instance(new WebAssembly.Module(o.wasm), {});
     this.x = instance.exports as unknown as Exports;
     const x = this.x;
@@ -236,11 +244,11 @@ class InstrumentProcessor extends AudioWorkletProcessor {
     }
   }
 
-  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+  /** Render one quantum into `out`'s channels (the same mono signal in each). */
+  render(out: Float32Array[] | undefined): void {
     const t0 = now();
     this.ring.drain(this.apply);
-    const out = outputs[0];
-    if (!out || out.length === 0) return true;
+    if (!out || out.length === 0) return;
     const frames = out[0].length;
     this.x.inst_process(frames);
     if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
@@ -279,8 +287,104 @@ class InstrumentProcessor extends AudioWorkletProcessor {
       this.port.postMessage(this.meter);
       this.meterMs = this.meterPeak = this.meterQuanta = this.meterFrames = 0;
     }
+  }
+}
+
+class InstrumentProcessor extends AudioWorkletProcessor {
+  private readonly core: EngineCore;
+
+  constructor(options: AudioWorkletNodeOptions) {
+    super(options);
+    this.core = new EngineCore(options.processorOptions as ProcessorOptions, this.port);
+  }
+
+  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    this.core.render(outputs[0]);
     return true;
   }
 }
 
 registerProcessor("kit-instrument", InstrumentProcessor);
+
+/** Commands to the rack host's own port (R2b). */
+export type RackCommand =
+  /** Start an engine on output `slot`; it talks over `port` as a "kit-instrument" would. */
+  | { type: "add"; slot: number; options: ProcessorOptions; port: MessagePort }
+  | { type: "remove"; slot: number }
+  /** Cables between engines: [from slot, output jack, to slot, input jack] per cable. */
+  | { type: "cables"; cables: number[] };
+
+export type RackReply = { type: "added"; slot: number } | { type: "ack"; what: string } | { type: "error"; message: string };
+
+class RackProcessor extends AudioWorkletProcessor {
+  private readonly cores: (EngineCore | undefined)[];
+  /** Cables as quadruples (from, out, to, in); set off the audio path. */
+  private cables = new Int32Array(0);
+
+  constructor(options: AudioWorkletNodeOptions) {
+    super(options);
+    this.cores = new Array<EngineCore | undefined>(options.numberOfOutputs ?? 1).fill(undefined);
+    this.port.onmessage = (e: MessageEvent<RackCommand>) => this.command(e.data);
+  }
+
+  private command(c: RackCommand): void {
+    try {
+      switch (c.type) {
+        case "add":
+          if (c.slot < 0 || c.slot >= this.cores.length) throw new Error(`no output ${c.slot}`);
+          this.unplug(c.slot);
+          this.cores[c.slot] = new EngineCore(c.options, c.port);
+          this.port.postMessage({ type: "added", slot: c.slot } satisfies RackReply);
+          return;
+        case "remove":
+          this.unplug(c.slot);
+          this.cores[c.slot] = undefined;
+          break;
+        case "cables": {
+          const next = Int32Array.from(c.cables);
+          // Inputs no longer driven go back to their own cable or normal.
+          for (let i = 0; i + 3 < this.cables.length; i += 4) {
+            const [to, inp] = [this.cables[i + 2], this.cables[i + 3]];
+            let kept = false;
+            for (let k = 0; k + 3 < next.length; k += 4) if (next[k + 2] === to && next[k + 3] === inp) kept = true;
+            if (!kept) this.cores[to]?.x.inst_clear_jack_external(inp);
+          }
+          this.cables = next;
+          break;
+        }
+      }
+      this.port.postMessage({ type: "ack", what: c.type } satisfies RackReply);
+    } catch (err) {
+      this.port.postMessage({ type: "error", message: String(err) } satisfies RackReply);
+    }
+  }
+
+  /** Drop the cables into and out of `slot`'s engine (it is being replaced or removed). */
+  private unplug(slot: number): void {
+    const keep: number[] = [];
+    for (let i = 0; i + 3 < this.cables.length; i += 4) {
+      const c = this.cables.subarray(i, i + 4);
+      if (c[0] === slot || c[2] === slot) {
+        if (c[2] !== slot) this.cores[c[2]]?.x.inst_clear_jack_external(c[3]);
+      } else keep.push(...c);
+    }
+    this.cables = Int32Array.from(keep);
+  }
+
+  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    for (let k = 0; k < this.cores.length; k++) this.cores[k]?.render(outputs[k]);
+    // Each cable carries its output's value at the end of this block to the input for
+    // the next one (CV between instruments at the block rate, D-085).
+    const c = this.cables;
+    for (let i = 0; i + 3 < c.length; i += 4) {
+      const from = this.cores[c[i]];
+      const to = this.cores[c[i + 2]];
+      if (!from || !to) continue;
+      const v = from.x.inst_jack_out(c[i + 1]);
+      if (Number.isFinite(v)) to.x.inst_set_jack_external(c[i + 3], v);
+    }
+    return true;
+  }
+}
+
+registerProcessor("kit-rack", RackProcessor);

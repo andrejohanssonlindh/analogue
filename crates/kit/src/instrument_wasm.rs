@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 8).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 9).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -18,10 +18,12 @@
 //! - `inst_data_count()`, `inst_data_len(k)`, `inst_data_ptr()` + `inst_set_data(k)` (1 =
 //!   applied; 0 if a value is not finite or outside the block's range) and
 //!   `inst_get_data(k)` (copies the block there, returns its length; ABI 8, J5)
+//! - `inst_jack_out(k)` (volts now, NaN = none), `inst_set_jack_external(inp, v)`,
+//!   `inst_clear_jack_external(inp)` (an input driven from outside; ABI 9, R2a)
 //! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 8;
+pub const ABI_VERSION: u32 = 9;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
@@ -191,6 +193,24 @@ macro_rules! export_wasm {
                         ((data >> 8) & 0x7F) as u8,
                     )
                 });
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_jack_out(k: u32) -> f32 {
+                with(f32::NAN, |e| {
+                    <$ty as $crate::Instrument>::jack_out(e, k as usize)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_set_jack_external(inp: u32, v: f32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::set_jack_external(e, inp as usize, Some(v))
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_clear_jack_external(inp: u32) {
+                with((), |e| {
+                    <$ty as $crate::Instrument>::set_jack_external(e, inp as usize, None)
+                })
             }
             #[unsafe(no_mangle)]
             pub extern "C" fn inst_data_count() -> u32 {

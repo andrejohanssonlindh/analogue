@@ -84,7 +84,7 @@ export class AudioRuntime<S = unknown> {
       this.output = ctx.createGain();
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;
-      this.synth.node.connect(this.output);
+      this.synth.connect(this.output);
       this.output.connect(ctx.destination);
       this.output.connect(this.analyser);
       await resumed;

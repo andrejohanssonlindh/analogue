@@ -26,6 +26,7 @@ const TABLE: [string, number, States][] = [
   // span: head (low byte) bright, the first `length` (next byte) lights "in".
   ["span", 1 + 3 * 256, ["in", "on", "in", "off"]],
   ["span", 3 + 2 * 256, ["in", "in", "off", "on"]],
+  ["span", -1, ["off", "off", "off", "off"]],
   // bits: 3 bits a light, colour 0-3 and a blink bit; light 0 in the lowest bits.
   ["bits", 1 | (2 << 3) | ((3 | 4) << 6), ["c1", "c2", "c3 blink", "off"]],
   ["bits", 4 << 9, ["off", "off", "off", "off blink"]],

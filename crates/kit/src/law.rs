@@ -1,5 +1,5 @@
 //! Panel units to physical values: the `value` laws of an instrument's controls.json
-//! (J1; from Kettle). With the `check` feature, [`check_laws`] compares an instrument's
+//! (J1). With the `check` feature, [`check_laws`] compares an instrument's
 //! laws with its controls.json, so the JSON stays the single source of truth.
 
 #[cfg(feature = "check")]

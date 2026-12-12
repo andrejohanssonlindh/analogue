@@ -1,7 +1,8 @@
 //! Monophonic note priority (J3): a stack of up to 16 held notes. The sounding note is
 //! the last, lowest or highest held; on release it returns to the next by priority.
 //! `legato` tells whether a new note arrived while another was held (no retrigger on
-//! instruments that slide or skip the envelope attack then).
+//! instruments that slide or skip the envelope attack then). Pressing the sounding key
+//! again (a repeated MIDI note-on) is legato too: the key was held, so no retrigger.
 
 /// Which held note sounds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

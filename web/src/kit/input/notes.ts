@@ -58,12 +58,12 @@ export class NoteRouter {
     this.sink?.set(id, value);
   }
 
-  /** A MIDI real-time byte (clock, start, continue, stop) for the engine. */
   /** A channel message or song position, for the engine (J4). */
   message(status: number, d1: number, d2: number): void {
     this.sink?.midi?.(status, d1, d2);
   }
 
+  /** A MIDI real-time byte (clock, start, continue, stop) for the engine. */
   realtime(status: number): void {
     this.sink?.realtime?.(status);
   }

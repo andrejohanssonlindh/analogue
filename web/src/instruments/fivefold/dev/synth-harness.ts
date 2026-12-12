@@ -31,7 +31,7 @@ async function render(req: RenderRequest): Promise<RenderResult> {
   const frames = Math.round((req.seconds ?? 0.5) * rate);
   const ctx = new OfflineAudioContext(2, frames, rate);
   const synth = await Synth.create(ctx, { mode: req.mode, settleSeconds: req.settleSeconds ?? 0.2 });
-  synth.node.connect(ctx.destination);
+  synth.connect(ctx.destination);
   for (const [id, v] of Object.entries(req.params ?? {})) synth.set(id, v);
   synth.noteOn(req.note ?? 57, 100);
   await synth.flush();
@@ -73,7 +73,7 @@ async function bench(seconds = 5, runs = 3): Promise<BenchResult> {
     const secs = r === 0 ? 1 : seconds; // first run warms up the JIT
     const ctx = new OfflineAudioContext(1, Math.round(secs * rate), rate);
     const synth = await Synth.create(ctx, { mode: "auto", wasmBytes: wasm, settleSeconds: 0.2 });
-    synth.node.connect(ctx.destination);
+    synth.connect(ctx.destination);
     for (const [id, v] of BENCH_PATCH) synth.set(id, v);
     for (const n of BENCH_NOTES) synth.noteOn(n, 100);
     await synth.flush();

@@ -1,7 +1,10 @@
-//! Gate and trigger inputs, and trigger pulses (J1; from Kettle, D-065).
+//! Gate and trigger inputs, and trigger pulses (J1, D-065).
 //!
 //! [`Gate`] turns a voltage into edges with hysteresis: rising to `on_v` or above is a
-//! rising edge, falling to `off_v` or below re-arms it. [`Pulse`] is a fixed-length
+//! rising edge, falling to `off_v` or below re-arms it. It also reports where between
+//! two samples the threshold was crossed ([`Gate::edge_time`]), and can ignore rises
+//! slower than a minimum slope ([`Gate::with_min_slope`], a clock input that a slow ramp
+//! must not clock). [`Pulse`] is a fixed-length
 //! trigger output whose length is set in seconds, so it is the same at any sample rate.
 
 /// Edge detector with hysteresis for a gate or trigger input.
@@ -10,6 +13,12 @@ pub struct Gate {
     high: bool,
     on_v: f32,
     off_v: f32,
+    /// The previous sample.
+    prev: f32,
+    /// Where the last edge crossed its threshold, 0 (the previous sample) to 1 (this one).
+    at: f32,
+    /// Smallest rise per sample that may make a rising edge; 0 = any.
+    min_rise: f32,
 }
 
 /// Default thresholds: 2.5 V on, 1 V off (D-065).
@@ -26,21 +35,53 @@ impl Gate {
             high: false,
             on_v,
             off_v,
+            prev: 0.0,
+            at: 1.0,
+            min_rise: 0.0,
         }
+    }
+
+    /// Rising edges only when the input rises at least `v_per_s` volts a second (from the
+    /// previous sample to this one) at sample rate `fs`; slower rises stay low.
+    pub fn with_min_slope(mut self, v_per_s: f32, fs: f32) -> Self {
+        self.min_rise = (v_per_s / fs).max(0.0);
+        self
     }
 
     /// Feeds one sample; returns `Some(true)` on a rising edge, `Some(false)` on a fall.
     #[inline]
     pub fn edge(&mut self, v: f32) -> Option<bool> {
-        if !self.high && v >= self.on_v {
+        let prev = self.prev;
+        self.prev = v;
+        if !self.high && v >= self.on_v && (self.min_rise == 0.0 || v - prev >= self.min_rise) {
             self.high = true;
+            self.at = Self::cross(prev, v, self.on_v);
             Some(true)
         } else if self.high && v <= self.off_v {
             self.high = false;
+            self.at = Self::cross(prev, v, self.off_v);
             Some(false)
         } else {
             None
         }
+    }
+
+    /// Where a straight line from `a` (at 0) to `b` (at 1) meets `t`, in 0..=1.
+    #[inline]
+    fn cross(a: f32, b: f32, t: f32) -> f32 {
+        let d = b - a;
+        if d == 0.0 {
+            1.0
+        } else {
+            ((t - a) / d).clamp(0.0, 1.0)
+        }
+    }
+
+    /// Where the last edge crossed its threshold, linearly between the previous sample
+    /// (0.0) and the sample that reported it (1.0): its sub-sample time.
+    #[inline]
+    pub fn edge_time(&self) -> f32 {
+        self.at
     }
 
     /// Whether the gate is high.
@@ -52,12 +93,13 @@ impl Gate {
     /// Back to low (an unpatched input).
     pub fn reset(&mut self) {
         self.high = false;
+        self.prev = 0.0;
     }
 }
 
 /// A trigger pulse of fixed length. [`Pulse::fire`] starts it; [`Pulse::tick`] once per
 /// sample says whether it is high. A pulse of `n` samples is high for `n - 1` ticks
-/// after the one it was fired in counts down (Kettle's trigger out, kept bit-identical).
+/// after the one it was fired in counts down.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pulse {
     left: u32,
@@ -106,6 +148,55 @@ impl Pulse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn edge_time_is_sub_sample_on_a_ramp() {
+        // 0.3 V a sample from 0: 2.5 V is crossed at sample 8.333, reported at 9.
+        let mut g = Gate::default();
+        let mut found = None;
+        for n in 0..20 {
+            if g.edge(0.3 * n as f32) == Some(true) {
+                found = Some(n as f32 - 1.0 + g.edge_time());
+            }
+        }
+        let t = found.unwrap();
+        assert!((t - 2.5 / 0.3).abs() < 1e-3, "{t}");
+        // Falling through 1 V from 3 V at −0.7 V a sample: at 2.857 samples after 3 V.
+        let mut g = Gate::default();
+        g.edge(3.0);
+        let mut n = 0.0;
+        let mut v = 3.0;
+        loop {
+            n += 1.0;
+            v -= 0.7;
+            if g.edge(v) == Some(false) {
+                break;
+            }
+        }
+        let t = n - 1.0 + g.edge_time();
+        assert!((t - 2.0 / 0.7).abs() < 1e-3, "{t}");
+    }
+
+    #[test]
+    fn a_slow_ramp_does_not_clock_with_a_minimum_slope() {
+        let fs = 48_000.0;
+        // 1 V/ms: a rise of 1/48 V a sample at least.
+        let ramp = |rate_v_per_s: f32, g: &mut Gate| {
+            (0..48_000)
+                .map(|n| g.edge((rate_v_per_s / fs * n as f32).min(5.0)))
+                .filter(|e| *e == Some(true))
+                .count()
+        };
+        let mut g = Gate::default().with_min_slope(1000.0, fs);
+        assert_eq!(ramp(500.0, &mut g), 0, "0.5 V/ms is too slow");
+        let mut g = Gate::default().with_min_slope(1000.0, fs);
+        assert_eq!(ramp(2000.0, &mut g), 1, "2 V/ms clocks");
+        // A square edge always clocks; without a minimum slope the slow ramp does too.
+        let mut g = Gate::default().with_min_slope(1000.0, fs);
+        assert_eq!(g.edge(5.0), Some(true));
+        let mut g = Gate::default();
+        assert_eq!(ramp(500.0, &mut g), 1);
+    }
 
     #[test]
     fn edges_with_hysteresis() {

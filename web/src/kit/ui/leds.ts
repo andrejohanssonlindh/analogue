@@ -45,6 +45,7 @@ export function decode(mode: LedMode, count: number, v: number): string[] {
   if (mode === "index") {
     if (x >= 0 && x < count) out[x] = "on";
   } else if (mode === "span") {
+    if (x < 0) return out;
     const head = x & 0xff;
     const len = (x >> 8) & 0xff;
     for (let i = 0; i < Math.min(len, count); i++) out[i] = "in";

@@ -68,7 +68,7 @@ export class KettleModule implements SlotModule {
   async attach(ctx: AudioContext, out: AudioNode): Promise<void> {
     if (this.synth) return;
     const s = await Synth.create(ctx);
-    s.node.connect(out);
+    s.connect(out);
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     s.onIndicators = (v) => {
@@ -79,7 +79,7 @@ export class KettleModule implements SlotModule {
   }
 
   dispose(): void {
-    this.synth?.node.disconnect();
+    this.synth?.disconnect();
     this.synth = undefined;
   }
 

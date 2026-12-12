@@ -426,6 +426,11 @@ impl Engine {
         self.bay.cables()
     }
 
+    /// True when input `inp` is patched (an internal cable or driven from outside, R2a).
+    pub fn is_patched(&self, inp: usize) -> bool {
+        self.bay.is_patched(inp)
+    }
+
     /// Output jacks at the last oversampled sample, volts.
     pub fn outputs(&self) -> [f32; jacks::OUTPUTS] {
         self.outs
@@ -784,6 +789,14 @@ impl kit::Instrument for Engine {
 
     fn cable(&self, inp: usize) -> Option<usize> {
         self.bay.source(inp)
+    }
+
+    fn jack_out(&self, k: usize) -> f32 {
+        self.outs.get(k).copied().unwrap_or(f32::NAN)
+    }
+
+    fn set_jack_external(&mut self, inp: usize, v: Option<f32>) {
+        self.bay.set_external(inp, v);
     }
 
     fn indicator(&self, k: usize) -> f32 {

@@ -271,3 +271,8 @@ which HUMAN tasks are waiting. -->
 2026-12-13 J6 done: parameter buttons (momentary multi-pointer, touch latch, cycle with light row, tri-state, long press/Shift+Enter second functions); buttons.spec 22 pass
 2026-12-13 J7 done: kit light rows from indicator codes (index, span, bits); Kettle step lights moved onto them, Kettle specs unchanged
 2026-12-13 J8 done: no-cable jack (MIDI IN) drawn with its light, refused by drag/tap/keyboard/program; Colander and Whisk MIDI In use it
+2026-12-13 S1.2 done: D-083 settles Skillet voice rows 1-20; LFO law matches [SM p.50] within 3 %
+2026-12-13 S1.3 done: D-084 settles Skillet sequencer/jack/MIDI rows 21-34; swing pages reconciled
+2026-12-13 R2a done: ABI 9 external jack values; Kettle input driven from outside acts as a cable (5 pulses -> 5 hits); renders unchanged pending check
+2026-12-13 J1 completed after verifier FAIL: kit::gate sub-sample edge time (1e-3 sample on a ramp) and opt-in minimum slope (0.5 V/ms ramp ignored, 2 V/ms clocks); kit comments no longer name an instrument; J12/J13 hold the non-blocking findings
+2026-12-13 R2b done: one worklet hosts several engines; cables between them at the block rate; host-audio.spec passes

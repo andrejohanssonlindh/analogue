@@ -256,3 +256,35 @@ fn unplugging_a_gate_input_reads_as_0_v() {
         "re-patching gives a rising edge"
     );
 }
+
+/// R2a: an input driven from outside (another instrument's output in the rack) acts as a
+/// cable carrying that value; clearing it restores the normal; `jack_out` reports outputs.
+#[test]
+fn an_external_value_at_an_input_acts_as_a_cable() {
+    use kit::Instrument;
+    let mut e = running(10.0);
+    assert!(count_hits(&mut e, 24_000) >= 4);
+    e.set_jack_external(IN_TRIGGER, Some(0.0));
+    assert_eq!(
+        count_hits(&mut e, 48_000),
+        0,
+        "a 0 V source at TRIGGER stops the hits"
+    );
+    // A 10 Hz pulse from outside plays it again, one hit a pulse.
+    let mut hits = 0;
+    for k in 0..10 {
+        e.set_jack_external(IN_TRIGGER, Some(if k % 2 == 0 { 5.0 } else { 0.0 }));
+        hits += count_hits(&mut e, 2_400);
+        e.set_jack_external(IN_TRIGGER, Some(0.0));
+        hits += count_hits(&mut e, 2_400);
+    }
+    assert_eq!(hits, 5);
+    e.set_jack_external(IN_TRIGGER, None);
+    assert!(count_hits(&mut e, 48_000) >= 9, "back to the sequencer");
+    run(&mut e, 64);
+    let outs = e.outputs();
+    for (k, &v) in outs.iter().enumerate() {
+        assert_eq!(e.jack_out(k).to_bits(), v.to_bits(), "output {k}");
+    }
+    assert!(e.jack_out(OUTPUTS).is_nan());
+}

@@ -88,6 +88,9 @@ and golden-file regenerations need an entry here first.
 - D-080 MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13)
 - D-081 Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13)
 - D-082 Light rows from indicator codes; a jack that takes no cable (J7, J8, 2026-12-13)
+- D-083 Skillet voice: values for the UNVERIFIED rows 1–20 of SPEC §5 (S1.2, 2026-12-13)
+- D-084 Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13)
+- D-085 Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13)
 
 ---
 
@@ -2140,3 +2143,60 @@ Choice and reason: parameters, so combinations (SHIFT + step) are just two value
 Options considered: (J7) one indicator per light; one indicator per row with a code (index, head + length, 3 bits a light). (J8) hide MIDI IN; draw it as a disabled button; draw it as a socket with a light that is not a control.
 Evidence: leds.spec (the code table, announcements, toggle rows, CSS-variable colours, axe); Kettle's step lights run on it with kettle.spec, kettle-audio.spec and panel-layout.spec unchanged; nocable.spec (refused by drag, tap, keyboard and program load; announced with its light); test_j8_nocable.
 Choice and reason: one indicator per row keeps the engine's indicator list short (an f32 holds 24 exact bits: 8 lights of colour and blink). MIDI IN is printed on the originals' bays, so it is drawn there, as a socket with a light, not focusable and outside patches (`"cable": false`).
+
+## D-083 Skillet voice: values for the UNVERIFIED rows 1–20 of SPEC §5 (S1.2, 2026-12-13)
+Options considered: per row, the reading of the manual [SM] and the review [SS] that the row cites, against the conventions Kettle already settled (D-062 ladder, D-064 EG shape, D-066 output scaling), and plain laws (linear, exponential, RC) where neither source gives a curve. No unit was measured: we have no hardware. Every value below is ours until a measurement replaces it.
+Evidence (derived numbers):
+- Row 6 (LFO law), checked against [SM p.50]: an exponential knob from 0.1 to 350 Hz has its centre at √(0.1 × 350) = 5.92 Hz; with 1 oct/V at the jack, −5 V and +5 V at the centre give 5.92 / 32 = 0.185 Hz and 5.92 × 32 = 189 Hz. The manual's 0.18–190 Hz for ±5 V at the centre agrees to 3 %, so the law is the exponential one, not linear (a linear knob would centre at 175 Hz).
+- Row 10 (cutoff jack): [SM p.49] spans 10 octaves over 10 V, so 1.0 oct/V; [SS] says it does not track exactly, which is the slop's job, not the law's.
+- Row 12 (HP): the binomial tap mix u − 4y1 + 6y2 − 4y3 + y4 of a 4-pole ladder is (s/(s+ωc))⁴ at k = 0, a 24 dB/oct high-pass; with feedback k the pass-band gain at DC becomes k/(1 + k), the "bass comes back" behaviour [SS] describes. dsp::ladder_bjt's Flat HP (J10) measured −49.2 dB at 250 Hz with resonance 0 and −6.2 dB at 100 Hz with resonance 1 (dsp test flat_hp_has_no_peak_and_resonance_brings_back_the_bass), the shape this row asks for; S2.1 confirms it on the engine.
+- Row 18 (output): 0.1 full scale per volt keeps a +7.5 V EG on a ±5 V oscillator under full scale (0.75), as Kettle's D-066.
+Choice and reason, row by row (the provisional values in SPEC §5 are adopted as written):
+1. FREQUENCY ±1.1 oct, linear in volts: "slightly more than ±1 octave" [SM], linear like a pot into the expo converter.
+2. Floor 1 Hz, ceiling 16 kHz, rising ramp: the ceiling is [SS]'s maximum; 1 Hz keeps LFO-rate VCO use; the saw direction is not audible alone and rising is the common core.
+3. LIN FM Δf = f0 × v / 5 V, clamped at 0 Hz, not through-zero: [SM] calls it linear FM and names no through-zero mode.
+4. VCO MOD to frequency: full = 1 oct/V of the source, squared knob taper: a source's own volts set the range (LFO ±5 oct, EG +7.5 oct); the squared taper gives vibrato room low on the knob, as on Kettle's mod amounts.
+5. Pulse width: knob linear 2–98 %; mod full = ±50 % duty per 5 V, reaching 0 % and 100 % (silence), as [SM] says modulation can.
+6. LFO: exponential 0.1–350 Hz, 1 oct/V, 600 Hz ceiling (above the knob's top for audio-rate use with CV). Derived above.
+7. LFO phases: square high while the triangle rises; free running. One comparator on the triangle core gives exactly this.
+8. Noise 1.7 V RMS: ±5 V peaks at about 3σ, the bay's ±5 V convention.
+9. MIX: linear crossfade; 5 Hz one-pole AC coupling on the noise path (no DC from the noise source).
+10. CUTOFF exponential 20 Hz–20 kHz on the knob, 1.0 oct/V at the jack. Derived above.
+11. Resonance: Kettle's D-062 law (self-oscillation from 0.8 of the travel, k 4.4 at full); the RES jack moves 0.1 of the travel per volt. Same filter family.
+12. HP output as derived above, same feedback law as LP; S2.1 measures it.
+13. Ladder drive: tanh scale 10 V (Kettle's ladder), mixer ±5 V full scale.
+14. VCF MOD AMOUNT: full = 1 oct/V of the source, linear knob (cutoff sweeps need the whole travel, unlike vibrato).
+15. EG tapers: exponential between [SS]'s nominal ends, attack 1.25 ms–3 s, decay 1.25 ms–7 s.
+16. EG curves: RC attack toward 1.3 × peak cut at 7.5 V, decay toward 0 timed to −40 dB, retrigger from the current level. Kettle's D-064 shape.
+17. VCA linear in volts, gain 1 at +7.5 V (ON mode = internal +7.5 V), VCA CV +1/7.5 per volt, clamp 0..1.1.
+18. VOLUME audio taper (−40 dB at 10 % travel); 0.1 full scale per volt; soft limit above 0.9. Derived above.
+19. Glide: RC lag on the KB CV with a constant time, knob exponential 1 ms–3 s, fully left = off.
+20. Accent: +1 V on the cutoff (one octave) and VCA × 1.4 (+3 dB), a 0..1 pulse over the step's gate smoothed by a 2 ms one-pole. [SM] describes accent on both VCF and VCA without amounts; these are moderate, audible values to revisit in listening (S5).
+Revisit: any row a measurement or a listening task (S5) contradicts gets a new entry; the engine reads every value from one table (S1.4) so changes stay local.
+
+## D-084 Skillet sequencer, jacks and MIDI: values for the UNVERIFIED rows 21–34 of SPEC §5 (S1.3, 2026-12-13)
+Options considered: per row, the manual's text [SM] (pages in SPEC §2–§4), the review [SS], and the kit's existing behaviour (kit::gate thresholds, kit::mono priority, Kettle's clock and pulses, D-063, D-069).
+Evidence (derived numbers):
+- Row 26 (swing): p.20 describes 50 % at centre as no swing with longer on-beats above it; p.29 describes −100..+100 % with only off-beats at −100 % and only on-beats at +100 %. Both are one law if the on-beat's share of the two-interval pair is 0.5 + 0.5 a with a ∈ [−1, 1]: a = 0 is 50 % (p.20's centre), a = ±1 leaves only one of the two (p.29's ends). p.21's drawn "66 %" is then a = (0.66 − 0.5) / 0.5 = +0.32.
+- Row 24 (tempo): 20–300 BPM [SM p.55] over the knob is 3.9 octaves; exponential spreads it evenly per octave (about 0.26 of the travel per doubling).
+Choice and reason, row by row (the provisional values in SPEC §5 are adopted as written):
+21. VC MIX linear DC crossfade, jack 0.1 of the travel per volt, MIX 2 normal exactly +5.0 V: unpatched it passes MIX 1 fully at the knob's right end, as the bay legend implies.
+22. GATE in: rising 2.5 V, falling 1.5 V (kit::gate hysteresis), OR-ed with the internal gate: a patched gate adds notes, it does not mute the sequencer.
+23. TEMPO jack threshold 3.2 V, the threshold [SM p.57] gives for RUN/STOP, RESET and HOLD, plus the 1 V/ms slope rule of SPEC §3.1.
+24. TEMPO exponential 20–300 BPM; a BPM counts quarter notes; a step lasts the clock division. Derived above.
+25. Initialized clock division 1/16 straight: the common sequencer default; [SM] does not state it.
+26. Swing on-beat share 0.5 + 0.5 a, shown as −100..+100 %. Derived above; it reconciles both pages.
+27. Initialized end step 1 (the reading of p.33–34); step-writing past the end moves the end to the written step, so recording a pattern from an initialized one works as the KB-mode tutorial describes.
+28. Ratchet sub-notes: each gets the step's gate fraction of its sub-step; a tie applies to the last sub-note only.
+29. Playback order global, not stored; pendulum does not repeat its end steps; random uniform over steps 1..end, seeded (CLAUDE.md: all randomness seeded).
+30. ASSIGN pulses: CLOCK at the clock output's PPQN (default 4 per quarter), /2 and /4 dividing it; 5 ms at +5 V (Kettle's trigger pulse, kit::gate::Pulse); accent as row 20's pulse scaled to 5 V.
+31. Step random: uniform −5..+5 V, seeded.
+32. MIDI transpose reference note 48 (−1 V, octave 4's low C [SM p.30]) is no transposition.
+33. Live play: last-note priority, return to the latest still-held note on release (kit::mono Last), legato by SUSTAIN.
+34. CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves (the same catch-up as SHIFT functions).
+Revisit: as D-083.
+
+## D-085 Cables between instruments: one worklet, CV at the block rate (R2a, R2b, 2026-12-13)
+Options considered: separate worklets exchanging values over a SharedArrayBuffer (no common clock, order undefined); one worklet hosting every engine with per-sample exchange (128 calls per engine per quantum, and engines that run oversampled internally would still see held values); one worklet with exchange once per block.
+Evidence: host-audio.spec (two Kettles in one host: no cable silent, rms > 0.01 with engine 0's TRIGGER out into engine 1's TRIGGER in, silent again after removal; events and read-back per engine). kettle tests/patchbay.rs: an external value acts as a cable (0 V stops hits; 5 pulses give 5 hits).
+Choice and reason: one "kit-rack" worklet with one output per engine; each cable carries its output's value at the end of a block to the input for the next block (zero-order hold, 128 samples: 2.7 ms at 48 kHz). That is enough for CV, clocks and gates (a 5 ms trigger always spans a block end); audio-rate signals between instruments are stepped, which is stated in the rack help. Inside one instrument cables stay per sample. Engines keep their own MessagePort, so a page drives a hosted engine exactly like a stand-alone one.

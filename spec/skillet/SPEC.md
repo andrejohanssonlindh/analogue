@@ -4,7 +4,7 @@ Facts for the emulation, each citing spec/skillet/sources.md:
 - [SM p.N] is the original's owner's manual, refs/m32/manual.pdf, PDF page N (the printed page number is N−1);
 - [SS] is the Sound On Sound review of the original.
 
-Unknowns are UNVERIFIED. Each has a provisional value in §5 and a DECISIONS entry to write in S1 (S1.2 for the voice, S1.3 for the sequencer, jacks and MIDI).
+Unknowns are UNVERIFIED. Each has a value in §5, settled in D-083 (the voice, S1.2) or D-084 (the sequencer, jacks and MIDI, S1.3).
 
 Panel controls and jacks are in spec/skillet/controls.json, the single source of truth. That file is in preview form until S1.4. "The original" is the 2015 desktop semi-modular synth Skillet follows (docs/instruments/skillet/PLAN.md).
 
@@ -390,41 +390,41 @@ What CC 64 does to the voice and how CC 5 maps to a glide time are UNVERIFIED.
 
 ## 5. UNVERIFIED list
 
-Every unknown, with the value Skillet will use and where it is settled. Each row was checked against the manual [SM] and the review [SS]; none is stated there as a number or a law. "S1.2" and "S1.3" are the DECISIONS entries to write in S1 (PLAN §4).
+Every unknown, with the value Skillet will use and where it is settled. Each row was checked against the manual [SM] and the review [SS]; none is stated there as a number or a law. Rows 1–20 are settled in D-083 (S1.2) and rows 21–34 in D-084 (S1.3); the values are ours until a measurement replaces them.
 
 | # | Item | Provisional value | Settled in |
 |---|---|---|---|
-| 1 | FREQUENCY span ("slightly more than ±1 octave") | ±1.1 octave, linear in volts | DECISIONS entry to write in S1 (S1.2) |
-| 2 | VCO lowest frequency; saw direction | floor 1 Hz; ceiling 16 kHz (the maximum of [SS]); rising ramp | DECISIONS entry to write in S1 (S1.2) |
-| 3 | LIN FM depth; through-zero or not | Δf = f0 × v / 5 V (100 % at +5 V); not through-zero, frequency clamped at 0 | DECISIONS entry to write in S1 (S1.2) |
-| 4 | VCO MOD AMOUNT depth and taper, to frequency | full = 1 oct/V of the source (LFO ±5 oct, EG up to +7.5 oct); squared taper for fine vibrato low on the knob | DECISIONS entry to write in S1 (S1.2) |
-| 5 | VCO MOD AMOUNT depth to pulse width; PULSE WIDTH law | full = ±50 % duty per 5 V (reaches 0 %/100 %); knob linear 2–98 % | DECISIONS entry to write in S1 (S1.2) |
-| 6 | LFO rate law | exponential: knob 0.1–350 Hz (centre 5.9 Hz), jack 1 oct/V (±5 V at centre gives 0.18–190 Hz, which matches [SM p.50]), hard ceiling 600 Hz | DECISIONS entry to write in S1 (S1.2) |
-| 7 | LFO wave phase relation | square high while the triangle rises; free running, no reset | DECISIONS entry to write in S1 (S1.2) |
-| 8 | Noise level | 1.7 V RMS (±5 V peaks at about 3σ) | DECISIONS entry to write in S1 (S1.2) |
-| 9 | MIX crossfade law; AC coupling corner | linear crossfade of the two levels; 5 Hz one-pole high-pass | DECISIONS entry to write in S1 (S1.2) |
-| 10 | CUTOFF knob law; cutoff jack volts per octave | exponential 20 Hz–20 kHz; 1.0 oct/V at the jack ([SM p.49] spans 10 octaves over 10 V; [SS] says it does not track exactly) | DECISIONS entry to write in S1 (S1.2) |
-| 11 | Resonance law; RES jack depth | Kettle's ladder law: LP self-oscillation from 0.8 of the travel (3 o'clock), k 4.4 at full; jack 0.1 of the travel per volt | DECISIONS entry to write in S1 (S1.2) |
-| 12 | HP output of the ladder; HP with resonance | 4-pole binomial tap mix taken against the input before the feedback subtraction: u − 4y1 + 6y2 − 4y3 + y4. At k = 0 it is a true 24 dB/oct HP; with k > 0 the bass returns as k/(1+k) and a peak forms at the cutoff (the peaking response of [SS]); same feedback law as LP | DECISIONS entry to write in S1 (S1.2), confirmed in S2.1 |
-| 13 | Ladder drive and filter-input saturation | tanh scale 10 V (Kettle's ladder); the mixer's ±5 V full scale | DECISIONS entry to write in S1 (S1.2) |
-| 14 | VCF MOD AMOUNT depth | full = 1 oct/V of the source (EG +7.5 oct, LFO ±5 oct), linear knob | DECISIONS entry to write in S1 (S1.2) |
-| 15 | EG knob tapers | exponential between the nominal ends of [SS]: attack 1.25 ms–3 s, decay 1.25 ms–7 s | DECISIONS entry to write in S1 (S1.2) |
-| 16 | EG curves, time definitions, retrigger | RC: attack toward 1.3 × peak, cut at peak (7.5 V); decay toward 0, time to −40 dB; a retrigger starts from the current level | DECISIONS entry to write in S1 (S1.2) |
-| 17 | VCA law and control scaling | linear in volts; gain 1 at +7.5 V (EG peak; ON mode is an internal +7.5 V); VCA CV adds 1/7.5 per volt; clamp 0..1.1 | DECISIONS entry to write in S1 (S1.2) |
-| 18 | VOLUME taper; output level in full scale | audio taper (−40 dB at 10 % travel); 0.1 full scale per volt at the VCA jack (Kettle's convention), soft limit above 0.9 | DECISIONS entry to write in S1 (S1.2) |
-| 19 | Glide law and range | RC lag on the KB CV, constant time; knob exponential 1 ms–3 s, 0 = off | DECISIONS entry to write in S1 (S1.2) |
-| 20 | Accent amount and shape | +1 V on the cutoff (1 octave) and VCA gain × 1.4 (+3 dB), as a 0..1 pulse over the step's gate through a 2 ms one-pole | DECISIONS entry to write in S1 (S1.2) |
-| 21 | VC MIX law; MIX 2 normal | linear DC crossfade; jack 0.1 of the travel per volt; MIX 2 normal exactly +5.0 V | DECISIONS entry to write in S1 (S1.3) |
-| 22 | GATE input threshold; how it combines with the internal gate | rising 2.5 V, falling 1.5 V; OR with the keyboard/sequencer/MIDI gate | DECISIONS entry to write in S1 (S1.3) |
-| 23 | TEMPO jack threshold in the clock modes | 3.2 V (as RUN/STOP, RESET, HOLD [SM p.57]) plus the 1 V/ms slope rule | DECISIONS entry to write in S1 (S1.3) |
-| 24 | TEMPO knob law; what a BPM counts | exponential 20–300 BPM; BPM counts quarter notes, the step lasts the clock division | DECISIONS entry to write in S1 (S1.3) |
-| 25 | Clock division of an initialized pattern | 1/16 straight | DECISIONS entry to write in S1 (S1.3) |
-| 26 | Swing scale (p.20's 50 % centre vs p.29's ±100 %) | on-beat share = 0.5 + 0.5 a, a ∈ [−1, 1] shown as −100..+100 %; p.21's "66 %" is a = +0.32 | DECISIONS entry to write in S1 (S1.3) |
-| 27 | End step of an initialized pattern; does recording extend it | 1 step (p.33–34 reading); step-write past the end moves the end to the written step | DECISIONS entry to write in S1 (S1.3) |
-| 28 | Gate of ratchet sub-notes | each sub-note gets the step's gate fraction of its sub-step; a tie applies to the last sub-note only | DECISIONS entry to write in S1 (S1.3) |
-| 29 | Playback order: stored per pattern or global; pendulum end points; random | global (not stored); pendulum does not repeat the end steps; random picks uniformly from the steps up to the end, seeded | DECISIONS entry to write in S1 (S1.3) |
-| 30 | ASSIGN clock and trigger pulses; relation to clock output PPQN | CLOCK pulses at the clock-output PPQN (default 4 per quarter); /2, /4 divide it; pulses 5 ms at +5 V; accent pulse as row 20 scaled to 5 V | DECISIONS entry to write in S1 (S1.3) |
-| 31 | Step random distribution | uniform −5..+5 V, seeded | DECISIONS entry to write in S1 (S1.3) |
-| 32 | MIDI transpose reference note | note 48 (−1 V, octave 4 low C, [SM p.30]) is no transposition | DECISIONS entry to write in S1 (S1.3) |
-| 33 | Live-play note priority and release | last-note priority; on release, return to the latest still-held note (legato per SUSTAIN) | DECISIONS entry to write in S1 (S1.3) |
-| 34 | CC 64 and CC 5 | CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves | DECISIONS entry to write in S1 (S1.3) |
+| 1 | FREQUENCY span ("slightly more than ±1 octave") | ±1.1 octave, linear in volts | D-083 |
+| 2 | VCO lowest frequency; saw direction | floor 1 Hz; ceiling 16 kHz (the maximum of [SS]); rising ramp | D-083 |
+| 3 | LIN FM depth; through-zero or not | Δf = f0 × v / 5 V (100 % at +5 V); not through-zero, frequency clamped at 0 | D-083 |
+| 4 | VCO MOD AMOUNT depth and taper, to frequency | full = 1 oct/V of the source (LFO ±5 oct, EG up to +7.5 oct); squared taper for fine vibrato low on the knob | D-083 |
+| 5 | VCO MOD AMOUNT depth to pulse width; PULSE WIDTH law | full = ±50 % duty per 5 V (reaches 0 %/100 %); knob linear 2–98 % | D-083 |
+| 6 | LFO rate law | exponential: knob 0.1–350 Hz (centre 5.9 Hz), jack 1 oct/V (±5 V at centre gives 0.18–190 Hz, which matches [SM p.50]), hard ceiling 600 Hz | D-083 |
+| 7 | LFO wave phase relation | square high while the triangle rises; free running, no reset | D-083 |
+| 8 | Noise level | 1.7 V RMS (±5 V peaks at about 3σ) | D-083 |
+| 9 | MIX crossfade law; AC coupling corner | linear crossfade of the two levels; 5 Hz one-pole high-pass | D-083 |
+| 10 | CUTOFF knob law; cutoff jack volts per octave | exponential 20 Hz–20 kHz; 1.0 oct/V at the jack ([SM p.49] spans 10 octaves over 10 V; [SS] says it does not track exactly) | D-083 |
+| 11 | Resonance law; RES jack depth | Kettle's ladder law: LP self-oscillation from 0.8 of the travel (3 o'clock), k 4.4 at full; jack 0.1 of the travel per volt | D-083 |
+| 12 | HP output of the ladder; HP with resonance | 4-pole binomial tap mix taken against the input before the feedback subtraction: u − 4y1 + 6y2 − 4y3 + y4. At k = 0 it is a true 24 dB/oct HP; with k > 0 the bass returns as k/(1+k) and a peak forms at the cutoff (the peaking response of [SS]); same feedback law as LP | D-083, confirmed in S2.1 |
+| 13 | Ladder drive and filter-input saturation | tanh scale 10 V (Kettle's ladder); the mixer's ±5 V full scale | D-083 |
+| 14 | VCF MOD AMOUNT depth | full = 1 oct/V of the source (EG +7.5 oct, LFO ±5 oct), linear knob | D-083 |
+| 15 | EG knob tapers | exponential between the nominal ends of [SS]: attack 1.25 ms–3 s, decay 1.25 ms–7 s | D-083 |
+| 16 | EG curves, time definitions, retrigger | RC: attack toward 1.3 × peak, cut at peak (7.5 V); decay toward 0, time to −40 dB; a retrigger starts from the current level | D-083 |
+| 17 | VCA law and control scaling | linear in volts; gain 1 at +7.5 V (EG peak; ON mode is an internal +7.5 V); VCA CV adds 1/7.5 per volt; clamp 0..1.1 | D-083 |
+| 18 | VOLUME taper; output level in full scale | audio taper (−40 dB at 10 % travel); 0.1 full scale per volt at the VCA jack (Kettle's convention), soft limit above 0.9 | D-083 |
+| 19 | Glide law and range | RC lag on the KB CV, constant time; knob exponential 1 ms–3 s, 0 = off | D-083 |
+| 20 | Accent amount and shape | +1 V on the cutoff (1 octave) and VCA gain × 1.4 (+3 dB), as a 0..1 pulse over the step's gate through a 2 ms one-pole | D-083 |
+| 21 | VC MIX law; MIX 2 normal | linear DC crossfade; jack 0.1 of the travel per volt; MIX 2 normal exactly +5.0 V | D-084 |
+| 22 | GATE input threshold; how it combines with the internal gate | rising 2.5 V, falling 1.5 V; OR with the keyboard/sequencer/MIDI gate | D-084 |
+| 23 | TEMPO jack threshold in the clock modes | 3.2 V (as RUN/STOP, RESET, HOLD [SM p.57]) plus the 1 V/ms slope rule | D-084 |
+| 24 | TEMPO knob law; what a BPM counts | exponential 20–300 BPM; BPM counts quarter notes, the step lasts the clock division | D-084 |
+| 25 | Clock division of an initialized pattern | 1/16 straight | D-084 |
+| 26 | Swing scale (p.20's 50 % centre vs p.29's ±100 %) | on-beat share = 0.5 + 0.5 a, a ∈ [−1, 1] shown as −100..+100 %; p.21's "66 %" is a = +0.32 | D-084 |
+| 27 | End step of an initialized pattern; does recording extend it | 1 step (p.33–34 reading); step-write past the end moves the end to the written step | D-084 |
+| 28 | Gate of ratchet sub-notes | each sub-note gets the step's gate fraction of its sub-step; a tie applies to the last sub-note only | D-084 |
+| 29 | Playback order: stored per pattern or global; pendulum end points; random | global (not stored); pendulum does not repeat the end steps; random picks uniformly from the steps up to the end, seeded | D-084 |
+| 30 | ASSIGN clock and trigger pulses; relation to clock output PPQN | CLOCK pulses at the clock-output PPQN (default 4 per quarter); /2, /4 divide it; pulses 5 ms at +5 V; accent pulse as row 20 scaled to 5 V | D-084 |
+| 31 | Step random distribution | uniform −5..+5 V, seeded | D-084 |
+| 32 | MIDI transpose reference note | note 48 (−1 V, octave 4 low C, [SM p.30]) is no transposition | D-084 |
+| 33 | Live-play note priority and release | last-note priority; on release, return to the latest still-held note (legato per SUSTAIN) | D-084 |
+| 34 | CC 64 and CC 5 | CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves | D-084 |

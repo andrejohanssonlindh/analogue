@@ -1,5 +1,5 @@
 //! A clock follower for MIDI clock (24 ticks per quarter note) or an analog clock at
-//! N pulses per quarter (J2; from Kettle, D-066).
+//! N pulses per quarter (J2, D-066).
 //!
 //! The instrument says how many ticks a step lasts, possibly fractional (1/64 = 1.5
 //! ticks at 24 ppqn). Steps on a tick come back as [`ClockEvent::Step`]; a step that

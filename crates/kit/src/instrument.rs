@@ -96,6 +96,14 @@ pub trait Instrument: Sized {
     /// Indices out of range are ignored.
     fn set_cable(&mut self, _inp: usize, _out: Option<usize>) {}
     /// The output patched into input `inp`.
+    /// Output jack `k`'s value now, volts (R2a: read by a host that patches between
+    /// instruments). NaN for a jack that does not exist. Default: NaN.
+    fn jack_out(&self, _k: usize) -> f32 {
+        f32::NAN
+    }
+    /// Drive input jack `inp` from outside (`Some(volts)`, e.g. another instrument's output
+    /// held for a block): it reads as patched with that value. `None` stops. Default: ignored.
+    fn set_jack_external(&mut self, _inp: usize, _v: Option<f32>) {}
     fn cable(&self, _inp: usize) -> Option<usize> {
         None
     }

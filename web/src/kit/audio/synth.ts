@@ -24,6 +24,13 @@ export interface SynthOptions {
 
 const loadedContexts = new WeakSet<BaseAudioContext>();
 
+/** Load the kit's worklet module into `ctx` once (both processors live in it). */
+export async function loadWorklet(ctx: BaseAudioContext): Promise<void> {
+  if (loadedContexts.has(ctx)) return;
+  await ctx.audioWorklet.addModule(workletUrl);
+  loadedContexts.add(ctx);
+}
+
 /** The host side of an instrument's engine; `S` is its settings type. */
 export class Synth<S = unknown> {
   private readonly index: Map<string, number>;
@@ -44,10 +51,14 @@ export class Synth<S = unknown> {
     ring: SharedArrayBuffer | undefined,
     /** The worklet's clock for the CPU meter: "performance" (sub-ms) or "date" (1 ms). */
     readonly timer: string = "performance",
+    /** Where commands go: the node's own port, or the engine's port in a shared host (R2b). */
+    private readonly port: MessagePort = node.port,
+    /** The node's output this engine plays on (its slot in a shared host). */
+    readonly output = 0,
   ) {
     this.index = new Map(params.map((id, i) => [id, i]));
     if (ring) this.ring = new EventRing(ring);
-    node.port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
+    port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
       const r = e.data;
       if (r.type === "meter") {
         this.meter = r;
@@ -65,6 +76,60 @@ export class Synth<S = unknown> {
   }
 
   static async create<S = unknown>(ctx: BaseAudioContext, opts: SynthOptions = {}): Promise<Synth<S>> {
+    const { ring, processorOptions } = await Synth.prepare(ctx, opts);
+    const node = new AudioWorkletNode(ctx, "kit-instrument", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      processorOptions,
+    });
+    const ready = await Promise.race([
+      Synth.ready(node.port),
+      new Promise<never>((_, reject) => (node.onprocessorerror = () => reject(new Error("worklet failed to start")))),
+    ]);
+    return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
+  }
+
+  /** An engine in a shared host's slot (R2b): its own port, the host's output `slot`. */
+  static async createIn<S = unknown>(
+    host: { readonly node: AudioWorkletNode; add(slot: number, options: ProcessorOptions, port: MessagePort): Promise<void> },
+    slot: number,
+    opts: SynthOptions = {},
+  ): Promise<Synth<S>> {
+    const { ring, processorOptions } = await Synth.prepare(host.node.context, opts);
+    const ch = new MessageChannel();
+    const ready = Synth.ready(ch.port1);
+    await host.add(slot, processorOptions, ch.port2);
+    const r = await ready;
+    return new Synth<S>(host.node, r.mode, r.params, r.patchCount, ring, r.timer, ch.port1, slot);
+  }
+
+  /** Connect this engine's output (its slot's output on a shared host). */
+  connect(dest: AudioNode): void {
+    this.node.connect(dest, this.output);
+  }
+
+  /** Disconnect this engine's output. */
+  disconnect(): void {
+    this.node.disconnect(this.output);
+  }
+
+  private static ready(port: MessagePort): Promise<Extract<PortReply, { type: "ready" }>> {
+    return new Promise((resolve, reject) => {
+      port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
+        const r = e.data;
+        if (r.type === "meter" || r.type === "indicators") return;
+        if (r.type === "ready") resolve(r);
+        else reject(new Error(`worklet: ${r.type === "error" ? r.message : r.type}`));
+      };
+    });
+  }
+
+  /** The worklet module loaded in `ctx`, the engine bytes and the processor options. */
+  private static async prepare(
+    ctx: BaseAudioContext,
+    opts: SynthOptions,
+  ): Promise<{ mode: Mode; ring?: SharedArrayBuffer; processorOptions: ProcessorOptions }> {
     const want = opts.mode ?? "auto";
     const canShare = globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === "function";
     if (want === "sab" && !canShare) throw new Error("SAB mode needs a cross-origin isolated page");
@@ -72,10 +137,7 @@ export class Synth<S = unknown> {
     const wasm =
       opts.wasmBytes ??
       (await (await fetch(opts.wasmUrl ?? instrument().wasmUrl())).arrayBuffer());
-    if (!loadedContexts.has(ctx)) {
-      await ctx.audioWorklet.addModule(workletUrl);
-      loadedContexts.add(ctx);
-    }
+    await loadWorklet(ctx);
     const ring = mode === "sab" ? new SharedArrayBuffer(ringBytes()) : undefined;
     const seed = opts.seed ?? 0x5eedf1e5n;
     const processorOptions: ProcessorOptions = {
@@ -85,20 +147,7 @@ export class Synth<S = unknown> {
       seedHi: Number((seed >> 32n) & 0xffffffffn),
       settleSeconds: opts.settleSeconds ?? 1.0,
     };
-    const node = new AudioWorkletNode(ctx, "kit-instrument", {
-      numberOfInputs: 0,
-      numberOfOutputs: 1,
-      outputChannelCount: [2],
-      processorOptions,
-    });
-    const ready = await new Promise<PortReply>((resolve, reject) => {
-      node.onprocessorerror = () => reject(new Error("worklet failed to start"));
-      node.port.onmessage = (e: MessageEvent<PortReply | MeterReport | IndicatorReport>) => {
-        if (e.data.type !== "meter" && e.data.type !== "indicators") resolve(e.data);
-      };
-    });
-    if (ready.type !== "ready") throw new Error(`worklet: ${ready.type === "error" ? ready.message : ready.type}`);
-    return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
+    return { mode, ring, processorOptions };
   }
 
   /** Index of a controls.json id (or an action such as "retune"); throws if unknown. */
@@ -120,12 +169,12 @@ export class Synth<S = unknown> {
     this.event(EventKind.NoteOff, note, 0);
   }
 
-  /** A MIDI real-time byte (0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop). */
   /** A MIDI channel message (channel nibble 0) or song position (ABI 8). */
   midi(status: number, d1: number, d2: number): void {
     this.event(EventKind.Midi, status, (d1 & 0x7f) | ((d2 & 0x7f) << 8));
   }
 
+  /** A MIDI real-time byte (0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop). */
   realtime(status: number): void {
     this.event(EventKind.Realtime, status, 0);
   }
@@ -203,7 +252,7 @@ export class Synth<S = unknown> {
         });
         resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables });
       });
-      this.node.port.postMessage({ type: "debug" } satisfies PortCommand);
+      this.port.postMessage({ type: "debug" } satisfies PortCommand);
     });
   }
 
@@ -219,7 +268,7 @@ export class Synth<S = unknown> {
         if (r.type !== "data") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
         resolve(r.values);
       });
-      this.node.port.postMessage({ type: "get-data", k } satisfies PortCommand);
+      this.port.postMessage({ type: "get-data", k } satisfies PortCommand);
     });
   }
 
@@ -249,7 +298,7 @@ export class Synth<S = unknown> {
   private command(c: PortCommand): Promise<void> {
     return new Promise((resolve, reject) => {
       this.pendingAcks.push((r) => (r.type === "error" ? reject(new Error(r.message)) : resolve()));
-      this.node.port.postMessage(c);
+      this.port.postMessage(c);
     });
   }
 }
