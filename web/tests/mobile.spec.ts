@@ -32,7 +32,10 @@ for (const vp of MOBILE) {
   test.describe(`${vp.name} ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height }, hasTouch: true });
 
-    test("sections are swipe pages with a section strip", async ({ page }) => {
+    for (const extended of [false, true]) {
+    const ext = extended ? " (extended features on)" : "";
+    test(`sections are swipe pages with a section strip${ext}`, async ({ page }) => {
+      if (extended) await page.addInitScript(() => localStorage.setItem("fivefold.extended.v1", "true"));
       await page.goto("./");
       const panel = page.locator(".panel");
       await expect(panel).toHaveCSS("scroll-snap-type", /x mandatory/);
@@ -40,6 +43,9 @@ for (const vp of MOBILE) {
       const tabs = nav.getByRole("button");
       const sections = page.locator(".panel-section:visible"); // extended panes are hidden (P15.4)
       await expect(tabs).toHaveCount(await sections.count());
+      // P15.5e: with extended features on, the Arpeggiator is a page and a tab too.
+      await expect(page.locator('.panel-section[data-section="arp"]:visible')).toHaveCount(extended ? 1 : 0);
+      await expect(tabs.filter({ hasText: "Arpeggiator" })).toHaveCount(extended ? 1 : 0);
       // Each section is one page: as wide as the panel's viewport.
       const pw = (await panel.boundingBox())!.width;
       for (const s of await sections.all()) expect(Math.abs((await s.boundingBox())!.width - pw)).toBeLessThan(2);
@@ -51,10 +57,16 @@ for (const vp of MOBILE) {
       // Swiping (horizontal scroll) moves a page and updates the strip.
       await panel.evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }));
       await expect(tabs.filter({ hasText: "Amplifier" })).toHaveAttribute("aria-current", "true");
-      await page.screenshot({ path: test.info().outputPath(`mobile-${vp.width}x${vp.height}.png`) });
+      if (extended) {
+        await tabs.filter({ hasText: "Arpeggiator" }).click();
+        const arp = page.locator('.panel-section[data-section="arp"]');
+        await expect.poll(async () => Math.round((await arp.boundingBox())!.x - (await panel.boundingBox())!.x)).toBe(0);
+      }
+      await page.screenshot({ path: test.info().outputPath(`mobile-${vp.width}x${vp.height}${extended ? "-ext" : ""}.png`) });
     });
 
-    test("every touch target is at least 44 px", async ({ page }) => {
+    test(`every touch target is at least 44 px${ext}`, async ({ page }) => {
+      if (extended) await page.addInitScript(() => localStorage.setItem("fivefold.extended.v1", "true"));
       await page.goto("./");
       const sections = page.locator(".panel-section:visible"); // extended panes are hidden (P15.4)
       const bad = new Set<string>();
@@ -64,6 +76,7 @@ for (const vp of MOBILE) {
       }
       expect([...bad]).toEqual([]);
     });
+    }
 
     test("keyboard strip: octave shift, every key at least 44 px wide", async ({ page }) => {
       await page.goto("./");

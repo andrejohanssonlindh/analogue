@@ -156,3 +156,9 @@ which HUMAN tasks are waiting. -->
 2026-12-12 P15.2 PASS engine/src/arp.rs: 13 patterns, 1-4 oct, 40-240 BPM, 6 divisions, gate, swing, latch; 9 unit tests (grid within 1 sample over 2M samples, gate/swing lengths exact)
 2026-12-12 P15.3 PASS arp between keys and allocator, handover on/off, allocation guard covers it; render CLI via set events; fuzz now sets the arp (D-054: draining DC step not flagged); fuzz 1000 cases seed 7 1 s: 0 failures
 2026-12-12 P15.4 PASS Settings → Extended features (off by default) shows the Arpeggiator pane + mobile strip page; extended.spec 4 tests chromium+webkit, arp-audio.spec plays steps; wiring/a11y cover the pane; check.py all PASS
+2026-12-12 P15.5a PASS arp note list: distinct notes in ascending pitch over all octaves (D-053 amended); Random compares notes, Walk always moves; tests {60,72}x2 (200 steps, 0 repeats), {60,80}x2, {60,120}x2
+2026-12-12 P15.5b PASS Chord steps through real octave blocks; {60,120}x3 = [60,120],[72],[84]
+2026-12-12 P15.5c PASS arp-on handover releases every key the allocator holds (Allocator::is_held); 17 keys poly and unison: 0 gated after release; Arp::clear removed
+2026-12-12 P15.5d PASS tests/python/test_p15_arp.py: render CLI arp onsets 7-22 samples after the 6000-sample grid, gate gaps, C4/G4 alternation; arp off holds the chord
+2026-12-12 P15.5e PASS mobile.spec extended-on variants (swipe pages incl. Arpeggiator tab, 44 px targets): 24 passed chromium+webkit
+2026-12-12 P15.5f PASS D-055: cpu real-time factor runs alone in project chromium-cpu after the suite; alone 3.31/3.32/3.36 (min 3.0), was 2.77-2.99 beside 8 workers; check.py all PASS

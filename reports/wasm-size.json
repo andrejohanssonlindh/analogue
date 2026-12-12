@@ -1,5 +1,5 @@
 {
-  "bytes": 241359,
+  "bytes": 241529,
   "exports": [
     "fivefold_abi_version",
     "fivefold_get",
@@ -25,8 +25,8 @@
   "module": "wasm.wasm",
   "sections": {
     "1": 327,
-    "10": 117316,
-    "11": 116424,
+    "10": 117262,
+    "11": 116648,
     "3": 125,
     "4": 5,
     "5": 3,

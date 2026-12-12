@@ -837,6 +837,30 @@ fn arp_on_and_off_hand_the_keys_over() {
 }
 
 #[test]
+fn arp_on_releases_every_held_voice_also_past_the_arps_key_limit() {
+    // Verifier P15.5 finding 4: the arp tracks 16 keys; a 17th held voice must not stay
+    // gated after the handover (with the arp on, its note-off never reaches the voices).
+    for unison in [0.0, 1.0] {
+        let mut e = ready(ideal(FS), &[("unison", unison)]);
+        for k in 40u8..57 {
+            e.handle(Event::NoteOn {
+                note: k,
+                velocity: 100,
+            });
+        }
+        let mut buf = [0.0f32; 64];
+        e.process(&mut buf);
+        e.set("arp_on", 1.0);
+        e.process(&mut buf);
+        for k in 40u8..57 {
+            e.handle(Event::NoteOff { note: k });
+        }
+        e.process(&mut buf);
+        assert_eq!(gated(&e), Vec::<u8>::new(), "unison {unison}");
+    }
+}
+
+#[test]
 fn arp_latch_keeps_playing_after_release() {
     let mut e = ready(
         ideal(FS),

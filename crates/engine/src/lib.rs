@@ -434,14 +434,12 @@ impl Engine {
         }
         let mut out = arp::OutBuf::default();
         if on && !self.arp_on {
-            let mut held = [0u8; arp::MAX_KEYS];
-            let mut n = 0;
-            for (note, _) in self.arp.held() {
-                held[n] = note;
-                n += 1;
-            }
-            for &note in &held[..n] {
-                self.voice_off(note);
+            // Every key the voices hold, not only the arp's first MAX_KEYS: with the arp
+            // on, note-offs no longer reach the voices (verifier P15.5 finding 4).
+            for note in 0..=127u8 {
+                if self.alloc.is_held(note) {
+                    self.voice_off(note);
+                }
             }
         } else if !on && self.arp_on {
             self.arp.stop(&mut out);

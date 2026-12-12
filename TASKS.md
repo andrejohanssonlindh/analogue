@@ -163,6 +163,13 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] P15.2 Arpeggiator core crates/engine/src/arp.rs: 13 patterns (up, down, up-down, up-down incl., down-up, as played, random, random walk, converge, diverge, thumb, pinky, chord), 1-4 octaves, tempo 40-240 BPM, divisions 1/4..1/32 incl. triplets, gate, swing, latch; seeded (deps: P15.1) — Rust unit tests for every pattern, step timing exact to the sample, gate and swing lengths
 - [x] P15.3 Engine integration: keys go to the arp when it is on, voices otherwise; switching on/off hands held keys over; no allocation in process (deps: P15.2) — engine tests + allocation guard; render CLI renders an arp via set events
 - [x] P15.4 Settings → Extended features (off by default) shows the Arpeggiator pane; off turns the arp off and hides it; pane in the panel and the mobile section strip (deps: P15.3, P11.4) — Playwright: hidden by default, unlock shows it, arp plays; wiring and a11y tests cover the pane
+- [x] P15.5a Arp note list in true pitch order: distinct notes, ascending across octaves (spans over 12 semitones, clipping at 127); Up/Down/Converge/Diverge/Thumb/Pinky on it; Random never repeats a note, Walk always moves; D-053 amended (verifier P15.5 findings 1, 2) (deps: P15.4) — unit tests {60,72}x2, {60,80}x2, {60,120}x2
+- [x] P15.5b Chord steps through real octave blocks (notes above 127 dropped per block) (verifier finding 3) (deps: P15.5a) — unit test {60,120}x3 = [60,120],[72],[84]
+- [x] P15.5c Arp-on handover releases every gated voice, not only the first 16 keys (verifier finding 4); drop unused Arp::clear (finding 8) (deps: P15.4) — engine test: 17 keys held, arp on, all released, no voice gated
+- [x] P15.5d Render-CLI arp test: set events arp_on, tempo, division; onsets on the step grid in the WAV (verifier finding 6) (deps: P15.4) — pytest
+- [x] P15.5e Mobile: extended-on variants of the swipe-page and 44 px target tests cover the Arpeggiator page (verifier finding 7) (deps: P15.4) — Playwright
+- [x] P15.5f cpu.spec real-time factor measured without the parallel suite's load (2.77-2.99 in the full run, 3.13-4.25 alone, since P14.7); DECISIONS entry (verifier finding 9) (deps: P15.4) — check.py web-test green
+- [ ] P15.5 Phase 15 verifier sign-off (deps: P15.1, P15.2, P15.3, P15.4, P15.5a, P15.5b, P15.5c, P15.5d, P15.5e, P15.5f) — verifier PASS logged
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes

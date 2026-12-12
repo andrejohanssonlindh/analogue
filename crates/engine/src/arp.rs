@@ -20,6 +20,7 @@ pub const MAX_OUT: usize = 2 * MAX_NOTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pattern {
+    /// Ascending pitch over every octave, each note once (D-053).
     Up,
     Down,
     /// Up then down, the top and bottom notes once.
@@ -32,7 +33,7 @@ pub enum Pattern {
     AsPlayed,
     /// Any note, never the same twice in a row (with two or more).
     Random,
-    /// One step up or down the ascending list at random.
+    /// One step up or down the ascending list at random (always a new note).
     Walk,
     /// Lowest, highest, second lowest, second highest, ...
     Converge,
@@ -42,7 +43,7 @@ pub enum Pattern {
     Thumb,
     /// The highest note between each of the others, ascending.
     Pinky,
-    /// Every held note at once, one octave per step.
+    /// Every held note at once, one octave per step (octaves above 127 are skipped).
     Chord,
 }
 
@@ -225,10 +226,15 @@ pub struct Arp {
     down: Keys,
     /// The notes the arp plays (the keys down, or with latch the last set).
     set: Keys,
-    /// The set spread over the octaves: ascending and in press order.
+    /// The set spread over the octaves: every note once, in ascending pitch.
     asc: [Key; MAX_NOTES],
+    /// The same in press order, octave by octave (each note once).
     played: [Key; MAX_NOTES],
     n_notes: usize,
+    /// Chord: the set's notes per octave, ascending; block `b` ends at `block_end[b]`.
+    chord: [Key; MAX_NOTES],
+    block_end: [usize; MAX_OCTAVES],
+    n_blocks: usize,
     /// The pattern's cycle (not used by Random, Walk and Chord).
     seq: [Key; MAX_SEQ],
     n_seq: usize,
@@ -255,6 +261,9 @@ impl Arp {
             asc: [Key::default(); MAX_NOTES],
             played: [Key::default(); MAX_NOTES],
             n_notes: 0,
+            chord: [Key::default(); MAX_NOTES],
+            block_end: [0; MAX_OCTAVES],
+            n_blocks: 0,
             seq: [Key::default(); MAX_SEQ],
             n_seq: 0,
             built_for: None,
@@ -309,13 +318,6 @@ impl Arp {
     pub fn stop(&mut self, out: &mut OutBuf) {
         self.release_all(out);
         self.running = false;
-    }
-
-    /// Forget every key (e.g. the arp was switched off).
-    pub fn clear(&mut self) {
-        self.down = Keys::EMPTY;
-        self.set = Keys::EMPTY;
-        self.built_for = None;
     }
 
     fn release_all(&mut self, out: &mut OutBuf) {
@@ -389,15 +391,16 @@ impl Arp {
         }
         match p.pattern {
             Pattern::Chord => {
-                let base = self.set.n.max(1);
-                let oct = (self.steps as usize) % n.div_ceil(base);
-                for i in oct * base..((oct + 1) * base).min(n) {
-                    self.sound(self.asc[i], out);
+                let b = (self.steps as usize) % self.n_blocks.max(1);
+                let start = if b == 0 { 0 } else { self.block_end[b - 1] };
+                for i in start..self.block_end[b] {
+                    self.sound(self.chord[i], out);
                 }
             }
             Pattern::Random => {
+                // `asc` holds each note once, so another index is another note.
                 let mut i = (self.rng.next_u32() as usize) % n;
-                if n > 1 && i == self.pos {
+                if n > 1 && Some(self.asc[i].note) == self.last {
                     i = (i + 1 + (self.rng.next_u32() as usize) % (n - 1)) % n;
                 }
                 self.pos = i;
@@ -444,28 +447,46 @@ impl Arp {
                 j -= 1;
             }
         }
-        let mut n = 0;
-        let mut m = 0;
+        // Octave by octave: the chord blocks (ascending) and the press order. Notes above
+        // 127 are dropped; a note already there from a lower octave is not added again.
+        let (mut n, mut m, mut c, mut b) = (0, 0, 0, 0);
         for o in 0..octaves {
             let shift = 12 * o as u16;
+            let block = c;
             for k in sorted.as_slice() {
                 if u16::from(k.note) + shift <= 127 {
-                    self.asc[n] = Key {
+                    self.chord[c] = Key {
                         note: k.note + shift as u8,
                         ..*k
                     };
-                    n += 1;
+                    c += 1;
                 }
             }
+            if c > block {
+                self.block_end[b] = c;
+                b += 1;
+            }
             for k in self.set.as_slice() {
-                if u16::from(k.note) + shift <= 127 {
+                let note = u16::from(k.note) + shift;
+                if note <= 127 && !self.played[..m].iter().any(|q| u16::from(q.note) == note) {
                     self.played[m] = Key {
-                        note: k.note + shift as u8,
+                        note: note as u8,
                         ..*k
                     };
                     m += 1;
                 }
             }
+        }
+        self.n_blocks = b;
+        // Ascending pitch over every octave: the distinct notes, sorted (insertion sort).
+        for &k in &self.played[..m] {
+            let mut j = n;
+            while j > 0 && self.asc[j - 1].note > k.note {
+                self.asc[j] = self.asc[j - 1];
+                j -= 1;
+            }
+            self.asc[j] = k;
+            n += 1;
         }
         self.n_notes = n;
         let a = &self.asc[..n];
@@ -824,6 +845,56 @@ mod tests {
         a.key_down(64, 100, false);
         let next: std::vec::Vec<u8> = run(&mut a, &p, 3).into_iter().map(|v| v[0]).collect();
         assert_eq!(next, [60, 64, 67]);
+    }
+
+    #[test]
+    fn notes_an_octave_apart_are_played_once_and_random_and_walk_always_move() {
+        // {60, 72} over 2 octaves: 60, 72, 84 (72 is in both octaves, played once).
+        assert_eq!(seq(Pattern::Up, 2, &[60, 72], 4), [60, 72, 84, 60]);
+        let r = seq(Pattern::Random, 2, &[60, 72], 200);
+        assert!(
+            r.windows(2).all(|w| w[0] != w[1]),
+            "random repeated a note: {r:?}"
+        );
+        let w = seq(Pattern::Walk, 2, &[60, 72], 200);
+        let order = [60u8, 72, 84];
+        let at = |n: u8| order.iter().position(|&x| x == n).unwrap() as i32;
+        assert!(
+            w.windows(2).all(|p| (at(p[1]) - at(p[0])).abs() == 1),
+            "walk must move one note each step: {w:?}"
+        );
+    }
+
+    #[test]
+    fn spans_over_an_octave_play_in_true_pitch_order() {
+        // D-053: Up is strictly ascending pitch over all octaves, not octave by octave.
+        assert_eq!(seq(Pattern::Up, 2, &[60, 80], 4), [60, 72, 80, 92]);
+        assert_eq!(seq(Pattern::Down, 2, &[60, 80], 4), [92, 80, 72, 60]);
+        assert_eq!(seq(Pattern::Converge, 2, &[60, 80], 4), [60, 92, 72, 80]);
+        assert_eq!(
+            seq(Pattern::Pinky, 2, &[60, 80], 6),
+            [60, 92, 72, 92, 80, 92]
+        );
+        assert_eq!(
+            seq(Pattern::Thumb, 2, &[60, 80], 6),
+            [60, 72, 60, 80, 60, 92]
+        );
+        // Near the top: 132 does not exist, so 120 is the highest note.
+        assert_eq!(seq(Pattern::Pinky, 2, &[60, 120], 4), [60, 120, 72, 120]);
+        assert_eq!(seq(Pattern::Up, 2, &[60, 120], 4), [60, 72, 120, 60]);
+    }
+
+    #[test]
+    fn chord_steps_through_whole_octave_blocks_near_the_top() {
+        let p = Params {
+            pattern: Pattern::Chord,
+            octaves: 3,
+            bpm: 240.0,
+            division: 5,
+            ..Params::default()
+        };
+        let got = run(&mut arp_with(&[120, 60]), &p, 4);
+        assert_eq!(got, [vec![60, 120], vec![72], vec![84], vec![60, 120]]);
     }
 
     #[test]

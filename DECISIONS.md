@@ -60,6 +60,7 @@ and golden-file regenerations need an entry here first.
 - D-052 FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7)
 - D-053 Extended (post-original) features behind a setting; the arpeggiator (P15.1)
 - D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3)
+- D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f)
 
 ---
 
@@ -1707,6 +1708,16 @@ Arp behaviour (our design):
 - Switching the arp on hands the held keys to it (their voices are released); switching
   it off ends the arp's notes and sounds the keys still held.
 - Randomness: the engine seed, so renders stay reproducible (CLAUDE.md).
+- Note order (amended after the P15.5 verifier, 2026-12-12): the patterns run over the
+  held notes spread across the octaves as one list in ascending pitch, each note once.
+  Options were octave by octave (60 80 72 92 for C4 and G#4 over 2 octaves) or by pitch
+  (60 72 80 92); by pitch was chosen because Up, Down, Converge, Thumb and Pinky are
+  defined by pitch and an octave-by-octave Up does not rise. A note present in two
+  octaves ({C4, C5} over 2 octaves) is played once, so Random never repeats a note and
+  Walk always moves. Notes above 127 are dropped. As played keeps press order octave by
+  octave; Chord steps through the octaves that have at least one note left.
+- Switching the arp on releases every voice the allocator holds, including keys past
+  the 16 the arp tracks (further keys are ignored by the arp).
 
 ## D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3, 2026-12-12)
 Changes the D-040 test criterion, so it needs this entry. DC_MAX 0.1, the 0.1 s window,
@@ -1736,3 +1747,26 @@ Choice and reason: option 4. New tests: a 0.4 DC step decaying with tau 0.265 s 
 stuck-offset tests still fail. Remaining blind spot: an offset that decays faster than 5 %
 per 50 ms but never goes away cannot exist after the output coupling; one injected after
 it would show in the longer (1 s) fuzz runs.
+
+## D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, 2026-12-12)
+Changes when a threshold test runs, not the threshold: cpu.wasm_desktop_realtime_factor
+stays min 3.0 (D-043).
+Evidence (web/tests/cpu.spec.ts, 5 voices, 3 x 5 s, dev PC):
+- In the full check.py web-test step (fullyParallel, 8 workers): 2.77, 2.83, 2.91, 2.97, 2.99
+  in runs since P14.7. The same happened on unchanged HEAD with the Phase 15 work stashed.
+- Alone (`npx playwright test tests/cpu.spec.ts --project=chromium -g "real-time factor"`):
+  3.31, 3.32, 3.36 today; 3.13 (verifier) and 4.25 earlier, with less other load on the PC.
+- Native render timing is the same before and after Phase 15: the P15.5 verifier timed a
+  30 s, 5-note render at HEAD~1 (3026, 2654, 2782 ms) and HEAD (3064, 2616, 3108 ms).
+- So the shortfall is the other Playwright workers sharing the cores during a throughput
+  measurement. D-043 defines the factor on one core of the dev PC, not on a loaded PC.
+Options considered:
+1. Lower the threshold. Rejected: the engine did not get slower.
+2. Run the whole web suite with one worker. Rejected: about 8x longer for one test.
+3. Put the factor test in its own Playwright project (chromium-cpu) that depends on every
+   other local project, so it starts once they have finished and runs alone; the chromium
+   project skips it (grepInvert). The CPU-meter test stays in the parallel suite.
+Choice and reason: option 3. The measurement matches the threshold's definition and the
+suite's time is unchanged apart from the one test running at the end. If another project
+fails, chromium-cpu is skipped and the run still fails. The margin alone (3.3 against 3.0)
+is small while other programs run on the PC; a quiet-machine value is in PROGRESS.

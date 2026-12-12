@@ -92,6 +92,11 @@ impl Allocator {
         (v.key, v.gate)
     }
 
+    /// Whether `key` is down as far as the allocator knows.
+    pub fn is_held(&self, key: u8) -> bool {
+        self.held[usize::from(key.min(127))]
+    }
+
     fn lowest_held(&self) -> Option<u8> {
         self.held.iter().position(|&h| h).map(|k| k as u8)
     }
