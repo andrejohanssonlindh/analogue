@@ -4,7 +4,7 @@
 
 import { AudioRuntime } from "../audio/runtime";
 import { ensureIsolation } from "../app/coi";
-import { ComputerKeyboard, KeyboardStrip } from "../input/keyboard";
+import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../input/keyboard";
 import { loadKeyMap } from "../input/keymap";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
@@ -45,6 +45,7 @@ keyboard.setMap(loadKeyMap()); // the key map learned in the app's settings (P14
 keyboard.attach();
 const midi = new MidiInput(router);
 const strip = new KeyboardStrip(router);
+linkKeyboards(keyboard, strip);
 document.querySelector("#aud-keys")!.append(strip.root);
 const programs = new Map(new ProgramStore().all().filter((p) => p.factory).map((p) => [p.name, p.params]));
 

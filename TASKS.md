@@ -155,6 +155,7 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [ ] P14.5 User final listening session (deps: P14.3) [HUMAN]
 - [x] P14.6 Computer keyboard key map as a setting: learn keys by position in the settings sheet, swap on conflict, persist, used by the listening page (user request for a non-standard layout) (deps: P11.4, P10.4) — Playwright tests (keymap.spec.ts), axe clean
 - [x] P14.7 FM bell programs play at different pitches per key (user, Tine Clang C3/D3/E3): sync Osc A to Osc B, keep brightness and level (deps: P12.2) — pitch spread <= 0.5 semitone over C3-C4 test, levels within 3 LU, D-052
+- [x] P14.8 Computer keys play the keys shown: one octave for the computer keyboard and the on-screen strip (Z / X move the strip, its buttons move the computer keys), computer-key letters on the strip (user report) (deps: P14.6) — Playwright tests in keymap.spec.ts, axe clean
 
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes

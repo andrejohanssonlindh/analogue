@@ -102,6 +102,7 @@ body {
   cursor: pointer;
 }
 .osk-key.white {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
@@ -118,6 +119,20 @@ body {
 }
 .osk-key.down {
   background: #e0a23a;
+}
+/* P14.8: the computer key that plays each shown key. */
+.osk-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font: 600 12px system-ui, sans-serif;
+  color: #5b5446;
+  pointer-events: none;
+}
+.osk-key.black .osk-label {
+  color: #c9c2b2;
 }
 
 /* Small screens: swipe pages. */

@@ -4,9 +4,10 @@
 // Default (P14.6 makes it a setting, input/keymap.ts):
 // A W S E D F T G Y H U J K O L P ; = C C# D D# E F F# G G# A A# B C C# D D# E
 // starting at C of the current octave (default C3 = MIDI 48), Z / X = octave down / up.
-// Key repeat is ignored; focus loss releases every key.
+// Key repeat is ignored; focus loss releases every key. With `linkKeyboards` (P14.8) the
+// octave is the on-screen strip's: the computer keys play the keys shown, from its first C.
 
-import { copyKeyMap, DEFAULT_KEYMAP, type KeyMap } from "./keymap";
+import { copyKeyMap, DEFAULT_KEYMAP, keyLabel, type KeyMap } from "./keymap";
 import type { NoteRouter } from "./notes";
 
 export const DEFAULT_BASE = 48;
@@ -19,6 +20,8 @@ export class ComputerKeyboard {
   private readonly onDown = (e: KeyboardEvent) => this.keyDown(e);
   private readonly onUp = (e: KeyboardEvent) => this.keyUp(e);
   private readonly onBlur = () => this.releaseAll();
+  /** Called after an octave key or a new key map (see `linkKeyboards`). */
+  onChange?: () => void;
 
   constructor(private readonly router: NoteRouter, private readonly target: Window = window) {}
 
@@ -43,6 +46,13 @@ export class ComputerKeyboard {
   setMap(m: KeyMap): void {
     this.releaseAll();
     this.keymap = copyKeyMap(m);
+    this.onChange?.();
+  }
+
+  /** The computer key that plays `note` at the current octave, if any. */
+  labelFor(note: number): string | undefined {
+    const code = this.keymap.notes[note - this.base];
+    return code === undefined ? undefined : keyLabel(this.keymap, code);
   }
 
   private typing(e: KeyboardEvent): boolean {
@@ -55,7 +65,10 @@ export class ComputerKeyboard {
     const m = this.keymap;
     if (e.code === m.octaveDown || e.code === m.octaveUp) {
       const next = this.base + (e.code === m.octaveDown ? -12 : 12);
-      if (next >= 0 && next <= 108) this.base = next;
+      if (next >= 0 && next <= 108) {
+        this.base = next;
+        this.onChange?.();
+      }
       e.preventDefault();
       return;
     }
@@ -97,24 +110,28 @@ const HIGHEST = 108; // C8
 export class KeyboardStrip {
   readonly root: HTMLElement;
   readonly keys: HTMLElement;
-  private first: number;
+  /** Called after every layout with the first (lowest) note shown. */
+  onRange?: (first: number) => void;
+  /** Text shown on a key (the computer key that plays it), if any. */
+  keyLabel?: (note: number) => string | undefined;
+  private start: number;
   private whites = 0;
   private held: readonly number[] = [];
-  private readonly label: HTMLElement;
+  private readonly range: HTMLElement;
   private readonly down: HTMLButtonElement;
   private readonly up: HTMLButtonElement;
 
   constructor(private readonly router: NoteRouter, first = DEFAULT_BASE) {
-    this.first = first;
+    this.start = first;
     this.root = document.createElement("div");
     this.root.className = "kbd-strip";
     const bar = document.createElement("div");
     bar.className = "kbd-bar";
     this.down = this.octaveButton("Octave down", "−", -12);
     this.up = this.octaveButton("Octave up", "+", 12);
-    this.label = document.createElement("span");
-    this.label.className = "kbd-range";
-    bar.append(this.down, this.label, this.up);
+    this.range = document.createElement("span");
+    this.range.className = "kbd-range";
+    bar.append(this.down, this.range, this.up);
     this.keys = document.createElement("div");
     this.keys.className = "osk";
     this.keys.setAttribute("role", "group");
@@ -136,11 +153,37 @@ export class KeyboardStrip {
     b.className = "kbd-oct";
     b.textContent = text;
     b.setAttribute("aria-label", name);
-    b.addEventListener("click", () => {
-      this.first += step;
-      this.build(this.whites);
-    });
+    b.addEventListener("click", () => this.setFirst(this.start + step));
     return b;
+  }
+
+  /** Lowest note shown (always a C). */
+  get first(): number {
+    return this.start;
+  }
+
+  /** Show the range from `first` (a C), kept inside C0..C8. */
+  setFirst(first: number): void {
+    this.start = first;
+    this.build(this.whites);
+  }
+
+  /** Redraw the key labels (the octave or the key map changed). */
+  relabel(): void {
+    for (const k of this.keys.querySelectorAll<HTMLElement>(".osk-key")) this.label(k, Number(k.dataset.note));
+  }
+
+  private label(k: HTMLElement, n: number): void {
+    const text = this.keyLabel?.(n);
+    k.replaceChildren();
+    if (text) {
+      const span = document.createElement("span");
+      span.className = "osk-label";
+      span.textContent = text;
+      k.append(span);
+    }
+    // The visible key letter is part of the name (WCAG 2.5.3).
+    k.setAttribute("aria-label", text ? `${noteName(n)}, key ${text}` : noteName(n));
   }
 
   private fit(): void {
@@ -153,20 +196,19 @@ export class KeyboardStrip {
   /** Lay out `whites` white keys from `first` (a C), and the black keys between them. */
   private build(whites: number): void {
     this.whites = whites;
-    let last = this.first;
-    for (let k = 0, n = this.first; k < whites; n++) if (!BLACK.has(n % 12) && ++k === whites) last = n;
+    let last = this.start;
+    for (let k = 0, n = this.start; k < whites; n++) if (!BLACK.has(n % 12) && ++k === whites) last = n;
     // Keep the whole range inside C0..C8.
-    const span = last - this.first;
-    this.first = Math.max(LOWEST, Math.min(HIGHEST - span, this.first));
-    last = this.first + span;
+    const span = last - this.start;
+    this.start = Math.max(LOWEST, Math.min(HIGHEST - span, this.start));
+    last = this.start + span;
     this.keys.style.setProperty("--n", String(whites));
     const els: HTMLElement[] = [];
     let x = 0;
-    for (let n = this.first; n <= last; n++) {
+    for (let n = this.start; n <= last; n++) {
       const k = document.createElement("button");
       k.type = "button";
       k.dataset.note = String(n);
-      k.setAttribute("aria-label", noteName(n));
       if (BLACK.has(n % 12)) {
         k.className = "osk-key black";
         k.style.setProperty("--x", String(x));
@@ -174,13 +216,15 @@ export class KeyboardStrip {
         k.className = "osk-key white";
         x++;
       }
+      this.label(k, n);
       els.push(k);
     }
     this.keys.replaceChildren(...els);
-    this.label.textContent = `${noteName(this.first)}–${noteName(last)}`;
-    this.down.disabled = this.first <= LOWEST;
+    this.range.textContent = `${noteName(this.start)}–${noteName(last)}`;
+    this.down.disabled = this.start <= LOWEST;
     this.up.disabled = last + 12 > HIGHEST;
     this.paint();
+    this.onRange?.(this.start);
   }
 
   private paint(): void {
@@ -219,4 +263,20 @@ export class KeyboardStrip {
       root.addEventListener(ev, (e) => press(e.pointerId, undefined));
     }
   }
+}
+
+/** P14.8: one octave for both. The computer keys play the notes the strip shows, from its
+ * first C; Z / X move the strip; the strip's buttons move the computer keys; each shown
+ * key carries the computer key that plays it. */
+export function linkKeyboards(kb: ComputerKeyboard, strip: KeyboardStrip): void {
+  strip.keyLabel = (n) => kb.labelFor(n);
+  strip.onRange = (first) => {
+    kb.base = first;
+    strip.relabel();
+  };
+  kb.onChange = () => {
+    if (strip.first !== kb.base) strip.setFirst(kb.base);
+    else strip.relabel();
+  };
+  strip.setFirst(kb.base);
 }

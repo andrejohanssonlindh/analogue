@@ -151,3 +151,39 @@ test("the listening page uses the learned keys", async ({ page }) => {
   expect(await page.evaluate(() => window.fivefoldAudition.router.held())).toEqual([48]);
   await page.keyboard.up("q");
 });
+
+// P14.8: one octave for the computer keys and the on-screen strip.
+const firstShown = (page: Page) => page.locator(".osk-key").first().getAttribute("data-note").then(Number);
+
+test("the computer keys play the keys shown on the strip", async ({ page }) => {
+  expect(await firstShown(page)).toBe(48);
+  await expect(page.locator('.osk-key[data-note="48"]')).toHaveAccessibleName("C3, key A");
+  await expect(page.locator('.osk-key[data-note="48"] .osk-label')).toHaveText("A");
+  await expect(page.locator('.osk-key[data-note="49"]')).toHaveAccessibleName("C♯3, key W");
+  await page.getByRole("button", { name: "Octave up" }).click();
+  expect(await firstShown(page)).toBe(60);
+  expect(await play(page, "a")).toEqual([60]);
+  await expect(page.locator('.osk-key[data-note="60"]')).toHaveAccessibleName("C4, key A");
+  await expect(page.locator('.osk-key[data-note="48"]')).toHaveCount(0);
+  // Z / X move the strip too.
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press("z");
+  await page.keyboard.press("z");
+  expect(await firstShown(page)).toBe(36);
+  await expect(page.locator(".kbd-range")).toHaveText(/^C2–/);
+  expect(await play(page, "a")).toEqual([36]);
+  await expect(page.locator('.osk-key[data-note="36"]')).toHaveAccessibleName("C2, key A");
+  await expect(page.locator('.osk-key[data-note="48"]')).toHaveAccessibleName("C3, key K");
+  await page.keyboard.press("x");
+  expect(await firstShown(page)).toBe(48);
+  expect(await play(page, "a")).toEqual([48]);
+});
+
+test("the strip labels follow a learned key map", async ({ page }) => {
+  await openSheet(page);
+  await slot(page, 0).click();
+  await page.keyboard.press("q");
+  await closeSheet(page);
+  await expect(page.locator('.osk-key[data-note="48"]')).toHaveAccessibleName("C3, key Q");
+  await expect(page.locator('.osk-key[data-note="48"] .osk-label')).toHaveText("Q");
+});

@@ -30,6 +30,9 @@
       .osk-key.white { flex: 1 1 0; min-width: 0; height: 100%; background: #f4f1ea; }
       .osk-key.black { position: absolute; top: 0; z-index: 1; left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2); width: var(--bw); height: 60%; background: #1b1b1b; }
       .osk-key.down { background: var(--accent); }
+      .osk-key.white { position: relative; }
+      .osk-label { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 12px system-ui, sans-serif; color: #5b5446; pointer-events: none; }
+      .osk-key.black .osk-label { color: #c9c2b2; }
     </style>
   </head>
   <body>

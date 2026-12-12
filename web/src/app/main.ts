@@ -2,7 +2,7 @@
 
 import { AudioRuntime, type RuntimeState } from "../audio/runtime";
 import { ensureIsolation } from "./coi";
-import { ComputerKeyboard, KeyboardStrip } from "../input/keyboard";
+import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../input/keyboard";
 import { loadKeyMap } from "../input/keymap";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
@@ -136,6 +136,7 @@ const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
 settingsSheet.addSection(keyMapEditor.root);
 settingsSheet.dialog.addEventListener("close", () => keyMapEditor.stop());
 const strip = new KeyboardStrip(router);
+linkKeyboards(keyboard, strip); // the computer keys play the keys shown (P14.8)
 
 // Layout (P11.5): top bar, status line, programs, section strip + panel, keyboard strip.
 const topbar = document.createElement("header");
