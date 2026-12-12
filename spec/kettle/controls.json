@@ -46,7 +46,7 @@
         "curve": "exp",
         "at_min": 0.001,
         "at_max": 6.0,
-        "note": "audio rate to several seconds [KV]; end values provisional"
+        "note": "audio rate to several seconds [KV]; end values provisional; the original's manual [KM] describes it by knob position only, no times"
       },
       "taper": "exponential",
       "resolution": {
@@ -54,7 +54,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -122,7 +123,7 @@
         "curve": "linear",
         "at_min": -5.0,
         "at_max": 5.0,
-        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±5 octaves at the ends is provisional"
+        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±5 octaves at the ends is provisional; [KM] p.16: bipolar, no depths stated"
       },
       "taper": "linear",
       "resolution": {
@@ -131,7 +132,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -154,7 +156,7 @@
         "curve": "exp",
         "at_min": 8.176,
         "at_max": 8372.0,
-        "note": "about 10 octaves [KV][KS]; C-1..C9 with C4 at noon is provisional"
+        "note": "about 10 octaves [KV][KS]; C-1..C9 with C4 at noon is provisional; [KM] p.13: a ten-octave range, centre = the centre of the PITCH knobs; no end frequencies"
       },
       "taper": "exponential",
       "resolution": {
@@ -163,7 +165,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -212,7 +215,7 @@
         "curve": "linear",
         "at_min": -5.0,
         "at_max": 5.0,
-        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±5 octaves at the ends is provisional"
+        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±5 octaves at the ends is provisional; [KM] p.16: bipolar, no depths stated"
       },
       "taper": "linear",
       "resolution": {
@@ -221,7 +224,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -244,7 +248,7 @@
         "curve": "exp",
         "at_min": 8.176,
         "at_max": 8372.0,
-        "note": "about 10 octaves [KV][KS]; C-1..C9 with C4 at noon is provisional"
+        "note": "about 10 octaves [KV][KS]; C-1..C9 with C4 at noon is provisional; [KM] p.13: a ten-octave range, centre = the centre of the PITCH knobs; no end frequencies"
       },
       "taper": "exponential",
       "resolution": {
@@ -253,7 +257,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -302,7 +307,7 @@
         "curve": "linear",
         "at_min": 0.0,
         "at_max": 1.0,
-        "note": "linear FM, VCO 1 into VCO 2 [KV]; the depth at 10 is provisional"
+        "note": "linear FM, VCO 1 into VCO 2 [KV]; the depth at 10 is provisional; [KM] gives no depth"
       },
       "taper": "linear",
       "resolution": {
@@ -311,7 +316,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -366,7 +372,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": false
     },
@@ -395,7 +402,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": false
     },
@@ -424,7 +432,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": false,
       "notes": "noise, or the EXT AUDIO jack when patched [KV]; levels at maximum mildly saturate the filter [KS]"
@@ -481,7 +490,8 @@
       },
       "sources": [
         "KV",
-        "KT"
+        "KT",
+        "KM"
       ],
       "unverified": false
     },
@@ -503,7 +513,7 @@
         "curve": "linear",
         "at_min": 0.0,
         "at_max": 1.0,
-        "note": "LP self-oscillates past about 3 o'clock [KV]; HP oscillates near 1 kHz at maximum [KV]; the feedback law is provisional"
+        "note": "LP self-oscillates past about 3 o'clock [KV]; HP oscillates near 1 kHz at maximum [KV]; the feedback law is provisional; [KM] p.18: LP self-oscillates above 3 o'clock, HP at maximum from about 1 kHz cutoff; no law stated"
       },
       "taper": "linear",
       "resolution": {
@@ -512,7 +522,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -561,7 +572,7 @@
         "curve": "linear",
         "at_min": 0.0,
         "at_max": 1.0,
-        "note": "noise modulates the cutoff, or attenuates the VCF MOD jack when patched [KV]; depth provisional"
+        "note": "noise modulates the cutoff, or attenuates the VCF MOD jack when patched [KV]; depth provisional; [KM] p.20: no depth stated"
       },
       "taper": "linear",
       "resolution": {
@@ -569,7 +580,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -600,7 +612,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": false
     },
@@ -622,7 +635,7 @@
         "curve": "linear",
         "at_min": -8.0,
         "at_max": 8.0,
-        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±8 octaves at the ends is provisional"
+        "note": "bipolar: noon = 0 [KV]; no physical detent [KS]; ±8 octaves at the ends is provisional; [KM] p.19: bipolar, no depths stated"
       },
       "taper": "linear",
       "resolution": {
@@ -630,7 +643,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -678,7 +692,7 @@
         "curve": "exp",
         "at_min": 0.01,
         "at_max": 10.0,
-        "note": "range not stated; the VCF decay's 10 ms to 10 s is used"
+        "note": "range not stated; the VCF decay's 10 ms to 10 s is used; the original's manual [KM] gives no times (it gives the VCF's)"
       },
       "taper": "exponential",
       "resolution": {
@@ -686,7 +700,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": true,
       "decision": "D-058"
@@ -716,7 +731,8 @@
         "note": "analog pot, continuous"
       },
       "sources": [
-        "KV"
+        "KV",
+        "KM"
       ],
       "unverified": false,
       "notes": "master level; also scales the VCA jack [KV]"
@@ -748,7 +764,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -764,7 +781,8 @@
       "taper": "switch",
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
       "notes": "starts and stops from the current step [KV]; a latching button with a light"
@@ -780,7 +798,8 @@
       "taper": "momentary",
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
       "notes": "fires all three envelopes at the current step without advancing [KV]"
@@ -796,7 +815,8 @@
       "taper": "momentary",
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false,
       "notes": "moves to the next step without triggering the envelopes [KV][KS]"
@@ -860,7 +880,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -891,7 +912,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -922,7 +944,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -953,7 +976,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -984,7 +1008,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1015,7 +1040,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1046,7 +1072,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1077,7 +1104,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1108,7 +1136,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1139,7 +1168,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1170,7 +1200,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1201,7 +1232,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1232,7 +1264,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1263,7 +1296,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1294,7 +1328,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     },
@@ -1325,7 +1360,8 @@
       },
       "sources": [
         "KV",
-        "KS"
+        "KS",
+        "KM"
       ],
       "unverified": false
     }

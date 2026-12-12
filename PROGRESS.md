@@ -250,3 +250,4 @@ which HUMAN tasks are waiting. -->
 2026-12-12 L2 done: scale knobs, levers, values setting (off), tempo BPM, grid bay; Kettle module 1411x438 px
 2026-12-12 R1 done: rack 2x2 at 3440x1392 uses 3424x995 px with all four slots; Kettle plays on the shared context; rack.spec 6/6
 2026-12-12 V1 done: Skillet 43 controls/32 jacks, Colander 56/32, Whisk 45/32, from the owners' manuals; preview schema test 3/3
+2026-12-12 K1.1a done: all Kettle numbers match the manual; 2 UNVERIFIED rows settled (VCO/VCF attack 1 ms, normals); 15 rows remain (not in the manual); no engine change (D-076)

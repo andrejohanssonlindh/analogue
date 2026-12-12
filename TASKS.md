@@ -251,7 +251,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] L2 Desktop look in the kit: scale knobs, toggle levers (Kettle's 7 switches incl. the 3-way Seq Pitch, directions from the manual), values under the knobs as a setting, tempo in BPM, the bay in the original's grid (D-075)
 - [x] R1 Rack page: four slots 2 × 2, filled from a picker and kept across reloads, bays facing the middle, Kettle playable on one shared audio context (D-075)
 - [x] V1 Panel-only Skillet, Colander and Whisk from the owners' manuals: preview controls.json, schema, web tables, shown in the rack (D-075)
-- [ ] K1.1a Check Kettle's UNVERIFIED values (spec/kettle/SPEC.md, controls.json) against the original's manual, now in refs/kettle/ (model task; deps: K1.1)
+- [x] K1.1a Check Kettle's UNVERIFIED values (spec/kettle/SPEC.md, controls.json) against the original's manual, now in refs/kettle/ (model task; deps: K1.1)
 - [ ] R2 Cables between rack modules: one engine host for the rack's modules (one worklet, CV passed between engines each block), drawn across the middle (deps: R1)
 - [ ] R3 Rack: several of one instrument (programs view without page-unique ids), MIDI in per slot, a floating keyboard aimed at a slot (deps: R1)
 - [ ] R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (deps: R1)

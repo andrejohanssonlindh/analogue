@@ -9,14 +9,14 @@ original" and "the clone" are as in docs/instruments/kettle/PLAN.md.
 
 - **Oscillators.** Two VCOs.
   - Triangle or square each, by switch [KV][KS][KT].
-  - About 10 octaves of FREQUENCY [KV][KS]; the end frequencies are UNVERIFIED (D-058).
+  - About 10 octaves of FREQUENCY [KV][KS]; a ten-octave range whose centre equals the centre of the PITCH knobs [KM p.13]. The end frequencies are UNVERIFIED (D-058; the manual does not state them).
   - 1 V/oct CV inputs, −5..+5 V [KV].
   - Square sounds louder than triangle at the same level [KV].
 - **FM and sync.**
   - Linear FM from VCO 1 into VCO 2, with a knob and a 0..+8 V CV input that sum [KV].
   - Hard sync of VCO 2 to VCO 1 [KV][KS]. VCO 2 can go silent when set below VCO 1, especially on square [KV].
   - FM depth is UNVERIFIED (D-058).
-- **Pitch envelope.** One VCO EG, a decay from audio rate to several seconds [KV] (end values UNVERIFIED, D-058). Each VCO has a bipolar EG AMOUNT, noon = 0 [KV], with no physical detent [KS].
+- **Pitch envelope.** One VCO EG, a decay from audio rate to several seconds [KV] (end values UNVERIFIED, D-058; the manual describes the knob by position only [KM p.15]). Attack 1 ms, as the VCF EG's [KM p.20]. Each VCO has a bipolar EG AMOUNT, noon = 0 [KV], with no physical detent [KS].
 - **Sequencer pitch routing.** SEQ PITCH MOD sends the step pitch to VCO 1 & 2, to neither, or to VCO 2 only. The PITCH output is live in every position [KV].
 - **Noise.** A white noise source [KS][KT][KV]. The clone adds pink, by switch [KG][KB][KA] (D-059).
 - **Mixer.** VCO 1 LEVEL, VCO 2 LEVEL, NOISE / EXT LEVEL. EXT AUDIO replaces the noise when patched [KV]. Levels at maximum mildly saturate the filter [KS].
@@ -27,10 +27,10 @@ original" and "the clone" are as in docs/instruments/kettle/PLAN.md.
   - NOISE / VCF MOD: noise modulates the cutoff, or the knob attenuates the VCF MOD jack when patched [KV].
 - **Filter envelope.** A decay of about 10 ms–10 s [KV]; bipolar VCF EG AMOUNT [KV].
 - **Amplifier.**
-  - VCA EG attack FAST 1 ms or SLOW 100 ms [KV][KS]; VCA DECAY (range UNVERIFIED, D-058).
+  - VCA EG attack FAST 1 ms or SLOW 100 ms [KV][KS][KM p.20]; VCA DECAY (range UNVERIFIED, D-058; not in the manual).
   - VOLUME sets the audio out and the VCA jack [KV].
-- **Velocity.** Sets the amplitude of all three envelopes and slightly their decay times [KV]. Velocity 0 silences the step [KV]. The size of the decay effect is UNVERIFIED (D-060).
-- **Envelope curves.** Not stated; UNVERIFIED (RC exponentials, D-060).
+- **Velocity.** Sets the amplitude of all three envelopes and slightly their decay times, higher velocity giving slightly longer decays [KV][KM p.22]. Velocity 0 silences the step [KV]. The size of the decay effect is UNVERIFIED (D-060).
+- **Envelope curves.** Not stated, in the manual either; UNVERIFIED (RC exponentials, D-060). The VCO and VCF EGs attack in 1 ms [KM p.20].
 
 ## 2. Sequencer
 
@@ -56,7 +56,7 @@ controls.json `jacks`. A patched input replaces its normal connection [KV]. Norm
 - EXT AUDIO in ← the noise source;
 - VCF MOD in ← the noise source (NOISE / VCF MOD then attenuates the jack) [KV][KS].
 
-The rest are summing CV inputs with nothing normalled. That is inferred from their descriptions in [KV] and is UNVERIFIED; it is checked in K4.1.
+The rest are summing CV inputs with nothing normalled. The original's manual describes all 24 jacks and names these four normals only [KM pp.24–29] (K1.1a).
 
 ## 4. Outside the model
 
@@ -66,7 +66,8 @@ The rest are summing CV inputs with nothing normalled. That is inferred from the
 
 ## 5. UNVERIFIED list
 
-Every unknown, with the value Kettle uses and where it is settled.
+Every unknown, with the value Kettle uses and where it is settled. Each row was checked
+against the original's manual [KM] in K1.1a; none of them is stated there.
 
 | Item | Value used | Settled in |
 |---|---|---|
@@ -80,10 +81,9 @@ Every unknown, with the value Kettle uses and where it is settled.
 | Ladder drive | tanh scale 10 V | D-062 |
 | VCA decay range | 10 ms–10 s | D-058 |
 | HP derivation from the ladder; HP resonance window | binomial tap mix; onset only near 1 kHz | D-062 |
-| Envelope curves, VCO/VCF attack, retrigger | RC, 1 ms, from the current level | D-060 |
+| Envelope curves, retrigger | RC, from the current level | D-060 |
 | Velocity effect on decay | × (0.8 + 0.2 v) | D-060 |
 | Mixer saturation | 9 V tanh limit | D-061 |
 | Pot tapers | exponential for frequency, time and tempo; linear otherwise | D-058 |
-| Inputs without a stated normal | nothing normalled | K4.1 |
 | Output level and coupling | 0.1 full scale per volt; AC-coupled at 5 Hz | D-063 |
 

@@ -81,6 +81,7 @@ and golden-file regenerations need an entry here first.
 - D-073 MIDI out from hit indicators (K5.4)
 - D-074 Compact module layout on desktop; programs as a dropdown; no key strip on Kettle (L1, user request)
 - D-075 Desktop look (scale knobs, levers, grid bays), the rack, panel-only instruments (L2, R1, V1, 2026-12-12)
+- D-076 Kettle checked against the original's manual (K1.1a, 2026-12-12)
 
 ---
 
@@ -2098,4 +2099,9 @@ Choice and reason: a fixed module, ready to sit beside other instruments. Progra
 Options considered: keep the coloured value arc and LED switches; a desktop-semi-modular look of our own (dark skirted knobs, a white pointer line, fixed white scale marks; toggle levers; bays in the original's grid with inverted output legends). For several instruments: separate pages, or one rack page with slots. For the next instruments: engines first, or panels first so the user can comment on them.
 Evidence: the user's requests of 2026-12-12; the original drum unit's manual (refs/kettle/manual.pdf p.8) for Kettle's lever directions (seq pitch VCO 1&2 / off / VCO 2 top to bottom, FAST above SLOW, HP above LP, sync ON up) and its 3 × 8 bay. Rack with all four slots filled: 3424 × 995 px on a 3440 × 1392 screen; tests: rack.spec.ts 6, kettle.spec.ts levers, values and bay grid.
 Choice and reason: the desktop look as kit options (`look: "scale"`, `lever`, jack `pos`), every colour a CSS variable so themes come later. Values under the knobs are a setting (off by default on Kettle), the tempo reads in BPM at four steps a beat (a setting). The rack is a page of four slots, 2 × 2; the bays face the middle (left slots' bays on their right, right slots' on their left); one audio context for every playable module. Skillet, Colander and Whisk are panel-only for now: their controls.json in a preview form (spec/preview.schema.json), written from the owners' manuals (refs/m32, refs/subh, refs/laby, gitignored); gen_patch writes only their web tables. Limits for now: one Kettle in the rack (its programs view uses page-unique ids), no MIDI in the rack, no cables between modules (R2). The Noise Pink/White lever direction is ours (the clone's manual is not in refs/).
+
+## D-076 Kettle checked against the original's manual (K1.1a, 2026-12-12)
+Options considered: keep the third-party spec sheet [KV] as the main source; check every value and UNVERIFIED row against the original's manual [KM], now in refs/kettle/.
+Evidence: the manual matches every number Kettle uses: cutoff 20 Hz–20 kHz (p.18), VCF decay 10 ms–10 s (p.19), tempo 0.7–700 Hz and 10–10,000 BPM (pp.23, 40), PITCH ±5 V and VELOCITY 0–5 V (p.22), every jack range (pp.24–29), the 1 ms trigger out (p.29), VCA attack 1 or 100 ms (p.20). It settles two rows: the VCO and VCF EGs attack in 1 ms (p.20), and only TRIGGER, VELOCITY, EXT AUDIO and VCF MOD are normalled (the manual names these four among all 24 jacks). It does not state the VCO frequency end points (only "ten octaves", centred with the PITCH knobs), the VCO and VCA decay ranges, EG and FM depths, the resonance law, the noise depth, curves or the velocity effect's size.
+Choice and reason: cite KM on every control and jack from the original; remove the two settled rows from SPEC §5; keep the rest UNVERIFIED with their D-058/D-060 values. No engine change, no render or golden changes.
 
