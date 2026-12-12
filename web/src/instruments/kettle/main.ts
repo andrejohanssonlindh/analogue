@@ -61,6 +61,10 @@ function showStep(step: number): void {
   stepReadout.textContent = `Step ${step + 1}`;
 }
 
+// MIDI out of the hits (K5.4): a note per hit until the next one or a stop.
+const midiOut = new MidiOutput();
+let wasRunning = false;
+
 const runtime = new AudioRuntime<Settings>({
   sampleRate: forced,
   onMeter: (m) => {
@@ -72,12 +76,14 @@ const runtime = new AudioRuntime<Settings>({
     const extra = ctx && s === "running" ? ` · ${ctx.sampleRate / 1000} kHz · ${runtime.synth?.mode ?? ""}` : "";
     audioStatus.textContent = `Audio: ${labels[s]}${extra}${detail ? ` (${detail})` : ""}`;
     audioStatus.dataset.state = s;
+    if (s !== "running" && s !== "starting") midiOut.silence(); // no hanging notes outside
   },
   onIndicators: (v) => {
     showStep(v[INDICATOR.step]);
-    midiOut.hit(v[INDICATOR.hits], v[INDICATOR.pitchV], v[INDICATOR.velocity]);
-    if (v[INDICATOR.running] !== 1 && wasRunning) midiOut.silence();
-    wasRunning = v[INDICATOR.running] === 1;
+    const running = v[INDICATOR.running] === 1;
+    midiOut.hit(v[INDICATOR.hits], v[INDICATOR.pitchV], v[INDICATOR.velocity], running);
+    if (!running && wasRunning) midiOut.silence();
+    wasRunning = running;
     // MIDI start/stop and the RUN/STOP jack move the run state: show it on the button.
     panel.set("run", v[INDICATOR.running] === 1);
   },
@@ -87,14 +93,11 @@ const keyboard = new ComputerKeyboard(router);
 keyboard.setMap(loadKeyMap());
 keyboard.attach();
 const midi = new MidiInput(router);
-// MIDI out of the hits (K5.4): a note per hit until the next one or a stop.
-const midiOut = new MidiOutput();
-let wasRunning = false;
 function applyMidiOut(s: Settings): void {
-  if (!s.midiOut) midiOut.silence();
   midiOut.enabled = s.midiOut;
-  midiOut.notes.channel = s.midiChannel || 1;
+  midiOut.channel = s.midiChannel || 1;
 }
+window.addEventListener("pagehide", () => midiOut.silence());
 
 runtime.settings = loadSettings<Settings>();
 midi.channel = runtime.settings.midiChannel;

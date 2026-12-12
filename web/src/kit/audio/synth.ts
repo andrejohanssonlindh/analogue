@@ -141,8 +141,8 @@ export class Synth<S = unknown> {
       .forEach((j, i) => {
         const o = cables[j.id] ? outs.indexOf(cables[j.id]) : -1;
         if ((this.sentCables.get(i) ?? -1) === o) return;
-        this.sentCables.set(i, o);
-        this.cable(i, o < 0 ? undefined : o);
+        // A full ring drops the event: then leave the cache so the next call retries.
+        if (this.event(EventKind.Cable, i, o)) this.sentCables.set(i, o);
       });
   }
   /** Cables sent to the engine (input index -> output index, -1 none). */
@@ -213,13 +213,16 @@ export class Synth<S = unknown> {
     return this.mode === "sab" ? Promise.resolve() : this.command({ type: "events", records: new Float32Array(0), count: 0 });
   }
 
-  private event(kind: EventKind, a: number, b: number): void {
+  /** Send one event; false if the ring was full and it was dropped. */
+  private event(kind: EventKind, a: number, b: number): boolean {
     if (this.ring) {
-      if (!this.ring.push(kind, a, b)) console.warn("kit: event ring full, event dropped");
-      return;
+      if (this.ring.push(kind, a, b)) return true;
+      console.warn("kit: event ring full, event dropped");
+      return false;
     }
     const records = new Float32Array([kind, a, b]);
     void this.command({ type: "events", records, count: 1 });
+    return true;
   }
 
   private command(c: PortCommand): Promise<void> {

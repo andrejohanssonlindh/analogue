@@ -45,6 +45,14 @@ fn realtime_paths_do_not_allocate() {
                 e.midi_realtime(status);
                 e.process(&mut block);
             }
+            // The trait paths the WASM host uses (K4.4/K5.4).
+            Instrument::set_cable(&mut e, 0, Some(6));
+            Instrument::set_cable(&mut e, 0, None);
+            let mut sum = 0.0f32;
+            for k in 0..<Engine as Instrument>::INDICATORS.len() {
+                sum += Instrument::indicator(&e, k);
+            }
+            assert!(sum.is_finite());
             e.settle(0.01);
         });
         assert_eq!(n, 0, "{fs}: {n} allocations in real-time paths");

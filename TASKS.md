@@ -223,6 +223,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
 - [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
 - [x] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output
+- [x] K5.4a K5 verifier fixes: MIDI out off sends and tracks nothing (stops included); a note ends on its own channel; only running hits are sent (no echo loop through MIDI in); notes end when audio stops or the page hides; Synth.setCables retries a dropped event; allocation guard covers set_cable/indicator (deps: K5.4) — Playwright and engine tests
 - [ ] K5.5 Kettle verifier sign-off (deps: K5.1, K5.2, K4.3, K3.4) — verifier PASS logged
 
 ## Added tasks

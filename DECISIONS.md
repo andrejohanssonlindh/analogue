@@ -2079,5 +2079,10 @@ Choice and reason:
 ## D-073 MIDI out from hit indicators (K5.4, 2026-12-12)
 Options considered: an event queue from the engine to the page (a new ABI part with sample times); the page reading step changes; indicators for each hit (a count, the pitch, the velocity).
 Evidence: crates/kettle/tests/midi_clock.rs indicators_report_each_hit_with_its_pitch_and_velocity; kettle-audio.spec.ts "MIDI out" with a mock output: notes at the step pitches and velocities on the chosen channel, a velocity-0 step sends none, each note ended before the next, nothing sent when off.
-Choice and reason: indicators. They reuse ABI 6, and they catch every kind of hit (steps, TRIGGER, play mode, a patched trigger) with the hit's own velocity. Notes follow the indicator reports, so timing jitter is up to one report period (1/60 s), and hits faster than 60 per second are thinned. That is acceptable for an optional feature; an engine event queue can replace it if needed. Pitch: 0 V = note 60, 1 V/oct, as play mode reads notes. MIDI out is a page setting, off by default.
+Choice and reason: indicators. They reuse ABI 6, and they carry each hit's own velocity (a patched TRIGGER included). Notes follow the indicator reports, so timing jitter is up to one report period (1/60 s), and hits faster than 60 per second are thinned. That is acceptable for an optional feature; an engine event queue can replace it if needed. Pitch: 0 V = note 60, 1 V/oct, as play mode reads notes. MIDI out is a page setting, off by default.
+K5.4a (after the K5 verifier):
+- Only hits while the sequencer runs are sent. A play-mode note from MIDI in would otherwise be echoed back to the device, which with soft-thru could loop, so stopped hits (play mode, TRIGGER) send nothing.
+- With MIDI out off, nothing is tracked or sent (stops included).
+- A note ends on the channel it was sent on.
+- Audio leaving the running state, or the page hiding, ends the sounding note.
 

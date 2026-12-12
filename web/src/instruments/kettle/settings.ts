@@ -48,7 +48,7 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
           <option value="midi">MIDI clock (Clock Scale sets the step length)</option></select>
           <small>With MIDI clock, MIDI start, stop and continue run the sequencer.</small></label>
         <label><input type="checkbox" name="midiOut" /> MIDI out
-          <small>Each hit goes to the MIDI outputs as a note (step pitch, velocity) on the MIDI channel (1 when Omni).</small></label>`,
+          <small>While the sequencer runs, each hit goes to the MIDI outputs as a note (step pitch, velocity) on the MIDI channel (1 when Omni).</small></label>`,
   read: (f) =>
     clampSettings({
       midiChannel: Number(el(f, "midiChannel").value),

@@ -79,6 +79,11 @@ test("MIDI clock source: start and 24-ppqn clock drive the steps and the RUN but
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("dialog", { name: "Settings" }).locator('select[name="clockSource"]').selectOption("midi");
   await page.keyboard.press("Escape");
+  // Settings travel by port message, MIDI bytes through the event ring: wait until the
+  // engine has the MIDI clock source before sending START (else START may come first).
+  await expect
+    .poll(() => page.evaluate(async () => (await window.kettleRuntime.synth!.debug()).settings.clockSource))
+    .toBe("midi");
   // Clock Scale 1/16 (default): a step every 6 ticks.
   await midi(page, [0xfa]);
   await expect(page.locator('[data-control="run"]')).toHaveAttribute("aria-pressed", "true");
@@ -191,11 +196,46 @@ test("MIDI out: each hit is a note at the step's pitch and velocity; stop ends t
   }
   expect(open).toBeUndefined();
   expect(m.every((x) => x[0] === 0x92 || x[0] === 0x82)).toBe(true);
-  // Off: nothing is sent.
+  // Off: nothing is sent, the stop included (wait for the stop to be reported).
   await settings(false);
   const before = (await sent()).length;
   await page.locator('[data-control="run"]').click();
   await page.waitForTimeout(800);
   await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(400);
   expect((await sent()).length).toBe(before);
+});
+
+test("MIDI out: a channel change ends the note on its own channel; hits while stopped are not sent", async ({
+  page,
+}) => {
+  await start(page);
+  const sent = () => page.evaluate(() => (window as unknown as { midiSent: number[][] }).midiSent.slice());
+  const channel = async (ch: string) => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.locator('select[name="midiChannel"]').selectOption(ch);
+    await dialog.locator('input[name="midiOut"]').setChecked(true);
+    await page.keyboard.press("Escape");
+  };
+  await channel("3");
+  await page.evaluate(() => window.kettleRuntime.synth!.set("tempo", 0.5)); // about 1.1 s per step
+  await page.locator('[data-control="run"]').click();
+  await expect.poll(async () => (await sent()).filter((x) => x[0] === 0x92).length).toBe(1);
+  await channel("5"); // while channel 3's note sounds
+  await page.locator('[data-control="run"]').click();
+  await page.waitForTimeout(400);
+  let m = await sent();
+  const on3 = m.filter((x) => x[0] === 0x92).length;
+  const off3 = m.filter((x) => x[0] === 0x82).length;
+  expect(off3).toBe(on3); // every channel 3 note ended on channel 3
+  expect(m.filter((x) => x[0] === 0x84)).toEqual([]); // no stray note-off on channel 5
+  // Stopped: TRIGGER and play-mode notes (MIDI in included: no echo loop) send nothing.
+  const n = m.length;
+  await page.locator('[data-control="trigger"]').click();
+  await midi(page, [0x94, 64, 100]);
+  await midi(page, [0x84, 64, 0]);
+  await page.waitForTimeout(400);
+  m = await sent();
+  expect(m.slice(n)).toEqual([]);
 });
