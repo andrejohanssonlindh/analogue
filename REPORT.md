@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 61 design decisions recorded with alternatives and evidence (section 4).
+- 62 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -157,6 +157,7 @@ measured evidence and the reason for the choice.
 | D-059 | Kettle: the clone's features are base features; clock scale divisions (K1.2, 2026-12-12) |
 | D-060 | Kettle envelopes: RC attack-decay, time definitions, velocity, retrigger (K2.3, 2026-12-12) |
 | D-061 | Kettle VCO, FM, pink noise and mixer saturation (K2.2, 2026-12-12) |
+| D-062 | Kettle ladder: transistor-ladder model, resonance law, HP mode (K2.1, 2026-12-12) |
 
 ## 5. Open items
 
@@ -168,7 +169,6 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (waiting for the user)
-- K2.1 dsp::ladder_bjt transistor ladder LP/HP, ZDF, tanh stages, oversampled (open)
 - K2.4 crates/kettle engine + kit::Instrument + WASM crate (open)
 - K2.4a Render-level envelope measurement: tools/measure_env.py on Kettle renders (VCA gain, VCF and VCO envelope traces) for decay ends and both VCA attacks (open)
 - K2.5 Phase K2 verifier sign-off, hardware mode (open)
