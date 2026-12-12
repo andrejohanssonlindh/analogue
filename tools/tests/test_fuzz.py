@@ -93,6 +93,17 @@ def test_check_audio_flags_nan_inf_peak_and_dc():
     assert any("dc" in p for p in fuzz.check_audio(w, SR))
 
 
+def test_check_audio_passes_a_draining_dc_step_but_not_a_slow_one():
+    # D-054: a note-on DC step through the 0.6 Hz output coupling (tau 0.265 s), with
+    # audio on top, still large at the end of a 0.25 s render: signal, not stuck DC.
+    t = np.arange(SR // 4) / SR
+    step = 0.4 * np.exp(-t / 0.265) + 0.05 * np.sin(2 * np.pi * 220 * t)
+    assert fuzz.check_audio(step, SR) == []
+    # An offset that hardly decays (tau 10 s) is still flagged.
+    stuck = 0.4 * np.exp(-t / 10.0) + 0.05 * np.sin(2 * np.pi * 220 * t)
+    assert any("dc" in p for p in fuzz.check_audio(stuck, SR))
+
+
 def test_check_audio_passes_sub_audio_signals():
     # D-040: a 2.3 Hz square at full level (OSC B LO FREQ in the mix) is signal, not DC,
     # whichever part of its cycle the render ends in.

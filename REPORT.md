@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 52 design decisions recorded with alternatives and evidence (section 4).
+- 54 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -30,7 +30,7 @@ styling is our own).
 - **Tools**: a render CLI (`crates/render`), a versioned patch format generated from
   `spec/controls.json` (the single source of truth for every control), fuzzing,
   long-run stability, measurement scripts and reports for every threshold.
-- **Web** (`web/`): the engine as a 228 kB WASM module (SIMD) in an AudioWorklet
+- **Web** (`web/`): the engine as a 241 kB WASM module (SIMD) in an AudioWorklet
   (shared-memory event ring, message-port fallback), CPU meter and automatic 4x to 2x
   quality fallback, Web MIDI, computer and on-screen keyboards; a panel generated from
   `controls.json` with full knob interaction, programs (search, save, import/export),
@@ -148,6 +148,8 @@ measured evidence and the reason for the choice.
 | D-050 | Profiling; filter resamplers in SIMD lanes across voices (P13.3, 2026-12-11) |
 | D-051 | Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a, 2026-12-11) |
 | D-052 | FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7, 2026-12-12) |
+| D-053 | Extended (post-original) features behind a setting; the arpeggiator (P15.1, 2026-12-12) |
+| D-054 | Fuzz DC check: a draining DC step is not a stuck offset (P15.3, 2026-12-12) |
 
 ## 5. Open items
 

@@ -17,7 +17,8 @@
         "additionalProperties": false,
         "properties": {
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-          "label": {"type": "string"}
+          "label": {"type": "string"},
+          "extended": {"type": "boolean", "description": "Post-original section, hidden unless Settings → Extended features is on (D-053)."}
         }
       }
     },
@@ -39,7 +40,7 @@
         "label_hw": {"type": "string", "minLength": 1},
         "section": {"type": "string"},
         "kind": {"enum": ["knob", "switch", "wheel", "button", "pedal"]},
-        "scope": {"enum": ["patch", "global", "performance", "action"]},
+        "scope": {"enum": ["patch", "global", "performance", "action", "extended"]},
         "programmable": {"type": "boolean"},
         "panel": {
           "type": "object",

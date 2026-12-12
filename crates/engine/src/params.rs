@@ -2,7 +2,7 @@
 // change controls.json and run `py -3 tools/gen_patch.py`.
 
 //! Patch model (P9.2): programmable controls (`Patch`), global and performance
-//! controls (`Live`), by `spec/controls.json` id, in panel units. Switches are booleans;
+//! controls (`Live`, with the post-original "extended" ones, D-053), by `spec/controls.json` id, in panel units. Switches are booleans;
 //! set takes any value > 0.5 as on. Values are clamped to the panel range. Programmable
 //! knobs store `levels` codes (D-007); `quantise` snaps a value to its code.
 
@@ -407,7 +407,7 @@ pub const PATCH_CONTROLS: [ControlInfo; 46] = [
 ];
 
 /// Global and performance controls, in controls.json order.
-pub const LIVE_CONTROLS: [ControlInfo; 6] = [
+pub const LIVE_CONTROLS: [ControlInfo; 14] = [
     ControlInfo {
         id: "master_tune",
         kind: Kind::Knob,
@@ -451,6 +451,70 @@ pub const LIVE_CONTROLS: [ControlInfo; 6] = [
     ControlInfo {
         id: "release_pedal",
         kind: Kind::Pedal,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "arp_on",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "arp_pattern",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 12.0,
+        default: 0.0,
+        levels: 13,
+    },
+    ControlInfo {
+        id: "arp_octaves",
+        kind: Kind::Knob,
+        min: 1.0,
+        max: 4.0,
+        default: 1.0,
+        levels: 4,
+    },
+    ControlInfo {
+        id: "arp_tempo",
+        kind: Kind::Knob,
+        min: 40.0,
+        max: 240.0,
+        default: 120.0,
+        levels: 201,
+    },
+    ControlInfo {
+        id: "arp_division",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 5.0,
+        default: 3.0,
+        levels: 6,
+    },
+    ControlInfo {
+        id: "arp_gate",
+        kind: Kind::Knob,
+        min: 5.0,
+        max: 100.0,
+        default: 50.0,
+        levels: 96,
+    },
+    ControlInfo {
+        id: "arp_swing",
+        kind: Kind::Knob,
+        min: 50.0,
+        max: 75.0,
+        default: 50.0,
+        levels: 26,
+    },
+    ControlInfo {
+        id: "arp_latch",
+        kind: Kind::Switch,
         min: 0.0,
         max: 1.0,
         default: 0.0,
@@ -626,6 +690,22 @@ pub struct Live {
     pub mod_wheel: f32,
     /// Release Pedal.
     pub release_pedal: bool,
+    /// Arp On.
+    pub arp_on: bool,
+    /// Pattern.
+    pub arp_pattern: f32,
+    /// Octaves.
+    pub arp_octaves: f32,
+    /// Tempo.
+    pub arp_tempo: f32,
+    /// Division.
+    pub arp_division: f32,
+    /// Gate.
+    pub arp_gate: f32,
+    /// Swing.
+    pub arp_swing: f32,
+    /// Latch.
+    pub arp_latch: bool,
 }
 
 impl Default for Live {
@@ -637,6 +717,14 @@ impl Default for Live {
             pitch_wheel: 0.0,
             mod_wheel: 0.0,
             release_pedal: false,
+            arp_on: false,
+            arp_pattern: 0.0,
+            arp_octaves: 1.0,
+            arp_tempo: 120.0,
+            arp_division: 3.0,
+            arp_gate: 50.0,
+            arp_swing: 50.0,
+            arp_latch: false,
         }
     }
 }
@@ -950,6 +1038,38 @@ pub fn set(patch: &mut Patch, live: &mut Live, id: &str, v: f32) -> SetResult {
             live.release_pedal = v > 0.5;
             SetResult::Live
         }
+        "arp_on" => {
+            live.arp_on = v > 0.5;
+            SetResult::Live
+        }
+        "arp_pattern" => {
+            live.arp_pattern = v.clamp(0.0, 12.0);
+            SetResult::Live
+        }
+        "arp_octaves" => {
+            live.arp_octaves = v.clamp(1.0, 4.0);
+            SetResult::Live
+        }
+        "arp_tempo" => {
+            live.arp_tempo = v.clamp(40.0, 240.0);
+            SetResult::Live
+        }
+        "arp_division" => {
+            live.arp_division = v.clamp(0.0, 5.0);
+            SetResult::Live
+        }
+        "arp_gate" => {
+            live.arp_gate = v.clamp(5.0, 100.0);
+            SetResult::Live
+        }
+        "arp_swing" => {
+            live.arp_swing = v.clamp(50.0, 75.0);
+            SetResult::Live
+        }
+        "arp_latch" => {
+            live.arp_latch = v > 0.5;
+            SetResult::Live
+        }
         "retune" => SetResult::Retune,
         _ => SetResult::Unknown,
     }
@@ -1010,6 +1130,14 @@ pub fn get(patch: &Patch, live: &Live, id: &str) -> Option<f32> {
         "pitch_wheel" => live.pitch_wheel,
         "mod_wheel" => live.mod_wheel,
         "release_pedal" => f32::from(u8::from(live.release_pedal)),
+        "arp_on" => f32::from(u8::from(live.arp_on)),
+        "arp_pattern" => live.arp_pattern,
+        "arp_octaves" => live.arp_octaves,
+        "arp_tempo" => live.arp_tempo,
+        "arp_division" => live.arp_division,
+        "arp_gate" => live.arp_gate,
+        "arp_swing" => live.arp_swing,
+        "arp_latch" => f32::from(u8::from(live.arp_latch)),
         _ => return None,
     })
 }

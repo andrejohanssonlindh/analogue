@@ -9,6 +9,7 @@ import { NoteRouter } from "../input/notes";
 import { Panel } from "../ui/panel";
 import { ProgramStore } from "../programs/store";
 import { ProgramsView } from "../ui/programs";
+import { ExtendedToggle, loadExtended } from "../ui/extended";
 import { KeyMapEditor, keyHelp } from "../ui/keymap";
 import { loadSettings, SettingsSheet } from "../ui/settings";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
@@ -102,6 +103,16 @@ const panel = new Panel({
     if (id === "retune") runtime.synth?.retune();
   },
 });
+
+// Extended features (P15.4, D-053): post-original panes, hidden unless switched on in
+// Settings. Switching off also stops the arpeggiator.
+panel.showExtended(loadExtended());
+settingsSheet.addSection(
+  new ExtendedToggle(loadExtended(), (on) => {
+    panel.showExtended(on);
+    if (!on) panel.set("arp_on", false, true);
+  }).root,
+);
 
 // Programs (P11.3): loading one is a program change in the engine.
 programs = new ProgramsView(new ProgramStore(), panel, (params) => {

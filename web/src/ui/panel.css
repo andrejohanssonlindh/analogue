@@ -180,3 +180,16 @@
   display: none;
 }
 
+
+/* Post-original sections (D-053): hidden unless Settings → Extended features is on. */
+.panel-section[hidden],
+.panel-nav button[hidden] {
+  display: none;
+}
+.panel-section.extended h2::after {
+  content: " · extended";
+  color: var(--legend-dim);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}

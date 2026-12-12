@@ -25,6 +25,16 @@ for (const vp of [
   });
 }
 
+test("axe: no violations with the extended (arpeggiator) pane shown", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  await page.evaluate(() => localStorage.setItem("fivefold.extended.v1", "true"));
+  await page.reload();
+  await expect(page.locator('.panel-section[data-section="arp"]')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.evaluate(() => localStorage.clear());
+});
+
 test("axe: no violations with the settings sheet open", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Settings" }).click();
@@ -34,6 +44,9 @@ test("axe: no violations with the settings sheet open", async ({ page }) => {
 test("Tab reaches every panel control, in panel order", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./");
+  // Every control, the extended (post-original) pane too (P15.4).
+  await page.evaluate(() => localStorage.setItem("fivefold.extended.v1", "true"));
+  await page.reload();
   const order = await page.locator(".panel [data-control]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.control!));
   await page.locator(`[data-control="${order[0]}"]`).focus();
   const seen: string[] = [];

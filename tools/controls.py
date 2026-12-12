@@ -73,6 +73,7 @@ def validate(data: dict) -> list[str]:
     sources, decisions = _known_refs()
     errors: list[str] = []
     sections = {s["id"] for s in data.get("sections", [])}
+    extended = {s["id"] for s in data.get("sections", []) if s.get("extended")}
     seen: set[str] = set()
     slots: dict[tuple, str] = {}
     for c in data.get("controls", []):
@@ -82,6 +83,11 @@ def validate(data: dict) -> list[str]:
         seen.add(cid)
         if c.get("section") not in sections:
             errors.append(f"{cid}: unknown section {c.get('section')}")
+        # Post-original controls (D-053): only in extended sections, never stored.
+        if (c.get("scope") == "extended") != (c.get("section") in extended):
+            errors.append(f"{cid}: scope extended exactly when its section is extended")
+        if c.get("scope") == "extended" and c.get("programmable"):
+            errors.append(f"{cid}: extended controls are not programmable")
         for ref in c.get("sources", []):
             key = ref.split()[0]
             ok = (key in sources or key in SHEETS or key in decisions)

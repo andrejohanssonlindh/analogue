@@ -133,6 +133,31 @@ fn realtime_paths_do_not_allocate() {
             velocity: 30,
         });
         engine.process(&mut block);
+        // Arpeggiator (P15.3): handover, every pattern, chord, latch, off again.
+        engine.set("unison", 0.0);
+        engine.set("arp_on", 1.0);
+        engine.set("arp_tempo", 240.0);
+        engine.set("arp_division", 5.0);
+        engine.set("arp_octaves", 4.0);
+        for k in [48u8, 52, 55, 59, 62] {
+            engine.handle(Event::NoteOn {
+                note: k,
+                velocity: 90,
+            });
+        }
+        for pattern in 0..13 {
+            engine.set("arp_pattern", pattern as f32);
+            for _ in 0..30 {
+                engine.process(&mut block);
+            }
+        }
+        engine.set("arp_latch", 1.0);
+        engine.handle(Event::NoteOff { note: 48 });
+        engine.process(&mut block);
+        engine.set("arp_latch", 0.0);
+        engine.process(&mut block);
+        engine.set("arp_on", 0.0);
+        engine.process(&mut block);
     });
 
     // Smoother, smooth and stepped.

@@ -40,6 +40,8 @@ DC_WINDOW_S = 0.1  # trailing window for the DC check
 DC_MAX = 0.1  # |mean| over the trailing window
 DC_SMOOTH_S = 0.01  # moving average that removes audio-rate content (D-040)
 DC_SWING = 0.5  # ... and only if the smoothed render never reached -DC_SWING x the offset
+DC_DECAY_MAX = 0.95  # ... and only if the offset is not draining away (D-054): mean of the
+# last half-window over the first half; the 0.6 Hz output coupling alone gives 0.83
 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
 KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", "random", "empty",
@@ -135,9 +137,10 @@ def make_patch(rng: random.Random) -> dict:
 
 
 def live_events(rng: random.Random) -> list[dict]:
-    """Global and performance controls as set events at t = 0."""
+    """Global, performance and extended (the arpeggiator, D-053) controls as set events
+    at t = 0."""
     return [{"t": 0.0, "type": "set", "id": c["id"], "value": control_value(rng, c)}
-            for c in SETTABLE if c["scope"] in ("global", "performance")]
+            for c in SETTABLE if c["scope"] in ("global", "performance", "extended")]
 
 
 def make_settings(rng: random.Random) -> list[str]:
@@ -215,7 +218,13 @@ def check_audio(x: np.ndarray, sr: int) -> list[str]:
             n = max(1, int(DC_SMOOTH_S * sr))
             smooth = np.convolve(x, np.ones(n) / n, mode="valid") if len(x) > n else x
             swing = float(-np.min(smooth) if dc > 0 else np.max(smooth))
-            if swing < DC_SWING * abs(dc):
+            # D-054: a note's DC step (an asymmetric pulse, say) passes the output
+            # coupling and drains with its 0.27 s time constant; in a short render it is
+            # still there at the end, but shrinking. A stuck offset stays, a runaway grows.
+            h = len(tail) // 2
+            m1, m2 = float(np.mean(tail[:h])), float(np.mean(tail[h:]))
+            draining = m1 * m2 > 0 and abs(m2) < DC_DECAY_MAX * abs(m1)
+            if swing < DC_SWING * abs(dc) and not draining:
                 problems.append(f"dc {dc:.3f} over last {DC_WINDOW_S}s exceeds {DC_MAX} "
                                 f"(opposite swing {swing:.3f})")
     return problems

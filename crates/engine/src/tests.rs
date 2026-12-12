@@ -765,3 +765,110 @@ fn lane_resamplers_match_voice_resamplers_bit_for_bit() {
         );
     }
 }
+
+// P15.3: the arpeggiator in the engine (D-053).
+
+/// Keys of the voices with an open gate.
+fn gated(e: &Engine) -> Vec<u8> {
+    let mut v: Vec<u8> = (0..e.voices())
+        .filter_map(|i| match e.voice_state(i) {
+            (Some(k), true) => Some(k),
+            _ => None,
+        })
+        .collect();
+    v.sort_unstable();
+    v
+}
+
+/// Render `samples` one at a time, recording the gated keys after each sample.
+fn gated_track(e: &mut Engine, samples: usize) -> Vec<Vec<u8>> {
+    let mut buf = [0.0f32; 1];
+    (0..samples)
+        .map(|_| {
+            e.process(&mut buf);
+            gated(e)
+        })
+        .collect()
+}
+
+#[test]
+fn arp_plays_the_held_keys_in_steps() {
+    // 120 BPM 1/16 = 6000 samples per step at 48 kHz; gate 50 %: 3000 on.
+    let mut e = ready(ideal(FS), &[("arp_on", 1.0)]);
+    for k in [64u8, 60, 67] {
+        e.handle(Event::NoteOn {
+            note: k,
+            velocity: 100,
+        });
+    }
+    let t = gated_track(&mut e, 18_001);
+    assert_eq!(t[0], [60]);
+    assert_eq!(t[2_998], [60]);
+    assert_eq!(t[3_000], Vec::<u8>::new());
+    assert_eq!(t[6_000], [64]);
+    assert_eq!(t[12_000], [67]);
+    assert_eq!(t[18_000], [60]);
+    // The keys never sound as a chord while the arp has them.
+    assert!(t.iter().all(|g| g.len() <= 1));
+}
+
+#[test]
+fn arp_on_and_off_hand_the_keys_over() {
+    let mut e = ready(ideal(FS), &[]);
+    for k in [60u8, 64] {
+        e.handle(Event::NoteOn {
+            note: k,
+            velocity: 100,
+        });
+    }
+    let mut buf = [0.0f32; 64];
+    e.process(&mut buf);
+    assert_eq!(gated(&e), [60, 64], "played as a chord");
+    e.set("arp_on", 1.0);
+    e.process(&mut buf);
+    assert_eq!(gated(&e), [60], "the arp took the keys");
+    e.set("arp_on", 0.0);
+    e.process(&mut buf);
+    assert_eq!(gated(&e), [60, 64], "the held keys sound again");
+    e.handle(Event::NoteOff { note: 60 });
+    e.handle(Event::NoteOff { note: 64 });
+    e.process(&mut buf);
+    assert_eq!(gated(&e), Vec::<u8>::new());
+}
+
+#[test]
+fn arp_latch_keeps_playing_after_release() {
+    let mut e = ready(
+        ideal(FS),
+        &[("arp_on", 1.0), ("arp_latch", 1.0), ("arp_gate", 100.0)],
+    );
+    e.handle(Event::NoteOn {
+        note: 60,
+        velocity: 100,
+    });
+    e.handle(Event::NoteOff { note: 60 });
+    let t = gated_track(&mut e, 12_001);
+    assert_eq!(t[100], [60]);
+    assert_eq!(t[12_000], [60], "still playing");
+    e.set("arp_latch", 0.0);
+    let t = gated_track(&mut e, 10);
+    assert_eq!(t[9], Vec::<u8>::new(), "latch off: released notes stop");
+}
+
+#[test]
+fn arp_render_is_reproducible() {
+    let run = || {
+        let mut e = ready(
+            Engine::new(FS),
+            &[("arp_on", 1.0), ("arp_pattern", 6.0), ("arp_octaves", 3.0)],
+        );
+        for k in [48u8, 55, 60, 63] {
+            e.handle(Event::NoteOn {
+                note: k,
+                velocity: 100,
+            });
+        }
+        render(&mut e, 2.0)
+    };
+    assert_eq!(run(), run());
+}

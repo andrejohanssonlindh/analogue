@@ -45,6 +45,11 @@
     {
       "id": "wheels",
       "label": "Wheels"
+    },
+    {
+      "id": "arp",
+      "label": "Arpeggiator",
+      "extended": true
     }
   ],
   "controls": [
@@ -1671,6 +1676,212 @@
       ],
       "unverified": false,
       "notes": "active only when RELEASE is off: pressed = programmed release, up = minimum"
+    },
+    {
+      "id": "arp_on",
+      "label": "Arp On",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "switch",
+      "scope": "extended",
+      "programmable": false,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false,
+      "notes": "keys play the arpeggio instead of the voices directly (D-053)"
+    },
+    {
+      "id": "arp_pattern",
+      "label": "Pattern",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 12,
+        "default": 0
+      },
+      "value": {
+        "unit": "arp pattern",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 12
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 13,
+        "note": "Up, Down, Up-Down, Up-Down incl., Down-Up, As played, Random, Random walk, Converge, Diverge, Thumb, Pinky, Chord"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_octaves",
+      "label": "Octaves",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 1,
+        "max": 4,
+        "default": 1
+      },
+      "value": {
+        "unit": "octave span",
+        "curve": "stepped",
+        "at_min": 1,
+        "at_max": 4
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "1 to 4 octaves"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_tempo",
+      "label": "Tempo",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 40,
+        "max": 240,
+        "default": 120
+      },
+      "value": {
+        "unit": "BPM",
+        "curve": "linear",
+        "at_min": 40,
+        "at_max": 240
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 201,
+        "note": "whole BPM"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_division",
+      "label": "Division",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 5,
+        "default": 3
+      },
+      "value": {
+        "unit": "note division",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 5
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 6,
+        "note": "1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_gate",
+      "label": "Gate",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 5,
+        "max": 100,
+        "default": 50
+      },
+      "value": {
+        "unit": "% of step",
+        "curve": "linear",
+        "at_min": 5,
+        "at_max": 100
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 96,
+        "note": "whole percent; 100 = legato"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_swing",
+      "label": "Swing",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "knob",
+      "scope": "extended",
+      "programmable": false,
+      "panel": {
+        "min": 50,
+        "max": 75,
+        "default": 50
+      },
+      "value": {
+        "unit": "% swing",
+        "curve": "linear",
+        "at_min": 50,
+        "at_max": 75
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": 26,
+        "note": "whole percent; 50 = straight"
+      },
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "arp_latch",
+      "label": "Latch",
+      "label_hw": "none (post-original)",
+      "section": "arp",
+      "kind": "switch",
+      "scope": "extended",
+      "programmable": false,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "D-053"
+      ],
+      "unverified": false,
+      "notes": "notes keep playing after release; the next key pressed with none held starts a new set"
     }
   ]
 }

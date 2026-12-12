@@ -157,6 +157,13 @@ Tasks with no `deps:` depend on nothing. Do not renumber; append new tasks with 
 - [x] P14.7 FM bell programs play at different pitches per key (user, Tine Clang C3/D3/E3): sync Osc A to Osc B, keep brightness and level (deps: P12.2) — pitch spread <= 0.5 semitone over C3-C4 test, levels within 3 LU, D-052
 - [x] P14.8 Computer keys play the keys shown: one octave for the computer keyboard and the on-screen strip (Z / X move the strip, its buttons move the computer keys), computer-key letters on the strip (user report) (deps: P14.6) — Playwright tests in keymap.spec.ts, axe clean
 
+## Phase 15 — Extended features (post-original, user request 2026-12-12)
+Not on the rev3. Hidden until Settings → Extended features is on (D-053).
+- [x] P15.1 D-053 entry; arp section and controls in spec/controls.json (scope "extended", not stored in programs), schema + validation, regenerated params.rs / controls.ts (deps: P14.8) — gen_patch --check, controls validation, test_p1_controls pass
+- [x] P15.2 Arpeggiator core crates/engine/src/arp.rs: 13 patterns (up, down, up-down, up-down incl., down-up, as played, random, random walk, converge, diverge, thumb, pinky, chord), 1-4 octaves, tempo 40-240 BPM, divisions 1/4..1/32 incl. triplets, gate, swing, latch; seeded (deps: P15.1) — Rust unit tests for every pattern, step timing exact to the sample, gate and swing lengths
+- [x] P15.3 Engine integration: keys go to the arp when it is on, voices otherwise; switching on/off hands held keys over; no allocation in process (deps: P15.2) — engine tests + allocation guard; render CLI renders an arp via set events
+- [x] P15.4 Settings → Extended features (off by default) shows the Arpeggiator pane; off turns the arp off and hides it; pane in the panel and the mobile section strip (deps: P15.3, P11.4) — Playwright: hidden by default, unlock shows it, arp plays; wiring and a11y tests cover the pane
+
 ## Added tasks
 - [x] P0.5a Pages workflow builds web/ with Vite base `/analogue/`; deployed site loads (deps: P0.5) — Actions deploy green; Playwright smoke test against the built site with that base path passes
 - [x] P10.8 Cross-origin isolation on GitHub Pages (Pages cannot set COOP/COEP): service-worker header shim, MessagePort fallback when isolation fails (deps: P10.2, P0.5a) — Playwright on a static server without COOP/COEP headers: `crossOriginIsolated === true` after reload, or fallback path plays audio

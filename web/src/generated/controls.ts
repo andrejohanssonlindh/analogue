@@ -36,6 +36,8 @@ export interface SwitchEffect {
 export interface SectionDef {
   id: string;
   label: string;
+  /** Post-original: shown only with Settings → Extended features (D-053). */
+  extended?: boolean;
 }
 
 export const SECTIONS: readonly SectionDef[] = [
@@ -82,6 +84,11 @@ export const SECTIONS: readonly SectionDef[] = [
   {
     "id": "wheels",
     "label": "Wheels"
+  },
+  {
+    "id": "arp",
+    "label": "Arpeggiator",
+    "extended": true
   }
 ];
 
@@ -813,6 +820,132 @@ export const CONTROLS: readonly ControlDef[] = [
     "section": "wheels",
     "kind": "pedal",
     "scope": "performance",
+    "programmable": false,
+    "default": false
+  },
+  {
+    "id": "arp_on",
+    "label": "Arp On",
+    "section": "arp",
+    "kind": "switch",
+    "scope": "extended",
+    "programmable": false,
+    "default": false
+  },
+  {
+    "id": "arp_pattern",
+    "label": "Pattern",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 0,
+    "max": 12,
+    "default": 0,
+    "levels": 13,
+    "value": {
+      "unit": "arp pattern",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 12
+    }
+  },
+  {
+    "id": "arp_octaves",
+    "label": "Octaves",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 1,
+    "max": 4,
+    "default": 1,
+    "levels": 4,
+    "value": {
+      "unit": "octave span",
+      "curve": "stepped",
+      "at_min": 1,
+      "at_max": 4
+    }
+  },
+  {
+    "id": "arp_tempo",
+    "label": "Tempo",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 40,
+    "max": 240,
+    "default": 120,
+    "levels": 201,
+    "value": {
+      "unit": "BPM",
+      "curve": "linear",
+      "at_min": 40,
+      "at_max": 240
+    }
+  },
+  {
+    "id": "arp_division",
+    "label": "Division",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 0,
+    "max": 5,
+    "default": 3,
+    "levels": 6,
+    "value": {
+      "unit": "note division",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 5
+    }
+  },
+  {
+    "id": "arp_gate",
+    "label": "Gate",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 5,
+    "max": 100,
+    "default": 50,
+    "levels": 96,
+    "value": {
+      "unit": "% of step",
+      "curve": "linear",
+      "at_min": 5,
+      "at_max": 100
+    }
+  },
+  {
+    "id": "arp_swing",
+    "label": "Swing",
+    "section": "arp",
+    "kind": "knob",
+    "scope": "extended",
+    "programmable": false,
+    "min": 50,
+    "max": 75,
+    "default": 50,
+    "levels": 26,
+    "value": {
+      "unit": "% swing",
+      "curve": "linear",
+      "at_min": 50,
+      "at_max": 75
+    }
+  },
+  {
+    "id": "arp_latch",
+    "label": "Latch",
+    "section": "arp",
+    "kind": "switch",
+    "scope": "extended",
     "programmable": false,
     "default": false
   }

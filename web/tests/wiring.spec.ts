@@ -12,7 +12,10 @@ const repo = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url)
 
 async function start(page: Page) {
   await page.goto("./");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("fivefold.extended.v1", "true"); // the arp pane too (P15.4)
+  });
   await page.reload();
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });

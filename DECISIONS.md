@@ -58,6 +58,8 @@ and golden-file regenerations need an entry here first.
 - D-050 Profiling; filter resamplers in SIMD lanes across voices (P13.3)
 - D-051 Quality governor: a late quantum counts only at mean load ≥ 0.5 (P13.4a)
 - D-052 FM bell programs: Osc A synced to Osc B so every key sounds at its pitch (P14.7)
+- D-053 Extended (post-original) features behind a setting; the arpeggiator (P15.1)
+- D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3)
 
 ---
 
@@ -1670,3 +1672,67 @@ PMOD OSC B and cutoff chosen by a grid search: spectral centroid at C4 (slop 0) 
 The trade: the old patches' inharmonic spectra are gone (sync makes every spectrum
 harmonic); the bell character now comes from the sync formant, the FM and the envelopes.
 To be judged by ear in the final listening session (P14.5).
+
+## D-053 Extended (post-original) features behind a setting; the arpeggiator (P15.1, 2026-12-12)
+Request (user): an arpeggiator pane with many pattern forms, and post-original features
+"unlocked" by a setting. The rev3 has no arpeggiator [S2: no such control in the panel or
+the programmer description]; nothing here is a hardware fact.
+Options considered:
+- Where the arp runs: (a) main thread with timers (jitter of several ms, stops in
+  background tabs); (b) TypeScript in the worklet (sample-accurate, but untested by the
+  native render and the Rust tests); (c) in the engine (Rust), between key events and the
+  voice allocator: sample-accurate, the same in the render CLI and the WASM build, unit
+  testable, seeded randomness.
+- Where its controls live: (a) a separate settings path with new WASM exports; (b)
+  spec/controls.json with a new scope "extended": the panel, the patch model's `Live`
+  struct, set/get by id, the wiring and a11y tests and the render CLI's `set` events all
+  come from the one table (CLAUDE.md: single source of truth), no ABI change.
+- Stored with programs or global: global for now (like the wheels and volume): the patch
+  format stays version 1 and factory programs are unchanged.
+Choice: engine arp (c), controls in controls.json scope "extended" (b), global. Section
+"arp" carries `extended: true`; the UI hides extended sections unless Settings →
+Extended features is on (stored in the browser; off by default, so the default instrument
+is the rev3). Turning the setting off also turns the arp off.
+Arp behaviour (our design):
+- Patterns over the held notes spread across 1-4 octaves: Up, Down, Up-Down (ends once),
+  Up-Down inclusive (ends twice), Down-Up, As played, Random (no immediate repeat when 2+
+  notes), Random walk (one step up or down), Converge (outside in), Diverge (inside out),
+  Thumb (lowest note between the others), Pinky (highest note between the others), Chord
+  (all held notes each step, octave cycling).
+- Clock: tempo 40-240 BPM, divisions 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; step lengths are
+  accumulated in f64 samples, so the grid does not drift. Swing 50-75 %: the first step of
+  each pair takes 2 x swing of the pair. Gate 5-100 % of the step; 100 % is legato (the
+  note ends as the next starts). The first step starts on the sample the first key arrives.
+- Latch: notes stay after release; the next key pressed with no keys down starts a new set.
+- Switching the arp on hands the held keys to it (their voices are released); switching
+  it off ends the arp's notes and sounds the keys still held.
+- Randomness: the engine seed, so renders stay reproducible (CLAUDE.md).
+
+## D-054 Fuzz DC check: a draining DC step is not a stuck offset (P15.3, 2026-12-12)
+Changes the D-040 test criterion, so it needs this entry. DC_MAX 0.1, the 0.1 s window,
+DC_SWING and stability.fuzz_failures (max 0) are unchanged.
+Evidence: adding the arp controls to the fuzzer's live events (P15.3) changed its random
+draws; the quick test (tools/tests/test_fuzz.py, 100 cases, 0.25 s renders, seed 1) then
+failed case 35: "dc 0.107 over last 0.1s exceeds 0.1 (opposite swing 0.035)".
+- Not the arp: the same patch and settings with the arp off and one note (on at 0, off at
+  0.101 s) give the same 0.107 for notes 43, 59, 71 and 83; with the note held, 0.107.
+- Source: OSC A pulse at PW 90 % (a large DC component) in 5-voice unison. OSC A's mix at
+  0 gives -0.002; unison off 0.021; noise off 0.106; slop 0 0.105.
+- The step passes the 0.6 Hz output coupling (D-033, tau about 0.265 s) at note-on and
+  drains: the last 0.1 s halves have means 0.129 and 0.084 (ratio 0.65). The coupling alone
+  gives exp(-0.05 / 0.265) = 0.83. A 0.25 s render is shorter than one time constant, so
+  the step is still above 0.1 when it ends. The instrument does this too.
+Options considered:
+1. Leave the arp out of the fuzzer. Rejected: it hides coverage, and the case is not
+   about the arp.
+2. Pick another seed. Rejected: it hides the case instead of judging it.
+3. Run the DC check only on renders longer than a few coupling time constants. Rejected:
+   the quick test would lose the check entirely.
+4. Keep D-040's test and also pass when the offset is draining: same sign in both halves
+   of the window and |second| < 0.95 x |first|. A stuck offset (ratio 1) and a runaway
+   (ratio > 1) still fail.
+Choice and reason: option 4. New tests: a 0.4 DC step decaying with tau 0.265 s under a
+220 Hz tone passes; the same with tau 10 s (ratio 0.995) still fails; the D-040 ramp and
+stuck-offset tests still fail. Remaining blind spot: an offset that decays faster than 5 %
+per 50 ms but never goes away cannot exist after the output coupling; one injected after
+it would show in the longer (1 s) fuzz runs.

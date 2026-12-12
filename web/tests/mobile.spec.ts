@@ -38,7 +38,7 @@ for (const vp of MOBILE) {
       await expect(panel).toHaveCSS("scroll-snap-type", /x mandatory/);
       const nav = page.getByRole("navigation", { name: "Panel sections" });
       const tabs = nav.getByRole("button");
-      const sections = page.locator(".panel-section");
+      const sections = page.locator(".panel-section:visible"); // extended panes are hidden (P15.4)
       await expect(tabs).toHaveCount(await sections.count());
       // Each section is one page: as wide as the panel's viewport.
       const pw = (await panel.boundingBox())!.width;
@@ -56,7 +56,7 @@ for (const vp of MOBILE) {
 
     test("every touch target is at least 44 px", async ({ page }) => {
       await page.goto("./");
-      const sections = page.locator(".panel-section");
+      const sections = page.locator(".panel-section:visible"); // extended panes are hidden (P15.4)
       const bad = new Set<string>();
       for (const s of await sections.all()) {
         await s.evaluate((el) => el.scrollIntoView({ inline: "start", block: "nearest", behavior: "instant" }));

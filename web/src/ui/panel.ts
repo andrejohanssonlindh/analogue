@@ -53,6 +53,7 @@ export class Panel {
         this.root.scrollTo({ left: sec.offsetLeft - this.root.offsetLeft, behavior: "smooth" });
         mark(tabs.indexOf(b));
       });
+      if (s.extended) b.hidden = true; // post-original, see showExtended (D-053)
       tabs.push(b);
     }
     this.nav.append(...tabs);
@@ -75,6 +76,10 @@ export class Panel {
       sec.className = `panel-section sec-${s.id}`;
       sec.dataset.section = s.id;
       sec.setAttribute("aria-label", s.label);
+      if (s.extended) {
+        sec.hidden = true;
+        sec.classList.add("extended");
+      }
       const h = document.createElement("h2");
       h.textContent = s.label;
       const body = document.createElement("div");
@@ -82,6 +87,14 @@ export class Panel {
       sec.append(h, body);
       for (const c of CONTROLS.filter((c) => c.section === s.id)) body.append(this.build(c, s.label));
       this.root.append(sec);
+    }
+  }
+
+  /** Show or hide the post-original sections (Settings → Extended features, D-053). */
+  showExtended(on: boolean): void {
+    for (const s of SECTIONS.filter((s) => s.extended)) {
+      this.root.querySelector<HTMLElement>(`.panel-section[data-section="${s.id}"]`)!.hidden = !on;
+      this.nav.querySelector<HTMLElement>(`button[data-target="${s.id}"]`)!.hidden = !on;
     }
   }
 

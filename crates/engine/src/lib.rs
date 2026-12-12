@@ -9,6 +9,7 @@
 #![cfg_attr(not(test), no_std)]
 
 pub mod alloc;
+pub mod arp;
 pub mod params;
 pub mod settings;
 pub mod voice;
@@ -140,6 +141,11 @@ pub struct Engine {
     /// The voices' filter resamplers in the same lanes (P13.3). Lane `l` of group `g`
     /// holds what voice `4g + l`'s own resamplers would; they reset on the same events.
     lane_os: [OversamplerN<LANES>; LANE_GROUPS],
+    /// Arpeggiator (P15.3, D-053, post-original): gets the keys while `arp_on`.
+    arp: arp::Arp,
+    /// The arp switch and latch as last applied (`sync_arp`).
+    arp_on: bool,
+    arp_latch: bool,
     /// Tests: run each voice's scalar ladder instead of the lanes (reference for D-042).
     #[cfg(test)]
     scalar_ladders: bool,
@@ -199,6 +205,9 @@ impl Engine {
             knobs: core::array::from_fn(|i| smoother(fs, knobs[i])),
             lanes: core::array::from_fn(|_| NlLadder4x4::new()),
             lane_os: core::array::from_fn(|_| OversamplerN::new(Factor::X4)),
+            arp: arp::Arp::new(sample_rate, o.seed),
+            arp_on: false,
+            arp_latch: false,
             #[cfg(test)]
             scalar_ladders: false,
             #[cfg(test)]
@@ -346,45 +355,112 @@ impl Engine {
     }
 
     /// Applies an event. Call between `process` calls at the event's sample position.
+    /// While the arp is on, keys go to it and it plays the voices (P15.3).
     pub fn handle(&mut self, event: Event) {
         match event {
             Event::NoteOn { note, velocity } => {
                 let note = note.min(127);
-                let vel = self.settings.velocity_gain(velocity);
-                match self.alloc.note_on(note) {
-                    Action::Assign { voice, key, .. } => {
-                        let v = &mut self.voices[voice];
-                        v.key_v = key_v(key);
+                self.arp
+                    .key_down(note, velocity, self.arp_on && self.arp_latch);
+                if !self.arp_on {
+                    self.voice_on(note, velocity);
+                }
+            }
+            Event::NoteOff { note } => {
+                let note = note.min(127);
+                self.arp.key_up(note, self.arp_on && self.arp_latch);
+                if !self.arp_on {
+                    self.voice_off(note);
+                }
+            }
+            Event::Retune => self.retune(),
+        }
+    }
+
+    fn voice_on(&mut self, note: u8, velocity: u8) {
+        let vel = self.settings.velocity_gain(velocity);
+        match self.alloc.note_on(note) {
+            Action::Assign { voice, key, .. } => {
+                let v = &mut self.voices[voice];
+                v.key_v = key_v(key);
+                v.vel_gain = vel;
+                // A new gate edge also for a stolen voice: attack from its level.
+                v.gate(false);
+                v.gate(true);
+            }
+            Action::UnisonPitch { key, retrigger } => {
+                self.unison_target = key_v(key);
+                if retrigger {
+                    for v in &mut self.voices[..self.n] {
                         v.vel_gain = vel;
-                        // A new gate edge also for a stolen voice: attack from its level.
                         v.gate(false);
                         v.gate(true);
                     }
-                    Action::UnisonPitch { key, retrigger } => {
-                        self.unison_target = key_v(key);
-                        if retrigger {
-                            for v in &mut self.voices[..self.n] {
-                                v.vel_gain = vel;
-                                v.gate(false);
-                                v.gate(true);
-                            }
-                        }
-                    }
-                    _ => {}
                 }
             }
-            Event::NoteOff { note } => match self.alloc.note_off(note.min(127)) {
-                Action::Release { voice } => self.voices[voice].gate(false),
-                Action::UnisonPitch { key, .. } => self.unison_target = key_v(key),
-                Action::UnisonRelease => {
-                    for v in &mut self.voices[..self.n] {
-                        v.gate(false);
-                    }
-                }
-                _ => {}
-            },
-            Event::Retune => self.retune(),
+            _ => {}
         }
+    }
+
+    fn voice_off(&mut self, note: u8) {
+        match self.alloc.note_off(note) {
+            Action::Release { voice } => self.voices[voice].gate(false),
+            Action::UnisonPitch { key, .. } => self.unison_target = key_v(key),
+            Action::UnisonRelease => {
+                for v in &mut self.voices[..self.n] {
+                    v.gate(false);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn play_arp(&mut self, out: &arp::OutBuf) {
+        for &e in out.events() {
+            match e {
+                arp::Out::On { note, velocity } => self.voice_on(note, velocity),
+                arp::Out::Off { note } => self.voice_off(note),
+            }
+        }
+    }
+
+    /// Apply the arp switch and latch from the panel. On: the held keys' voices are
+    /// released and the arp takes the keys. Off: its notes end and the keys still held
+    /// sound as usual. Latch off: notes no longer held leave the arp.
+    fn sync_arp(&mut self) {
+        let (on, latch) = (self.live.arp_on, self.live.arp_latch);
+        if on == self.arp_on && latch == self.arp_latch {
+            return;
+        }
+        let mut out = arp::OutBuf::default();
+        if on && !self.arp_on {
+            let mut held = [0u8; arp::MAX_KEYS];
+            let mut n = 0;
+            for (note, _) in self.arp.held() {
+                held[n] = note;
+                n += 1;
+            }
+            for &note in &held[..n] {
+                self.voice_off(note);
+            }
+        } else if !on && self.arp_on {
+            self.arp.stop(&mut out);
+            self.play_arp(&out);
+            self.arp.unlatch();
+            let mut held = [(0u8, 0u8); arp::MAX_KEYS];
+            let mut n = 0;
+            for k in self.arp.held() {
+                held[n] = k;
+                n += 1;
+            }
+            for &(note, velocity) in &held[..n] {
+                self.voice_on(note, velocity);
+            }
+        } else if on && self.arp_latch && !latch {
+            self.arp.unlatch();
+        }
+        self.arp_on = on;
+        self.arp_latch = latch;
     }
 
     /// Runs the engine for `seconds` with the output discarded: the power-on warm-up. The
@@ -418,6 +494,9 @@ impl Engine {
             pw_b: p.wmod_pw_b,
             filter: p.wmod_filter,
         };
+        self.sync_arp();
+        let arp_params = arp::Params::from_live(&live);
+        let mut arp_out = arp::OutBuf::default();
         let tuning_v = self.settings.tuning_v();
         let ratio = self.settings.quality.factor().ratio();
         let rate = self.sample_rate as f32 * ratio as f32;
@@ -449,6 +528,12 @@ impl Engine {
                 }
             }
             self.ctl_left -= 1;
+            if self.arp_on {
+                self.arp.tick(&arp_params, &mut arp_out);
+                if !arp_out.events().is_empty() {
+                    self.play_arp(&arp_out);
+                }
+            }
             if knobs_moving {
                 for (x, k) in kv.iter_mut().zip(self.knobs.iter_mut()) {
                     *x = k.next_value();

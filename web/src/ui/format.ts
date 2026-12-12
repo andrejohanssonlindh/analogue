@@ -26,6 +26,13 @@ export function physical(c: ControlDef, v: number): number | undefined {
   }
 }
 
+/** Arpeggiator selector names (D-053), in knob order (crates/engine/src/arp.rs). */
+export const ARP_PATTERNS = [
+  "Up", "Down", "Up-Down", "Up-Down incl.", "Down-Up", "As played", "Random", "Random walk",
+  "Converge", "Diverge", "Thumb", "Pinky", "Chord",
+];
+export const ARP_DIVISIONS = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
+
 function hz(x: number): string {
   return x >= 1000 ? `${(x / 1000).toFixed(2)} kHz` : x >= 10 ? `${x.toFixed(1)} Hz` : `${x.toFixed(2)} Hz`;
 }
@@ -57,6 +64,12 @@ export function formatValue(c: ControlDef, v: number, get?: Lookup): string {
   if (unit.startsWith("octaves per second")) return p >= 1000 ? "instant" : `${p.toFixed(p < 10 ? 2 : 0)} oct/s`;
   if (unit.startsWith("octaves")) return `${p.toFixed(1)} oct`;
   if (unit === "% duty") return `${Math.round(p)} %`;
+  // Arpeggiator (post-original, D-053).
+  if (unit === "arp pattern") return ARP_PATTERNS[Math.min(ARP_PATTERNS.length - 1, Math.max(0, p))];
+  if (unit === "note division") return ARP_DIVISIONS[Math.min(ARP_DIVISIONS.length - 1, Math.max(0, p))];
+  if (unit === "octave span") return `${p} oct`;
+  if (unit === "BPM") return `${Math.round(p)} BPM`;
+  if (unit === "% of step" || unit === "% swing") return `${Math.round(p)} %`;
   if (unit.startsWith("noise fraction")) return p <= 0.005 ? "LFO" : p >= 0.995 ? "noise" : `${Math.round(p * 100)} % noise`;
   // gain, level, normalised, fraction of max depth, wheel-mod amount: 0..1 as a percentage.
   if (unit === "gain" || unit === "level" || unit === "normalised" || unit.startsWith("fraction") || unit.startsWith("wheel")) {
