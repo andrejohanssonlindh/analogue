@@ -186,7 +186,7 @@ The process follows CLAUDE.md:
 
   Acceptance: steps land on the sample grid ±1 sample at 120 BPM and at audio rate (700 Hz).
 - K3.2 External clock (feature, from the clone):
-  - MIDI clock in with SCALE: ×2, ×1, ÷2, ÷4, triplets;
+  - MIDI clock in with SCALE: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 (D-059);
   - MIDI start/stop/continue.
 
   Acceptance: a scripted 24-ppqn clock gives steps on the expected ticks for every SCALE value.

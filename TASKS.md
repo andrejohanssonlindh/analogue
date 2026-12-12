@@ -205,9 +205,11 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 
 ## Kettle — Phase K3: sequencer and clock
 - [x] K3.1 kit::stepseq: 8 steps, tempo 0.7–700 Hz/step, run/stop, advance, trigger, seq pitch routing, fractional phase (deps: K2.4) — steps on the grid ±1 sample at 120 BPM and at 700 Hz
-- [x] K3.2 MIDI clock in with SCALE (×2, ×1, ÷2, ÷4, triplets) and start/stop/continue (clone feature) (deps: K3.1) — scripted 24 ppqn clock: steps on expected ticks for every SCALE
-- [x] K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (deps: K3.1) — engine and Playwright tests
-- [ ] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
+- [x] K3.2 MIDI clock in with SCALE (1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; D-059) and start/stop/continue (clone feature) (deps: K3.1) — scripted 24 ppqn clock: steps on expected ticks for every SCALE
+- [x] K3.3 Play mode: sequencer stopped, keys and MIDI notes play the voice; MIDI channel setting (deps: K3.1) — engine tests (the Playwright part moved to K5.1)
+- [x] K3.4 Phase K3 verifier sign-off (deps: K3.1, K3.2, K3.3) — verifier PASS logged
+- [ ] K3.5 Verifier follow-ups: decide ADV/CLOCK vs MIDI clock (no double stepping) with a test; CONTINUE and a RUN/STOP gate start restore the current step's PITCH/VELOCITY outputs; allocation guard covers clock_source=1 and midi_realtime; seeded reproducibility with the sequencer running; unit test that handleMidi routes clock/start/continue/stop (deps: K3.4) — tests green
+- [ ] K5.0 Kit code names no instrument: keymap storage key, coi.ts and fallback.ts take the instrument id (Fivefold keeps its existing storage key so saved key maps survive) (deps: M2) — kit grep clean; Fivefold key map still loads
 
 ## Kettle — Phase K4: patch bay (feature, kit)
 - [x] K4.1 kit::patchbay: 15 in × 9 out matrix with normals, patched input breaks its normal, per-sample, no allocation (deps: K2.4) — every normal reproduced unpatched and broken when patched
@@ -215,7 +217,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [ ] K4.3 Phase K4 verifier sign-off (deps: K4.1, K4.2) — verifier PASS logged
 
 ## Kettle — Phase K5: page, presets, ship
-- [ ] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (deps: K3.1, K0.3) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
+- [ ] K5.1 /kettle/ page: panel grid, step rows with current-step lights, transport, lander entry, settings (MIDI channel, clock source, slop) (deps: K3.1, K0.3, K5.0) — generic UI specs green for Kettle; a Playwright test sends MIDI start + clock through the fake MIDI input and sees the step lights move; Playwright: with the sequencer stopped, computer keys and fake-MIDI notes on the set channel play the voice (K3.3), notes on another channel do not
 - [ ] K5.2 12 factory programs (kick, snare, toms, noise hats, bass line, FM clang, filter melody) on the listening page (deps: K5.1, K4.2) — no clipping; loudness within ±3 LU of the median
 - [ ] K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (deps: K5.2) — user notes in PROGRESS
 - [ ] K5.4 Optional: Web MIDI out of step pitch/velocity (deps: K3.2) — Playwright with a mock MIDI output
