@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 81 design decisions recorded with alternatives and evidence (section 4).
+- 82 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -177,6 +177,7 @@ measured evidence and the reason for the choice.
 | D-079 | Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12) |
 | D-080 | MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13) |
 | D-081 | Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13) |
+| D-082 | Light rows from indicator codes; a jack that takes no cable (J7, J8, 2026-12-13) |
 
 ## 5. Open items
 
@@ -192,8 +193,6 @@ measured evidence and the reason for the choice.
 - R3 Rack: MIDI in per slot (several of one instrument done in R3a), a floating keyboard aimed at a slot (open)
 - R4 Rack themes: panel and knob colours chosen per module or for the rack (the CSS variables of D-075) (open)
 - J5a (feature, kit) Programs view saves and loads data blocks: save reads `getData` for every block into the patch, load calls `setData`; export/import keep them (open)
-- J7 kit/ui/leds.ts: rows of lights from indicator values (off, colours, steady or blinking; head and length bits), CSS-variable colours, optional click-to-toggle; Kettle's step lights move onto it (from S0.6, W0.5, C0.7) (open)
-- J8 Patch bay: a jack that takes no cable (MIDI IN on the original's bay), drawn with its light, refusing cables by drag and keyboard (from W0.6, C0.7) (open)
 - J11 Phase J verifier sign-off, feature mode (open)
 - S1.2 (model) DECISIONS entry for the voice UNVERIFIED rows 1–20 of SPEC §5 (VCO, LFO, noise, mixer, cutoff and resonance laws, HP derivation, drive, mod depths, EG tapers and curves, VCA, volume and output, glide, accent): measured or derived numbers where any exist (e.g. the LFO law against [SM p.50]), options considered, choice (open)
 - S1.3 (model) DECISIONS entry for the sequencer, jack and MIDI UNVERIFIED rows 21–34 (VC MIX, thresholds, tempo law, initial division and end step, swing scale, ratchet gates, playback order, ASSIGN pulses, random, transpose reference, note priority, CC 64/5) (open)

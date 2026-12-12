@@ -70,6 +70,7 @@
           "direction": {"enum": ["in", "out"]},
           "normal": {"type": "string"},
           "pos": {"$ref": "controls.schema.json#/$defs/pos"},
+          "cable": {"type": "boolean"},
           "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
           "notes": {"type": "string"}
         }

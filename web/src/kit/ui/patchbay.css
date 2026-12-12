@@ -215,3 +215,22 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A jack that takes no cable (J8): a plain socket with a light. */
+.pb-socket.pb-fixed {
+  display: inline-grid;
+  place-items: center;
+  cursor: default;
+  opacity: 0.85;
+}
+.pb-fixed .pb-light {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--led-off, #3b2b14);
+  box-shadow: inset 0 0 2px #000;
+}
+.pb-fixed .pb-light.on {
+  background: var(--led-on, var(--accent, #f5a524));
+  box-shadow: 0 0 6px var(--led-on, var(--accent, #f5a524));
+}

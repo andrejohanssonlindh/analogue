@@ -2,9 +2,13 @@
 // - J6: a panel of parameter buttons; every change is logged on window.changes
 //   (web/tests/buttons.spec.ts).
 // - J5: the patch model with data blocks, as window.kitPatch (web/tests/kit-patch.spec.ts).
+// - J7: rows of lights, as window.leds (web/tests/leds.spec.ts).
+// - J8: a patch bay with a jack that takes no cable, as window.bay (web/tests/nocable.spec.ts).
 import { useInstrument, type ControlDef, type SectionDef } from "../instrument";
 import { defaultData, fromDict, toDict } from "../programs/patch";
+import { LedRow } from "../ui/leds";
 import { Panel, type Value } from "../ui/panel";
+import { PatchBayView } from "../ui/patchbay";
 
 const SECTIONS: readonly SectionDef[] = [{ id: "buttons", label: "Buttons" }];
 const base = { section: "buttons", kind: "button" as const, scope: "live", programmable: false, min: 0, default: 0 };
@@ -40,4 +44,33 @@ const panel = new Panel({
   onChange: (id, v) => changes.push([id, v]),
 });
 document.getElementById("panel")!.append(panel.root);
+
+const clicks: number[] = [];
+const leds = {
+  index: new LedRow({ count: 4, mode: "index", label: (i) => `Step ${i + 1}` }),
+  span: new LedRow({ count: 4, mode: "span" }),
+  bits: new LedRow({ count: 4, mode: "bits" }),
+  toggle: new LedRow({ count: 4, mode: "bits", label: (i) => `Track ${i + 1}`, onClick: (i) => clicks.push(i) }),
+};
+const ledBox = document.createElement("section");
+ledBox.setAttribute("aria-label", "Lights");
+for (const [k, r] of Object.entries(leds)) {
+  r.root.dataset.leds = k;
+  ledBox.append(r.root);
+}
+document.getElementById("panel")!.after(ledBox);
+Object.assign(window, { leds, ledClicks: clicks });
+
+const bay = new PatchBayView(
+  [
+    { id: "out_a", label: "A", direction: "out" },
+    { id: "in_b", label: "B", direction: "in" },
+    { id: "in_midi", label: "MIDI", direction: "in", cable: false },
+    { id: "in_c", label: "C", direction: "in" },
+  ],
+  () => {},
+  { id: "kit-bay" },
+);
+ledBox.after(bay.root);
+Object.assign(window, { bay });
 document.getElementById("ready")!.textContent = "ready";

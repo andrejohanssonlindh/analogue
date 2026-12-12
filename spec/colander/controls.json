@@ -1980,6 +1980,7 @@
       "id": "in_midi",
       "label": "MIDI In",
       "direction": "in",
+      "cable": false,
       "pos": [
         8,
         1

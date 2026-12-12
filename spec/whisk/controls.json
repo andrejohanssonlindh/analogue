@@ -1472,6 +1472,7 @@
       "id": "in_midi",
       "label": "MIDI",
       "direction": "in",
+      "cable": false,
       "pos": [
         8,
         1

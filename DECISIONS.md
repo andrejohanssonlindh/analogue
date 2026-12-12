@@ -87,6 +87,7 @@ and golden-file regenerations need an entry here first.
 - D-079 Several of one instrument in the rack; computer keys follow the last slot touched (R3a, 2026-12-12)
 - D-080 MIDI channel messages and patch data blocks in ABI 8 (J4, J5, 2026-12-13)
 - D-081 Panel buttons as parameters: momentary, cycling, tri-state, long press (J6, 2026-12-13)
+- D-082 Light rows from indicator codes; a jack that takes no cable (J7, J8, 2026-12-13)
 
 ---
 
@@ -2135,3 +2136,7 @@ Options considered: actions with press and release events; buttons as parameters
 Evidence: buttons.spec (desktop and phone, Chromium and WebKit): two touch pointers hold two buttons, the last finger lets go, keys press and release, blur releases, a touch latch holds SHIFT, Shift+Enter and a 0.6 s press give the second function; axe clean.
 Choice and reason: parameters, so combinations (SHIFT + step) are just two values the engine reads and long presses timed in the engine (save) work from render files with `set` 1/0. Long press is 600 ms; every second function also has Shift+Enter, and pages should offer it in Settings too (phones scroll on long touches).
 
+## D-082 Light rows from indicator codes; a jack that takes no cable (J7, J8, 2026-12-13)
+Options considered: (J7) one indicator per light; one indicator per row with a code (index, head + length, 3 bits a light). (J8) hide MIDI IN; draw it as a disabled button; draw it as a socket with a light that is not a control.
+Evidence: leds.spec (the code table, announcements, toggle rows, CSS-variable colours, axe); Kettle's step lights run on it with kettle.spec, kettle-audio.spec and panel-layout.spec unchanged; nocable.spec (refused by drag, tap, keyboard and program load; announced with its light); test_j8_nocable.
+Choice and reason: one indicator per row keeps the engine's indicator list short (an f32 holds 24 exact bits: 8 lights of colour and blink). MIDI IN is printed on the originals' bays, so it is drawn there, as a socket with a light, not focusable and outside patches (`"cable": false`).

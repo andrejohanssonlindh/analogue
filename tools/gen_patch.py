@@ -236,7 +236,7 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
                  **({"frame": s["frame"]} if "frame" in s else {})}
                 for s in data["sections"]]
     controls = [entry(c) for c in data["controls"]]
-    jacks = [{k: j[k] for k in ("id", "label", "direction", "normal", "pos") if k in j} for j in data.get("jacks", [])]
+    jacks = [{k: j[k] for k in ("id", "label", "direction", "normal", "pos", "cable") if k in j} for j in data.get("jacks", [])]
     layout = {k: data["layout"][k] for k in ("width_mm", "height_mm", "bay_x_mm")} if "layout" in data else None
     blocks = [{k: b[k] for k in ("id", "label", "length", "min", "max", "default")} for b in data.get("data", [])]
     types = ", ".join(["ControlDef"] + (["DataBlockDef"] if blocks else []) + (["JackDef"] if jacks else [])

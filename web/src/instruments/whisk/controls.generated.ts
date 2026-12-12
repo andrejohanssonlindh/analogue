@@ -1027,7 +1027,8 @@ export const JACKS: readonly JackDef[] = [
     "pos": [
       8,
       1
-    ]
+    ],
+    "cable": false
   },
   {
     "id": "in_trigger",

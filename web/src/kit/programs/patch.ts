@@ -28,8 +28,9 @@ const round = (x: number) => Math.round(x * 10 ** DECIMALS) / 10 ** DECIMALS + 0
 /** Every block at its default. */
 export const defaultData = (): Data => Object.fromEntries(blocks().map((b) => [b.id, new Array<number>(b.length).fill(round(b.default))]));
 
-export const jacksIn = () => (instrument().jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
-export const jacksOut = () => (instrument().jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
+// Jacks that take no cable (J8) are not part of patches.
+export const jacksIn = () => (instrument().jacks ?? []).filter((j) => j.direction === "in" && j.cable !== false).map((j) => j.id);
+export const jacksOut = () => (instrument().jacks ?? []).filter((j) => j.direction === "out" && j.cable !== false).map((j) => j.id);
 
 export interface Patch {
   name: string;

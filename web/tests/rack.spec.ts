@@ -68,7 +68,10 @@ for (const [id, t] of Object.entries(PREVIEWS)) {
       const el = s.locator(`[data-control="${c.id}"]`);
       expect(await el.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section")), c.id).toBe(c.section);
     }
-    await expect(s.locator("[data-jack]")).toHaveCount(t.JACKS.length);
+    // Jacks that take no cable (J8, MIDI IN) are drawn as fixed sockets.
+    const fixed = t.JACKS.filter((j) => j.cable === false);
+    await expect(s.locator("[data-jack]")).toHaveCount(t.JACKS.length - fixed.length);
+    await expect(s.locator("[data-fixed-jack]")).toHaveCount(fixed.length);
     const lever = t.CONTROLS.find((c) => c.lever && c.kind === "switch");
     if (lever) {
       const el = s.locator(`[data-control="${lever.id}"]`);
@@ -77,7 +80,7 @@ for (const [id, t] of Object.entries(PREVIEWS)) {
       await expect(el).not.toHaveAttribute("data-position", before!);
     }
     const out = t.JACKS.find((j) => j.direction === "out")!;
-    const inp = t.JACKS.find((j) => j.direction === "in")!;
+    const inp = t.JACKS.find((j) => j.direction === "in" && j.cable !== false)!;
     await s.locator(`[data-jack="${out.id}"]`).click();
     await s.locator(`[data-jack="${inp.id}"]`).click();
     await expect(s.locator(".pb-list li")).toHaveCount(1);

@@ -3,7 +3,7 @@
 // settings and MIDI out; the rack gives every slot the same compact face.
 
 import { INDICATOR, KETTLE, STEPS } from "../instruments/kettle/instrument";
-import { placeLights } from "../instruments/kettle/lights";
+import { stepLights } from "../instruments/kettle/lights";
 import { Synth } from "../kit/audio/synth";
 import { physical } from "../kit/ui/format";
 import { Panel } from "../kit/ui/panel";
@@ -18,7 +18,7 @@ export class KettleModule implements SlotModule {
   readonly bay: PatchBayView;
   readonly programs: ProgramsView;
   synth?: Synth;
-  private readonly lights: HTMLElement[] = [];
+  private readonly lights = stepLights(STEPS);
 
   constructor(slot: number) {
     let programs: ProgramsView | undefined;
@@ -34,17 +34,7 @@ export class KettleModule implements SlotModule {
     });
     const first = this.panel.root.querySelector<HTMLElement>('[data-control="pitch_1"]');
     if (first) {
-      const row = document.createElement("div");
-      row.className = "step-lights";
-      row.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < STEPS; i++) {
-        const l = document.createElement("span");
-        l.className = "step-light";
-        this.lights.push(l);
-      }
-      row.append(...this.lights);
-      first.before(row);
-      placeLights(this.lights);
+      first.before(this.lights.root);
       this.showStep(0);
     }
     this.bay = new PatchBayView(
@@ -94,6 +84,6 @@ export class KettleModule implements SlotModule {
   }
 
   private showStep(step: number): void {
-    this.lights.forEach((l, i) => l.classList.toggle("on", i === step));
+    this.lights.show(step);
   }
 }

@@ -17,7 +17,7 @@ import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
 import { SETTINGS_FORM, setMidiOutputs, type Settings } from "./settings";
-import { placeLights } from "./lights";
+import { stepLights } from "./lights";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
 import "./app.css";
 
@@ -54,12 +54,12 @@ const labels: Record<RuntimeState, string> = {
 
 // Step lights (K5.1): one per step above the step knobs, lit at the current step. The
 // engine reports the step and the run state as indicators.
-const lights: HTMLElement[] = [];
+const lights = stepLights(STEPS);
 const stepReadout = document.createElement("p");
 stepReadout.id = "current-step";
 stepReadout.className = "visually-hidden";
 function showStep(step: number): void {
-  lights.forEach((l, i) => l.classList.toggle("on", i === step));
+  lights.show(step);
   stepReadout.textContent = `Step ${step + 1}`;
 }
 
@@ -145,18 +145,7 @@ function applyPanel(s: Settings): void {
 
 const stepKnobs = panel.root.querySelector<HTMLElement>('[data-control="pitch_1"]');
 if (stepKnobs) {
-  const row = document.createElement("div");
-  row.className = "step-lights";
-  row.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < STEPS; i++) {
-    const l = document.createElement("span");
-    l.className = "step-light";
-    l.dataset.step = String(i);
-    lights.push(l);
-  }
-  row.append(...lights);
-  stepKnobs.before(row);
-  placeLights(lights);
+  stepKnobs.before(lights.root);
   showStep(0);
 }
 

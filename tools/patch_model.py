@@ -81,8 +81,9 @@ class PatchModel:
                  data: list[dict] | None = None):
         self.format = f"{instrument_id}-patch"
         jacks = jacks or []
-        self.jacks_in = [j["id"] for j in jacks if j["direction"] == "in"]
-        self.jacks_out = [j["id"] for j in jacks if j["direction"] == "out"]
+        # Jacks that take no cable (`"cable": false`, J8) are not part of patches.
+        self.jacks_in = [j["id"] for j in jacks if j["direction"] == "in" and j.get("cable", True)]
+        self.jacks_out = [j["id"] for j in jacks if j["direction"] == "out" and j.get("cable", True)]
         self.blocks = list(data or [])
         self.version = VERSION_DATA if self.blocks else VERSION_CABLES if self.jacks_in else VERSION
         self.controls = controls

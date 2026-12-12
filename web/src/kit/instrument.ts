@@ -86,6 +86,8 @@ export interface JackDef {
   normal?: string;
   /** Place in the original's bay grid, [row, column] from 1 (top left). */
   pos?: [number, number];
+  /** false: a jack that takes no cable (the original's MIDI IN), drawn with a light (J8). */
+  cable?: boolean;
 }
 
 export interface SectionDef {

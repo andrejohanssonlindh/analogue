@@ -28,6 +28,8 @@ export class PatchBayView {
   private selected?: JackDef;
   private readonly byId = new Map<string, JackDef>();
   private readonly buttons = new Map<string, HTMLButtonElement>();
+  /** Jacks that take no cable (J8), by id: the socket and its light state. */
+  private readonly fixed = new Map<string, { el: HTMLElement; on: boolean }>();
   private readonly field: HTMLElement;
   private readonly svg: SVGSVGElement;
   private readonly listEl: HTMLElement;
@@ -121,8 +123,22 @@ export class PatchBayView {
     this.render();
   }
 
+  /** Light a jack that takes no cable (J8), e.g. MIDI IN on incoming messages. */
+  light(id: string, on: boolean): void {
+    const f = this.fixed.get(id);
+    if (!f || f.on === on) return;
+    f.on = on;
+    f.el.querySelector(".pb-light")!.classList.toggle("on", on);
+    f.el.setAttribute("aria-label", this.fixedLabel(this.byId.get(id)!, on));
+  }
+
+  private fixedLabel(j: JackDef, on: boolean): string {
+    return `${j.label} ${j.direction}, no cable: light ${on ? "on" : "off"}`;
+  }
+
   connect(input: string, output: string): void {
     if (this.byId.get(input)?.direction !== "in" || this.byId.get(output)?.direction !== "out") return;
+    if (this.byId.get(input)!.cable === false || this.byId.get(output)!.cable === false) return;
     this.cables[input] = output;
     this.set(this.cables);
     this.say(`Patched ${this.label(output)} to ${this.label(input)}.`);
@@ -139,7 +155,7 @@ export class PatchBayView {
   }
 
   private inputs(): JackDef[] {
-    return this.jacks.filter((j) => j.direction === "in");
+    return this.jacks.filter((j) => j.direction === "in" && j.cable !== false);
   }
 
   private label(id: string): string {
@@ -147,9 +163,26 @@ export class PatchBayView {
     return `${j.label} ${j.direction === "in" ? "input" : "output"}`;
   }
 
-  private jackButton(j: JackDef): HTMLButtonElement {
+  private jackButton(j: JackDef): HTMLElement {
     const cell = document.createElement("div");
     cell.className = "pb-jack";
+    if (j.cable === false) {
+      // No cable (J8): a socket with a light, not a control; drops and taps find no jack.
+      const s = document.createElement("span");
+      s.className = "pb-socket pb-fixed";
+      s.dataset.fixedJack = j.id;
+      s.setAttribute("role", "img");
+      s.setAttribute("aria-label", this.fixedLabel(j, false));
+      s.innerHTML = '<span class="pb-light"></span>';
+      const name = document.createElement("span");
+      name.className = `pb-name ${j.direction}`;
+      name.textContent = j.label;
+      name.setAttribute("aria-hidden", "true");
+      if (j.pos) cell.append(name, s);
+      else cell.append(s, name);
+      this.fixed.set(j.id, { el: s, on: false });
+      return s;
+    }
     const b = document.createElement("button");
     b.type = "button";
     b.className = "pb-socket";

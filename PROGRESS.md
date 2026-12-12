@@ -269,3 +269,5 @@ which HUMAN tasks are waiting. -->
 2026-12-13 J4 done: WASM ABI 8 midi_message (channel messages, song position) from Web MIDI and render files; Kettle and Fivefold renders unchanged
 2026-12-13 J5 done: patch format v3 data blocks in Python/Rust/web models, ABI 8 inst_data_*, render and parity renderer apply them; Fivefold/Kettle patches unchanged
 2026-12-13 J6 done: parameter buttons (momentary multi-pointer, touch latch, cycle with light row, tri-state, long press/Shift+Enter second functions); buttons.spec 22 pass
+2026-12-13 J7 done: kit light rows from indicator codes (index, span, bits); Kettle step lights moved onto them, Kettle specs unchanged
+2026-12-13 J8 done: no-cable jack (MIDI IN) drawn with its light, refused by drag/tap/keyboard/program; Colander and Whisk MIDI In use it

@@ -78,7 +78,8 @@
         "normal": {"type": "string", "description": "What the input receives when nothing is patched."},
         "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "notes": {"type": "string"},
-        "pos": {"$ref": "#/$defs/pos"}
+        "pos": {"$ref": "#/$defs/pos"},
+        "cable": {"type": "boolean", "description": "false: takes no cable (the original's MIDI IN), drawn with a light; not in patches (J8)."}
       }
     },
     "at": {
