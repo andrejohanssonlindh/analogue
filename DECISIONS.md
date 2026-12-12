@@ -72,6 +72,7 @@ and golden-file regenerations need an entry here first.
 - D-064 Patch bay: one cable per input, fan-out from outputs, one-sample delay (K4.1)
 - D-065 Kettle jack scaling: gate thresholds, CV depths, trigger pulse (K4.1)
 - D-066 Kettle MIDI clock: clock source setting, START on the first tick, SCALE counts ticks (K3.2)
+- D-067 Kettle play mode: notes play only while the sequencer is stopped (K3.3)
 
 ---
 
@@ -1996,4 +1997,15 @@ Choice and reason:
 - START goes to step 1 and plays it on the first tick: in MIDI, the first clock after START is the downbeat. CONTINUE resumes from the current step.
 - Steps are every 24/12/8/6/4/3 ticks for SCALE 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, counted from the last step, so a SCALE change applies at the next step.
 - Real-time bytes reach the engine through a new export, `inst_midi_realtime` (WASM ABI 5), and the render event `{"type": "midi", "status": 248}`. A step lands on the first oversampled sample after the message. In the browser that is up to one 128-frame block late (2.7 ms at 48 kHz).
+
+## D-067 Kettle play mode: notes play only while the sequencer is stopped (K3.3, 2026-12-12)
+Options considered: notes always play, perhaps transposing the sequence while it runs; or notes play only while stopped.
+Evidence: crates/kettle/tests/play_mode.rs (C5 sounds 2.00x C4; peak = velocity/127; PITCH/VELOCITY/TRIGGER outputs follow a note; notes ignored while running).
+Choice and reason:
+- Only while stopped, as PLAN K3.3 states. A running sequence owns the step pitch, and a note could only be overwritten by the next step.
+- A note is a full hit:
+  - its pitch and velocity go to the PITCH and VELOCITY outputs;
+  - TRIGGER out pulses, so a keyboard can drive patched gear.
+- Note-off does nothing (percussion envelopes have no sustain).
+- The MIDI channel filter is the kit's (web input/midi.ts, from the `midi_channel` setting), as on Fivefold.
 

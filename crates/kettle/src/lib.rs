@@ -13,8 +13,8 @@
 //! oversampled sub-sample. RUN starts from the current step and plays it; ADVANCE moves to
 //! the next step without playing (the step pitch follows at once); TRIGGER plays the
 //! current step without moving [KV][KS]. The step pitch goes to the VCOs as SEQ PITCH MOD
-//! routes it. A note-on is a hit at the note's pitch (C4 = 0 V) and velocity (play mode,
-//! K3.3).
+//! routes it. Play mode: with the sequencer stopped, a note-on is a hit at the note's
+//! pitch (C4 = 0 V) and velocity (K3.3, D-067).
 //!
 //! Patch bay (K4.1, `kit::patchbay`, D-065): 15 inputs and 9 outputs (`jacks`). Inputs
 //! read the outputs of the previous oversampled sample. Unpatched, TRIGGER and VELOCITY
@@ -482,9 +482,18 @@ impl Engine {
         self.apply_patch();
     }
 
+    /// Play mode (K3.3, D-067): with the sequencer stopped, a note is a hit at the
+    /// note's pitch (1 V/oct, C4 = 0 V, routed by SEQ PITCH MOD) and velocity. The
+    /// PITCH and VELOCITY outputs follow it and TRIGGER out pulses. While the sequencer
+    /// runs it owns the pitch and notes are ignored.
     pub fn note_on(&mut self, note: u8, velocity: u8) {
-        self.step_v = (f32::from(note) - f32::from(PITCH_REF_NOTE)) / 12.0;
-        self.hit(f32::from(velocity.min(127)) / 127.0);
+        if self.live.run {
+            return;
+        }
+        self.step_v = (f32::from(note.min(127)) - f32::from(PITCH_REF_NOTE)) / 12.0;
+        self.step_vel = f32::from(velocity.min(127)) / 127.0;
+        self.trig_left = self.trig_len;
+        self.hit(self.step_vel);
     }
 
     pub fn settle(&mut self, seconds: f64) {
