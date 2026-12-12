@@ -105,7 +105,7 @@ Each step is small. The order keeps something playable from step 4 on.
 2. **Register.** Add a `layout("<id>", "<Name>")` line to `INSTRUMENTS` in `tools/instruments.py`. That gives the standard paths: `spec/<id>/`, `crates/<id>/`, `crates/<id>-wasm/`, `web/src/instruments/<id>/` and `web/public/wasm/<id>.wasm`.
 3. **Engine crate.** Add `crates/<id>/`, which depends on `dsp` and `kit`.
    - Run `py -3 tools/gen_patch.py --instrument <id>`. It writes `src/params.rs`, the init patch and the web control table.
-   - Implement `kit::Instrument`: `ID`, `PATCH = &params::PATCH_CONTROLS`, `SETTINGS`, and optionally `with_settings`, `setting_range`, `SETTLE_S` and `DEFAULT_SEED`.
+   - Implement `kit::Instrument`: `ID`, `PATCH = &params::PATCH_CONTROLS`, `SETTINGS`, and optionally `with_settings`, `setting_range`, `setting_step`, `SETTLE_S` and `DEFAULT_SEED`.
    - Add the engine to `INSTRUMENTS` in `crates/render/src/main.rs`. The render CLI and fuzz then work with `--instrument <id>`.
 4. **WASM crate.** Add `crates/<id>-wasm/` with `kit::export_wasm!(<id>::Engine);`. `crates/wasm/` is the template, with its five ABI tests.
    - `py -3 tools/build_wasm.py` builds every instrument's module to `web/public/wasm/<id>.wasm`.
@@ -117,7 +117,7 @@ Each step is small. The order keeps something playable from step 4 on.
    `web/src/lander/instruments.ts`.
 6. **Tests.** Add the instrument's control table to `TABLES` in
    `web/tests/support/instruments.ts`: the generic UI spec then covers it. Add parity
-   cases to `CASES` in `tools/parity_report.py`, and a settings generator to `SETTINGS_MAKERS` in
+   cases to `CASES` in `tools/parity_report.py` (render options and `"settings": {name: value}`), and a settings generator to `SETTINGS_MAKERS` in
    `tools/fuzz.py` if the engine has settings worth fuzzing. Write unit tests in the engine crate
    (the behaviour the spec names) and one render-based measurement per acceptance
    criterion that needs audio.

@@ -1,4 +1,4 @@
-"""K0.1: gen_patch.py works per instrument. A two-control test instrument in a temporary
+"""K0.1: gen_patch.py works per instrument. A three-control test instrument in a temporary
 folder gets all three generated files; Fivefold's stay current."""
 
 import json

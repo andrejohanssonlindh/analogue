@@ -26,9 +26,29 @@
       "type": "array",
       "minItems": 1,
       "items": {"$ref": "#/$defs/control"}
+    },
+    "jacks": {
+      "description": "Patch-bay jacks of a semi-modular instrument (Kettle, PLAN K4).",
+      "type": "array",
+      "items": {"$ref": "#/$defs/jack"}
     }
   },
   "$defs": {
+    "jack": {
+      "type": "object",
+      "required": ["id", "label", "direction", "range", "unit", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^(in|out)_[a-z0-9_]+$"},
+        "label": {"type": "string", "minLength": 1},
+        "direction": {"enum": ["in", "out"]},
+        "range": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "unit": {"type": "string"},
+        "normal": {"type": "string", "description": "What the input receives when nothing is patched."},
+        "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "notes": {"type": "string"}
+      }
+    },
     "control": {
       "type": "object",
       "required": ["id", "label", "label_hw", "section", "kind", "scope", "programmable",

@@ -135,6 +135,8 @@ struct Metrics {
     rms: f64,
     dc: f64,
     non_finite: u64,
+    /// The global settings rendered with, in the engine's `SETTINGS` order.
+    settings: Vec<(&'static str, f32)>,
 }
 
 struct Args {
@@ -316,10 +318,23 @@ fn settings<I: Instrument>(args: &Args) -> Result<Vec<f32>, String> {
             .iter()
             .position(|s| s == name)
             .ok_or_else(|| format!("{flag}: {} has no setting {name:?}", I::ID))?;
-        if let Some((lo, hi)) = I::setting_range(k)
-            && !(lo..=hi).contains(x)
-        {
-            return Err(format!("{flag} {x} out of range {lo}..={hi}"));
+        let what = if flag == "--setting" {
+            format!("--setting {name}={x}")
+        } else {
+            format!("{flag} {x}")
+        };
+        if let Some((lo, hi)) = I::setting_range(k) {
+            if !(lo..=hi).contains(x) {
+                return Err(format!("{what} out of range {lo}..={hi}"));
+            }
+            if let Some(step) = I::setting_step(k)
+                && ((x - lo) / step).fract() != 0.0
+            {
+                return Err(format!(
+                    "{what} is not one of the steps {lo}, {}, …",
+                    lo + step
+                ));
+            }
         }
         v[k] = *x;
     }
@@ -406,6 +421,11 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
         rms: (sum_sq / count).sqrt(),
         dc: sum / count,
         non_finite,
+        settings: I::SETTINGS
+            .iter()
+            .copied()
+            .zip(settings.iter().copied())
+            .collect(),
     })
 }
 

@@ -63,6 +63,8 @@ and golden-file regenerations need an entry here first.
 - D-055 The WASM real-time factor test runs alone after the parallel suite (P15.5f, P15.5g)
 - D-056 Lighter process: check once per commit, faster checks, scoped verifier (meta, 2026-12-12)
 - D-057 Instrument kit: shared Rust/web parts, WASM ABI 4, lander (meta, 2026-12-12)
+- D-058 Kettle: provisional values for UNVERIFIED facts (K1.2)
+- D-059 Kettle: the clone's features are base features; clock scale divisions (K1.2)
 
 ---
 
@@ -1832,4 +1834,40 @@ Choice and reason: 2.
 - The site root is a lander. Fivefold moved to `/fivefold/`.
 - Storage keys stay `fivefold.*`, so saved programs, settings and key maps survive.
 - Catalogue and recipe: docs/kit/README.md.
+
+## D-058 Kettle: provisional values for UNVERIFIED facts (K1.2, 2026-12-12)
+Options considered: wait for the original's manual (K1.1, not obtained); use the public
+spec sheets and reviews with provisional values for what they leave open.
+Evidence: spec/kettle/sources.md (KV, KS, KT). Stated there:
+- cutoff 20 Hz–20 kHz;
+- VCF decay about 10 ms–10 s;
+- VCA attack 1 ms / 100 ms;
+- tempo about 0.7–700 Hz per step;
+- step pitch about ±5 V;
+- velocity 0–5 V;
+- VCO range "about 10 octaves";
+- VCO decay from audio rate to several seconds;
+- LP self-oscillation past about 3 o'clock;
+- HP oscillation near 1 kHz at maximum resonance.
+
+Not stated: the VCO end frequencies, EG amount depths, FM depth, the resonance law,
+noise-to-cutoff depth and the VCA decay range.
+Choice and reason (provisional, revisit when the manual or recordings arrive). Each value is the nearest round value consistent with the stated facts:
+- VCO frequency: C-1 to C9 (8.18 Hz–8.37 kHz, 10 octaves), exponential, C4 at noon.
+- VCO decay: 1 ms to 6 s, exponential.
+- VCO EG amounts ±5 octaves, VCF EG amount ±8 octaves, bipolar, linear in octaves.
+- 1→2 FM: the depth at 10 is set in K2.2 and recorded there with the measured modulation index.
+- Resonance: normalised 0..1. K2.1 sets the feedback law so that LP self-oscillation starts at 0.8 of the travel (3 o'clock on a 300° pot).
+- Noise / VCF mod depth: up to ±2 octaves of cutoff at 10, set in K2.1.
+- VCA decay: the VCF decay's 10 ms–10 s.
+
+## D-059 Kettle: the clone's features are base features; clock scale divisions (K1.2, 2026-12-12)
+Options considered:
+1. Put the clone's additions behind Settings → Extended features, as Fivefold's post-original arpeggiator (D-053).
+2. Make them part of Kettle's panel.
+Evidence: the user asked for "the DFAM's filter but the features from Behringer" (2026-12-12): the clone's feature set is the target.
+Choice and reason: 2. The pink/white noise switch and the clock SCALE control are panel controls. MIDI clock, MIDI channel and play mode are settings and behaviour (PLAN K3).
+- SCALE sets the step length when Kettle follows MIDI clock. Its choices are the arpeggiator's divisions: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, the kit's "note division" readout.
+- [KB] describes doubling, halving, quartering and triplets of the incoming clock; [KG] describes quarter notes to 32nd triplets.
+- 1/32T is left out so the list stays the kit's; adding it later is one entry.
 

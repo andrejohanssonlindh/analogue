@@ -136,7 +136,7 @@ The process follows CLAUDE.md:
 - run the verifier once per phase.
 
 ### K0 — Kit prerequisites (feature)
-- K0.1 `gen_patch.py` takes an instrument: `spec/<id>/controls.json` → `crates/<id>/src/params.rs`, `spec/<id>/init_patch.json`, `web/src/instruments/<id>/controls.generated.ts`. Fivefold's outputs stay byte-identical.
+- K0.1 `gen_patch.py` takes an instrument: `spec/<id>/controls.json` → `crates/<id>/src/params.rs`, `spec/<id>/init_patch.json`, `web/src/instruments/<id>/controls.generated.ts`. Fivefold's outputs stay unchanged, except that its params.rs takes the shared types from `kit::params`; its renders stay bit-identical.
 - K0.2 Render CLI and `build_wasm.py` take `--instrument`. `fuzz.py` and the WASM parity test run per instrument.
 - K0.3 Playwright: the generic UI specs (panel, settings, programs, a11y, mobile) are parametrized over the instruments the lander lists.
 - K0.4 Verifier sign-off.

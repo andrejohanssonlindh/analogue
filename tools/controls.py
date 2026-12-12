@@ -61,16 +61,21 @@ def quantise(c: dict, k: float) -> float:
     return p["min"] + code * (p["max"] - p["min"]) / (levels - 1)
 
 
-def _known_refs() -> tuple[set, set]:
-    src = (ROOT / "spec" / "sources.md").read_text(encoding="utf-8")
-    sources = set(re.findall(r"(?m)^\| (S\d+b?|L\d+|R\d+) \|", src))
+def _known_refs(sources_md: Path) -> tuple[set, set]:
+    src = sources_md.read_text(encoding="utf-8")
+    sources = set(re.findall(r"(?m)^\| ([A-Z]{1,3}\d*b?) \|", src))
     dec = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
     decisions = set(re.findall(r"(?m)^## (D-\d{3}) ", dec))
     return sources, decisions
 
 
-def validate(data: dict) -> list[str]:
-    sources, decisions = _known_refs()
+def validate(data: dict, sources_md: Path = ROOT / "spec" / "sources.md",
+             program_slots: bool = True) -> list[str]:
+    """Semantic errors in a controls.json. `sources_md`: the instrument's sources table.
+    `program_slots`: programmable controls must name a slot of the hardware's program
+    memory and knobs a stored resolution (Fivefold, rev 3 [S2 9-5]); an instrument
+    without program memory (Kettle) stores continuous values in its patch files."""
+    sources, decisions = _known_refs(sources_md)
     errors: list[str] = []
     sections = {s["id"] for s in data.get("sections", [])}
     extended = {s["id"] for s in data.get("sections", []) if s.get("extended")}
@@ -104,7 +109,7 @@ def validate(data: dict) -> list[str]:
         v = c.get("value", {})
         if v.get("curve") == "exp" and not (v["at_min"] * v["at_max"] > 0):
             errors.append(f"{cid}: exp curve needs non-zero ends of equal sign")
-        if c.get("programmable"):
+        if c.get("programmable") and program_slots:
             if c["kind"] == "knob" and not (c.get("resolution") or {}).get("stored_levels"):
                 errors.append(f"{cid}: programmable knob without stored_levels")
             prog = c.get("program")
@@ -115,6 +120,16 @@ def validate(data: dict) -> list[str]:
                 if key in slots:
                     errors.append(f"{cid}: program slot {key} also used by {slots[key]}")
                 slots[key] = cid
+    ids = [j.get("id") for j in data.get("jacks", [])]
+    for jid in {j for j in ids if ids.count(j) > 1}:
+        errors.append(f"duplicate jack {jid}")
+    for j in data.get("jacks", []):
+        lo, hi = j["range"]
+        if not lo < hi:
+            errors.append(f"{j['id']}: range {lo}..{hi} is empty")
+        for ref in j.get("sources", []):
+            if ref.split()[0] not in sources | decisions:
+                errors.append(f"{j['id']}: unknown source {ref}")
     return errors
 
 

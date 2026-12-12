@@ -74,12 +74,13 @@ FIVEFOLD_CASES = [
     ("program-44k1-2x-8v-slop2", dict(BUSY), _events_program(),
      {"rate": 44100, "seed": 1234567890123, "settle": 1.0, "quality": 2, "voices": 8, "slop": 2.0}),
     ("unison-96k-4x", {**BUSY, "unison": True, "glide": 3.0}, _events_live(),
-     {"rate": 96000, "seed": 3, "settle": 0.3, "quality": 4, "voices": 5, "slop": 0.5}),
+     {"rate": 96000, "seed": 3, "settle": 0.3,
+      "settings": {"quality": 4, "voices": 5, "slop": 0.5, "stepped": 1, "a4_hz": 432}}),
 ]
 
 
-# Render options: rate, seed, settle, and either Fivefold's quality/voices/slop or
-# "settings": [every setting in the engine's SETTINGS order].
+# Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands, and
+# "settings": {name: value} for any engine setting (render CLI --setting name=value).
 CASES = {"fivefold": FIVEFOLD_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
@@ -97,9 +98,8 @@ def known_ids(inst: instruments.Instrument) -> set[str]:
 
 
 def _native_settings(o: dict) -> list[str]:
-    if "settings" in o:
-        raise NotImplementedError("named settings: give the render CLI --setting name=value")
-    return [a for k in SETTING_FLAGS if k in o for a in (f"--{k}", str(o[k]))]
+    named = [a for k, v in o.get("settings", {}).items() for a in ("--setting", f"{k}={v}")]
+    return [a for k in SETTING_FLAGS if k in o for a in (f"--{k}", str(o[k]))] + named
 
 
 def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, params: dict,
@@ -110,12 +110,15 @@ def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, para
     pp, ep = tmp / f"{name}.patch.json", tmp / f"{name}.events.json"
     pp.write_text(json.dumps(patch), encoding="utf-8")
     ep.write_text(json.dumps(events), encoding="utf-8")
-    wav, raw = tmp / f"{name}.wav", tmp / f"{name}.f32"
+    wav, raw, mp = tmp / f"{name}.wav", tmp / f"{name}.f32", tmp / f"{name}.metrics.json"
     subprocess.run([str(exe), "--instrument", inst.id, "--patch", str(pp), "--events", str(ep),
                     "--out", str(wav), "--sample-rate", str(o["rate"]), "--seed", str(o["seed"]),
-                    "--settle-s", str(o["settle"]), *_native_settings(o)],
+                    "--settle-s", str(o["settle"]), "--metrics", str(mp), *_native_settings(o)],
                    cwd=ROOT, check=True, capture_output=True)
-    web_opts = [a for k in ("rate", "seed", "settle", *SETTING_FLAGS) if k in o for a in (f"--{k}", str(o[k]))]
+    # The WASM side gets every setting the native render used, in SETTINGS order.
+    used = json.loads(mp.read_text(encoding="utf-8"))["settings"]
+    web_opts = [a for k in ("rate", "seed", "settle") for a in (f"--{k}", str(o[k]))]
+    web_opts += ["--settings", ",".join(repr(float(v)) for _, v in used)]
     subprocess.run(["node", str(ROOT / "tools" / "node" / "wasm_render.mjs"), str(inst.wasm_artifact),
                     str(pp), str(ep), str(raw), "--init", str(inst.init_patch), *web_opts],
                    cwd=ROOT, check=True, capture_output=True)

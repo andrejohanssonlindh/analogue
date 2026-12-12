@@ -660,7 +660,6 @@ impl Engine {
 #[cfg(test)]
 mod tests;
 
-/// The shared interface (kit::Instrument): WASM exports, web host and tools use this.
 /// Settings from the host's array, in `SETTINGS` order (missing or non-finite values
 /// take their defaults; the engine clamps the rest).
 fn settings_from(v: &[f32]) -> Settings {
@@ -681,6 +680,7 @@ fn settings_from(v: &[f32]) -> Settings {
     }
 }
 
+/// The shared interface (kit::Instrument): WASM exports, web host and tools use this.
 impl kit::Instrument for Engine {
     const ID: &'static str = "fivefold";
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
@@ -785,6 +785,14 @@ impl kit::Instrument for Engine {
             3 | 5 => Some((0.0, 1.0)),
             4 => Some((settings::A4_MIN_HZ, settings::A4_MAX_HZ)),
             6 => Some((0.0, 16.0)),
+            _ => None,
+        }
+    }
+
+    fn setting_step(k: usize) -> Option<f32> {
+        match k {
+            0 | 3 | 5 | 6 => Some(1.0),
+            2 => Some(2.0),
             _ => None,
         }
     }

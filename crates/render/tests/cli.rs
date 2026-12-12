@@ -300,6 +300,20 @@ fn rejects_unknown_instruments_settings_and_out_of_range_values() {
     assert!(e.contains("no setting"), "{e}");
     let e = render_with("bad3", NOTE, &["--voices", "11"]).unwrap_err();
     assert!(e.contains("out of range"), "{e}");
+    // Integer and two-choice settings are checked strictly, and errors name the setting.
+    for (i, bad) in ["voices=2.5", "quality=3", "stepped=0.5", "midi_channel=3.7"]
+        .iter()
+        .enumerate()
+    {
+        let e = render_with(&format!("bad3{i}"), NOTE, &["--setting", bad]).unwrap_err();
+        let name = bad.split('=').next().unwrap();
+        assert!(
+            e.contains("not one of the steps") && e.contains(name),
+            "{e}"
+        );
+    }
+    let e = render_with("bad3x", NOTE, &["--setting", "voices=0"]).unwrap_err();
+    assert!(e.contains("voices=0") && e.contains("out of range"), "{e}");
     let ev = r#"{ "duration_s": 0.1, "events": [ { "t": 0.0, "type": "action", "id": "filter_cutoff" } ] }"#;
     let e = render_with("bad4", ev, &[]).unwrap_err();
     assert!(e.contains("no action"), "{e}");

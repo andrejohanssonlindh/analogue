@@ -242,6 +242,8 @@ for (const inst of INSTRUMENTS) {
           expect(await keys.count()).toBeGreaterThanOrEqual(12);
           await page.getByRole("button", { name: "Octave up" }).click();
           expect(Number(await keys.first().getAttribute("data-note"))).toBe(first + 12);
+          for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Octave down" }).click();
+          expect(Number(await keys.first().getAttribute("data-note"))).toBe(first - 12);
           for (const k of await keys.all()) expect((await k.boundingBox())!.width).toBeGreaterThanOrEqual(43.5);
         });
 

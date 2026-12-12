@@ -183,11 +183,12 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] K0.1 gen_patch.py per instrument (spec/<id>/controls.json → crate params.rs, init patch, web control table); Fivefold outputs unchanged except params.rs taking ControlInfo/Kind/quantise from kit::params (deps: M2, K0.0) — test: Fivefold outputs current, a three-control test spec generates all three files
 - [x] K0.2 Render CLI and build_wasm.py take --instrument; fuzz.py and WASM parity run per instrument (deps: K0.1) — Fivefold renders bit-identical to before; parity test parametrized
 - [x] K0.3 Generic Playwright UI specs (panel, settings, programs, a11y, mobile) parametrized over the lander's instruments (deps: M3, K0.0) — suite green for Fivefold through the parametrized specs
-- [ ] K0.4 Phase K0 verifier sign-off, feature mode (deps: K0.1, K0.2, K0.3) — verifier PASS logged
+- [x] K0.4 Phase K0 verifier sign-off, feature mode (deps: K0.1, K0.2, K0.3) — verifier PASS logged
+- [x] K0.5 Verifier follow-ups: strict integer/choice settings (kit::Instrument::setting_step) with the setting named in errors; parity cases take named settings; Octave-down click tested again; doc fixes (deps: K0.4) — cli test rejects voices=2.5, quality=3, stepped=0.5, midi_channel=3.7; parity green with a named-settings case
 
 ## Kettle — Phase K1: spec (model)
 - [ ] K1.1 Put the original's user manual PDF into refs/kettle/; optional reference recordings of single hits at noted settings [HUMAN] (deps: M4) — files present
-- [ ] K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (deps: K0.1) — controls lint passes for kettle
+- [x] K1.2 spec/kettle/SPEC.md and controls.json: every control and the 24 jacks from PLAN §2 with ranges, curves, sources; UNVERIFIED list with provisional values and DECISIONS entries (deps: K0.1) — controls lint passes for kettle
 - [ ] K1.3 Phase K1 verifier sign-off, hardware mode (deps: K1.2) — verifier PASS logged
 
 ## Kettle — Phase K2: voice (model)

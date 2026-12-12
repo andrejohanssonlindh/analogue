@@ -68,6 +68,11 @@ pub trait Instrument: Sized {
     fn setting_range(_k: usize) -> Option<(f32, f32)> {
         None
     }
+    /// Step of setting `k` inside its range, counted from the range's low end: `Some(1.0)`
+    /// for a count or on/off, `Some(2.0)` for a choice of 2 or 4; `None` if continuous.
+    fn setting_step(_k: usize) -> Option<f32> {
+        None
+    }
     /// Render mono frames into `out`.
     fn process(&mut self, out: &mut [f32]);
 }
