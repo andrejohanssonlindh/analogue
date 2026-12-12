@@ -289,3 +289,6 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S2.2 done: Skillet VCO, tracking ±0.01 cent over 6 oct, 4 kHz saw alias −134 dB at 2x; jack span per D-089
 2026-12-13 S2.3 done: LFO 0.1–350 Hz (CV 0.185–189 Hz), square alias −88 dB at 300 Hz, noise 1.7 V RMS flat ±1 dB, mixers linear
 2026-12-13 S2.4 done: Skillet EG ends within 0.5 % (1.26 ms–3.015 s, 1.25 ms–7.00 s), ASR/AD modes, VCA and VOLUME laws
+2026-12-13 S2.5 done: Skillet mod routing, glide τ within 1 % (1 ms–3 s), accent +1 V / ×1.4
+2026-12-13 S1.6 PASS (re-run): first pass FAIL on run_stop latching; now a momentary button; D-090 jack ranges; follow-up V3 readout curves
+2026-12-13 S2.6 done: Skillet engine + WASM (107 kB, RTF 22.5), render CLI note+bend, parity exact (2 cases), fuzz 150/0, alloc guard 0; tracking within 5 cents at notes 48/60/72

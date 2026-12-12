@@ -300,7 +300,7 @@ Signal path: VCO and noise → MIX → VCF → VCA → VOLUME → output [SM p.1
 | MIX 2 | in | −5..+5 V, DC | normal: +5 V nominal; VC MIX clockwise side | [SM p.51][SM p.22] |
 | VC MIX CTRL | in | −5..+5 V | summed with VC MIX; ±5 V at centre crossfades fully | [SM p.51] |
 | VC MIX | out | ±5 V | DC-coupled blend; unpatched it is a 0..+5 V source set by the knob; not wired to the voice | [SM p.52][SM p.22] |
-| MULT | in | (Eurorack level) | buffered; a splitter, not a mixer | [SM p.52] |
+| MULT | in | (not stated) | buffered; a splitter, not a mixer | [SM p.52] |
 | MULT 1 | out | = MULT in | | [SM p.52] |
 | MULT 2 | out | = MULT in | | [SM p.52] |
 | ASSIGN | out | 0..+5 V (clocks, triggers, accent) or ±5 V (CVs) | source from setup page 1 (below); default clock | [SM p.53][SM p.23] |
@@ -429,3 +429,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 33 | Live-play note priority and release | last-note priority; on release, return to the latest still-held note (legato per SUSTAIN) | D-084 |
 | 34 | CC 64 and CC 5 | CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves | D-084 |
 | 35 | Keyboard octave numbering and power-up octave | octaves 1–8, low C of octave n = (n − 5) V; power-up octave 4 | D-087 |
+| 36 | Ranges of the jacks the manual gives none for (VCO MOD in, MULT) | VCO MOD in −5..+8 V (it carries the EG's 0..+7.5 V when normalled); MULT passes its input unchanged, shown as ±10 V | D-090 |

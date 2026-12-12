@@ -53,7 +53,7 @@ def test_laws_follow_the_decisions():
 
 def test_buttons_are_momentary_parameters_and_the_shifted_functions_live():
     buttons = [c for c in DATA["controls"] if c["kind"] == "button"]
-    assert len(buttons) == 19
+    assert len(buttons) == 20
     assert all(c["button"]["mode"] == "momentary" and c["taper"] == "momentary" for c in buttons)
     assert BY["shift"]["button"].get("touch_latch") is True
     for id in ("swing_amount", "swing_interval", "clock_division", "live_ratchet", "octave"):
@@ -64,9 +64,10 @@ def test_buttons_are_momentary_parameters_and_the_shifted_functions_live():
     assert BY["octave"]["decision"] == "D-087"
 
 
-def test_generated_files_are_current_and_skillet_is_an_instrument_without_engine_yet():
+def test_generated_files_are_current_and_skillet_is_an_engine():
     inst = instruments.INSTRUMENTS["skillet"]
-    assert not inst.engine and "skillet" not in instruments.ENGINES and "skillet" not in instruments.PREVIEWS
+    # S1.4 registered it without an engine; S2.6 built the engine.
+    assert inst.engine and "skillet" in instruments.ENGINES and "skillet" not in instruments.PREVIEWS
     for path, text in gen_patch.outputs(inst).items():
         assert path.read_text(encoding="utf-8") == text, path
     rs = (ROOT / "crates" / "skillet" / "src" / "params.rs").read_text(encoding="utf-8")

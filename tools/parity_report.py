@@ -111,10 +111,40 @@ KETTLE_CASES = [
 ]
 
 
+def _events_skillet() -> dict:
+    ev = [{"t": 0.0, "type": "note_on", "note": 48, "velocity": 100},
+          {"t": 0.2, "type": "note_on", "note": 55, "velocity": 90},
+          {"t": 0.35, "type": "midi", "status": 224, "data": [0, 96]},
+          {"t": 0.4, "type": "note_off", "note": 55},
+          {"t": 0.5, "type": "set", "id": "vcf_cutoff", "value": 7.5},
+          {"t": 0.6, "type": "midi", "status": 176, "data": [101, 0]},
+          {"t": 0.6, "type": "midi", "status": 176, "data": [100, 0]},
+          {"t": 0.6, "type": "midi", "status": 176, "data": [6, 2]},
+          {"t": 0.7, "type": "note_off", "note": 48},
+          {"t": 0.8, "type": "note_on", "note": 126, "velocity": 127},
+          {"t": 1.1, "type": "note_off", "note": 126}]
+    return {"duration_s": 1.3, "events": ev}
+
+
+SKILLET_BUSY = {"vco_pulse": True, "vco_pulse_width": 3.0, "mix": 3.0, "vcf_resonance": 7.0, "glide": 4.0,
+                "vco_mod_amount": 3.0, "vco_mod_pw": True, "vcf_mod_eg": True, "vcf_mod_amount": 6.0,
+                "eg_attack": 2.0, "eg_decay": 6.0, "lfo_rate": 6.0, "volume": 8.0}
+
+SKILLET_CASES = [
+    # Live notes with glide, a bend and its RPN depth, the note fold (126 plays as 114),
+    # and cables: the LFO square into LIN FM, the EG into MIX CV.
+    ("live-bend-cables-48k", {**SKILLET_BUSY, "volume": 10.0, "vcf_cutoff": 6.0}, _events_skillet(),
+     {"rate": 48000, "seed": 21, "settle": 0.2,
+      "cables": {"in_vco_lin_fm": "out_lfo_sq", "in_mix_cv": "out_eg"}}),
+    ("hp-44k1", {**SKILLET_BUSY, "vcf_highpass": True, "vca_on": True}, _events_skillet(),
+     {"rate": 44100, "seed": 22, "settle": 0.2}),
+]
+
+
 # Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands,
 # "settings": {name: value} for any engine setting (render CLI --setting name=value), and
 # "cables": {input jack: output jack} (patch format v2, D-070).
-CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES}
+CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES, "skillet": SKILLET_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
 

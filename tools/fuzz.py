@@ -52,8 +52,10 @@ KIND_CYCLE = ("random", "random", "chord_overflow", "random", "burst", "edges", 
 INSTRUMENT = "fivefold"
 MODEL = patch_model.FIVEFOLD
 CONTROLS = MODEL.controls
-SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
-ACTIONS = [c["id"] for c in CONTROLS if c["kind"] == "button"]
+# Actions are the buttons with scope "action"; a momentary parameter button (Skillet) is
+# set like any control, to 0 or 1.
+SETTABLE = [c for c in CONTROLS if c["scope"] != "action"]
+ACTIONS = [c["id"] for c in CONTROLS if c["scope"] == "action"]
 
 
 def use_instrument(id: str) -> None:
@@ -63,8 +65,8 @@ def use_instrument(id: str) -> None:
     INSTRUMENT = id
     MODEL = patch_model.PatchModel.load(id, inst.controls)
     CONTROLS = MODEL.controls
-    SETTABLE = [c for c in CONTROLS if c["kind"] != "button"]
-    ACTIONS = [c["id"] for c in CONTROLS if c["kind"] == "button"]
+    SETTABLE = [c for c in CONTROLS if c["scope"] != "action"]
+    ACTIONS = [c["id"] for c in CONTROLS if c["scope"] == "action"]
 
 
 # ------------------------------------------------------------- case generation
@@ -137,6 +139,8 @@ def control_value(rng: random.Random, c: dict) -> float | bool:
     """Random value for one control: switches on/off; ranges uniform or at an end."""
     if c["kind"] in ("switch", "pedal"):
         return rng.random() < 0.5
+    if c["kind"] == "button":
+        return float(rng.random() < 0.5)
     lo, hi = float(c["panel"]["min"]), float(c["panel"]["max"])
     r = rng.random()
     if r < 0.15:

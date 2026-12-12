@@ -1,0 +1,17 @@
+[package]
+name = "skillet-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Skillet as a WASM module (kit::export_wasm!)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+skillet = { path = "../skillet" }
+kit = { path = "../kit" }
+
+[lints]
+workspace = true

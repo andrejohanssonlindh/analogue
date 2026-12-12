@@ -509,6 +509,7 @@ type RenderFn = fn(&Args) -> Result<Metrics, String>;
 const INSTRUMENTS: &[(&str, RenderFn)] = &[
     (engine::Engine::ID, render::<engine::Engine>),
     (kettle::Engine::ID, render::<kettle::Engine>),
+    (skillet::Engine::ID, render::<skillet::Engine>),
 ];
 
 fn render_any(args: &Args) -> Result<Metrics, String> {

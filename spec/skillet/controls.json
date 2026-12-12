@@ -1083,18 +1083,20 @@
         72.0,
         108.2
       ],
-      "kind": "switch",
+      "kind": "button",
       "scope": "performance",
       "programmable": false,
-      "default_on": false,
-      "taper": "switch",
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
       "sources": [
         "SM p.19",
         "SM p.29",
         "SM p.10"
       ],
       "unverified": false,
-      "notes": "Starts and pauses the sequencer; SHIFT + REC starts recording in KB mode (p.19). No light of its own is drawn on this button; the tempo LED above SHIFT shows the clock (p.10, p.19). Modelled as a latching run state."
+      "notes": "Starts and pauses the sequencer; SHIFT + REC starts recording in KB mode (p.19). A momentary button: the engine keeps the run state, and the press and release let it time SHIFT + RUN/STOP held for the save and its cancel [SM p.32][SM p.39] and see KB + STEP + RUN/STOP [SM p.41] (S3). No light of its own is drawn on this button; the tempo LED above SHIFT shows the clock (p.10, p.19)."
     },
     {
       "id": "kb",
@@ -1426,7 +1428,7 @@
         "SM p.22"
       ],
       "unverified": false,
-      "notes": "Setting the clock division resets it to the division [SM p.22]."
+      "notes": "Setting the clock division resets it to the division [SM p.22]. Default 1/16: setting the clock division resets the swing interval to it [SM p.22], and the default division is 1/16 (row 25)."
     },
     {
       "id": "clock_division",
@@ -1790,7 +1792,7 @@
       "direction": "in",
       "range": [
         -5,
-        5
+        8
       ],
       "unit": "V",
       "normal": "the EG (VCO MOD SOURCE up)",
@@ -1802,7 +1804,7 @@
         "SM p.50",
         "SM p.10"
       ],
-      "notes": "the manual states no range [SM p.50]; read as the other CV inputs, +/-5 V (ours); replaces the EG at the up position of VCO MOD SOURCE"
+      "notes": "the manual states no range [SM p.50]; its normal, the EG, is 0..+7.5 V. Read like the other CV inputs: no clipping of its own, the mod amount scales it (UNVERIFIED, D-090)."
     },
     {
       "id": "in_lfo_rate",
@@ -1958,7 +1960,7 @@
         "SM p.52",
         "SM p.10"
       ],
-      "notes": "buffered splitter at Eurorack levels [SM p.52]"
+      "notes": "buffered splitter [SM p.52]; the manual states no range: passed unchanged, shown as ±10 V (UNVERIFIED, D-090)."
     },
     {
       "id": "out_mult_1",
@@ -1977,7 +1979,7 @@
         "SM p.52",
         "SM p.10"
       ],
-      "notes": "= MULT in, Eurorack levels [SM p.52]"
+      "notes": "= MULT in [SM p.52]; the manual states no range: passed unchanged, shown as ±10 V (UNVERIFIED, D-090)."
     },
     {
       "id": "out_mult_2",
@@ -1996,7 +1998,7 @@
         "SM p.52",
         "SM p.10"
       ],
-      "notes": "= MULT in, Eurorack levels [SM p.52]"
+      "notes": "= MULT in [SM p.52]; the manual states no range: passed unchanged, shown as ±10 V (UNVERIFIED, D-090)."
     },
     {
       "id": "out_assign",

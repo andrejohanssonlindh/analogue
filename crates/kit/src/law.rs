@@ -46,7 +46,8 @@ impl Law {
 }
 
 /// Checks every law against controls.json (ends, curve, panel range of each control
-/// that uses it) and that every knob with a linear or exp law is covered. Returns the
+/// that uses it) and that every knob with a linear or exp law is covered (a linear law
+/// whose ends are the panel's range is the identity and needs none). Returns the
 /// number of controls checked.
 #[cfg(feature = "check")]
 pub fn check_laws(
@@ -90,7 +91,12 @@ pub fn check_laws(
     let knobs = controls
         .iter()
         .filter(|c| {
-            c["kind"] == "knob" && c["value"]["curve"] != "stepped" && c["value"].is_object()
+            let v = &c["value"];
+            // An identity law (linear, the panel range is the value range) needs no law.
+            let identity = v["curve"] == "linear"
+                && v["at_min"] == c["panel"]["min"]
+                && v["at_max"] == c["panel"]["max"];
+            c["kind"] == "knob" && v["curve"] != "stepped" && v.is_object() && !identity
         })
         .count();
     if checked != knobs {

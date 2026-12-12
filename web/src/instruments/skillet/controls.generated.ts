@@ -718,14 +718,19 @@ export const CONTROLS: readonly ControlDef[] = [
     "id": "run_stop",
     "label": "Run / Stop",
     "section": "seq",
-    "kind": "switch",
+    "kind": "button",
     "scope": "performance",
     "programmable": false,
-    "default": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       72.0,
       108.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "kb",

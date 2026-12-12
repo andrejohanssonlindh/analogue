@@ -565,3 +565,55 @@ fn kettle_cables_in_the_patch_file_take_effect() {
     p["cables"] = serde_json::json!({ "in_ext_audio": "out_pitch" });
     assert!(peak(&p, "kettle.cable.json") < 1e-4);
 }
+
+/// S2.6: the CLI renders Skillet: silence before a note, the note while held, a release
+/// after the note-off; a pitch bend reaches `midi_message` (J13).
+#[test]
+fn renders_a_skillet_note_and_a_bend() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/skillet/init_patch.json"
+    );
+    let ev = r#"{ "duration_s": 1.5, "events": [
+        { "t": 0.0, "type": "set", "id": "volume", "value": 10 },
+        { "t": 0.0, "type": "set", "id": "vcf_cutoff", "value": 7 },
+        { "t": 0.25, "type": "note_on", "note": 57, "velocity": 100 },
+        { "t": 0.6, "type": "midi", "status": 224, "data": [0, 127] },
+        { "t": 1.0, "type": "note_off", "note": 57 } ] }"#;
+    let events = write("skillet.events.json", ev);
+    let out = scratch("skillet.wav");
+    let o = run(&[
+        "--instrument".as_ref(),
+        "skillet".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let x: Vec<f32> = hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    let sr = 48_000usize;
+    let peak = |a: usize, b: usize| x[a..b].iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    assert!(peak(0, sr / 5) < 1e-5, "sound before the note");
+    assert!(peak(sr / 2, 3 * sr / 5) > 0.05, "the held note");
+    assert!(peak(13 * sr / 10, 3 * sr / 2) < 1e-3, "no release");
+    // The bend (up an octave at 0.6 s): the zero crossings double.
+    let rate = |a: usize, b: usize| {
+        x[a..b]
+            .windows(2)
+            .filter(|w| w[0] < 0.0 && w[1] >= 0.0)
+            .count() as f64
+            / ((b - a) as f64 / sr as f64)
+    };
+    let (before, after) = (rate(2 * sr / 5, 3 * sr / 5), rate(7 * sr / 10, 9 * sr / 10));
+    assert!(
+        (after / before - 2.0).abs() < 0.1,
+        "bend: {before} -> {after} crossings/s"
+    );
+}

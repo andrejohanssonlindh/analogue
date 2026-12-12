@@ -30,7 +30,7 @@ def table3() -> list[tuple[str, str, str, str]]:
 def spec_range(text: str) -> tuple[float, float] | None:
     """The table's range text as volts; None where the manual states none."""
     t = text.replace("−", "-")
-    if "not stated" in t or "Eurorack" in t:
+    if "not stated" in t:
         return None
     if "p-p" in t:  # 10 V peak to peak, centred
         v = float(re.search(r"([\d.]+) V p-p", t).group(1))
@@ -59,7 +59,12 @@ def test_every_jack_of_spec_3_is_in_controls_json_with_its_range_and_normal():
         if want is not None:
             assert tuple(j["range"]) == want, f"{name}: {j['range']} vs SPEC {rng}"
         else:
-            assert "states no range" in j.get("notes", "") or "Eurorack" in j.get("notes", ""), name
+            # The manual gives no range: the value is ours, so it is UNVERIFIED and settled
+            # by a decision that SPEC §5 names.
+            notes = j.get("notes", "")
+            assert "states no range" in notes and "UNVERIFIED" in notes, (name, notes)
+            d = re.search(r"D-\d{3}", notes)
+            assert d and d.group(0) in SPEC[SPEC.index("## 5."):], (name, notes)
         if func.startswith("normal:"):
             normal = func.split(";")[0].removeprefix("normal:").strip().replace("+5 V nominal", "+5 V")
             assert j.get("normal"), f"{name}: SPEC names a normal ({normal})"

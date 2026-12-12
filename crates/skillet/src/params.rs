@@ -275,7 +275,7 @@ pub const LIVE_CONTROLS: [ControlInfo; 25] = [
     },
     ControlInfo {
         id: "run_stop",
-        kind: Kind::Switch,
+        kind: Kind::Button,
         min: 0.0,
         max: 1.0,
         default: 0.0,
@@ -509,7 +509,7 @@ pub struct Live {
     /// Shift.
     pub shift: f32,
     /// Run / Stop.
-    pub run_stop: bool,
+    pub run_stop: f32,
     /// KB / Oct Down.
     pub kb: f32,
     /// Step / Oct Up.
@@ -554,7 +554,7 @@ impl Default for Live {
             set_end: 0.0,
             reset_accent: 0.0,
             shift: 0.0,
-            run_stop: false,
+            run_stop: 0.0,
             kb: 0.0,
             step: 0.0,
             step_1: 0.0,
@@ -769,7 +769,7 @@ pub fn set(patch: &mut Patch, live: &mut Live, id: &str, v: f32) -> SetResult {
             SetResult::Live
         }
         "run_stop" => {
-            live.run_stop = v > 0.5;
+            live.run_stop = v.clamp(0.0, 1.0);
             SetResult::Live
         }
         "kb" => {
@@ -871,7 +871,7 @@ pub fn get(patch: &Patch, live: &Live, id: &str) -> Option<f32> {
         "set_end" => live.set_end,
         "reset_accent" => live.reset_accent,
         "shift" => live.shift,
-        "run_stop" => f32::from(u8::from(live.run_stop)),
+        "run_stop" => live.run_stop,
         "kb" => live.kb,
         "step" => live.step,
         "step_1" => live.step_1,

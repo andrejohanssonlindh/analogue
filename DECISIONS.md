@@ -95,6 +95,7 @@ and golden-file regenerations need an entry here first.
 - D-087 Skillet keyboard octave numbering and power-up octave (S1.4, 2026-12-13)
 - D-088 Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13)
 - D-089 Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13)
+- D-090 Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13)
 
 ---
 
@@ -2154,7 +2155,7 @@ Evidence (derived numbers):
 - Row 6 (LFO law), checked against [SM p.50]: an exponential knob from 0.1 to 350 Hz has its centre at √(0.1 × 350) = 5.92 Hz; with 1 oct/V at the jack, −5 V and +5 V at the centre give 5.92 / 32 = 0.185 Hz and 5.92 × 32 = 189 Hz. The manual's 0.18–190 Hz for ±5 V at the centre agrees to 3 %, so the law is the exponential one, not linear (a linear knob would centre at 175 Hz).
 - Row 10 (cutoff jack): [SM p.49] spans 10 octaves over 10 V, so 1.0 oct/V; [SS] says it does not track exactly, which is the slop's job, not the law's.
 - Row 12 (HP): the binomial tap mix u − 4y1 + 6y2 − 4y3 + y4 of a 4-pole ladder is (s/(s+ωc))⁴ at k = 0, a 24 dB/oct high-pass; with feedback k the pass-band gain at DC becomes k/(1 + k), the "bass comes back" behaviour [SS] describes. dsp::ladder_bjt's Flat HP (J10) measured −49.2 dB at 250 Hz with resonance 0 and −6.2 dB at 100 Hz with resonance 1 (dsp test flat_hp_has_no_peak_and_resonance_brings_back_the_bass), the shape this row asks for; S2.1 confirms it on the engine.
-- Row 18 (output): 0.1 full scale per volt keeps a +7.5 V EG on a ±5 V oscillator under full scale (0.75), as Kettle's D-066.
+- Row 18 (output): 0.1 full scale per volt, as Kettle's D-063: a ±5 V oscillator at VCA gain 1 (the EG's +7.5 V) is 0.5 full scale, 0.7 with the accent's ×1.4, so a full-level note has headroom before the output's soft limit. (Wording corrected at the S1.6 sign-off: it said 0.75, which is the EG voltage × 0.1, not the audio level.)
 Choice and reason, row by row (the provisional values in SPEC §5 are adopted as written):
 1. FREQUENCY ±1.1 oct, linear in volts: "slightly more than ±1 octave" [SM], linear like a pot into the expo converter.
 2. Floor 1 Hz, ceiling 16 kHz, rising ramp: the ceiling is [SS]'s maximum; 1 Hz keeps LFO-rate VCO use; the saw direction is not audible alone and rising is the common core.
@@ -2224,3 +2225,8 @@ Choice and reason: `InputTaps`, with the LP feedback law, as row 12 states. The 
 Options considered: S2.2's "±5 V gives 8 Hz and 8 kHz ±3 %" as written, or 1 V/oct from C4 = 0 V [SM p.63] checked exactly with the manual's figures as a 5 % sanity bound.
 Evidence: [SM p.63] fixes C4 = 0 V and 1 V/oct, so ±5 V is 261.63 / 32 = 8.18 Hz and 261.63 × 32 = 8372 Hz; against 8 Hz and 8 kHz that is +2.2 % and +4.6 %. Measured tracking (crates/skillet/tests/vco.rs) is within 0.01 cent from −3 V to +3 V.
 Choice and reason: the calibration points of p.63 win over the rounded span of p.49 ("8 Hz–8 kHz" is ten octaves named in round numbers). The test checks 8.18 Hz and 8.37 kHz exactly and the manual's figures within 5 %.
+
+## D-090 Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13)
+Options considered: leave the ranges as notes ("ours", "Eurorack levels"), or mark them UNVERIFIED with a §5 row. The S1.6 verifier found the first was an unmarked value, and that SPEC §3 cited p.52 for "Eurorack level", which p.52 does not say (p.48 says it of EXT. AUDIO only).
+Evidence: [SM p.50] gives VCO MOD in no range; its normal is the EG, 0..+7.5 V [SM p.54]. [SM p.52] says only "Buffered signal input" for MULT.
+Choice and reason: VCO MOD in −5..+8 V, so the documented range holds the EG it replaces; the engine does not clip it (the mod amount scales it). MULT passes its input unchanged; ±10 V is the documented span for the UI only. Both are UNVERIFIED, SPEC §5 row 36. The ranges are documentation: gen_patch does not emit them.

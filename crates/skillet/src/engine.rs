@@ -1,0 +1,582 @@
+//! The Skillet engine (S2.6): the voice parts wired as SPEC §1 draws them, played live
+//! from notes (kit::mono, last-note priority, D-084 row 33) and MIDI.
+//!
+//! The voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as Kettle's, and is
+//! decimated by `dsp::oversample`. Jack inputs read the outputs of the previous
+//! oversampled sample (kit::patchbay). The sequencer and its jacks (TEMPO, RUN/STOP,
+//! RESET, HOLD) and ASSIGN are S3/S4: until then those inputs take cables and do
+//! nothing, and ASSIGN is 0 V.
+//!
+//! Signal flow per oversampled sample:
+//! - KB CV = glide(note volts) + pitch bend; the gate is the held key OR the GATE jack.
+//! - LFO (rate knob + jack), EG (gate).
+//! - VCO MOD source: the EG (replaced by the VCO MOD jack) or the selected LFO wave; to
+//!   pitch or pulse width. VCF MOD source: the EG or the LFO wave, polarity.
+//! - VCO: FREQUENCY + KB + 1V/OCT + mod; LIN FM; the selected wave crossfades into noise
+//!   (or EXT. AUDIO) by MIX + MIX CV, AC coupled, through the mixer's limit into the
+//!   ladder (LP, or HP with input taps, D-088).
+//! - VCA: EG or ON, + VCA CV, × accent, × VOLUME; the output is `OUT_PER_V` full scale
+//!   per volt, AC coupled at `OUT_COUPLING_HZ` and soft-limited.
+
+use crate::eg::{Eg, vca_gain, volume_gain};
+use crate::jacks::{self, Gate};
+use crate::map;
+use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
+use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
+use crate::params::{self, Live, Patch, SetResult};
+use crate::vco::{Vco, hz};
+use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
+use dsp::oversample::{Factor, Oversampler};
+use dsp::rng::Rng;
+use dsp::softsat::{MIXER_LIMIT_V, saturate, soft_limit};
+use kit::mono::{MonoEvent, MonoNotes, Priority};
+use kit::patchbay::PatchBay;
+
+/// Block size of `settle` and the render tools.
+pub const BLOCK_FRAMES: usize = 128;
+/// Full-scale output per volt at the VCA output (as Kettle, D-063).
+pub const OUT_PER_V: f32 = 0.1;
+/// Output stage: linear to `OUT_KNEE`, then a soft bend below full scale (D-068).
+pub const OUT_KNEE: f32 = 0.9;
+/// Output coupling high-pass, Hz.
+pub const OUT_COUPLING_HZ: f32 = 5.0;
+/// Control smoothing time constant, seconds.
+pub const SMOOTH_S: f32 = 0.002;
+/// MIDI note that is 0 V (note 0 = −5 V, note 120 = +5 V, SPEC §4.1).
+pub const MIDI_ZERO_NOTE: u8 = 60;
+/// Pitch-bend depth at power-up, semitones; RPN 0 sets 0..12 (SPEC §4.1).
+pub const BEND_DEFAULT_ST: u8 = 12;
+/// The ladder's highest cutoff as a fraction of the voice rate.
+const MAX_CUTOFF_FRAC: f32 = 0.45;
+
+/// MIDI note to KB volts: 1 V/oct from note 60; 121–127 play as 109–115 (SPEC §4.1).
+#[inline]
+pub fn note_volts(note: u8) -> f32 {
+    let n = if note > 120 { note - 12 } else { note };
+    (f32::from(n) - f32::from(MIDI_ZERO_NOTE)) / 12.0
+}
+
+/// Smoothed continuous controls, in physical units.
+#[derive(Clone, Copy, Debug, Default)]
+struct Targets {
+    freq_v: f32,
+    duty: f32,
+    mix: f32,
+    cutoff_v: f32,
+    res: f32,
+    volume: f32,
+    vco_mod: f32,
+    vcf_mod: f32,
+    vc_mix: f32,
+}
+
+const N_SMOOTH: usize = 9;
+
+impl Targets {
+    fn of(p: &Patch) -> Self {
+        Self {
+            freq_v: map::VCO_FREQ_OCT.at(p.vco_frequency),
+            duty: map::PULSE_WIDTH_PCT.at(p.vco_pulse_width) / 100.0,
+            mix: p.mix,
+            cutoff_v: libm::log2f(map::CUTOFF_HZ.at(p.vcf_cutoff)),
+            res: p.vcf_resonance / 10.0,
+            volume: volume_gain(p.volume),
+            vco_mod: p.vco_mod_amount,
+            vcf_mod: p.vcf_mod_amount,
+            vc_mix: p.vc_mix,
+        }
+    }
+    fn arr(&self) -> [f32; N_SMOOTH] {
+        [
+            self.freq_v,
+            self.duty,
+            self.mix,
+            self.cutoff_v,
+            self.res,
+            self.volume,
+            self.vco_mod,
+            self.vcf_mod,
+            self.vc_mix,
+        ]
+    }
+    fn from_arr(a: [f32; N_SMOOTH]) -> Self {
+        Self {
+            freq_v: a[0],
+            duty: a[1],
+            mix: a[2],
+            cutoff_v: a[3],
+            res: a[4],
+            volume: a[5],
+            vco_mod: a[6],
+            vcf_mod: a[7],
+            vc_mix: a[8],
+        }
+    }
+}
+
+/// The Skillet engine.
+pub struct Engine {
+    fs: f32,
+    os: usize,
+    fs_os: f32,
+    patch: Patch,
+    live: Live,
+    midi_channel: f32,
+    targets: Targets,
+    smooth: [f32; N_SMOOTH],
+    smooth_a: f32,
+    vco: Vco,
+    lfo: Lfo,
+    noise: Noise,
+    ac: AcCouple,
+    ladder: LadderBjt,
+    eg: Eg,
+    glide: Glide,
+    accent: Accent,
+    accent_on: bool,
+    down: Oversampler,
+    dc: f32,
+    dc_a: f32,
+    notes: MonoNotes,
+    /// The held key's gate and its KB volts (before glide and bend).
+    key_gate: bool,
+    kb_target: f32,
+    /// The GATE jack's state.
+    gate_in: Gate,
+    ext_gate: bool,
+    /// Pitch bend, volts, and its depth in semitones (RPN 0).
+    bend_v: f32,
+    bend_st: u8,
+    rpn: (u8, u8),
+    bay: PatchBay<{ jacks::INPUTS }, { jacks::OUTPUTS }>,
+    outs: [f32; jacks::OUTPUTS],
+}
+
+impl Engine {
+    /// Engine at `sample_rate` (8 kHz to 384 kHz), random start phases from `seed`.
+    pub fn new(sample_rate: f32, seed: u64) -> Self {
+        let (os, factor) = if sample_rate <= 50_000.0 {
+            (4, Factor::X4)
+        } else if sample_rate <= 100_000.0 {
+            (2, Factor::X2)
+        } else {
+            (1, Factor::X1)
+        };
+        let fs_os = sample_rate * os as f32;
+        let mut rng = Rng::stream(seed, 1);
+        let patch = Patch::default();
+        let targets = Targets::of(&patch);
+        let mut e = Self {
+            fs: sample_rate,
+            os,
+            fs_os,
+            patch,
+            live: Live::default(),
+            midi_channel: 0.0,
+            targets,
+            smooth: targets.arr(),
+            smooth_a: 1.0 - libm::expf(-1.0 / (SMOOTH_S * fs_os)),
+            vco: Vco::new(fs_os, rng.next_f32()),
+            lfo: Lfo::new(fs_os, rng.next_f32()),
+            noise: Noise::new(u64::from(Rng::stream(seed, 2).next_u32())),
+            ac: AcCouple::new(crate::modsrc::AC_COUPLING_HZ, fs_os),
+            ladder: LadderBjt::with_config(LadderConfig {
+                hp: HpResonance::InputTaps,
+                ..LadderConfig::default()
+            }),
+            eg: Eg::new(fs_os),
+            glide: Glide::new(fs_os),
+            accent: Accent::new(fs_os),
+            accent_on: false,
+            down: Oversampler::new(factor),
+            dc: 0.0,
+            dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
+            notes: MonoNotes::new(Priority::Last),
+            key_gate: false,
+            kb_target: 0.0,
+            gate_in: jacks::gate(),
+            ext_gate: false,
+            bend_v: 0.0,
+            bend_st: BEND_DEFAULT_ST,
+            rpn: (127, 127),
+            bay: PatchBay::new(),
+            outs: [0.0; jacks::OUTPUTS],
+        };
+        e.apply_patch();
+        e
+    }
+
+    pub fn patch(&self) -> &Patch {
+        &self.patch
+    }
+
+    /// EG level, volts (for tests and measurement taps).
+    pub fn eg_level(&self) -> f32 {
+        self.eg.level()
+    }
+
+    /// True while the gate (key or GATE jack) is high.
+    pub fn gate(&self) -> bool {
+        self.key_gate || self.ext_gate
+    }
+
+    fn apply_patch(&mut self) {
+        let p = &self.patch;
+        self.eg.set(p.eg_attack, p.eg_decay, p.eg_sustain);
+        self.glide.set(p.glide);
+        self.targets = Targets::of(p);
+    }
+
+    /// Sets a control by id.
+    pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let r = params::set(&mut self.patch, &mut self.live, id, v);
+        if r == SetResult::Patch {
+            self.apply_patch();
+        }
+        r
+    }
+
+    pub fn set_patch(&mut self, p: &Patch) {
+        self.patch = *p;
+        self.apply_patch();
+    }
+
+    pub fn connect(&mut self, inp: usize, out: usize) -> bool {
+        self.bay.connect(inp, out)
+    }
+
+    /// Removes the cable at `inp`; an unplugged GATE reads 0 V (a high gate falls).
+    pub fn disconnect(&mut self, inp: usize) {
+        self.bay.disconnect(inp);
+        if inp == jacks::IN_GATE {
+            self.ext_gate_edge(false);
+            self.gate_in = jacks::gate();
+        }
+    }
+
+    pub fn is_patched(&self, inp: usize) -> bool {
+        self.bay.is_patched(inp)
+    }
+
+    /// Output jacks at the last oversampled sample, volts.
+    pub fn outputs(&self) -> [f32; jacks::OUTPUTS] {
+        self.outs
+    }
+
+    #[inline]
+    fn input(&self, inp: usize, normal: f32) -> f32 {
+        self.bay.read(inp, &self.outs, normal)
+    }
+
+    /// The accent for the notes that follow (the sequencer's accented steps, S3).
+    pub fn set_accent(&mut self, on: bool) {
+        self.accent_on = on;
+    }
+
+    fn play(&mut self, ev: MonoEvent) {
+        match ev {
+            MonoEvent::Play { note, legato, .. } => {
+                self.kb_target = note_volts(note);
+                // A new key while the GATE jack holds the gate high is legato too (OR).
+                self.eg.gate(true, legato || self.ext_gate);
+                self.key_gate = true;
+            }
+            MonoEvent::Release => {
+                self.key_gate = false;
+                if !self.ext_gate {
+                    self.eg.gate(false, false);
+                }
+            }
+            MonoEvent::None => {}
+        }
+    }
+
+    pub fn note_on(&mut self, note: u8, velocity: u8) {
+        if velocity == 0 {
+            return self.note_off(note);
+        }
+        let ev = self.notes.press(note.min(127), velocity);
+        self.play(ev);
+    }
+
+    pub fn note_off(&mut self, note: u8) {
+        let ev = self.notes.release(note);
+        self.play(ev);
+    }
+
+    /// The GATE jack crosses its thresholds: OR-ed with the key gate (D-084 row 22).
+    fn ext_gate_edge(&mut self, on: bool) {
+        if on == self.ext_gate {
+            return;
+        }
+        self.ext_gate = on;
+        if !self.key_gate {
+            self.eg.gate(on, false);
+        }
+    }
+
+    /// MIDI channel messages (the host has filtered the channel): pitch bend, RPN 0 for
+    /// its depth, all notes off.
+    pub fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        match status & 0xF0 {
+            0xE0 => {
+                let v = (i32::from(d2) << 7 | i32::from(d1)) - 8192;
+                self.bend_v = v as f32 / 8192.0 * f32::from(self.bend_st) / 12.0;
+            }
+            0xB0 => match d1 {
+                101 => self.rpn.0 = d2,
+                100 => self.rpn.1 = d2,
+                6 if self.rpn == (0, 0) => self.bend_st = d2.min(12),
+                120 | 123 => {
+                    let ev = self.notes.clear();
+                    self.play(ev);
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    pub fn settle(&mut self, seconds: f64) {
+        let mut buf = [0.0f32; BLOCK_FRAMES];
+        let mut left = (seconds.max(0.0) * f64::from(self.fs)) as usize;
+        while left > 0 {
+            let n = left.min(BLOCK_FRAMES);
+            self.process(&mut buf[..n]);
+            left -= n;
+        }
+    }
+
+    /// One sample of the voice at the oversampled rate, volts at the VCA output.
+    #[inline]
+    fn voice(&mut self) -> f32 {
+        if self.bay.is_patched(jacks::IN_GATE) {
+            let v = self.input(jacks::IN_GATE, 0.0);
+            if let Some(on) = self.gate_in.edge(v) {
+                self.ext_gate_edge(on);
+            }
+        }
+        let goal = self.targets.arr();
+        for (s, g) in self.smooth.iter_mut().zip(goal) {
+            *s += (g - *s) * self.smooth_a;
+        }
+        let t = Targets::from_arr(self.smooth);
+        let p = self.patch;
+
+        let kb = self.glide.step(self.kb_target) + self.bend_v;
+        let lfo = self
+            .lfo
+            .step(lfo_hz(p.lfo_rate, self.input(jacks::IN_LFO_RATE, 0.0)));
+        let lfo_wave = if p.lfo_square { lfo.square } else { lfo.tri };
+        let eg = self.eg.step();
+        let acc = self.accent.step(self.accent_on && self.gate());
+        let (acc_cut, acc_gain) = Accent::amounts(acc);
+
+        let vco_src = if p.vco_mod_eg {
+            self.input(jacks::IN_VCO_MOD, eg)
+        } else {
+            lfo_wave
+        };
+        let (mod_v, mod_duty) = vco_mod(vco_src, t.vco_mod, p.vco_mod_pw);
+        let pitch = t.freq_v + kb + self.input(jacks::IN_VCO_1V_OCT, 0.0) + mod_v;
+        let f = hz(pitch, self.input(jacks::IN_VCO_LIN_FM, 0.0));
+        let o = self.vco.step(f, t.duty + mod_duty);
+        let wave = if p.vco_pulse { o.pulse } else { o.saw };
+        let n = self.noise.step();
+
+        let b = self.input(jacks::IN_EXT_AUDIO, n);
+        let m = crossfade(wave, b, travel(t.mix, self.input(jacks::IN_MIX_CV, 0.0)));
+        let mix = saturate(self.ac.step(m), MIXER_LIMIT_V);
+
+        let vcf_src = if p.vcf_mod_eg { eg } else { lfo_wave };
+        let cutoff_oct = t.cutoff_v
+            + self.input(jacks::IN_VCF_CUTOFF, 0.0)
+            + vcf_mod(vcf_src, t.vcf_mod, p.vcf_mod_invert)
+            + acc_cut;
+        let res =
+            (t.res + jacks::RES_TRAVEL_PER_V * self.input(jacks::IN_VCF_RES, 0.0)).clamp(0.0, 1.0);
+        let mode = if p.vcf_highpass {
+            Mode::HighPass
+        } else {
+            Mode::LowPass
+        };
+        let fc = libm::exp2f(cutoff_oct).clamp(10.0, MAX_CUTOFF_FRAC * self.fs_os);
+        self.ladder.set(fc, self.fs_os, res, mode);
+        let y = self.ladder.process(mix);
+
+        let gain = vca_gain(p.vca_on, eg, self.input(jacks::IN_VCA_CV, 0.0)) * acc_gain;
+        let vca = y * gain * t.volume;
+
+        let vc_mix = crossfade(
+            self.input(jacks::IN_MIX_1, 0.0),
+            self.input(jacks::IN_MIX_2, MIX2_NORMAL_V),
+            travel(t.vc_mix, self.input(jacks::IN_VC_MIX_CTRL, 0.0)),
+        );
+        let mult = self.input(jacks::IN_MULT, 0.0);
+        self.outs = [
+            vca,
+            n,
+            y,
+            o.saw,
+            o.pulse,
+            lfo.tri,
+            lfo.square,
+            vc_mix,
+            mult,
+            mult,
+            0.0,
+            eg,
+            kb,
+            if self.gate() { jacks::GATE_OUT_V } else { 0.0 },
+        ];
+        vca
+    }
+
+    /// Renders `out.len()` mono frames (full scale 1.0).
+    pub fn process(&mut self, out: &mut [f32]) {
+        let mut buf = [0.0f32; 4];
+        let mut o = [0.0f32; 1];
+        let os = self.os;
+        for x in out.iter_mut() {
+            for b in buf[..os].iter_mut() {
+                *b = self.voice();
+            }
+            self.down.downsample(&buf[..os], &mut o);
+            self.dc += (o[0] - self.dc) * self.dc_a;
+            *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
+        }
+    }
+}
+
+impl kit::Instrument for Engine {
+    const ID: &'static str = "skillet";
+    const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
+    const PATCH_VERSION: u32 = params::PATCH_VERSION;
+    const SETTINGS: &'static [&'static str] = &["midi_channel"];
+    /// `gate` (0/1), `kb_v` (the KB output) and `eg_v` (the EG output).
+    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v"];
+    const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
+    const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
+
+    fn new(sample_rate: f32, seed: u64) -> Option<Self> {
+        (8_000.0..=384_000.0)
+            .contains(&sample_rate)
+            .then(|| Engine::new(sample_rate, seed))
+    }
+
+    fn param_count() -> usize {
+        params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len() + params::ACTION_IDS.len()
+    }
+
+    fn param_id(i: usize) -> Option<&'static str> {
+        let (np, nl) = (params::PATCH_CONTROLS.len(), params::LIVE_CONTROLS.len());
+        if i < np {
+            Some(params::PATCH_CONTROLS[i].id)
+        } else if i < np + nl {
+            Some(params::LIVE_CONTROLS[i - np].id)
+        } else {
+            params::ACTION_IDS.get(i - np - nl).copied()
+        }
+    }
+
+    fn is_action(i: usize) -> bool {
+        let n = params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len();
+        (n..n + params::ACTION_IDS.len()).contains(&i)
+    }
+
+    fn settle(&mut self, seconds: f64) {
+        Engine::settle(self, seconds);
+    }
+
+    fn set(&mut self, i: usize, value: f32) -> bool {
+        <Self as kit::Instrument>::param_id(i)
+            .is_some_and(|id| Engine::set(self, id, value) != SetResult::Unknown)
+    }
+
+    fn get(&self, i: usize) -> f32 {
+        <Self as kit::Instrument>::param_id(i)
+            .and_then(|id| params::get(&self.patch, &self.live, id))
+            .unwrap_or(f32::NAN)
+    }
+
+    fn load_patch(&mut self, values: &[f32]) {
+        let mut patch = self.patch;
+        let mut live = self.live;
+        for (c, &v) in params::PATCH_CONTROLS.iter().zip(values) {
+            params::set(&mut patch, &mut live, c.id, params::quantise(c, v));
+        }
+        self.set_patch(&patch);
+    }
+
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        Engine::note_on(self, note, velocity);
+    }
+
+    fn note_off(&mut self, note: u8) {
+        Engine::note_off(self, note);
+    }
+
+    fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        Engine::midi_message(self, status, d1, d2);
+    }
+
+    fn set_settings(&mut self, values: &[f32]) {
+        if let Some(&c) = values.first().filter(|c| c.is_finite()) {
+            self.midi_channel = libm::roundf(c.clamp(0.0, 16.0));
+        }
+    }
+
+    fn setting(&self, k: usize) -> f32 {
+        if k == 0 { self.midi_channel } else { f32::NAN }
+    }
+
+    fn setting_range(k: usize) -> Option<(f32, f32)> {
+        (k == 0).then_some((0.0, 16.0))
+    }
+
+    fn setting_step(k: usize) -> Option<f32> {
+        (k == 0).then_some(1.0)
+    }
+
+    fn latency_s(&self) -> Option<f64> {
+        Some(f64::from(self.down.down_latency()) / f64::from(self.fs))
+    }
+
+    fn set_cable(&mut self, inp: usize, out: Option<usize>) {
+        match out {
+            Some(o) => {
+                self.connect(inp, o);
+            }
+            None => self.disconnect(inp),
+        }
+    }
+
+    fn cable(&self, inp: usize) -> Option<usize> {
+        self.bay.source(inp)
+    }
+
+    fn jack_out(&self, k: usize) -> f32 {
+        self.outs.get(k).copied().unwrap_or(f32::NAN)
+    }
+
+    fn set_jack_external(&mut self, inp: usize, v: Option<f32>) {
+        self.bay.set_external(inp, v);
+        if inp == jacks::IN_GATE && v.is_none() && !self.bay.is_patched(inp) {
+            self.ext_gate_edge(false);
+            self.gate_in = jacks::gate();
+        }
+    }
+
+    fn indicator(&self, k: usize) -> f32 {
+        match k {
+            0 => f32::from(u8::from(self.gate())),
+            1 => self.outs[jacks::OUT_KB],
+            2 => self.eg.level(),
+            _ => f32::NAN,
+        }
+    }
+
+    fn process(&mut self, out: &mut [f32]) {
+        Engine::process(self, out);
+    }
+}
