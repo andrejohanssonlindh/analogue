@@ -18,6 +18,7 @@
 
 pub mod alloc;
 pub mod arp;
+pub mod clockdiv;
 pub mod gate;
 pub mod instrument;
 

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 108 design decisions recorded with alternatives and evidence (section 4).
+- 110 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -204,6 +204,8 @@ measured evidence and the reason for the choice.
 | D-106 | Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13) |
 | D-107 | Skillet page: the engine computes the lights; computer keys press the panel's keys (S5.1, 2026-12-13) |
 | D-108 | Skillet's circled gate inputs (S4.5, 2026-12-13) |
+| D-109 | Envelope options in a sibling dsp::ad_env (C0.4, 2026-12-13) |
+| D-110 | kit::clockdiv counting and divisor changes (C0.5, 2026-12-13) |
 
 ## 5. Open items
 
@@ -216,7 +218,7 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
-- S4.6 Phase S4 verifier sign-off (hardware mode for S4.1, S4.2, S4.4; feature mode for S4.3, S4.5) (open)
+- S4.6b (feature) Verifier S4 follow-ups: patchbay.rs asserts the 1V/OCT ±5 V span (8 Hz–8 kHz), CUTOFF +5 V (20 kHz), EXT AUDIO unity gain and VCO MOD −5..+8 V; skillet-bay.spec checks the output legends' inverted colours (open)
 - S5.1a (feature, kit) Per-instance instrument definitions: Synth, patch model, program store, settings and panel take their InstrumentDef instead of the page-global `instrument()`, so instruments of different kinds play in one rack; Skillet's rack module becomes playable beside Kettle (open)
 - S5.2 (feature) Pattern memory persistence: the 64 locations kept in localStorage and restored at load, export/import of the whole memory as a file; a program carries the active pattern and its timing (data block); DECISIONS entry (open)
 - S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
@@ -224,8 +226,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
-- C0.4 (feature) Envelope options: gate hold (attack, hold at peak, decay on release), attack lockout (edges ignored during attack), held state (attack then hold until released), in dsp::decay_env or a sibling dsp::ad_env (open)
-- C0.5 (feature) kit::clockdiv: K dividers 1..16 of a pulse stream with reset and OR/XOR merge per target (the quantizer is J9) (open)
 - C0.8 Phase C0 verifier sign-off, feature mode (open)
 - C1.1 (model) spec/colander/controls.json to an engine table: value laws from SPEC §1–§2 (and the §5 provisional values), QUANTIZE / SEQ OCT / EG / ASSIGN / rhythm SEQ buttons as stored stepped controls (feature decision: programs keep them), jacks with ranges and normals, "preview" removed; gen_patch writes crates/colander/src/params.rs, the init patch and the web table (open)
 - C1.2 (model) DECISIONS entries for SPEC §5 rows 1–10 and 30 (pitch, subs, PWM, quantizer, tolerances), each with the provisional value and the reason (open)

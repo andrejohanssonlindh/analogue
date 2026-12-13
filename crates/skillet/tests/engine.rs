@@ -157,7 +157,7 @@ fn normals_mix2_is_5_volts_mult_copies_and_vco_mod_takes_the_eg() {
     e.settle(0.1);
     let high = saw_hz(&mut e, 48_000.0, 0.2);
     assert!(high > 4000.0, "{high}");
-    e.connect(jacks::IN_VCO_MOD, jacks::OUT_ASSIGN); // ASSIGN is 0 V until S4
+    e.connect(jacks::IN_VCO_MOD, jacks::OUT_ASSIGN); // ASSIGN is 0 V while stopped (default clock source)
     e.settle(0.05);
     let low = saw_hz(&mut e, 48_000.0, 0.5);
     assert!((low / 65.41 - 1.0).abs() < 0.01, "{low}");

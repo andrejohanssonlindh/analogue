@@ -11,6 +11,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[rustfmt::skip]
 mod halfband_coefs;
+pub mod ad_env;
 pub mod blep;
 pub mod blosc;
 pub mod decay_env;

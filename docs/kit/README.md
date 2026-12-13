@@ -35,6 +35,7 @@ web/<id>/index.html    one page per instrument
 | `midiclock::MidiClock` | MIDI or analog clock follower: START/CONTINUE/STOP, ticks per step possibly fractional (a step between ticks comes as `StepIn(fraction)`), tick-period estimate and timeout (J2). | The instrument maps the events to its sequencer. |
 | `mono::MonoNotes` | Monophonic note priority (last, low, high) over 16 held keys, with legato (J3). | |
 | `quantize::Scale` | Quantizes 1 V/oct voltages to a cent table above a root; ties go down (J9). | The scales are the instrument's. |
+| `clockdiv::ClockDiv`, `Merge` | K integer dividers (1..16) of a pulse stream, from a downbeat after reset; a target advances on the OR (any) or XOR (exactly one) of its assigned dividers (C0.5). | Which dividers drive which target is the instrument's. |
 | `patchbay::PatchBay<I, O>` | Cables from `O` outputs to `I` inputs: one cable per input, fan-out allowed; an unpatched input reads its normal. `set_external(inp, Some(v))` drives an input from outside the engine (another instrument's output in the rack, R2a): it reads as patched with that value until cleared; `Instrument::jack_out` / `set_jack_external` expose this to hosts. Inputs read the outputs of the previous sample, so any cable (feedback too) evaluates. A dummy plug is output index `O` (`PatchBay::DUMMY`): it breaks the normal and reads 0 V; it passes through `set_cable`/`cable` and the WASM ABI as that index, and patches write it as `"none"` (S4.3, D-105). | The engine supplies each input's normal and fills the outputs array each sample. |
 | `params` | `ControlInfo`, `Kind` (knob, wheel, switch, pedal, parameter button) and `quantise`, shared by the generated parameter tables. | |
 
@@ -52,6 +53,7 @@ the circuit does.
 | `env` | CEM3310-style ADSR (RC segments) |
 | `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (HP resonance `Window`, `Flat` or `InputTaps`: the taps against the input before the feedback, S2.1) (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
 | `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
+| `ad_env` | attack-decay envelope with options: attack lockout, gate hold (attack, hold, decay on release) and a held state; peak 1 (C0.4) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |
 | `softsat` | tanh soft saturation of a sum (mixer into a filter); `soft_limit`, an output stage exact below a knee and bounded by full scale |

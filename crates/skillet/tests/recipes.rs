@@ -85,7 +85,8 @@ fn lp_with_a_dead_cable_and_kb_to_cutoff_is_a_sine_played_from_the_keys() {
             );
             assert!(rms(&x) > 0.5, "note {n}: it sounds");
             assert!(
-                h2 < 0.1 * h1 && h3 < 0.1 * h1,
+                // Measured H2 -56 dB, H3 -47 dB (D-106); -40 dB shows a regression.
+                h2 < 0.01 * h1 && h3 < 0.01 * h1,
                 "note {n}: near a sine ({h2} {h3} vs {h1})"
             );
             f

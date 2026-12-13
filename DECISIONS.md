@@ -114,6 +114,8 @@ and golden-file regenerations need an entry here first.
 - D-106 Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13)
 - D-107 Skillet page: the engine computes the lights; computer keys press the panel's keys (S5.1, 2026-12-13)
 - D-108 Skillet's circled gate inputs (S4.5, 2026-12-13)
+- D-109 Envelope options in a sibling dsp::ad_env (C0.4, 2026-12-13)
+- D-110 kit::clockdiv counting and divisor changes (C0.5, 2026-12-13)
 
 ---
 
@@ -2341,3 +2343,13 @@ Choice and reason: the engine owns the lights, since they follow editor and sequ
 Options considered: circle every input that takes a clock or gate (GATE, TEMPO, RUN/STOP, RESET, HOLD), or only those SPEC §2 describes as gate inputs. [SM p.47] says only "patch points with circles around them are Gate inputs".
 Evidence: SPEC §2's jack table: GATE 0..+5 V, RUN/STOP, RESET and HOLD "gate, min about +3.2 V"; TEMPO −5..+5 V CV in its first mode. web/tests/skillet-bay.spec.ts (8 tests in Chromium and WebKit).
 Choice and reason: GATE, RUN/STOP, RESET and HOLD get the controls.json jack flag `gate` (kit schema, gen_patch, JackDef), drawn as a ring with box-shadow so the grid does not move. TEMPO stays uncircled: it is a CV input in one of its four modes.
+
+## D-109 Envelope options in a sibling dsp::ad_env (C0.4, 2026-12-13)
+Options considered: flags inside dsp::decay_env (one type, a branch per sample on Kettle's path) or a sibling dsp::ad_env sharing its constants and RC segments.
+Evidence: ad_env unit tests (6): no options = decay_env at velocity 1 within 1e-6; attack 10 ms and decay 100 ms to their definitions; lockout ignores edges during the attack only; gate hold holds the peak and decays from the release; a gate that ends during the attack finishes it, then decays with no hold; held rises from mid-decay, ignores triggers and gates, and hands over to a gate still high. decay_env is untouched, so Kettle is bit-identical by construction.
+Choice and reason: a sibling. Kettle's code and goldens stay as they are, and the hold, lockout and held corner cases live in one small type. Which instrument uses which option, and Colander's firmware 1.1.0 corners (SPEC §5 row 16), are settled in C1/C2.6.
+
+## D-110 kit::clockdiv counting and divisor changes (C0.5, 2026-12-13)
+Options considered: dividers firing at the end of their count (pulse n−1) or on the downbeat (pulse 0); a new divisor at once (count kept) or at the next fire.
+Evidence: clockdiv unit tests (6): /2 and /3 under OR on pulses 0, 2, 3, 4, 6, under XOR on 2, 3, 4; /1../16 fire on multiples of n; reset returns to the downbeat; /2 /3 /5 /7 repeat after 210 pulses; no assigned divider never advances.
+Choice and reason: the downbeat, since the task's acceptance and Colander's SPEC §5 row 21 ("every generator fires on the first pulse") both read that way. A divisor change keeps the count, so turning a RHYTHM knob does not reset the pattern. Whether the hardware does the same is Colander's SPEC row 21/22 matter, settled in C1.

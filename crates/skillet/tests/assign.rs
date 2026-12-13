@@ -210,17 +210,18 @@ fn midi_sources_and_program_change_versus_settings() {
     assert_eq!(at(&mut e), 5.0);
     for (mode, msg, want) in [
         (10u8, (0xD0u8, 127u8, 0u8), 5.0f32),
-        (11, (0xE0, 0, 0), -5.0),
-        (12, (0xB0, 1, 0), -5.0),
+        // Values away from -5 V, the level before any message.
+        (11, (0xE0, 127, 127), 5.0),
+        (12, (0xB0, 1, 127), 5.0),
         (13, (0xB0, 2, 127), 5.0),
         (14, (0xB0, 4, 127), 5.0),
-        (15, (0xB0, 7, 0), -5.0),
+        (15, (0xB0, 7, 127), 5.0),
     ] {
         settings(&mut e, ASSIGN, f32::from(mode));
         e.midi_message(msg.0, msg.1, msg.2);
         assert!((at(&mut e) - want).abs() < 1e-3, "mode {mode}");
     }
-    // Program change 81 (mode 11, pitch bend) stays when the same settings come again;
+    // Program change 81 (byte 80: setting 10, channel pressure) stays when the same settings come again;
     // a changed setting takes over.
     e.midi_message(0xC0, 80, 0);
     assert_eq!(e.setting(ASSIGN), 10.0);

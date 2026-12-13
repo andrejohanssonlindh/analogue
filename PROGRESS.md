@@ -316,3 +316,7 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S4.4 done: LP sine source octave ratio 2.000, H2 < −56 dB; PULSE→EXT AUDIO blend 0.53/0.55 R² 0.9993; VC MIX 0..5.000 V; HP feedback recipe not met (loop gain ≤ 1), recorded as D-106 and S4.4a
 2026-12-13 S5.1 done (rack module → S5.1a): /skillet/ page; engine lights as LED bits (leds.rs, 4 tests); page spec 4 tests in Chromium (WebKit audio in CI); the first arrow after Start audio was eaten (fixed) (D-107)
 2026-12-13 S4.5 done: Skillet bay 8 × 4 in order (rows level within 2 px), 14 inverted outputs, 4 circled gate inputs, cables and dummy plugs round-trip through export/import; same bay in the rack (D-108)
+2026-12-13 C0.4 done: dsp::ad_env with lockout, gate hold and held; 6 tests; no options = decay_env within 1e-6; Kettle untouched (D-109)
+2026-12-13 C0.5 done: kit::clockdiv dividers 1..16 with OR/XOR merge; 6 tests; /2 /3 /5 /7 repeat after 210 pulses (D-110)
+2026-12-13 S4.6 PASS: Skillet phase S4 verifier, no blocking; probes match SPEC §3 (1V/OCT 8.5 Hz–8.37 kHz, cutoff +5 V 20.2 kHz); follow-ups S4.6a (done), S4.6b
+2026-12-13 S4.6a done: ASSIGN MIDI cases at +5 V, sine purity bound −40 dB, comments, S5.7 deps S4.4a
