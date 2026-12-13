@@ -111,6 +111,7 @@ and golden-file regenerations need an entry here first.
 - D-103 Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091)
 - D-104 Skillet ASSIGN step sources, clock-out swing and who owns the ASSIGN mode (S4.2, 2026-12-13)
 - D-105 Dummy plug as a virtual output one past the last (S4.3, 2026-12-13)
+- D-106 Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13)
 
 ---
 
@@ -2323,3 +2324,8 @@ Choice and reason: by step number (rests included) so each step has a fixed volt
 Options considered: a separate per-input "plugged" flag with its own API and ABI exports; or the dummy as output index O (one past the outputs) that reads 0 V.
 Evidence: kit patchbay a_dummy_plug_breaks_the_normal_and_reads_0_v; skillet a_dummy_plug_in_ext_audio_silences_the_noise_normal (VCA rms < 1e-3 plugged, > 0.05 unplugged); render, Python and web round trips of "none"; Playwright kettle-patchbay and kettle-audio (the engine reads it back as "none").
 Choice and reason: the index O. It needs no new ABI export (inst_set_cable/inst_cable carry it), every engine gets it through PatchBay::read, and patches name it "none". A drag of the dummy into another bay does nothing: a rack cable needs a real output.
+
+## D-106 Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13)
+Options considered: change the filter so that VCF → EXT. AUDIO in HP self-oscillates [SM p.13] (an inverting VCF output with about 4× loop gain, or a HP that is not a clean 4-pole); or keep the S2-signed-off filter and record the gap until listening says it matters.
+Evidence: crates/skillet/tests/recipes.rs. LP sine source [SM p.15]: 77.83 / 155.68 / 311.48 Hz for notes 48 / 60 / 72 (octave ratio 2.000 ± 0.02), rms 1.05 V, H2 below −56 dB, H3 below −47 dB, and CUTOFF 3 → 4 moves it 155.7 → 310.7 Hz. PULSE → EXT. AUDIO with SAW [SM p.12]: MIX 5 = 0.533 × the saw path + 0.552 × the pulse path, R² 0.9993. VC MIX from its normals: 0.000 / 1.250 / 2.500 / 3.750 / 5.000 V. HP feedback, cutoff 4, note 48: VCF rms 0.796 / 0.583 / 0.252 / 0.0002 V at MIX 0 / 5 / 9 / 10 at 44.1 kHz and 0.796 / 0.582 / 0.252 / 0.0002 V at 96 kHz. The one-sample cable delay (at the 4× voice rate) changes it by less than 0.3 %. Analysis: the binomial HP has |HP| ≤ 1 and phase 0 only far above the cutoff. At the cutoff its phase is 180° and |HP| = 0.25, so even an inverting unity path peaks by only 2.5 dB.
+Choice and reason: keep the filter. The 24 dB/oct HP [SM p.71], the ±5 V VCF output [SM p.49] and the unity EXT. AUDIO input [SM p.48] are all sourced. The missing gain is not, and inventing it would change the signed-off S2 filter. SPEC §5 row 46 is UNVERIFIED. Task S4.4a revisits it after the listening session.

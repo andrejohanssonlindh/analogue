@@ -95,6 +95,7 @@ Signal path: VCO and noise → MIX → VCF → VCA → VOLUME → output [SM p.1
   - "Behaves as expected" with and without resonance [SS].
   - With RESONANCE and MIX at maximum, a dead cable in EXT. AUDIO and KB → CUTOFF, the filter is a sine source played from the keyboard [SM p.15].
 - **HP**
+  - VCF → EXT. AUDIO with RESONANCE at 0: MIX becomes a resonance control, up to self-oscillation [SM p.13]. Not met by the model (§5 row 46).
   - Turning RESONANCE up at all stops the HP from working fully: it "reintroduces bottom end" [SM p.15].
   - With resonance above zero it sounds like a peaking filter [SS].
   - Without resonance "a lot of mid-frequency signal" passes even at the highest cutoff [SS].
@@ -440,3 +441,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 43 | MIDI details the manual leaves open | CC 65 < 64 turns glide off (keys and glide steps) whatever the knob, ≥ 64 on (default on); notes from the host count as MIDI (velocity sets an edited step's accent; panel keys never do); program changes 65–70 and 87–128 do nothing; ASSIGN's MIDI values are 0..127 → −5..+5 V (pitch bend ±5 V), −5 V before the first message; the MIDI LED lights 30 ms per message | D-100 |
 | 44 | How the VCF output reaches its "approximately ±5 V" maximum [SM p.49] | UNVERIFIED shape: linear to 4.5 V, then a tanh bend toward 5.5 V, before the VCF jack and the VCA; the input-tapped HP (10–14 V in the ladder) is held there, the LP (≤ 4.4 V) passes unchanged | D-103 |
 | 45 | ASSIGN step sources and the ASSIGN mode's owner | UNVERIFIED: step ramp −5 V at step 1 to +5 V at the end step by step number (rests count), saw the reverse, triangle alternate runs ramp then saw; a step-1 trigger is a 5 ms pulse; program changes 71–86 set the mode until the setup sheet's ASSIGN value itself changes; Accent Out CV Only turns the voice's accent off only while ASSIGN is on Accent | D-104 |
+| 46 | Loop gain of VCF → EXT. AUDIO in HP mode (the self-oscillating recipe of [SM p.13]) | UNVERIFIED: the model's unity EXT. AUDIO path and 24 dB/oct binomial HP give a loop gain ≤ 1, so the recipe neither resonates nor self-oscillates (VCF rms falls 0.80 → 0.25 V from MIX 0 to 9, 0.0002 V at 10). The hardware needs about 4× loop gain through an inverting path, or a HP that is not a clean 4-pole, and no source says which | D-106 |
