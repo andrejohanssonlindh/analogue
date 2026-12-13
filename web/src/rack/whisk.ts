@@ -5,7 +5,7 @@
 // trigger the envelopes while stopped and transpose the quantizer while running; the bay's
 // MIDI IN light shows the MIDI data the slot receives.
 
-import { INDICATOR, WHISK } from "../instruments/whisk/instrument";
+import { follow, INDICATOR, WHISK } from "../instruments/whisk/instrument";
 import { bitLights } from "../instruments/whisk/lights";
 import type { EngineHost } from "../kit/audio/host";
 import type { Synth } from "../kit/audio/synth";
@@ -124,6 +124,7 @@ export class WhiskModule implements SlotModule {
     s.onIndicators = (v) => {
       this.lights[0].show(v[INDICATOR.seq1Lights]);
       this.lights[1].show(v[INDICATOR.seq2Lights]);
+      follow(v, this.panel);
     };
     this.synth = s;
     this.router.attach(s);

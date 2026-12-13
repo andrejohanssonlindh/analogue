@@ -52,6 +52,11 @@
       "id": "env",
       "label": "Envelopes",
       "row": 3
+    },
+    {
+      "id": "strip",
+      "label": "Sequencer Functions",
+      "row": 4
     }
   ],
   "controls": [
@@ -1602,6 +1607,289 @@
       },
       "unverified": true,
       "decision": "D-116"
+    },
+    {
+      "id": "qtz_select",
+      "label": "QTZ Mode",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 15,
+        "default": 2
+      },
+      "resolution": {
+        "stored_levels": 16
+      },
+      "value": {
+        "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
+        "choices": [
+          "Unquantized",
+          "Chromatic",
+          "Major",
+          "Pentatonic",
+          "Melodic Minor",
+          "Harmonic Minor",
+          "Diminished 6th",
+          "Whole Tone",
+          "Hirajoshi Pentatonic",
+          "7 Sus 4",
+          "Major 7th",
+          "Major 13th",
+          "Minor 7th",
+          "Minor 11th",
+          "Handpan",
+          "Quads"
+        ],
+        "note": "The quantizer's scale; Major at power-on (BIT SHIFT 1 + BIT FLIP 1 / LENGTH 1: up / down on the original)."
+      },
+      "sources": [
+        "D-140",
+        "WM p.16",
+        "WM p.37",
+        "WM p.38"
+      ],
+      "notes": "The quantizer's scale (BIT SHIFT 1 + BIT FLIP 1 / LENGTH 1: up / down on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140); it follows the engine when the combo or a program changes the value.",
+      "taper": "stepped",
+      "unverified": false
+    },
+    {
+      "id": "midi_division",
+      "label": "MIDI Division",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 15,
+        "default": 11
+      },
+      "resolution": {
+        "stored_levels": 16
+      },
+      "value": {
+        "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
+        "choices": [
+          "1/1",
+          "1/2.",
+          "1/2",
+          "1/4.",
+          "1/2T",
+          "1/4",
+          "1/8.",
+          "1/4T",
+          "1/8",
+          "1/16.",
+          "1/8T",
+          "1/16",
+          "1/16T",
+          "1/32",
+          "1/32T",
+          "1/96"
+        ],
+        "note": "Steps per MIDI clock as a note value, 1/16 by default (BIT SHIFT 2 + BIT FLIP 2 / LENGTH 2: up / down on the original)."
+      },
+      "sources": [
+        "D-140",
+        "WM p.37",
+        "WM p.47"
+      ],
+      "notes": "Steps per MIDI clock as a note value, 1/16 by default (BIT SHIFT 2 + BIT FLIP 2 / LENGTH 2: up / down on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140); it follows the engine when the combo changes the value.",
+      "taper": "stepped",
+      "unverified": false
+    },
+    {
+      "id": "length_reset_1",
+      "label": "Length Reset 1",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.37"
+      ],
+      "notes": "SEQ1 length back to 8 (LENGTH 1 + RESET on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "rotate_reset_1",
+      "label": "Rotate Reset 1",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.37"
+      ],
+      "notes": "SEQ1 rotation back (BIT SHIFT 1 + RESET on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "write_ahead_1",
+      "label": "Write Ahead 1",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.36",
+        "WM p.37"
+      ],
+      "notes": "SEQ1 write head one bit ahead of the play head (BIT SHIFT 1 + ADVANCE on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "write_reset_1",
+      "label": "Write Reset 1",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.36",
+        "WM p.37"
+      ],
+      "notes": "SEQ1 write head back on the play head (BIT SHIFT 1 + ADVANCE + RESET on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "length_reset_2",
+      "label": "Length Reset 2",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.37"
+      ],
+      "notes": "SEQ2 length back to 8 (LENGTH 2 + RESET on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "rotate_reset_2",
+      "label": "Rotate Reset 2",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.37"
+      ],
+      "notes": "SEQ2 rotation back (BIT SHIFT 2 + RESET on the original); chained, SEQ2's offset snaps back. Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "write_ahead_2",
+      "label": "Write Ahead 2",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.36",
+        "WM p.37"
+      ],
+      "notes": "SEQ2 write head one bit ahead of the play head (BIT SHIFT 2 + ADVANCE on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "write_reset_2",
+      "label": "Write Reset 2",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.36",
+        "WM p.37"
+      ],
+      "notes": "SEQ2 write head back on the play head (BIT SHIFT 2 + ADVANCE + RESET on the original). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "buffer_save",
+      "label": "Save Buffer",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.17",
+        "WM p.35"
+      ],
+      "notes": "Saves both sequences and the QTZ mode to the buffer (BUFFER held 1 s). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "buffer_recall",
+      "label": "Recall Buffer",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.17",
+        "WM p.35"
+      ],
+      "notes": "Recalls the buffer (a short press of BUFFER). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
+    },
+    {
+      "id": "buffer_clear",
+      "label": "Clear Sequences",
+      "label_hw": "none (post-original)",
+      "section": "strip",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "sources": [
+        "D-140",
+        "WM p.37"
+      ],
+      "notes": "Clears both sequences (BUFFER + RESET held 1 s). Not on the original's panel: a browser translation of its button combo (W5.2, D-140).",
+      "taper": "momentary",
+      "unverified": false
     }
   ],
   "jacks": [

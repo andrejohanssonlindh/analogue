@@ -525,6 +525,35 @@ impl Engine {
         if r == SetResult::Patch {
             self.apply_patch();
         }
+        // The sequencer strip (W5.2, D-140): the combos as controls of their own.
+        let action = match r {
+            SetResult::LengthReset1 => Some(Action::LengthReset(0)),
+            SetResult::LengthReset2 => Some(Action::LengthReset(1)),
+            SetResult::RotateReset1 => Some(Action::RotateBack(0)),
+            SetResult::RotateReset2 => Some(Action::RotateBack(1)),
+            SetResult::WriteAhead1 => Some(Action::WriteAhead(0)),
+            SetResult::WriteAhead2 => Some(Action::WriteAhead(1)),
+            SetResult::WriteReset1 => Some(Action::WriteBack(0)),
+            SetResult::WriteReset2 => Some(Action::WriteBack(1)),
+            SetResult::BufferSave => Some(Action::Save),
+            SetResult::BufferRecall => Some(Action::Recall),
+            SetResult::BufferClear => Some(Action::Clear),
+            _ => None,
+        };
+        if let Some(a) = action {
+            self.act(a);
+            return r;
+        }
+        match id {
+            "qtz_select" => {
+                self.qtz_mode =
+                    (libm::roundf(self.live.qtz_select) as usize).min(qtz::MODES.len() - 1)
+            }
+            "midi_division" => {
+                self.set_midi_division(libm::roundf(self.live.midi_division) as usize)
+            }
+            _ => {}
+        }
         if v >= 0.5 {
             self.tapped = self.tapped.or(buttons(&self.live));
             // TRIGGER: the next frame fires even if the release came in the same block.
@@ -964,6 +993,8 @@ impl kit::Instrument for Engine {
         "seq2_length",
         "qtz_mode",
         "midi_division",
+        "running",
+        "transpose",
     ];
     /// Block 0 `sequencer`, block 1 `buffer` (D-134).
     const DATA: &'static [kit::params::DataBlock] = &params::DATA;
@@ -1162,6 +1193,8 @@ impl kit::Instrument for Engine {
             4 | 5 => self.seqs.rows[k - 4].length() as f32,
             6 => (self.qtz_mode + 1) as f32,
             7 => (self.midi_division + 1) as f32,
+            8 => f32::from(u8::from(self.running)),
+            9 => self.transpose_v,
             _ => f32::NAN,
         }
     }

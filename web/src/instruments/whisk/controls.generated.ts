@@ -48,6 +48,11 @@ export const SECTIONS: readonly SectionDef[] = [
     "id": "env",
     "label": "Envelopes",
     "row": 3
+  },
+  {
+    "id": "strip",
+    "label": "Sequencer Functions",
+    "row": 4
   }
 ];
 
@@ -1010,6 +1015,166 @@ export const CONTROLS: readonly ControlDef[] = [
       235.2,
       110.6
     ]
+  },
+  {
+    "id": "qtz_select",
+    "label": "QTZ Mode",
+    "section": "strip",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 0,
+    "max": 15,
+    "default": 2,
+    "levels": 16,
+    "value": {
+      "unit": "choice",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 15,
+      "choices": [
+        "Unquantized",
+        "Chromatic",
+        "Major",
+        "Pentatonic",
+        "Melodic Minor",
+        "Harmonic Minor",
+        "Diminished 6th",
+        "Whole Tone",
+        "Hirajoshi Pentatonic",
+        "7 Sus 4",
+        "Major 7th",
+        "Major 13th",
+        "Minor 7th",
+        "Minor 11th",
+        "Handpan",
+        "Quads"
+      ]
+    }
+  },
+  {
+    "id": "midi_division",
+    "label": "MIDI Division",
+    "section": "strip",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 0,
+    "max": 15,
+    "default": 11,
+    "levels": 16,
+    "value": {
+      "unit": "choice",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 15,
+      "choices": [
+        "1/1",
+        "1/2.",
+        "1/2",
+        "1/4.",
+        "1/2T",
+        "1/4",
+        "1/8.",
+        "1/4T",
+        "1/8",
+        "1/16.",
+        "1/8T",
+        "1/16",
+        "1/16T",
+        "1/32",
+        "1/32T",
+        "1/96"
+      ]
+    }
+  },
+  {
+    "id": "length_reset_1",
+    "label": "Length Reset 1",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "rotate_reset_1",
+    "label": "Rotate Reset 1",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "write_ahead_1",
+    "label": "Write Ahead 1",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "write_reset_1",
+    "label": "Write Reset 1",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "length_reset_2",
+    "label": "Length Reset 2",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "rotate_reset_2",
+    "label": "Rotate Reset 2",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "write_ahead_2",
+    "label": "Write Ahead 2",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "write_reset_2",
+    "label": "Write Reset 2",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "buffer_save",
+    "label": "Save Buffer",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "buffer_recall",
+    "label": "Recall Buffer",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
+  },
+  {
+    "id": "buffer_clear",
+    "label": "Clear Sequences",
+    "section": "strip",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false
   }
 ];
 

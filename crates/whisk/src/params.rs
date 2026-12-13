@@ -302,7 +302,7 @@ pub const PATCH_CONTROLS: [ControlInfo; 33] = [
 ];
 
 /// Global and performance controls, in controls.json order.
-pub const LIVE_CONTROLS: [ControlInfo; 12] = [
+pub const LIVE_CONTROLS: [ControlInfo; 14] = [
     ControlInfo {
         id: "trigger",
         kind: Kind::Button,
@@ -399,10 +399,38 @@ pub const LIVE_CONTROLS: [ControlInfo; 12] = [
         default: 0.0,
         levels: 0,
     },
+    ControlInfo {
+        id: "qtz_select",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 15.0,
+        default: 2.0,
+        levels: 16,
+    },
+    ControlInfo {
+        id: "midi_division",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 15.0,
+        default: 11.0,
+        levels: 16,
+    },
 ];
 
 /// Action ids (buttons), handled by the engine.
-pub const ACTION_IDS: [&str; 0] = [];
+pub const ACTION_IDS: [&str; 11] = [
+    "length_reset_1",
+    "rotate_reset_1",
+    "write_ahead_1",
+    "write_reset_1",
+    "length_reset_2",
+    "rotate_reset_2",
+    "write_ahead_2",
+    "write_reset_2",
+    "buffer_save",
+    "buffer_recall",
+    "buffer_clear",
+];
 
 /// Programmable (stored) controls. Defaults are controls.json's (the init patch).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -542,6 +570,10 @@ pub struct Live {
     pub bit_shift_2: f32,
     /// Bit Flip 2.
     pub bit_flip_2: f32,
+    /// QTZ Mode.
+    pub qtz_select: f32,
+    /// MIDI Division.
+    pub midi_division: f32,
 }
 
 impl Default for Live {
@@ -559,6 +591,8 @@ impl Default for Live {
             length_2: 0.0,
             bit_shift_2: 0.0,
             bit_flip_2: 0.0,
+            qtz_select: 2.0,
+            midi_division: 11.0,
         }
     }
 }
@@ -664,6 +698,28 @@ pub fn info(id: &str) -> Option<&'static ControlInfo> {
 pub enum SetResult {
     Patch,
     Live,
+    /// The `length_reset_1` action (handled by the engine).
+    LengthReset1,
+    /// The `rotate_reset_1` action (handled by the engine).
+    RotateReset1,
+    /// The `write_ahead_1` action (handled by the engine).
+    WriteAhead1,
+    /// The `write_reset_1` action (handled by the engine).
+    WriteReset1,
+    /// The `length_reset_2` action (handled by the engine).
+    LengthReset2,
+    /// The `rotate_reset_2` action (handled by the engine).
+    RotateReset2,
+    /// The `write_ahead_2` action (handled by the engine).
+    WriteAhead2,
+    /// The `write_reset_2` action (handled by the engine).
+    WriteReset2,
+    /// The `buffer_save` action (handled by the engine).
+    BufferSave,
+    /// The `buffer_recall` action (handled by the engine).
+    BufferRecall,
+    /// The `buffer_clear` action (handled by the engine).
+    BufferClear,
     Unknown,
 }
 
@@ -850,6 +906,25 @@ pub fn set(patch: &mut Patch, live: &mut Live, id: &str, v: f32) -> SetResult {
             live.bit_flip_2 = v.clamp(0.0, 1.0);
             SetResult::Live
         }
+        "qtz_select" => {
+            live.qtz_select = v.clamp(0.0, 15.0);
+            SetResult::Live
+        }
+        "midi_division" => {
+            live.midi_division = v.clamp(0.0, 15.0);
+            SetResult::Live
+        }
+        "length_reset_1" => SetResult::LengthReset1,
+        "rotate_reset_1" => SetResult::RotateReset1,
+        "write_ahead_1" => SetResult::WriteAhead1,
+        "write_reset_1" => SetResult::WriteReset1,
+        "length_reset_2" => SetResult::LengthReset2,
+        "rotate_reset_2" => SetResult::RotateReset2,
+        "write_ahead_2" => SetResult::WriteAhead2,
+        "write_reset_2" => SetResult::WriteReset2,
+        "buffer_save" => SetResult::BufferSave,
+        "buffer_recall" => SetResult::BufferRecall,
+        "buffer_clear" => SetResult::BufferClear,
         _ => SetResult::Unknown,
     }
 }
@@ -902,6 +977,8 @@ pub fn get(patch: &Patch, live: &Live, id: &str) -> Option<f32> {
         "length_2" => live.length_2,
         "bit_shift_2" => live.bit_shift_2,
         "bit_flip_2" => live.bit_flip_2,
+        "qtz_select" => live.qtz_select,
+        "midi_division" => live.midi_division,
         _ => return None,
     })
 }

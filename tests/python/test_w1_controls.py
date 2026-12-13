@@ -34,7 +34,8 @@ def test_every_knob_has_its_law():
     for c in DATA["controls"]:
         if c["kind"] == "knob":
             assert {"unit", "curve", "at_min", "at_max"} <= set(c["value"]), c["id"]
-            if c["id"] != "order":
+            # The sequencer strip's selectors are post-original (W5.2, D-140): no hardware law.
+            if c["id"] != "order" and c["section"] != "strip":
                 assert c["unverified"] and c["decision"] in ("D-116", "D-117"), c["id"]
     assert law("vco_freq") == ("Hz", "exp", 20, 5000)
     assert law("mod_vco_freq") == ("Hz", "exp", 0.05, 1300)
@@ -78,7 +79,9 @@ def test_jacks_have_spec_ranges_and_normals():
 def test_panel_positions_are_kept():
     """Positions, sizes, levers, sections and layout as in the preview form."""
     old = json.loads((ROOT / "tests" / "python" / "fixtures" / "whisk_preview_panel.json").read_text(encoding="utf-8"))
-    assert DATA["layout"] == old["layout"] and DATA["sections"] == old["sections"]
+    # W5.2 (D-140) added the post-original "strip" section after the original's.
+    hw = [s for s in DATA["sections"] if s["id"] != "strip"]
+    assert DATA["layout"] == old["layout"] and hw == old["sections"]
     keep = ("at", "size", "lever", "label", "label_hw", "section", "kind", "panel", "scope", "programmable")
     for o in old["controls"]:
         assert {k: o.get(k) for k in keep} == {k: BY[o["id"]].get(k) for k in keep}, o["id"]

@@ -3,9 +3,11 @@
 // panel (TRIGGER, RUN, RESET, ADVANCE, BUFFER, the bit buttons); audio start and status,
 // programs (with the sequencer state and the buffer, D-134) and settings. Computer keys
 // and MIDI notes trigger the envelopes while stopped and transpose the quantizer's root
-// (W3.7). Built from the kit like Colander's page.
+// (W3.7). Under the face, the sequencer strip: the original's button combos as controls
+// of their own (W5.2, D-140); RUN and the strip's selectors follow the engine. Built from
+// the kit like Colander's page.
 
-import { BITS, INDICATOR, WHISK } from "./instrument"; // registers the instrument: first
+import { BITS, follow, INDICATOR, WHISK } from "./instrument"; // registers the instrument: first
 import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
 import { ensureIsolation } from "../../kit/app/coi";
 import { ComputerKeyboard } from "../../kit/input/keyboard";
@@ -89,7 +91,12 @@ const runtime: AudioRuntime<Settings> = new AudioRuntime<Settings>({
     audioStatus.textContent = `Audio: ${labels[s]}${extra}${detail ? ` (${detail})` : ""}`;
     audioStatus.dataset.state = s;
   },
-  onIndicators: (v) => showLights(v[INDICATOR.seq1Lights], v[INDICATOR.seq2Lights]),
+  onIndicators: (v) => {
+    showLights(v[INDICATOR.seq1Lights], v[INDICATOR.seq2Lights]);
+    follow(v, panel);
+    headReadout.dataset.transpose = String(Math.round(v[INDICATOR.transpose] * 1200) / 100);
+    headReadout.dataset.running = String(v[INDICATOR.running]);
+  },
 });
 const router = new NoteRouter();
 const keyboard = new ComputerKeyboard(router);

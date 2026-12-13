@@ -260,3 +260,153 @@ fn a_trigger_press_between_two_frames_still_triggers() {
     }
     assert!(e.indicator(0) > 1.0, "EG1 {} V", e.indicator(0));
 }
+
+/// Both data blocks (sequencer state and buffer) and the QTZ / division indicators.
+fn state(e: &Engine) -> Vec<f32> {
+    let mut v = Vec::new();
+    for k in 0..Engine::DATA.len() {
+        let mut out = vec![0.0f32; Engine::data_len(k)];
+        e.data(k, &mut out);
+        v.extend(out);
+    }
+    v.push(e.indicator(6));
+    v.push(e.indicator(7));
+    v
+}
+
+/// An engine with some state to act on: bits flipped, rows shortened, rotated, offset.
+fn busy() -> Engine {
+    let mut e = engine();
+    for k in [
+        "bit_flip_1",
+        "advance",
+        "bit_flip_2",
+        "advance",
+        "bit_flip_1",
+    ] {
+        tap(&mut e, k);
+    }
+    tap(&mut e, "length_1");
+    tap(&mut e, "length_2");
+    tap(&mut e, "length_2");
+    tap(&mut e, "bit_shift_1");
+    tap(&mut e, "bit_shift_2");
+    e
+}
+
+#[test]
+fn the_sequencer_strip_does_what_the_combos_do() {
+    // W5.2 (D-140): each strip control leaves the engine as its combo [WM p.37] does.
+    let cases: &[(&str, &[&str], &str)] = &[
+        ("length_reset_1", &["length_1"], "reset"),
+        ("length_reset_2", &["length_2"], "reset"),
+        ("rotate_reset_1", &["bit_shift_1"], "reset"),
+        ("rotate_reset_2", &["bit_shift_2"], "reset"),
+        ("write_ahead_1", &["bit_shift_1"], "advance"),
+        ("write_ahead_2", &["bit_shift_2"], "advance"),
+        ("write_reset_1", &["bit_shift_1", "advance"], "reset"),
+        ("write_reset_2", &["bit_shift_2", "advance"], "reset"),
+    ];
+    for &(action, held, press) in cases {
+        let start = || {
+            let mut e = busy();
+            if action.starts_with("write_reset") {
+                combo(&mut e, &["bit_shift_1"], "advance");
+                combo(&mut e, &["bit_shift_2"], "advance");
+            }
+            e
+        };
+        let mut a = start();
+        let mut b = start();
+        a.set(action, 1.0);
+        frame(&mut a);
+        frame(&mut a);
+        combo(&mut b, held, press);
+        assert_eq!(state(&a), state(&b), "{action}");
+        assert_ne!(state(&a), state(&start()), "{action} changed nothing");
+    }
+    // The buffer: save, change, recall (the heads go to bit 1, as BUFFER's own recall
+    // does); clear.
+    let bits = |e: &Engine| [e.sequencers().rows[0].bits(), e.sequencers().rows[1].bits()];
+    let mut a = busy();
+    let mut b = busy();
+    a.set("buffer_save", 1.0);
+    frame(&mut a);
+    for _ in 0..48_000 {
+        b.set("buffer", 1.0);
+        frame(&mut b);
+    }
+    b.set("buffer", 0.0);
+    frame(&mut b);
+    assert_eq!(state(&a), state(&b), "save");
+    let saved = bits(&a);
+    tap(&mut a, "bit_flip_1");
+    assert_ne!(bits(&a), saved);
+    a.set("buffer_recall", 1.0);
+    frame(&mut a);
+    tap(&mut b, "bit_flip_1");
+    tap(&mut b, "buffer");
+    assert_eq!(bits(&a), saved);
+    assert_eq!(state(&a), state(&b), "recall");
+    a.set("buffer_clear", 1.0);
+    frame(&mut a);
+    assert_eq!(a.sequencers().rows[0].bits(), 0);
+    assert_eq!(a.sequencers().rows[1].bits(), 0);
+}
+
+#[test]
+fn the_qtz_and_division_selectors_set_the_mode_and_follow_the_combos() {
+    let mut e = engine();
+    e.set("qtz_select", 4.0);
+    frame(&mut e);
+    assert_eq!(e.indicator(6), 5.0); // 1-based: Melodic Minor
+    combo(&mut e, &["bit_shift_1"], "bit_flip_1");
+    assert_eq!(e.indicator(6), 6.0);
+    e.set("midi_division", 0.0);
+    frame(&mut e);
+    assert_eq!(e.indicator(7), 1.0);
+    assert_eq!(e.midi_ticks_per_step(), 96);
+    combo(&mut e, &["bit_shift_2"], "bit_flip_2");
+    assert_eq!(e.midi_ticks_per_step(), 72);
+    // Out-of-range values clamp.
+    e.set("qtz_select", 40.0);
+    frame(&mut e);
+    assert_eq!(e.indicator(6), 16.0);
+}
+
+#[test]
+fn the_running_and_transpose_indicators() {
+    let mut e = engine();
+    assert_eq!(e.indicator(8), 0.0);
+    e.midi_realtime(0xFA);
+    frame(&mut e);
+    assert_eq!(e.indicator(8), 1.0);
+    e.midi_realtime(0xFC);
+    frame(&mut e);
+    assert_eq!(e.indicator(8), 0.0);
+    <Engine as Instrument>::note_on(&mut e, 62, 100);
+    frame(&mut e);
+    assert!(
+        (e.indicator(9) - 2.0 / 12.0).abs() < 1e-6,
+        "{}",
+        e.indicator(9)
+    );
+}
+
+#[test]
+fn every_control_at_its_default_leaves_the_power_on_state() {
+    // A page sends every panel value when audio starts (W5.2): the defaults must not
+    // move the sequencer state (the QTZ selector's default is the power-on mode).
+    let mut e = engine();
+    frame(&mut e);
+    let before = state(&e);
+    for c in whisk::params::PATCH_CONTROLS
+        .iter()
+        .chain(&whisk::params::LIVE_CONTROLS)
+    {
+        e.set(c.id, c.default);
+    }
+    frame(&mut e);
+    frame(&mut e);
+    assert_eq!(state(&e), before);
+}

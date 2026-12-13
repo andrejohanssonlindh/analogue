@@ -259,7 +259,8 @@ button {
 /* Panels drawn to scale (D-077): as wide as the slot allows, and low enough that two
  * rows of slots fit the screen. */
 .rack .panel.placed .panel-face {
-  width: min(100%, calc((50vh - 145px) * var(--pw) / var(--ph)));
+  /* The strip of extras under a face (D-077) counts in its height (W5.2). */
+  width: min(100%, calc((50vh - 145px) * var(--pw) / (var(--ph) + var(--strip, 0))));
   margin: 0 auto;
 }
 
