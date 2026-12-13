@@ -209,44 +209,44 @@ inputs are not stated (UNVERIFIED).
 ## 5. UNVERIFIED list
 
 Every unknown, with the value Whisk will use. None is stated in the manual [WM] or the
-reviews [WS][WR]. Each row is settled by a DECISIONS entry to write in W1 (W1.1 voice, W1.2
-sequencer and MIDI).
+reviews [WS][WR]. Each row is settled, provisionally, by a DECISIONS entry: D-116 (voice,
+W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 
 | # | Item | Provisional value | Settled in |
 |---|---|---|---|
-| 1 | VCO FREQUENCY law | exponential, 20 Hz–5 kHz (7.97 oct), ~316 Hz at noon | DECISIONS entry to write in W1 (W1.1) |
-| 2 | MOD VCO FREQUENCY low end and law | exponential, 0.05 Hz–1.3 kHz (14.7 oct) | DECISIONS entry to write in W1 (W1.1) |
-| 3 | M VCO SYNC reset phase | triangle held at 0 V, rising, while the gate is high (threshold 2.5 V) | DECISIONS entry to write in W1 (W1.1) |
-| 4 | EG1 AMT depths (VCO, MOD VCO) | ±1 V/V (±8 octaves at full EG1), linear attenuverter, 0 at noon | DECISIONS entry to write in W1 (W1.1) |
-| 5 | SEQ AMT law below QTZ | linear 0..1 V/V; exactly 1 at full travel | DECISIONS entry to write in W1 (W1.1) |
-| 6 | Thru-zero FM depth | index 0..8 (deviation/carrier) at full, linear knob | DECISIONS entry to write in W1 (W1.1) |
-| 7 | Ring modulator | ideal product (a·b)/5 V, light soft clip at ±5 V | DECISIONS entry to write in W1 (W1.1) |
-| 8 | Noise tone law | tilt from −6 dB/oct (CCW) through white (noon) to +3 dB/oct (CW), 2.5 V RMS | DECISIONS entry to write in W1 (W1.1) |
-| 9 | Mixer gain and saturation | per-channel gain 0 / 1 / 4 at CCW / noon / CW (audio taper); tanh with a 5 V limit per channel and at the sum | DECISIONS entry to write in W1 (W1.1) |
-| 10 | Wavefolder transfer and fold range | smooth sine-like folder after a gain of 1 (FOLD 0) to 10 (FOLD 10 + CV), ~5 folds at full; clean below the first fold point | DECISIONS entry to write in W1 (W1.1) |
-| 11 | BIAS range | ±2.5 V into the folder at the knob ends | DECISIONS entry to write in W1 (W1.1) |
-| 12 | Fold CV scale (FOLD jack, EG1/CV AMT, SEQ1 AMT) | 1 V = 1 knob unit; attenuverter ±1 V/V | DECISIONS entry to write in W1 (W1.1) |
-| 13 | VCF CUTOFF law and CV scale | exponential 20 Hz–20 kHz; CV 1 V/oct; EG1/CV AMT ±1 V/V | DECISIONS entry to write in W1 (W1.1) |
-| 14 | VCF topology, maximum Q, nonlinearity | linear TPT state-variable, Q 0.5..20, tanh on the integrator inputs at 5 V; no self-oscillation | DECISIONS entry to write in W1 (W1.1) |
-| 15 | Band-pass gain and morph | BP normalized to unity peak; FILTER MODE a linear LP/BP crossfade | DECISIONS entry to write in W1 (W1.1) |
-| 16 | VCA response | linear; 8 V = unity; 0 V = off | DECISIONS entry to write in W1 (W1.1) |
-| 17 | BLEND law and CV scale | linear crossfade; ±5 V = full travel each way | DECISIONS entry to write in W1 (W1.1) |
-| 18 | U MIX 1 LVL law | linear 0..1 | DECISIONS entry to write in W1 (W1.1) |
-| 19 | Envelope curve, ends and retrigger | RC exponential, 10 ms–6 s (time to −60 dB) exponential knob; a trigger jumps to the peak from any level | DECISIONS entry to write in W1 (W1.1) |
-| 20 | EG TRIG MIX law and velocity | linear crossfade v1 = 1−m, v2 = m, summed and limited to 1 [WS]; velocity scales the peak only; a jack/button trigger has velocity 1 | DECISIONS entry to write in W1 (W1.1) |
-| 21 | Output level of the audio jack | 0.1 full scale per volt (as Kettle), DC-blocked at 5 Hz | DECISIONS entry to write in W1 (W1.1) |
-| 22 | Gate thresholds of the 0..+10 V inputs | high at ≥ 2.5 V, low at ≤ 1.0 V (Kettle's scheme) | DECISIONS entry to write in W1 (W1.2) |
-| 23 | TEMPO range and law | exponential 0.5–40 steps/s (30–2400 steps/min) | DECISIONS entry to write in W1 (W1.2) |
-| 24 | CLOCK and TRIG output widths | 5 ms pulses at +5 V | DECISIONS entry to write in W1 (W1.2) |
-| 25 | Random voltage distribution and resolution | uniform −5..+5 V, continuous (f32) | DECISIONS entry to write in W1 (W1.2) |
-| 26 | CORRUPT law between the stated points | value-change p = 0.25·(k/5) below noon, 0.25 + 0.25·(k−5)/5 above; flip p = 0 below noon, 0.5·(k−5)/5 above (k = 0..10) | DECISIONS entry to write in W1 (W1.2) |
-| 27 | Order of play-head read and write-head mutation within a clock | play head advances and reads first; the write head then flips/corrupts (heard on the next pass when the heads coincide) | DECISIONS entry to write in W1 (W1.2) |
-| 28 | BIT FLIP sampling | a press flips at once; while the button is held or the jack is high, one flip per clock at the write head | DECISIONS entry to write in W1 (W1.2) |
-| 29 | SEQ CV on an off bit | held at the last on bit's value | DECISIONS entry to write in W1 (W1.2) |
-| 30 | CV RANGE law | audio taper: gain 0 at CCW, 0.1 (±0.5 V, ~1 octave) at 9 o'clock, 1 at CW | DECISIONS entry to write in W1 (W1.2) |
-| 31 | Note sets of modes 7, 9, 15, 16; tie-breaking | Diminished 6th 0 2 4 5 7 8 9 11; Hirajoshi 0 2 3 7 8; Hang Drum 0 2 3 5 7 8 10 over a 5th-below root; Quads 0 3 6 9; ties round down | DECISIONS entry to write in W1 (W1.2) |
-| 32 | Unipolar CV out mapping | v_out = (v + 5 V)/2 | DECISIONS entry to write in W1 (W1.2) |
-| 33 | Chained length with LENGTH below 8 | chained sequence = SEQ1's length + SEQ2's length | DECISIONS entry to write in W1 (W1.2) |
-| 34 | BUFFER contents and clear state | saves the voltages too; clear sets mode 1 (Unquantized), all bits off, offsets 0 | DECISIONS entry to write in W1 (W1.2) |
-| 35 | MIDI clock division table and default | 16 entries of MIDI ticks per step: 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1; default 6 (16ths) | DECISIONS entry to write in W1 (W1.2) |
-| 36 | MIDI Note On transpose reference | note 60 = no transpose; semitone shift added to the root before quantizing; SEQ CV outs carry it | DECISIONS entry to write in W1 (W1.2) |
+| 1 | VCO FREQUENCY law | exponential, 20 Hz–5 kHz (7.97 oct), ~316 Hz at noon | D-116 |
+| 2 | MOD VCO FREQUENCY low end and law | exponential, 0.05 Hz–1.3 kHz (14.7 oct) | D-116 |
+| 3 | M VCO SYNC reset phase | triangle held at 0 V, rising, while the gate is high (threshold 2.5 V) | D-116 |
+| 4 | EG1 AMT depths (VCO, MOD VCO) | ±1 V/V (±8 octaves at full EG1), linear attenuverter, 0 at noon | D-116 |
+| 5 | SEQ AMT law below QTZ | linear 0..1 V/V; exactly 1 at full travel | D-116 |
+| 6 | Thru-zero FM depth | thru-zero; peak deviation 0..5 × the carrier at full, linear knob | D-116 |
+| 7 | Ring modulator | ideal product (a·b)/5 V, soft limit (knee 4.8 V, limit 5 V) | D-116 |
+| 8 | Noise tone law | tilt from −6 dB/oct (CCW) through white (noon) to +3 dB/oct (CW), 2.5 V RMS | D-116 |
+| 9 | Mixer gain and saturation | per-channel gain 0 / 1 / 4 at CCW / noon / CW (audio taper); soft limit per channel (knee 5 V, limit 6 V) and at the sum (knee 4.8 V, limit 5 V) | D-116 |
+| 10 | Wavefolder transfer and fold range | sine folder A·sin(g·(x + bias)/A), A = 12 V, gain g = 32^(fold/10), ~4.7 folds of a 5 V input at full; clean at FOLD 0 | D-116 |
+| 11 | BIAS range | ±2.5 V into the folder at the knob ends | D-116 |
+| 12 | Fold CV scale (FOLD jack, EG1/CV AMT, SEQ1 AMT) | 1 V = 1 knob unit; attenuverter ±1 V/V | D-116 |
+| 13 | VCF CUTOFF law and CV scale | exponential 20 Hz–20 kHz; CV 1 V/oct; EG1/CV AMT ±1 V/V | D-116 |
+| 14 | VCF topology, maximum Q, nonlinearity | linear TPT state-variable, Q 0.5..12 (exponential knob), tanh on the integrator inputs at 5 V; no self-oscillation | D-116 |
+| 15 | Band-pass gain and morph | BP normalized to unity peak; FILTER MODE a linear LP/BP crossfade | D-116 |
+| 16 | VCA response | linear; 8 V = unity; 0 V = off | D-116 |
+| 17 | BLEND law and CV scale | linear crossfade; ±5 V = full travel each way | D-116 |
+| 18 | U MIX 1 LVL law | linear 0..1 | D-116 |
+| 19 | Envelope curve, ends and retrigger | RC decay, zero attack, 10 ms–6 s (peak to 10 %) exponential knob; a trigger jumps to the peak from any level | D-116 |
+| 20 | EG TRIG MIX law and velocity | linear crossfade v1 = 1−m, v2 = m, summed and limited to 1 [WS]; velocity scales the peak only; a jack/button trigger has velocity 1 | D-116 |
+| 21 | Output level of the audio jack | 0.1 full scale per volt (as Kettle), DC-blocked at 5 Hz, soft limit above 0.9 | D-116 |
+| 22 | Gate thresholds of the 0..+10 V inputs | high at ≥ 2.5 V, low at ≤ 1.0 V (Kettle's scheme) | D-117 |
+| 23 | TEMPO range and law | exponential 0.5–40 steps/s (30–2400 steps/min) | D-117 |
+| 24 | CLOCK and TRIG output widths | 5 ms pulses at +5 V, half a period above 100 Hz | D-117 |
+| 25 | Random voltage distribution and resolution | uniform −5..+5 V, continuous (f32) | D-117 |
+| 26 | CORRUPT law between the stated points | value-change p = 0.05·k below noon, 0.25 + 0.05·(k−5) above; flip p = 0 below noon, 0.1·(k−5) above (k = 0..10) | D-117 |
+| 27 | Order of play-head read and write-head mutation within a clock | play head advances and reads first; the write head then flips/corrupts (heard on the next pass when the heads coincide) | D-117 |
+| 28 | BIT FLIP sampling | a press flips at once; while the button is held or the jack is high, one flip per clock at the write head | D-117 |
+| 29 | SEQ CV on an off bit | held at the last on bit's value | D-117 |
+| 30 | CV RANGE law | gain t^1.5 (t = knob/10): 0 at CCW, ~0.09 (±0.45 V, ~1 octave) at 9 o'clock, 1 at CW | D-117 |
+| 31 | Note sets of modes 7, 9, 15, 16; tie-breaking | Diminished 6th 0 2 4 5 7 8 9 11; Hirajoshi 0 2 3 7 8; Hang Drum 0 2 3 5 7 8 10 over a 5th-below root; Quads 0 3 6 9; ties round down | D-117 |
+| 32 | Unipolar CV out mapping | v_out = (v + 5 V)/2 | D-117 |
+| 33 | Chained length with LENGTH below 8 | chained sequence = SEQ1's length + SEQ2's length | D-117 |
+| 34 | BUFFER contents and clear state | saves the voltages too; clear sets mode 1 (Unquantized), all bits off, offsets 0 | D-117 |
+| 35 | MIDI clock division table and default | 16 entries of MIDI ticks per step: 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1; default 6 (16ths) | D-117 |
+| 36 | MIDI Note On transpose reference | note 60 = no transpose; semitone shift added to the root before quantizing; SEQ CV outs carry it; ignored in mode 1 | D-117 |

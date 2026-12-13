@@ -121,6 +121,8 @@ and golden-file regenerations need an entry here first.
 - D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
 - D-114 Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13)
 - D-115 Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13)
+- D-116 Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13)
+- D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
 
 ---
 
@@ -2415,3 +2417,49 @@ Choice and reason: the sheets, re-read from the drawings to about a quarter of a
 Options considered: with the attack lockout and the gate hold both on, a gate that rises during an attack started by a trigger either (a) is ignored entirely, so the envelope decays from the peak as the trigger alone would, or (b) is ignored as an edge (no restart) while its level still counts, so the envelope holds the peak from the attack's end while the gate stays high.
 Evidence: the manual says only that an EG in its attack does not restart on a new trigger or gate and that a gate holds at maximum while it lasts [CM p.23][CS]; nothing covers the overlap. dsp::ad_env does (b) (the gate's level is stored even when its edge is locked out); tests: ad_env a_gate_rising_in_a_triggers_attack_is_no_edge_but_holds_the_peak, colander tests/env.rs.
 Choice and reason: (b), provisional (SPEC §5 row 16, UNVERIFIED). A gate that is high when the attack ends is a gate in progress, and "holds at maximum while the gate lasts" then applies; (a) would make the result depend on which of two near-simultaneous edges came first. Raised by the C0 verifier.
+
+## D-116 Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13)
+Options considered: for each of SPEC §5 rows 1–21, the value drafted in the SPEC, the kit's existing model where the circuit is alike (Kettle's decay envelope, linear VCA, output stage), and an alternative where a manual fact rules the draft out (rows 9, 10) or a review points elsewhere (rows 6, 14).
+Evidence: no measurement of the original. Each row meets the manual facts listed with it. Rows 9 and 10 were computed on a 5 V, 100 Hz sine (THD to the 19th harmonic, Hann window): the draft's tanh with a 5 V limit gives 6.7 % THD and −1.8 dB at noon, against the manual's "clean and undistorted" sine at noon [WM p.20]; soft_limit per channel (knee 5 V, limit 6 V) then at the sum (knee 4.8 V, limit 5 V) gives 0.31 % and −0.014 dB, and 7 % / 23 % / 35 % at gains 1.2 / 2 / 4. A sine folder y = A·sin(g·x/A) at FOLD 0 gives 1.06 % at A = 10 V and 0.73 % at A = 12 V.
+Choice and reason, row by row:
+- 1 VCO FREQUENCY: exponential 20 Hz..5 kHz (7.97 octaves), 316 Hz at noon [WM p.12, p.25]; exponential because the pitch sum is 1 V/oct [WM p.39].
+- 2 MOD VCO FREQUENCY: exponential 0.05 Hz..1.3 kHz (14.7 octaves) [WM p.12, p.26]; 0.05 Hz (20 s) is an LFO rate [WR] and a range "much lower and wider" than the VCO's [WM p.17].
+- 3 M VCO SYNC: while the gate is high the triangle is held at 0 V, rising, so it restarts from 0 V upward on the falling gate; high at ≥ 2.5 V, low at ≤ 1 V (Kettle's thresholds on a 0..5 V input) [WM p.39].
+- 4 EG1 AMT at both VCOs: linear attenuverter, 0 at noon, ±1 V/V at the ends, so the 8 V EG1 moves the pitch ±8 octaves [WM p.25, p.26].
+- 5 SEQ AMT below QTZ: linear 0..1 V/V; exactly 1 at full travel, where the VCO follows the quantized sequence [WM p.25].
+- 6 thru-zero FM: linear knob, peak deviation 0..5 × the carrier frequency, the MOD VCO at ±5 V giving the full deviation. Above 1 the instantaneous frequency passes through zero and the phase runs backward (thru-zero), and the mean frequency stays at the carrier [WM p.19, p.26]. 5 rather than the drafted 8: deep enough to go far through zero, and the sidebands stay inside what 8x oversampling can band-limit at a 5 kHz carrier.
+- 7 ring modulator: the ideal product a·b/5 V (two ±5 V inputs give ±5 V), soft_limit knee 4.8 V, limit 5 V; the carriers cancel [WM p.19, p.27].
+- 8 NOISE TONE: a spectral tilt from −6 dB/oct (CCW) through white (noon) to +3 dB/oct (CW), linear in dB/oct over each half of the knob, the output normalized to 2.5 V RMS (10 Vpp-ish peaks at ±5 V, clamped) [WM p.19, p.28, p.40].
+- 9 mixer: per-channel gain 0 / 1 / 4 at CCW / noon / CW on an audio taper (gain = 4^((k−5)/5) above, (k/5)^2 below); each channel soft_limit(knee 5 V, limit 6 V), the sum soft_limit(knee 4.8 V, limit 5 V). A 5 V sine is clean at noon (0.31 % THD) and saturates above it [WM p.19, p.20, pp.27–28][WS]; the output stays within ±5 V [WM p.41]; it clips, never folds [WM p.29].
+- 10 wavefolder: y = A·sin(g·(x + bias)/A) with A = 12 V and g = 32^(fold/10), fold = FOLD knob + fold CV clamped to 0..10. Smooth at every point, no breakpoints [WM p.28]; at FOLD 0 a 5 V sine is clean (0.73 % THD) [WM p.29]; at full a 5 V input folds ~4.7 times. ADAA and oversampling in the implementation.
+- 11 BIAS: ±2.5 V added to the folder input at the knob ends, linear, 0 at noon; the manual's ±1 V figure lies inside it [WM p.21, p.29].
+- 12 fold CV: 1 V = 1 FOLD knob unit; EG1/CV AMT and SEQ1 AMT (fold) are linear attenuverters ±1 V/V [WM p.29, p.30, p.41].
+- 13 VCF CUTOFF: exponential 20 Hz..20 kHz [WM p.31]; CV 1 V/oct, positive raises [WM p.42]; EG1/CV AMT ±1 V/V (±8 octaves of EG1).
+- 14 VCF: linear TPT state-variable filter (2-pole, 12 dB/oct [WS]) with tanh on the integrator inputs at 5 V; Q 0.5..12 on an exponential knob, a +21.6 dB LP peak at the top, which rings long but always decays: "near self-oscillation" [WM p.31] and "possibly too restrained" [WS] rule out self-oscillation and a much higher Q. LP DC gain does not depend on Q [WM p.22, p.31][WS].
+- 15 FILTER MODE: BP normalized to unity gain at its peak (k·band); a linear crossfade LP → BP [WM p.23, p.31].
+- 16 VCAs: linear; 8 V = unity, 0 V = off, clamped to 0..8 V [WM p.24, p.41, p.42] (the kit's linear VCA).
+- 17 BLEND: a linear crossfade; the jack adds 0.1 of the travel per volt, so ±5 V moves the knob's noon to either end; the sum is clamped to the travel [WM p.12, p.32, p.40].
+- 18 U MIX 1 LVL: linear gain 0..1; U MIX 2 at unity [WM p.32, p.43].
+- 19 envelopes: RC decay (the kit's decay envelope) with zero attack; decay time (peak to 10 %) 10 ms..6 s on an exponential knob [WM p.34][WS]; a trigger jumps to the peak from any level.
+- 20 EG TRIG MIX: linear crossfade, SEQ1 velocity 1−m and SEQ2 velocity m (m = knob/10); coincident triggers add, limited to 1 [WM p.18][WS]; velocity scales the peak only; the TRIGGER button, the TRIGGER and EG2 TRIG jacks and MIDI notes have velocity 1 [WM p.45, p.47].
+- 21 output: 0.1 full scale per volt (the VCA jack's ±5 V reaches ±0.5 before VOLUME's headroom), DC-blocked at 5 Hz, soft limit above 0.9 (the Kettle output stage) [WM p.32, p.40].
+
+## D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
+Options considered: for each of SPEC §5 rows 22–36, the value drafted in the SPEC, the kit's existing behaviour where it applies (kit::gate thresholds, clock pulses, seeded streams), and the readings of the manual's text that differ.
+Evidence: no measurement of the original. Row 30 computed: on a 300° knob, 9 o'clock is 0.2 of the travel; gain t^1.5 gives 0.089 there (±0.45 V of the ±5 V store, 0.9 octave) and t^1.43 exactly 0.1.
+Choice and reason, row by row:
+- 22 gate inputs (0..+10 V): high at ≥ 2.5 V, re-armed at ≤ 1.0 V (kit::gate, as Kettle and Colander) [WM pp.43–45].
+- 23 TEMPO: exponential 0.5..40 steps/s (30..2400 steps/min): slow enough for drones, fast enough for audio-rate-like stutters; equal ratios per turn on one knob.
+- 24 CLOCK and TRIG outputs: 5 ms pulses at +5 V [WM p.45], shortened to half a period when the clock is faster than 100 Hz, so a pulse always has a low half.
+- 25 random voltages: uniform on −5..+5 V, continuous (f32), from the instrument's seeded stream [WM p.11, p.15, p.36].
+- 26 CORRUPT: piecewise linear through the manual's points, k = 0..10: value change p = 0.05·k below noon, 0.25 + 0.05·(k−5) above; bit flip p = 0 below noon, 0.1·(k−5) above [WM p.11, p.16, p.36].
+- 27 order within a clock: the play head advances and reads (CV, TRIG), then the write head flips or corrupts; with the heads together the change is heard on the next pass [WM p.11, p.58].
+- 28 BIT FLIP: a press flips the write-head bit at once, running or stopped [WM p.13, p.35]; while the button is held or the jack is high, one flip per clock at the write head, sampled on the clock edge [WM p.15, pp.43–44].
+- 29 SEQ CV on an off bit: holds the last on bit's value (a sample-and-hold read of on bits only), so an off bit is a rest, not a jump [WM p.11].
+- 30 CV RANGE: gain t^1.5 (t = knob/10): 0 at CCW, ~0.09 at 9 o'clock (an octave or so), 1 at CW (the full ±5 V, 10 octaves) [WM p.14, p.15].
+- 31 scale note sets: Diminished 6th 0 2 4 5 7 8 9 11; Hirajoshi 0 2 3 7 8; Hang Drum 0 2 3 5 7 8 10 over a root a 5th below (the common D-minor-pan layout, a 5th-below ding); Quads 0 3 6 9; a value halfway between two notes goes to the lower [WM p.16, p.38].
+- 32 unipolar CV out: v_out = (v + 5 V)/2, so the bipolar ±5 V span maps onto 0..+5 V with the order kept [WM p.46].
+- 33 chained length: SEQ1's LENGTH + SEQ2's LENGTH; the chained sequence plays SEQ1's bits then SEQ2's [WM p.18, p.35].
+- 34 BUFFER: saves the voltages with the bits (a reload "instantly" restores the pattern [WM p.17]); BUFFER + RESET clears to mode 1 (Unquantized), all bits off and both write-head offsets 0 [WM p.13, p.37].
+- 35 MIDI clock division: 16 entries of MIDI ticks per step, 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1 (whole notes to 24 steps per beat, straight and dotted/triplet values); default 6 (16ths) [WM p.37, p.47].
+- 36 MIDI Note On: note 60 = no transpose; the semitone offset is added to the scale's root before quantizing, so SEQ CV outs carry it; ignored in mode 1 (Unquantized) [WM p.47][WS].
