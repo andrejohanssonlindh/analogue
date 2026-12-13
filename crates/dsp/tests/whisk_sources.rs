@@ -132,6 +132,9 @@ fn a_five_volt_sine_passes_at_noon_and_distorts_above() {
     assert_eq!(MIX.gain(5.0), 1.0);
     assert_eq!(MIX.gain(0.0), 0.0);
     assert!((MIX.gain(10.0) - 4.0).abs() < 1e-6);
+    // D-116 row 9 as amended in W1.3: a square law over the whole knob, 4·(k/10)².
+    assert!((MIX.gain(2.5) - 0.25).abs() < 1e-6);
+    assert!((MIX.gain(7.5) - 2.25).abs() < 1e-6);
     let x = sine(100.0, 5.0);
     let thd = |knob: f32| {
         let g = MIX.gain(knob);

@@ -63,3 +63,52 @@ test("Skillet in the rack plays beside Kettle (S5.1a): a MIDI note on its channe
   await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
   await page.evaluate(() => (window as unknown as { rack: { midiIn: (d: number[]) => void } }).rack.midiIn([0x80, 48, 0]));
 });
+
+test("Colander in the rack (C5.5): PLAY sounds and moves its step lights; MIDI data lights its socket", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await page.goto("./rack/");
+  await page.evaluate(() => localStorage.setItem("rack.midi.v1", JSON.stringify(["off", "off", "5", "off"])));
+  await fillAll(page, ["kettle", "skillet", "colander", null]);
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  await page.evaluate(() => {
+    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.rack.ctx().createAnalyser();
+    a.fftSize = 2048;
+    w.rack.master().connect(a);
+    w.rackLevel = a;
+  });
+  const level = () =>
+    page.evaluate(() => {
+      const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+      const buf = new Float32Array(a.fftSize);
+      a.getFloatTimeDomainData(buf);
+      return Math.max(...buf.map(Math.abs));
+    });
+  type R = { rack: { slots: { synth?: unknown; panel: { set(id: string, v: number | boolean, notify?: boolean): void } }[]; midiIn: (d: number[]) => void } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).rack.slots[2]?.synth), { timeout: 10_000 }).toBe(true);
+  // The initial patch is silent (VOLUME down) and no rhythm drives a sequencer.
+  await page.evaluate(() => {
+    const p = (window as unknown as R).rack.slots[2].panel;
+    p.set("volume", 8, true);
+    p.set("eg", 1, true);
+    p.set("rhythm1_seq1", true, true);
+    p.set("seq1_assign_osc", true, true);
+  });
+  const s = slot(page, 2);
+  await s.locator('[data-control="play"]').click();
+  await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
+  const lit = () => s.locator(".seq1-lights .kit-led").evaluateAll((els) => els.findIndex((e) => e.classList.contains("on")));
+  const seen = new Set<number>();
+  for (let i = 0; i < 40 && seen.size < 2; i++) {
+    seen.add(await lit());
+    await page.waitForTimeout(50);
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(2);
+  await s.locator('[data-control="play"]').click();
+  // MIDI data for the slot (it listens on channel 5; a note on channel 1 is data all the same).
+  const socket = s.locator('[data-fixed-jack="in_midi"] .pb-light');
+  await page.evaluate(() => (window as unknown as R).rack.midiIn([0x90, 60, 100]));
+  expect(await socket.evaluate((el) => el.classList.contains("on"))).toBe(true);
+  await expect(socket).not.toHaveClass(/\bon\b/);
+});

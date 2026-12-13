@@ -131,6 +131,8 @@ function midiIn(data: Uint8Array | number[]): void {
   filled.forEach((m, i) => {
     const c = midiChoice[i];
     if (!playable(m) || c === "off") return;
+    // A slot's MIDI IN light shows any MIDI data reaching it, every channel (D-125).
+    if ("midiActivity" in m) m.midiActivity();
     handleMidi(m.router, d, c === "all" ? 0 : Number(c));
   });
 }

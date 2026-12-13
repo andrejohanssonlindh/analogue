@@ -5,7 +5,6 @@ SPEC §3's normals, the panel positions are those of the preview (V1 and later),
 is registered without an engine, and the generated files are current."""
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -78,8 +77,7 @@ def test_jacks_have_spec_ranges_and_normals():
 
 def test_panel_positions_are_kept():
     """Positions, sizes, levers, sections and layout as in the preview form."""
-    old = json.loads(subprocess.run(["git", "show", "a842c5c:spec/whisk/controls.json"], cwd=ROOT, check=True,
-                                    capture_output=True, encoding="utf-8").stdout)
+    old = json.loads((ROOT / "tests" / "python" / "fixtures" / "whisk_preview_panel.json").read_text(encoding="utf-8"))
     assert DATA["layout"] == old["layout"] and DATA["sections"] == old["sections"]
     keep = ("at", "size", "lever", "label", "label_hw", "section", "kind", "panel", "scope", "programmable")
     for o in old["controls"]:

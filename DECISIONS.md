@@ -121,7 +121,7 @@ and golden-file regenerations need an entry here first.
 - D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
 - D-114 Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13)
 - D-115 Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13)
-- D-116 Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13)
+- D-116 Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13; row 9 amended in W1.3)
 - D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
 - D-118 Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13)
 - D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
@@ -2435,11 +2435,11 @@ Choice and reason, row by row:
 - 3 M VCO SYNC: while the gate is high the triangle is held at 0 V, rising, so it restarts from 0 V upward on the falling gate; high at ≥ 2.5 V, low at ≤ 1 V (Kettle's thresholds on a 0..5 V input) [WM p.39].
 - 4 EG1 AMT at both VCOs: linear attenuverter, 0 at noon, ±1 V/V at the ends, so the 8 V EG1 moves the pitch ±8 octaves [WM p.25, p.26].
 - 5 SEQ AMT below QTZ: linear 0..1 V/V; exactly 1 at full travel, where the VCO follows the quantized sequence [WM p.25].
-- 6 thru-zero FM: linear knob, peak deviation 0..5 × the carrier frequency, the MOD VCO at ±5 V giving the full deviation. Above 1 the instantaneous frequency passes through zero and the phase runs backward (thru-zero), and the mean frequency stays at the carrier [WM p.19, p.26]. 5 rather than the drafted 8: deep enough to go far through zero, and the sidebands stay inside what 8x oversampling can band-limit at a 5 kHz carrier.
+- 6 thru-zero FM: linear knob, peak deviation 0..5 × the carrier frequency, the MOD VCO at ±5 V giving the full deviation. Above 1 the instantaneous frequency passes through zero and the phase runs backward (thru-zero), and the mean frequency stays at the carrier [WM p.19, p.26]. 5 rather than the drafted 8: deep enough to go far through zero, and the sidebands stay inside what 4x oversampling band-limits at a 5 kHz carrier (W2.1: aliases below −119 dBFS).
 - 7 ring modulator: the ideal product a·b/5 V (two ±5 V inputs give ±5 V), soft_limit knee 4.8 V, limit 5 V; the carriers cancel [WM p.19, p.27].
 - 8 NOISE TONE: a spectral tilt from −6 dB/oct (CCW) through white (noon) to +3 dB/oct (CW), linear in dB/oct over each half of the knob, the output normalized to 2.5 V RMS (10 Vpp-ish peaks at ±5 V, clamped) [WM p.19, p.28, p.40].
-- 9 mixer: per-channel gain 0 / 1 / 4 at CCW / noon / CW on a square law, gain = 4·(k/10)² over the whole knob (W1.3: the draft's 4^((k−5)/5) above noon differs by at most +0.5 dB, at 3 o'clock, and the square law is one kit curve; (k/5)² below noon is the same); each channel soft_limit(knee 5 V, limit 6 V), the sum soft_limit(knee 4.8 V, limit 5 V). A 5 V sine is clean at noon (0.31 % THD) and saturates above it [WM p.19, p.20, pp.27–28][WS]; the output stays within ±5 V [WM p.41]; it clips, never folds [WM p.29].
-- 10 wavefolder: y = A·sin(g·(x + bias)/A) with A = 12 V and g = 32^(fold/10), fold = FOLD knob + fold CV clamped to 0..10. Smooth at every point, no breakpoints [WM p.28]; at FOLD 0 a 5 V sine is clean (0.73 % THD) [WM p.29]; at full a 5 V input folds ~4.7 times. ADAA and oversampling in the implementation.
+- 9 mixer: per-channel gain 0 / 1 / 4 at CCW / noon / CW on a square law, gain = 4·(k/10)² over the whole knob (W1.3: the draft's 4^((k−5)/5) above noon differs by at most +1.0 dB, at k = 10/ln 4 ≈ 7.2 (+0.9 dB at 3 o'clock), and the square law is one kit curve; (k/5)² below noon is the same); each channel soft_limit(knee 5 V, limit 6 V), the sum soft_limit(knee 4.8 V, limit 5 V). A 5 V sine is clean at noon (0.31 % THD) and saturates above it [WM p.19, p.20, pp.27–28][WS]; the output stays within ±5 V [WM p.41]; it clips, never folds [WM p.29].
+- 10 wavefolder: y = A·sin(g·(x + bias)/A) with A = 12 V and g = 32^(fold/10), fold = FOLD knob + fold CV clamped to 0..10. Smooth at every point, no breakpoints [WM p.28]; at FOLD 0 a 5 V sine is clean (0.73 % THD) [WM p.29]; at full a 5 V input reaches g·x/A = 32·5/12 = 13.3 rad, four turning points of the sine per quarter cycle of the input. ADAA and oversampling in the implementation.
 - 11 BIAS: ±2.5 V added to the folder input at the knob ends, linear, 0 at noon; the manual's ±1 V figure lies inside it [WM p.21, p.29].
 - 12 fold CV: 1 V = 1 FOLD knob unit; EG1/CV AMT and SEQ1 AMT (fold) are linear attenuverters ±1 V/V [WM p.29, p.30, p.41].
 - 13 VCF CUTOFF: exponential 20 Hz..20 kHz [WM p.31]; CV 1 V/oct, positive raises [WM p.42]; EG1/CV AMT ±1 V/V (±8 octaves of EG1).
@@ -2492,6 +2492,7 @@ Choice and reason:
 - Settings: rhythm logic (CC 113 too), note priority (CC 91 too), MIDI transport on/off (SysEx on the original [CM p.43]), with MIDI channel and fine tune.
 - Gates across PLAY (C3.6 verifier): a key held when PLAY starts keeps its gate until released; a key pressed while running only transposes, and still gates nothing after STOP until the next key. Provisional; UNVERIFIED.
 
+Rack slots (C5.5): a Colander in the rack runs at these defaults; its settings live on the Colander page only.
 ## D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
 Options considered: run the voice at 2x above 100 kHz (twice the voice cost at rates where only the halfband's cut matters); a low-pass on the 1x output (kit `dsp::butter`, 4 biquads per host sample).
 Evidence: a resonant VCF-EG chirp (the loudest case of 150 random resonant patches) peaked +11.3 dB higher at 100,001 Hz than at 50,001 Hz; with the low-pass, +0.00 / +0.69 / +0.46 dB on three such chirps (crates/colander/tests/high_rate.rs), and at 192 kHz 0.051 against 0.25 at 96 kHz, whose halfband passes up to about 43 kHz.
@@ -2521,3 +2522,4 @@ Choice and reason: the data block, through the page's existing pattern poll: no 
 ## D-125 Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13)
 Options considered: the engine's flash on every note, CC and real-time byte (computer keys reach the same note path, so typing lit it; only the selected channel arrives); a flag on notes from MIDI; a light driven by the page from the raw MIDI input.
 Choice and reason: the page lights the socket for 60 ms on every incoming message, any channel, through the kit MidiInput's new `onActivity` (the SPEC: "an LED shows MIDI data" [CM p.36]); the engine's `midi` indicator, used by the rack slot, flashes only on CCs and real-time bytes. colander-page.spec: a computer key leaves it dark, a note on channel 5 lights it.
+C5.5: the rack slot lights its socket the same way, on any MIDI data the rack passes to the slot (a slot set to off receives none).

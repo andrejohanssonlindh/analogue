@@ -1,7 +1,9 @@
 // Colander in a rack slot (C5.1): its panel with the sequencers' step lights, patch bay
-// and programs, on the rack's shared audio context. The Colander page adds settings; in
-// the rack, computer keys and MIDI play notes (both oscillators while stopped, a
-// transpose while playing).
+// and programs, on the rack's shared audio context. The Colander page adds settings; a
+// slot runs at the engine's default settings (rhythm logic OR, last-note priority, no fine
+// tune, MIDI transport on; D-119). In the rack, computer keys and MIDI play notes (both
+// oscillators while stopped, a transpose while playing); the bay's MIDI IN light shows the
+// MIDI data the slot receives (D-125).
 
 import { COLANDER, INDICATOR } from "../instruments/colander/instrument";
 import { seqLights } from "../instruments/colander/lights";
@@ -86,13 +88,22 @@ export class ColanderModule implements SlotModule {
       this.lights[1].show(v[INDICATOR.seq2Step]);
       const playing = v[INDICATOR.playing] === 1;
       if (this.panel.get("play") !== playing) this.panel.set("play", playing);
-      this.bay.light("in_midi", v[INDICATOR.midi] === 1);
     };
     this.synth = s;
     this.router.attach(s);
   }
 
+  private midiLightOff = 0;
+
+  /** MIDI data reached this slot: light the MIDI IN socket for a moment. */
+  midiActivity(): void {
+    this.bay.light("in_midi", true);
+    window.clearTimeout(this.midiLightOff);
+    this.midiLightOff = window.setTimeout(() => this.bay.light("in_midi", false), 60);
+  }
+
   dispose(): void {
+    window.clearTimeout(this.midiLightOff);
     this.router.allOff("midi");
     this.router.attach(undefined);
     this.synth?.disconnect();

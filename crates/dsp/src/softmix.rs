@@ -1,5 +1,5 @@
-//! A saturating mixer: each channel's gain on an audio taper with unity at the knob's
-//! centre, a soft limit per channel, then a soft limit on the sum. Below the channel
+//! A saturating mixer: each channel's gain on a square law (unity at the knob's centre
+//! when the top gain is 4), a soft limit per channel, then a soft limit on the sum. Below the channel
 //! knee a signal passes untouched, so a full-level input at unity gain stays clean; above
 //! the centre the gain drives it into the limits (it clips, it never folds).
 
@@ -7,7 +7,7 @@ use crate::softsat::soft_limit;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SoftMix {
-    /// Gain at the top of the knob (unity at the centre, 0 at the bottom).
+    /// Gain at the top of the knob (0 at the bottom, a quarter of it at the centre).
     pub gain_max: f32,
     pub ch_knee: f32,
     pub ch_limit: f32,
@@ -32,16 +32,11 @@ impl SoftMix {
         }
     }
 
-    /// A level knob 0..10 as gain: (k/5)² below the centre, `gain_max`^((k−5)/5) above.
+    /// A level knob 0..10 as gain: `gain_max`·(k/10)², the kit's `squared` curve.
     #[inline]
     pub fn gain(&self, knob: f32) -> f32 {
-        let k = knob.clamp(0.0, 10.0);
-        if k <= 5.0 {
-            let t = k / 5.0;
-            t * t
-        } else {
-            libm::powf(self.gain_max, (k - 5.0) / 5.0)
-        }
+        let t = knob.clamp(0.0, 10.0) / 10.0;
+        self.gain_max * t * t
     }
 
     /// One channel at gain `g`.
