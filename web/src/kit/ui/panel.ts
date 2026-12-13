@@ -76,6 +76,10 @@ export class Panel {
   private readonly entries = new Map<string, Entry>();
   /** Second functions (`hold`) by their parameter id, with the button that owns each. */
   private readonly holds = new Map<string, { on: boolean; owner: string }>();
+  /** Second functions (S3.8): the page's flags on, and for a button id, an alt target or
+   * `flag:<name>`, the knobs to re-draw when it changes. */
+  private readonly flags = new Set<string>();
+  private readonly altDeps = new Map<string, string[]>();
   private readonly tip: Tip;
 
   constructor(private readonly opts: PanelOptions = {}) {
@@ -231,6 +235,34 @@ export class Panel {
     }
   }
 
+  /** A page flag for knobs' second functions (`alt` entries with `flag`, S3.8). */
+  setFlag(name: string, on: boolean): void {
+    if (this.flags.has(name) === on) return;
+    if (on) this.flags.add(name);
+    else this.flags.delete(name);
+    this.redrawAlts(`flag:${name}`);
+  }
+
+  /** The control a knob sets now: its first `alt` whose buttons are all held and whose
+   * flag is on, else itself. */
+  private active(c: ControlDef): ControlDef {
+    for (const a of c.alt ?? []) {
+      const held = (a.held ?? []).every((id) => Number(this.entries.get(id)?.value ?? 0) >= 0.5);
+      const flag = !a.flag || this.flags.has(a.flag);
+      const t = this.entries.get(a.id);
+      if (held && flag && t) return t.def;
+    }
+    return c;
+  }
+
+  private redrawAlts(key: string): void {
+    for (const id of this.altDeps.get(key) ?? []) {
+      const e = this.entries.get(id)!;
+      e.render();
+      this.tip.refresh(e.el, this.active(e.def));
+    }
+  }
+
   /** For readouts: another control's value, or false while it is not built yet. */
   private readonly peek = (id: string): Value => this.entries.get(id)?.value ?? false;
 
@@ -260,6 +292,7 @@ export class Panel {
     e.value = value;
     e.render();
     this.tip.refresh(e.el, e.def);
+    this.redrawAlts(id);
     // A switch that re-maps a knob (Lo Freq) changes that knob's readout (P11.8a).
     const dep = e.def.effect && this.entries.get(e.def.effect.target);
     if (dep) {
@@ -294,6 +327,13 @@ export class Panel {
     el.dataset.control = c.id;
     const e: Entry = { def: c, el, value: c.default ?? 0, render };
     this.entries.set(c.id, e);
+    for (const a of c.alt ?? []) {
+      for (const key of [a.id, ...(a.held ?? []), ...(a.flag ? [`flag:${a.flag}`] : [])]) {
+        const l = this.altDeps.get(key) ?? [];
+        if (!l.includes(c.id)) l.push(c.id);
+        this.altDeps.set(key, l);
+      }
+    }
     render();
     return e;
   }
@@ -305,27 +345,30 @@ export class Panel {
     el.setAttribute("aria-valuemin", String(c.min));
     el.setAttribute("aria-valuemax", String(c.max));
     if (vertical) el.setAttribute("aria-orientation", "vertical");
-    const span = c.max! - c.min!;
-    const step = span / (c.levels ? c.levels - 1 : 100);
-    const nudge = (d: number) => this.set(c.id, (this.get(c.id) as number) + d, true);
-    const reset = () => this.set(c.id, c.default as number, true);
+    // The control the gestures set: the knob's own, or a second function (S3.8).
+    const t = () => this.active(c);
+    const spanOf = () => t().max! - t().min!;
+    const stepOf = () => spanOf() / (t().levels ? t().levels! - 1 : 100);
+    const nudge = (d: number) => this.set(t().id, (this.get(t().id) as number) + d, true);
+    const reset = () => this.set(t().id, t().default as number, true);
 
     // Keyboard: arrows one stored step, Shift+arrows and PageUp/PageDown ten, Home/End.
     el.addEventListener("keydown", (ev) => {
       const big = ev.shiftKey ? 10 : 1;
+      const step = stepOf();
       if (ev.key === "ArrowUp" || ev.key === "ArrowRight") nudge(step * big);
       else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") nudge(-step * big);
       else if (ev.key === "PageUp") nudge(step * 10);
       else if (ev.key === "PageDown") nudge(-step * 10);
-      else if (ev.key === "Home") this.set(c.id, c.min!, true);
-      else if (ev.key === "End") this.set(c.id, c.max!, true);
+      else if (ev.key === "Home") this.set(t().id, t().min!, true);
+      else if (ev.key === "End") this.set(t().id, t().max!, true);
       else return;
       ev.preventDefault();
     });
     // Mouse wheel: two stored steps per notch, one with Shift.
     el.addEventListener("wheel", (ev) => {
       ev.preventDefault();
-      nudge(-Math.sign(ev.deltaY) * step * (ev.shiftKey ? 1 : 2));
+      nudge(-Math.sign(ev.deltaY) * stepOf() * (ev.shiftKey ? 1 : 2));
     }, { passive: false });
     if (tapReset) el.addEventListener("dblclick", reset);
 
@@ -348,7 +391,7 @@ export class Panel {
         el.focus({ preventScroll: true });
       }
       pointers.set(ev.pointerId, ev.clientY);
-      this.tip.show(el, c, true);
+      this.tip.show(el, t(), true);
       ev.preventDefault();
     });
     el.addEventListener("pointermove", (ev) => {
@@ -359,8 +402,8 @@ export class Panel {
       const dy = last - ev.clientY;
       moved += Math.abs(dy);
       const fine = ev.shiftKey || pointers.size >= 2 ? 0.1 : 1;
-      nudge((dy / DRAG_PX) * span * fine);
-      this.tip.show(el, c, true);
+      nudge((dy / DRAG_PX) * spanOf() * fine);
+      this.tip.show(el, t(), true);
     });
     const up = (ev: PointerEvent) => {
       if (!pointers.delete(ev.pointerId)) return;
@@ -382,10 +425,10 @@ export class Panel {
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("pointerenter", (ev) => {
-      if (ev.pointerType === "mouse") this.tip.show(el, c, false);
+      if (ev.pointerType === "mouse") this.tip.show(el, t(), false);
     });
     el.addEventListener("pointerleave", () => this.tip.left(el));
-    el.addEventListener("focus", () => this.tip.show(el, c, false));
+    el.addEventListener("focus", () => this.tip.show(el, t(), false));
     el.addEventListener("blur", () => this.tip.blurred(el));
   }
 
@@ -404,19 +447,33 @@ export class Panel {
             <path class="knob-track"/><path class="knob-arc"/>
             <line class="knob-pointer" x1="24" y1="24" x2="24" y2="11"/></svg>
           <span class="ctl-label"></span><span class="ctl-value"></span>`;
-    el.querySelector(".ctl-label")!.textContent = c.label;
+    const name = el.querySelector(".ctl-label")!;
+    name.textContent = c.label;
     const arc = el.querySelector(".knob-arc");
     el.querySelector(".knob-track")?.setAttribute("d", arcPath(0, 1));
     const pointer = el.querySelector(".knob-pointer, .knob-turn")!;
     const readout = el.querySelector(".ctl-value")!;
     this.continuous(el, c, label, false);
     this.register(c, el, () => {
-      const v = this.get(c.id) as number;
-      const t = (v - c.min!) / (c.max! - c.min!);
-      arc?.setAttribute("d", arcPath(c.min! < 0 ? 0.5 : 0, t));
+      // A second function shows its own name, value and range (S3.8).
+      const a = this.active(c);
+      if (c.alt) {
+        name.textContent = a.label;
+        // A placed panel draws the printed legend: the second function's name instead.
+        if (name.hasAttribute("data-legend")) name.setAttribute("data-legend", a === c ? (c.legend ?? c.label) : a.label);
+        el.classList.toggle("alt", a !== c);
+        if (a !== c) el.dataset.alt = a.id;
+        else delete el.dataset.alt;
+        el.setAttribute("aria-label", `${label} ${a.label}`);
+        el.setAttribute("aria-valuemin", String(a.min));
+        el.setAttribute("aria-valuemax", String(a.max));
+      }
+      const v = this.get(a.id) as number;
+      const t = (v - a.min!) / (a.max! - a.min!);
+      arc?.setAttribute("d", arcPath(a.min! < 0 ? 0.5 : 0, t));
       pointer.setAttribute("transform", `rotate(${-SWEEP / 2 + t * SWEEP} 24 24)`);
       el.setAttribute("aria-valuenow", String(v));
-      const text = this.text(c, v);
+      const text = this.text(a, v);
       el.setAttribute("aria-valuetext", text);
       readout.textContent = text;
     });

@@ -61,6 +61,8 @@ pub struct Editor {
     pub page_held: bool,
     /// SHIFT + SET END was pressed: the next SHIFT + step sets the end.
     pub setting_end: bool,
+    /// The save function's destination location (0..64), while it is on [SM p.38].
+    pub saving: Option<usize>,
 }
 
 impl Editor {

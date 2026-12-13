@@ -57,6 +57,10 @@ export interface ControlDef {
   /** A second function on a long press (or Shift+Enter): toggles the live parameter `id`
    * (named `label` in announcements). */
   hold?: { id: string; label: string };
+  /** Second functions of a knob (S3.8): while every button in `held` is held and the
+   * page's `flag` (Panel.setFlag) is on, the knob shows and sets control `id`; the first
+   * entry that applies wins. */
+  alt?: { id: string; held?: string[]; flag?: string }[];
 }
 
 /** A named block of numbers saved with a patch (controls.json `data`, format v3, J5). */

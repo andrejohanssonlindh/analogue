@@ -104,6 +104,7 @@ and golden-file regenerations need an entry here first.
 - D-096 Skillet transport details: transpose timing, RESET while stopped, live mute, pattern change point (S3.5, 2026-12-13)
 - D-097 Skillet KB-mode editing: new steps, black keys, arrows, editing knobs as controls (S3.6, 2026-12-13)
 - D-098 Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13)
+- D-099 Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13)
 
 ---
 
@@ -2281,3 +2282,8 @@ Choice and reason: a new step, so re-recording over an old pattern does not leav
 Options considered: KB rotating left or right; while a step is edited, step buttons as keys or still as on/off toggles.
 Evidence: [SM p.35] "Press the (KB) button three times ... the Rests have moved", the direction unstated; [SM p.34] the edited step's note comes from "the G key (located above Step LED 5)", so the buttons are keys while editing. crates/skillet/tests/step_mode.rs replays p.33–36: end 8, rests 5 and 8, G (note 55) tied on 2, glide on 3, accents 1/4/7, ratchet 2 on 6; KB ×3 moves the rests to 2 and 5, STEP ×3 back.
 Choice and reason: KB is the left arrow, so it rotates left. Keys while editing, as the tutorial does. SPEC §5 row 41.
+
+## D-099 Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13)
+Options considered: (1) SHIFT + RUN/STOP records on press (D-097) or on a release under one second; (2) the shifted knob functions as one widget whose function follows the held buttons (`alt`), or as separate widgets only; chasing the hardware knob's position after SHIFT is released, or not.
+Evidence: [SM p.24] SHIFT + REC records; [SM p.38] the same buttons held "for about a second" save; [SM p.20–21] SHIFT, KB and STEP give TEMPO and GLIDE their second functions, and the hardware knob chases after the release. crates/skillet/tests/memory_panel.rs: held 0.5 s records, 1.05 s opens the save function; destinations by arrows, SHIFT + step and BANK + step; cancel saves nothing; the sequencer keeps running through a save; manual, auto and write-protect modes; restore and initialize. web/tests/knob-alt.spec.ts: SHIFT held shows Swing on the TEMPO knob and sets it, release gives Tempo back unchanged; KB held shows 1/16; the `editing` flag gives the step glide.
+Choice and reason: (1) on release, so a save never stops the sequencer or starts a recording; this revises D-097's "on press". (2) one widget with `alt`, as on the panel; the widget always shows the value of the function it sets, so there is nothing to chase (a browser knob has no physical position to disagree with). The separate widgets stay in the Shift functions section for direct access. KB or STEP held gives the clock division over its whole list of 24, not the eight of one family: the readout names the value. SPEC §5 row 42.

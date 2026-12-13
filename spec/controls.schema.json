@@ -124,6 +124,21 @@
         "label": {"type": "string", "minLength": 1}
       }
     },
+    "alt": {
+      "description": "Second functions of a knob (S3.8): while every button in `held` is held and the page's `flag` (if given) is on, the knob shows and sets control `id`; the first entry that applies wins.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "held": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "minItems": 1},
+          "flag": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}
+        }
+      }
+    },
     "control": {
       "type": "object",
       "required": ["id", "label", "label_hw", "section", "kind", "scope", "programmable",
@@ -139,6 +154,7 @@
         "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
         "button": {"$ref": "#/$defs/button"},
         "hold": {"$ref": "#/$defs/hold"},
+        "alt": {"$ref": "#/$defs/alt"},
         "section": {"type": "string"},
         "kind": {"enum": ["knob", "switch", "wheel", "button", "pedal"]},
         "scope": {"enum": ["patch", "global", "performance", "action", "extended"]},

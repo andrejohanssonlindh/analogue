@@ -279,6 +279,30 @@ export const CONTROLS: readonly ControlDef[] = [
     "at": [
       23.9,
       47.1
+    ],
+    "alt": [
+      {
+        "id": "live_ratchet",
+        "held": [
+          "shift"
+        ]
+      },
+      {
+        "id": "swing_interval",
+        "held": [
+          "kb"
+        ]
+      },
+      {
+        "id": "swing_interval",
+        "held": [
+          "step"
+        ]
+      },
+      {
+        "id": "step_glide",
+        "flag": "editing"
+      }
     ]
   },
   {
@@ -422,6 +446,30 @@ export const CONTROLS: readonly ControlDef[] = [
     "at": [
       42.9,
       76.2
+    ],
+    "alt": [
+      {
+        "id": "swing_amount",
+        "held": [
+          "shift"
+        ]
+      },
+      {
+        "id": "clock_division",
+        "held": [
+          "kb"
+        ]
+      },
+      {
+        "id": "clock_division",
+        "held": [
+          "step"
+        ]
+      },
+      {
+        "id": "step_gate",
+        "flag": "editing"
+      }
     ]
   },
   {

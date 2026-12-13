@@ -205,6 +205,18 @@ pub struct Engine {
     key_notes: [Option<u8>; 13],
     audition: bool,
     arrow_combo: bool,
+    /// SHIFT + RUN/STOP: host samples left until the save function; the save mode (setup
+    /// page 6) [SM p.38].
+    save_hold: Option<u32>,
+    save_mode: SaveMode,
+}
+
+/// Save modes [SM p.38].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveMode {
+    Manual,
+    Auto,
+    WriteProtect,
 }
 
 impl Engine {
@@ -281,6 +293,8 @@ impl Engine {
             key_notes: [None; 13],
             audition: false,
             arrow_combo: false,
+            save_hold: None,
+            save_mode: SaveMode::Manual,
         };
         e.apply_patch();
         e
@@ -369,6 +383,7 @@ impl Engine {
             }
             // Setting the division also resets the swing interval [SM p.22].
             "clock_division" => {
+                self.arrow_combo = true;
                 pat.division = self.live.clock_division as u8;
                 pat.swing_interval = pat.division;
                 self.live.swing_interval = self.live.clock_division;
@@ -417,7 +432,10 @@ impl Engine {
             "live_ratchet" if shift => {
                 self.seq.live_ratchet = Some(libm::roundf(self.live.live_ratchet) as u8);
             }
-            "swing_interval" => pat.swing_interval = self.live.swing_interval as u8,
+            "swing_interval" => {
+                pat.swing_interval = self.live.swing_interval as u8;
+                self.arrow_combo = true; // KB / STEP held for it: no octave on release
+            }
             "swing_amount" => pat.swing = self.live.swing_amount / 100.0,
             // On an external clock TEMPO is a divider over the straight note values (row
             // 37).
@@ -452,15 +470,68 @@ impl Engine {
             "page_25_32" => Some(3),
             _ => None,
         };
+        let held_pattern = self.live.pattern_bank >= 0.5;
+        if self.editor.saving.is_some() {
+            return self.save_button(id, down, shift, held_pattern, step_k);
+        }
         match id {
-            "run_stop" if down && shift && mode == PanelMode::Kb => {
-                // SHIFT + REC: the record function, with the clock paused [SM p.24].
-                if self.seq.running() {
-                    self.seq.run(false, &self.memory.active, &mut self.actions);
-                }
-                self.editor.start_recording();
+            // SHIFT + RUN/STOP: held a second, the save function (in `process`); let go
+            // sooner in KB mode, the record function (D-099) [SM p.24][SM p.38].
+            "run_stop" if down && shift => {
+                self.save_hold = Some(self.fs as u32);
                 true
             }
+            "run_stop" if !down && self.save_hold.take().is_some() => {
+                if mode == PanelMode::Kb {
+                    // SHIFT + REC: record, with the clock paused [SM p.24].
+                    if self.seq.running() {
+                        self.seq.run(false, &self.memory.active, &mut self.actions);
+                    }
+                    self.editor.start_recording();
+                }
+                true
+            }
+            // PATTERN (+ SHIFT) held: the step buttons and arrows select a pattern (bank)
+            // [SM p.37].
+            _ if held_pattern && (step_k.is_some() || id == "kb" || id == "step") => {
+                if down {
+                    let loc = self.memory.location();
+                    let (bank, pat) = (loc / 8, loc % 8);
+                    let pick = |cur: usize| match step_k {
+                        Some(k) => k.clamp(1, 8) - 1,
+                        None if id == "kb" => cur.saturating_sub(1),
+                        None => (cur + 1).min(7),
+                    };
+                    let loc = if shift {
+                        pick(bank) * 8 + pat
+                    } else {
+                        bank * 8 + pick(pat)
+                    };
+                    self.select_pattern(loc);
+                    self.arrow_combo |= id == "kb" || id == "step";
+                } else if (id == "kb" || id == "step") && !kb && !st {
+                    self.arrow_combo = false;
+                }
+                true
+            }
+            // PATTERN + RESET restores; SHIFT + RESET + PATTERN initializes [SM p.39].
+            "pattern_bank" | "reset_accent"
+                if down
+                    && (if id == "pattern_bank" {
+                        self.live.reset_accent >= 0.5
+                    } else {
+                        held_pattern
+                    }) =>
+            {
+                if shift {
+                    self.memory.active.initialize();
+                } else {
+                    self.memory.restore();
+                }
+                self.sync_timing();
+                true
+            }
+            "pattern_bank" => true,
             "run_stop" if down && self.editor.recording => {
                 self.editor.stop_recording(); // RUN/STOP ends recording [SM p.28]
                 true
@@ -469,14 +540,11 @@ impl Engine {
                 if down {
                     if shift {
                         // SHIFT + KB / STEP: the mode [SM p.24][SM p.37].
-                        self.editor.mode = if id == "kb" {
+                        self.editor.set_mode(if id == "kb" {
                             PanelMode::Kb
                         } else {
                             PanelMode::Step
-                        };
-                        if self.editor.mode == PanelMode::Step {
-                            self.editor.stop_recording();
-                        }
+                        });
                         self.arrow_combo = true;
                     } else if kb && st {
                         self.arrow_combo = true; // both held: a combination follows
@@ -574,6 +642,78 @@ impl Engine {
         }
     }
 
+    /// The buttons while the save function is on: arrows and SHIFT + step choose the
+    /// pattern, BANK (PATTERN) held with them the bank; SHIFT + RUN/STOP saves, RUN/STOP
+    /// cancels [SM p.31][SM p.38].
+    fn save_button(
+        &mut self,
+        id: &str,
+        down: bool,
+        shift: bool,
+        bank: bool,
+        step_k: Option<usize>,
+    ) -> bool {
+        let Some(dest) = self.editor.saving else {
+            return false;
+        };
+        let (b, pat) = (dest / 8, dest % 8);
+        let pick = |cur: usize, d: Option<bool>| match (step_k, d) {
+            (Some(k), _) => k.clamp(1, 8) - 1,
+            (None, Some(true)) => (cur + 1).min(7),
+            (None, _) => cur.saturating_sub(1),
+        };
+        match id {
+            "run_stop" if down => {
+                if shift && self.save_mode != SaveMode::WriteProtect {
+                    self.memory.save(dest);
+                }
+                self.editor.saving = None;
+            }
+            "kb" | "step" if down => {
+                let d = Some(id == "step");
+                self.editor.saving = Some(if bank {
+                    pick(b, d) * 8 + pat
+                } else {
+                    b * 8 + pick(pat, d)
+                });
+            }
+            _ if down && step_k.is_some() && (bank || shift) => {
+                self.editor.saving = Some(if bank {
+                    pick(b, None) * 8 + pat
+                } else {
+                    b * 8 + pick(pat, None)
+                });
+            }
+            _ => {}
+        }
+        true
+    }
+
+    /// The one-second SHIFT + RUN/STOP hold: the save function begins with the current
+    /// location as the destination; recording ends [SM p.38].
+    fn save_timer(&mut self, n: usize) {
+        let Some(left) = self.save_hold else {
+            return;
+        };
+        if self.live.run_stop < 0.5 {
+            self.save_hold = None;
+        } else if left as usize <= n {
+            self.save_hold = None;
+            self.editor.stop_recording();
+            self.editor.saving = Some(self.memory.location());
+        } else {
+            self.save_hold = Some(left - n as u32);
+        }
+    }
+
+    /// The live timing controls follow the active pattern's.
+    fn sync_timing(&mut self) {
+        let p = &self.memory.active;
+        self.live.clock_division = f32::from(p.division);
+        self.live.swing_interval = f32::from(p.swing_interval);
+        self.live.swing_amount = p.swing * 100.0;
+    }
+
     /// One of the 13 keys (`semi` above the octave's low C; `slot` 0..13 remembers the
     /// note sent).
     fn key(&mut self, semi: u8, slot: usize, down: bool) {
@@ -654,6 +794,10 @@ impl Engine {
     /// and swing stay as they were [SM p.38][SM p.62].
     fn take_pattern(&mut self, loc: usize) {
         let old = self.memory.active;
+        // Auto save: the changes become permanent when the pattern changes [SM p.38].
+        if self.save_mode == SaveMode::Auto {
+            self.memory.save(self.memory.location());
+        }
         self.memory.select(loc);
         let p = &mut self.memory.active;
         if !self.load_timing {
@@ -661,9 +805,7 @@ impl Engine {
             p.swing = old.swing;
             p.swing_interval = old.swing_interval;
         }
-        self.live.clock_division = f32::from(p.division);
-        self.live.swing_interval = f32::from(p.swing_interval);
-        self.live.swing_amount = p.swing * 100.0;
+        self.sync_timing();
     }
 
     /// Live transpose, volts (0 until a key or MIDI note transposes) [SM p.30][SM p.43].
@@ -1005,6 +1147,7 @@ impl Engine {
         let mut buf = [0.0f32; 4];
         let mut o = [0.0f32; 1];
         let os = self.os;
+        self.save_timer(out.len());
         for x in out.iter_mut() {
             self.transport_jacks();
             let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
@@ -1042,7 +1185,8 @@ impl kit::Instrument for Engine {
     /// on/off, default on); the TEMPO jack's mode (0 CV, 1 Single Clock Advance (default),
     /// 2 Analog Clock, 3 Step Address), clock input PPQN (1–14, 24, 48; default 4) and
     /// 0..+5 V range (default off); delay pattern change and load saved timing (page 8,
-    /// default on) [SM p.56][SM p.60–62].
+    /// default on); save mode (page 6: 0 manual (default), 1 auto, 2 write protect)
+    /// [SM p.38][SM p.56][SM p.60–62].
     const SETTINGS: &'static [&'static str] = &[
         "midi_channel",
         "follow_midi_clock",
@@ -1052,9 +1196,11 @@ impl kit::Instrument for Engine {
         "tempo_jack_unipolar",
         "delay_pattern_change",
         "load_saved_timing",
+        "save_mode",
     ];
-    /// `gate` (0/1), `kb_v` (the KB output) and `eg_v` (the EG output).
-    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v"];
+    /// `gate` (0/1), `kb_v` (the KB output), `eg_v` (the EG output) and `editing` (1 while
+    /// a step is edited: TEMPO and GLIDE set its gate and glide, S3.8).
+    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v", "editing"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -1175,6 +1321,13 @@ impl kit::Instrument for Engine {
         if let Some(c) = ok(7) {
             self.load_timing = c >= 0.5;
         }
+        if let Some(c) = ok(8) {
+            self.save_mode = match libm::roundf(c.clamp(0.0, 2.0)) as u8 {
+                0 => SaveMode::Manual,
+                1 => SaveMode::Auto,
+                _ => SaveMode::WriteProtect,
+            };
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
@@ -1187,6 +1340,7 @@ impl kit::Instrument for Engine {
             5 => f32::from(u8::from(self.tempo_unipolar)),
             6 => f32::from(u8::from(self.delay_change)),
             7 => f32::from(u8::from(self.load_timing)),
+            8 => self.save_mode as u8 as f32,
             _ => f32::NAN,
         }
     }
@@ -1197,12 +1351,13 @@ impl kit::Instrument for Engine {
             1 | 2 | 5 | 6 | 7 => Some((0.0, 1.0)),
             3 => Some((0.0, 3.0)),
             4 => Some((1.0, 48.0)),
+            8 => Some((0.0, 2.0)),
             _ => None,
         }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k < 8).then_some(1.0)
+        (k < 9).then_some(1.0)
     }
 
     fn midi_realtime(&mut self, status: u8) {
@@ -1242,6 +1397,7 @@ impl kit::Instrument for Engine {
             0 => f32::from(u8::from(self.gate())),
             1 => self.outs[jacks::OUT_KB],
             2 => self.eg.level(),
+            3 => f32::from(u8::from(self.editor.cursor.is_some())),
             _ => f32::NAN,
         }
     }

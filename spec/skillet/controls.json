@@ -423,7 +423,31 @@
       ],
       "unverified": true,
       "decision": "D-083",
-      "notes": "Glide time for keyboard, MIDI and sequencer notes (p.18). SHIFT + GLIDE sets ratchets; KB and/or STEP + GLIDE sets the swing interval (p.20, p.22). Default from the manual's default-settings drawing (p.10): min."
+      "notes": "Glide time for keyboard, MIDI and sequencer notes (p.18). SHIFT + GLIDE sets ratchets; KB and/or STEP + GLIDE sets the swing interval (p.20, p.22). Default from the manual's default-settings drawing (p.10): min.",
+      "alt": [
+        {
+          "id": "live_ratchet",
+          "held": [
+            "shift"
+          ]
+        },
+        {
+          "id": "swing_interval",
+          "held": [
+            "kb"
+          ]
+        },
+        {
+          "id": "swing_interval",
+          "held": [
+            "step"
+          ]
+        },
+        {
+          "id": "step_glide",
+          "flag": "editing"
+        }
+      ]
     },
     {
       "id": "vco_mod_eg",
@@ -650,7 +674,31 @@
       ],
       "unverified": true,
       "decision": "D-084",
-      "notes": "Internal clock 20-300 BPM (p.55); sets a step's gate length while editing (p.19); SHIFT + TEMPO sets swing amount, printed (SWING) (p.20, p.29); KB and/or STEP + TEMPO sets clock division (p.55). Default from the manual's default-settings drawing (p.10): about 7.5 (pointer read from the drawing)."
+      "notes": "Internal clock 20-300 BPM (p.55); sets a step's gate length while editing (p.19); SHIFT + TEMPO sets swing amount, printed (SWING) (p.20, p.29); KB and/or STEP + TEMPO sets clock division (p.55). Default from the manual's default-settings drawing (p.10): about 7.5 (pointer read from the drawing).",
+      "alt": [
+        {
+          "id": "swing_amount",
+          "held": [
+            "shift"
+          ]
+        },
+        {
+          "id": "clock_division",
+          "held": [
+            "kb"
+          ]
+        },
+        {
+          "id": "clock_division",
+          "held": [
+            "step"
+          ]
+        },
+        {
+          "id": "step_gate",
+          "flag": "editing"
+        }
+      ]
     },
     {
       "id": "lfo_rate",

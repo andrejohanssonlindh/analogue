@@ -612,3 +612,8 @@
 .panel.placed .panel-face .lever-legend {
   font-size: max(7px, calc(var(--mm) * 1.6));
 }
+
+/* A knob showing a second function (S3.8). */
+.ctl.knob.alt .ctl-label {
+  font-style: italic;
+}
