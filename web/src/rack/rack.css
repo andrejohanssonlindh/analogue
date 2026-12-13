@@ -303,6 +303,11 @@ button {
   --rack-cable-sat: 70%;
   --rack-cable-light: 58%;
 }
+/* R5: the slot a cable is being dragged from paints over the other slots and the rack's
+   cable layer until the drop (slots are grid items, so z-index applies unpositioned). */
+.slot:has(.pb-drag-active) {
+  z-index: 40;
+}
 .rack-cable-layer {
   position: absolute;
   inset: 0;

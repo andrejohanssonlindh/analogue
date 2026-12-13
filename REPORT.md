@@ -233,7 +233,6 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- R5 (feature) Rack cable drag between modules (user report 2026-12-13): a cable pulled from one module to another is drawn behind the other module while dragging and snaps in front on release; draw it above every module for the whole drag (open)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)

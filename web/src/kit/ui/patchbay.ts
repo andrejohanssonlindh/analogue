@@ -251,6 +251,9 @@ export class PatchBayView {
       if (!d || d.pointer !== e.pointerId) return;
       if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_PX) return;
       d.moved = true;
+      // While a cable is in the hand the bay says so, so a host can lift it above its
+      // neighbours (the rack: a cable dragged to another module is drawn over it, R5).
+      this.root.classList.add("pb-drag-active");
       const f = this.field.getBoundingClientRect();
       const a = this.centre(j.id);
       d.path ??= this.svg.appendChild(this.path("pb-cable pb-dragging", COLOURS[0]));
@@ -260,6 +263,7 @@ export class PatchBayView {
       const d = this.drag;
       if (!d || d.pointer !== e.pointerId) return;
       this.drag = undefined;
+      this.root.classList.remove("pb-drag-active");
       d.path?.remove();
       if (!d.moved) return;
       this.suppressClick = true;

@@ -65,3 +65,22 @@ test("output to output and an input without a cable are refused", async ({ page 
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "out_trigger"));
   await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(0);
 });
+
+test("R5: a cable being dragged to another slot is drawn above that slot, not behind it", async ({ page }) => {
+  await start(page, ["kettle", "kettle", null, null]);
+  const p = (await jack(page, 0, "out_trigger").boundingBox())!;
+  const q = (await jack(page, 1, "in_trigger").boundingBox())!;
+  await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(p.x + p.width / 2 + 20, p.y + p.height / 2 + 20, { steps: 4 });
+  await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2, { steps: 8 });
+  await expect(slot(page, 0).locator(".pb-dragging")).toHaveCount(1);
+  const z = (i: number) => slot(page, i).evaluate((el) => getComputedStyle(el).zIndex);
+  // The source slot paints over every other slot and the rack's cable layer while the drag lasts.
+  const layer = await page.locator(".rack-cable-layer").evaluate((el) => Number(getComputedStyle(el).zIndex));
+  expect(Number(await z(0))).toBeGreaterThan(layer);
+  for (const i of [1, 2, 3]) expect(await z(i)).toBe("auto");
+  await page.mouse.up();
+  await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
+  expect(await z(0)).toBe("auto");
+});
