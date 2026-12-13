@@ -28,6 +28,7 @@ export default defineConfig({
         fivefold: fileURLToPath(new URL("./fivefold/index.html", import.meta.url)),
         kettle: fileURLToPath(new URL("./kettle/index.html", import.meta.url)),
         "kettle-listen": fileURLToPath(new URL("./kettle/listen/index.html", import.meta.url)),
+        skillet: fileURLToPath(new URL("./skillet/index.html", import.meta.url)),
         rack: fileURLToPath(new URL("./rack/index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
         guide: fileURLToPath(new URL("./audition/guide.html", import.meta.url)),

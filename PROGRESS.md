@@ -314,3 +314,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S4.2 done: ASSIGN 16 sources, clock 6000/12000/24000-sample periods with 5 ms pulses, swing 9000/3000 locked or straight, PC 71–86 hold until the sheet's value changes (D-104)
 2026-12-13 S4.3 done: dummy plug = output index O reading 0 V; EXT AUDIO noise normal rms < 1e-3 when plugged; "none" round-trips in Rust, Python and web; Playwright 2 tests (D-105)
 2026-12-13 S4.4 done: LP sine source octave ratio 2.000, H2 < −56 dB; PULSE→EXT AUDIO blend 0.53/0.55 R² 0.9993; VC MIX 0..5.000 V; HP feedback recipe not met (loop gain ≤ 1), recorded as D-106 and S4.4a
+2026-12-13 S5.1 done (rack module → S5.1a): /skillet/ page; engine lights as LED bits (leds.rs, 4 tests); page spec 4 tests in Chromium (WebKit audio in CI); the first arrow after Start audio was eaten (fixed) (D-107)

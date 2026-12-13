@@ -1,0 +1,110 @@
+// S5.1: the Skillet page with audio. The engine's lights (crates/skillet/src/leds.rs,
+// D-107) reach the page; computer keys are the panel's keys, so SHIFT + REC and then keys
+// record steps and the step lights follow; MIDI clock through a fake input moves the
+// lights; a program change selects a pattern (from S3.9). Web MIDI is a fake access
+// object (as kettle-audio.spec.ts).
+import { expect, test, type Page } from "@playwright/test";
+
+async function start(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    const listeners: ((e: { data: Uint8Array }) => void)[] = [];
+    const input = {
+      id: "fake-1",
+      name: "Test MIDI input",
+      set onmidimessage(f: (e: { data: Uint8Array }) => void) {
+        listeners.length = 0;
+        if (f) listeners.push(f);
+      },
+    };
+    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map(), onstatechange: null };
+    Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
+    (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
+      listeners.forEach((f) => f({ data: new Uint8Array(b) }));
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./skillet/");
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
+  await expect(page.locator("#midi-status")).toHaveText("MIDI: Test MIDI input");
+}
+
+const midi = (page: Page, bytes: number[]) =>
+  page.evaluate((b) => (window as unknown as { midiSend: (b: number[]) => void }).midiSend(b), bytes);
+/** Light i of a row: its state classes ("c1", "c2 blink", "" off). */
+const light = (page: Page, row: string, i: number) =>
+  page
+    .locator(`.${row} .kit-led`)
+    .nth(i)
+    .evaluate((el) => ["c1", "c2", "c3", "blink"].filter((c) => el.classList.contains(c)).join(" "));
+
+test("the lights are on the panel; KB mode shows the octave in red", async ({ page }) => {
+  await start(page);
+  await expect(page.locator(".loc-lights .kit-led")).toHaveCount(8);
+  await expect(page.locator(".step-lights .kit-led")).toHaveCount(8);
+  await expect(page.locator(".tempo-light .kit-led")).toHaveCount(1);
+  // Octave 4 at power up (row 40's octave law): light 4 red.
+  await expect.poll(() => light(page, "loc-lights", 3)).toBe("c1");
+  // The right arrow (computer key X) moves it up on release.
+  await page.keyboard.press("KeyX");
+  await expect.poll(() => light(page, "loc-lights", 4)).toBe("c1");
+  expect(await light(page, "loc-lights", 3)).toBe("");
+});
+
+test("SHIFT + REC, then keys record steps and the step lights follow", async ({ page }) => {
+  await start(page);
+  // SHIFT (computer Shift) + RUN/STOP on the panel, let go at once: the record function.
+  await page.keyboard.down("Shift");
+  await page.locator('[data-control="run_stop"]').click();
+  await page.keyboard.up("Shift");
+  await expect.poll(() => light(page, "tempo-light", 0)).toBe("c3"); // solid yellow
+  await expect.poll(() => light(page, "loc-lights", 0)).toBe("c2"); // page 1
+  // Key A (C, step 1's key): step 1 is edited; key D (E): step 2 is edited, step 1 written.
+  await page.keyboard.press("KeyA");
+  await expect.poll(() => light(page, "step-lights", 0)).toBe("c1 blink");
+  await page.keyboard.press("KeyD");
+  await expect.poll(() => light(page, "step-lights", 1)).toBe("c1 blink");
+  expect(await light(page, "step-lights", 0)).toBe("c1");
+  // The knobs' legends follow the editing flag (S3.8): TEMPO is GATE while a step is edited.
+  await expect(page.locator('[data-control="tempo"]')).toHaveAttribute("data-alt", "step_gate");
+});
+
+test("MIDI start and clock move the step lights", async ({ page }) => {
+  await start(page);
+  // An initialized pattern plays step 1 alone: SHIFT + SET END (key U), then SHIFT +
+  // step 8 (key K) makes it eight steps [SM p.33–34].
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("KeyU");
+  await page.keyboard.press("KeyK");
+  await page.keyboard.up("Shift");
+  await midi(page, [0xfa]); // start
+  // Three sixteenths of clock at 120 BPM (a tick every ~21 ms, as a host sends them);
+  // the tempo light turns green on an external clock.
+  let green = false;
+  for (let i = 0; i < 6 * 3 + 1; i++) {
+    await midi(page, [0xf8]);
+    await page.waitForTimeout(21);
+    green ||= (await light(page, "tempo-light", 0)) === "c2";
+  }
+  await expect.poll(() => page.locator("#current-step").getAttribute("data-step")).toBe("3");
+  await expect.poll(() => light(page, "step-lights", 3)).toBe("c1");
+  expect(await light(page, "step-lights", 0)).toBe("");
+  expect(green).toBe(true);
+  await midi(page, [0xfc]); // stop
+  await expect.poll(() => page.locator("#current-step").getAttribute("data-step")).toBe("-1");
+});
+
+test("program change 3 through MIDI selects pattern 3", async ({ page }) => {
+  await start(page);
+  // Pattern memory: the data blocks (crates/skillet DATA: pattern, then banks 1–8).
+  // Mark bank 1's pattern 3 so it is recognisable: its first value changed.
+  const bank = await page.evaluate(async () => window.skilletRuntime.synth!.getData(1));
+  const per = bank.length / 8;
+  const marked = [...bank];
+  marked[2 * per] = bank[2 * per] === 0 ? 1 : 0;
+  await page.evaluate(async (m) => window.skilletRuntime.synth!.setData(1, m), marked);
+  await midi(page, [0xc0, 2]); // program 3 (0-based 2), channel 1
+  await expect
+    .poll(async () => (await page.evaluate(async () => window.skilletRuntime.synth!.getData(0)))[0])
+    .toBe(marked[2 * per]);
+});

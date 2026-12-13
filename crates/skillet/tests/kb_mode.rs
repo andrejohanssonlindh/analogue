@@ -221,3 +221,21 @@ fn keys_play_live_when_stopped_and_octaves_move_them() {
         skillet::pattern::Order::Reverse
     );
 }
+
+/// S5.1: a host restoring its controls sets CLOCK DIVISION and SWING INTERVAL with no
+/// arrow held; the next lone arrow still moves the octave (it was eaten as a combination).
+#[test]
+fn restoring_the_division_knobs_does_not_eat_the_next_arrow() {
+    let mut e = Engine::new(FS, 1);
+    let o = e.get_live("octave");
+    e.set("clock_division", 3.0);
+    e.set("swing_interval", 3.0);
+    render(&mut e, 128);
+    press(&mut e, "step");
+    assert_eq!(e.get_live("octave"), o + 1.0);
+    // Turned with STEP held, it is a combination: no octave on release.
+    e.set("step", 1.0);
+    e.set("clock_division", 4.0);
+    e.set("step", 0.0);
+    assert_eq!(e.get_live("octave"), o + 1.0);
+}

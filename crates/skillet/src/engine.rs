@@ -25,6 +25,7 @@ use crate::assign::Assign;
 use crate::editor::{BLACK_KEYS, Editor, Mode as PanelMode, WHITE_KEYS, octave_note};
 use crate::eg::{Eg, vca_gain, volume_gain};
 use crate::jacks::{self, Gate};
+use crate::leds::{self, Flash};
 use crate::map;
 use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
 use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
@@ -236,6 +237,10 @@ pub struct Engine {
     assign: Assign,
     assign_setting: u8,
     was_running: bool,
+    /// Lights (S5.1): a temporary OCTAVE / LOCATION display and samples left of it; the
+    /// tempo light's samples left from the last step.
+    led_flash: Option<(Flash, u32)>,
+    tempo_led: u32,
 }
 
 /// MIDI values the ASSIGN output can carry, each as −5..+5 V (S4.2) [SM p.57].
@@ -363,6 +368,8 @@ impl Engine {
             assign: Assign::new(sample_rate, seed),
             assign_setting: 1,
             was_running: false,
+            led_flash: None,
+            tempo_led: 0,
         };
         e.apply_patch();
         e
@@ -460,10 +467,16 @@ impl Engine {
             }
             // Setting the division also resets the swing interval [SM p.22].
             "clock_division" => {
-                self.arrow_combo = true;
+                // Turned with KB / STEP held: no octave on their release. Set with no
+                // arrow held (a page restoring its controls), it leaves the arrows alone.
+                self.arrow_combo |= self.live.kb >= 0.5 || self.live.step >= 0.5;
                 pat.division = self.live.clock_division as u8;
                 pat.swing_interval = pat.division;
                 self.live.swing_interval = self.live.clock_division;
+                self.led_flash = Some((
+                    Flash::Division(pat.division),
+                    (leds::FLASH_S * self.fs) as u32,
+                ));
             }
             // RESET/ACCENT and HOLD/REST [SM p.19]: the transport while held, or with
             // SHIFT the live accent and mute [SM p.30].
@@ -496,7 +509,9 @@ impl Engine {
             // The knobs' functions while a step is edited [SM p.25–28].
             "step_gate" => {
                 let g = libm::roundf(self.live.step_gate).clamp(1.0, 8.0) as u8;
-                self.editor.with_step(pat, |s| s.gate = g);
+                if self.editor.with_step(pat, |s| s.gate = g) {
+                    self.led_flash = Some((Flash::Gate(g), (leds::FLASH_S * self.fs) as u32));
+                }
             }
             "step_glide" => {
                 let on = self.live.step_glide > 0.0;
@@ -504,14 +519,17 @@ impl Engine {
             }
             "live_ratchet" if shift && self.editor.cursor.is_some() => {
                 let n = libm::roundf(self.live.live_ratchet).clamp(1.0, 4.0) as u8;
-                self.editor.with_step(pat, |s| s.ratchet = n);
+                if self.editor.with_step(pat, |s| s.ratchet = n) {
+                    self.led_flash = Some((Flash::Ratchet(n), (leds::FLASH_S * self.fs) as u32));
+                }
             }
             "live_ratchet" if shift => {
                 self.seq.live_ratchet = Some(libm::roundf(self.live.live_ratchet) as u8);
             }
             "swing_interval" => {
                 pat.swing_interval = self.live.swing_interval as u8;
-                self.arrow_combo = true; // KB / STEP held for it: no octave on release
+                // KB / STEP held for it: no octave on release.
+                self.arrow_combo |= self.live.kb >= 0.5 || self.live.step >= 0.5;
             }
             "swing_amount" => pat.swing = self.live.swing_amount / 100.0,
             // On an external clock TEMPO is a divider over the straight note values (row
@@ -530,6 +548,18 @@ impl Engine {
             _ => {}
         }
         r
+    }
+
+    /// The lights' view of the engine (S5.1).
+    fn led_view(&self) -> leds::View<'_> {
+        leds::View {
+            editor: &self.editor,
+            pattern: &self.memory.active,
+            octave: self.live.octave as u8,
+            running: self.seq.running(),
+            playing: self.seq.step(),
+            flash: self.led_flash.map(|(f, _)| f),
+        }
     }
 
     /// A button's editing and keyboard functions (S3.6, S3.7); false when the button
@@ -908,6 +938,7 @@ impl Engine {
         match a {
             Action::Play { step } => {
                 self.editor.chase(step);
+                self.tempo_led = (leds::TEMPO_S * self.fs) as u32;
                 let s = self.memory.active.steps[step.min(crate::pattern::STEPS - 1)];
                 // ASSIGN counts every step, rests too; only pattern accents (S4.2).
                 let p = &self.memory.active;
@@ -1322,6 +1353,13 @@ impl Engine {
             self.transport_jacks();
             let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
             let bpm = f64::from(map::TEMPO_BPM.at(knob));
+            self.tempo_led = self.tempo_led.saturating_sub(1);
+            if let Some((_, n)) = &mut self.led_flash {
+                *n = n.saturating_sub(1);
+                if *n == 0 {
+                    self.led_flash = None;
+                }
+            }
             let running = self.seq.running();
             if running && !self.was_running {
                 self.assign.start(); // the clock counts from the first step
@@ -1397,7 +1435,12 @@ impl kit::Instrument for Engine {
     /// `gate` (0/1), `kb_v` (the KB output), `eg_v` (the EG output) and `editing` (1 while
     /// a step is edited: TEMPO and GLIDE set its gate and glide, S3.8) and `midi` (the MIDI
     /// LED, S3.9).
-    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v", "editing", "midi"];
+    /// The voice's gate, KB and EG volts, a step edited, the MIDI light; the playing step
+    /// (−1 stopped), running, and the lights in the kit's LED bits code: OCTAVE /
+    /// LOCATION, the 8 step lights, the tempo light (S5.1, crate::leds).
+    const INDICATORS: &'static [&'static str] = &[
+        "gate", "kb_v", "eg_v", "editing", "midi", "step", "running", "location", "steps", "tempo",
+    ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -1622,6 +1665,15 @@ impl kit::Instrument for Engine {
             2 => self.eg.level(),
             3 => f32::from(u8::from(self.editor.cursor.is_some())),
             4 => f32::from(u8::from(self.midi_led > 0)),
+            5 if self.seq.running() => self.seq.step() as f32,
+            5 => -1.0,
+            6 => f32::from(u8::from(self.seq.running())),
+            7 => self.led_view().location() as f32,
+            8 => self.led_view().steps() as f32,
+            9 => {
+                let external = self.seq.source() != Source::Internal;
+                self.led_view().tempo(self.tempo_led > 0, external) as f32
+            }
             _ => f32::NAN,
         }
     }

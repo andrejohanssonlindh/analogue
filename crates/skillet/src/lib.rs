@@ -12,6 +12,7 @@ pub mod editor;
 pub mod eg;
 pub mod engine;
 pub mod jacks;
+pub mod leds;
 pub mod map;
 pub mod mods;
 pub mod modsrc;

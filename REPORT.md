@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 106 design decisions recorded with alternatives and evidence (section 4).
+- 107 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -202,6 +202,7 @@ measured evidence and the reason for the choice.
 | D-104 | Skillet ASSIGN step sources, clock-out swing and who owns the ASSIGN mode (S4.2, 2026-12-13) |
 | D-105 | Dummy plug as a virtual output one past the last (S4.3, 2026-12-13) |
 | D-106 | Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13) |
+| D-107 | Skillet page: the engine computes the lights; computer keys press the panel's keys (S5.1, 2026-12-13) |
 
 ## 5. Open items
 
@@ -216,7 +217,7 @@ measured evidence and the reason for the choice.
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S4.5 (feature) Skillet's bay on the page and in the rack: the 8 × 4 grid in the original's order, inverted output legends, circled gate inputs, cables and dummy plugs saved in programs (open)
 - S4.6 Phase S4 verifier sign-off (hardware mode for S4.1, S4.2, S4.4; feature mode for S4.3, S4.5) (open)
-- S5.1 (feature) /skillet/ page: panel with momentary buttons, LEDs through kit/ui/leds.ts (8 tri-colour OCTAVE / LOCATION, 8 step, tempo, MIDI) from indicators, computer keys on the 13-key layout, lander entry, playable rack module, settings (S3.10, slop) (open)
+- S5.1a (feature, kit) Per-instance instrument definitions: Synth, patch model, program store, settings and panel take their InstrumentDef instead of the page-global `instrument()`, so instruments of different kinds play in one rack; Skillet's rack module becomes playable beside Kettle (open)
 - S5.2 (feature) Pattern memory persistence: the 64 locations kept in localStorage and restored at load, export/import of the whole memory as a file; a program carries the active pattern and its timing (data block); DECISIONS entry (open)
 - S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
 - S5.4 (feature) Factory bank: 12 programs including the nine patch sheets of [SM p.65–67] (re-created from the drawings under our own names) and pattern demos for bass, percussion and the HP resonance patch (open)

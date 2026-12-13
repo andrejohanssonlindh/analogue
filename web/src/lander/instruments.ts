@@ -36,4 +36,14 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
     path: "kettle/",
     links: [{ label: "Listening page", path: "kettle/listen/" }],
   },
+  {
+    id: "skillet",
+    name: "Skillet",
+    kind: "Semi-modular mono synth with a 32-step sequencer",
+    blurb:
+      "One oscillator with saw and variable pulse, noise, a transistor-ladder low-pass/high-pass, " +
+      "an attack-decay envelope and a 32-step sequencer with 64 pattern memories, all behind " +
+      "a 32-point patch bay. Follows MIDI clock and notes.",
+    path: "skillet/",
+  },
 ];

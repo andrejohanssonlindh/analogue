@@ -1,0 +1,470 @@
+/* Skillet page (S5.1): the kit page layout (as Kettle's, K5.1) in Skillet's own
+ * colours (slate panel, orange accents), plus its lights.
+ * Page layout (P11.5): top bar, status line, programs, panel, keyboard strip.
+ * Small screens (narrow, or short = phone landscape): the panel becomes swipe pages,
+ * one section per page, with a section strip; every touch target is at least 44 px. */
+body {
+  margin: 8px;
+  background: #12151a;
+  color: #e8edf2;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.topbar h1 {
+  margin: 0 8px 0 0;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+.topbar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 14px;
+  margin: 0;
+  border: 1px solid #46515e;
+  border-radius: 6px;
+  background: #1c222a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.topbar .start-audio {
+  background: #e88a3c;
+  color: #2a1606;
+  font-weight: 600;
+  border-color: #e88a3c;
+}
+.topbar p,
+.statusbar p {
+  margin: 0;
+}
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 12px;
+  color: #a3adb8;
+}
+.help {
+  margin: 0;
+  font-size: 12px;
+  color: #a3adb8;
+}
+.panel-nav {
+  display: none;
+}
+
+/* Keyboard strip */
+.kbd-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kbd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #a3adb8;
+}
+.kbd-oct {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #46515e;
+  border-radius: 6px;
+  background: #1c222a;
+  color: #e8edf2;
+  font: 600 18px system-ui, sans-serif;
+  cursor: pointer;
+}
+.kbd-oct:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.osk {
+  --bw: max(44px, calc(60% / var(--n)));
+  display: flex;
+  position: relative;
+  height: 7rem;
+  user-select: none;
+}
+.osk-key {
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+}
+.osk-key.white {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background: #f4f1ea;
+}
+.osk-key.black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2);
+  width: var(--bw);
+  height: 60%;
+  background: #1b1b1b;
+}
+.osk-key.down {
+  background: #e88a3c;
+}
+/* P14.8: the computer key that plays each shown key. */
+.osk-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font: 600 12px system-ui, sans-serif;
+  color: #4f5966;
+  pointer-events: none;
+}
+.osk-key.black .osk-label {
+  color: #c4ccd6;
+}
+
+/* Small screens: swipe pages. */
+@media (max-width: 900px), (max-height: 500px) {
+  body {
+    margin: 4px;
+  }
+  #app {
+    gap: 4px;
+  }
+  .topbar {
+    gap: 4px 8px;
+  }
+  .topbar h1 {
+    font-size: 18px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  .help {
+    display: none;
+  }
+  /* Panel and keyboard first; programs below them. */
+  #programs {
+    order: 10;
+  }
+  .panel-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .panel-nav button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 1px solid #2f3843;
+    border-radius: 6px;
+    background: #1c222a;
+    color: #a3adb8;
+    font: 12px system-ui, sans-serif;
+    white-space: nowrap;
+  }
+  .panel-nav button[aria-current="true"] {
+    color: #2a1606;
+    background: #e88a3c;
+    border-color: #e88a3c;
+    font-weight: 600;
+  }
+  .panel {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .panel::-webkit-scrollbar {
+    display: none;
+  }
+  /* Skillet's sections are grouped in panel rows on wide screens; on small ones each
+   * section is a swipe page of its own. */
+  .panel-row {
+    display: contents;
+  }
+  .panel-section {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    border-radius: 8px;
+  }
+  .panel-section h2 {
+    display: none; /* the section strip names the page */
+  }
+  .panel-controls {
+    gap: 4px 8px;
+  }
+  /* Horizontal swipes pass through controls; vertical drags adjust them. */
+  .ctl {
+    touch-action: pan-x;
+  }
+  .toggle,
+  .action {
+    min-height: 44px;
+    min-width: 56px;
+    box-sizing: border-box;
+  }
+  .wheel-slot {
+    height: 72px;
+  }
+  .osk {
+    height: 92px;
+  }
+  /* Programs: 44 px rows and controls. */
+  #programs input[type="search"],
+  #programs input[type="text"],
+  .prog-buttons button,
+  .prog-item {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .prog-item {
+    align-items: center;
+  }
+}
+
+/* Phone landscape: the octave buttons sit beside the keys to save height. */
+@media (max-height: 500px) {
+  .kbd-strip {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .kbd-bar {
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kbd-range {
+    display: none;
+  }
+  .osk {
+    flex: 1;
+  }
+}
+
+/* Skillet's panel colours (the kit panel reads these variables). */
+.panel {
+  --panel-bg: #232a33;
+  --panel-edge: #3f4a57;
+  --legend: #e8edf2;
+  --legend-dim: #a3adb8;
+  --accent: #e88a3c;
+  --knob: #0d1014;
+  background: linear-gradient(180deg, #2c3540, var(--panel-bg));
+}
+
+/* Skillet's patch bay colours (the kit patch bay reads these variables, K4.2). */
+.patchbay {
+  --pb-bg: #232a33;
+  --pb-edge: #3f4a57;
+  --pb-legend: #e8edf2;
+  --pb-dim: #a3adb8;
+  --pb-accent: #e88a3c;
+  --pb-socket: #0a0c0f;
+}
+
+.step-lights {
+  display: contents;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .sec-steps .panel-controls {
+    gap: 2px;
+  }
+  .sec-steps .ctl {
+    min-width: 44px;
+  }
+  .sec-steps .knob svg {
+    width: 40px;
+    height: 40px;
+  }
+  .sec-steps .ctl-label {
+    max-width: 44px;
+    font-size: 10px;
+  }
+}
+
+.help a {
+  color: #e88a3c;
+}
+
+/* Compact desktop layout (after K5): the instrument is one module of fixed size, the
+ * panel's sections in two rows as on a hardware panel, the patch bay as a narrow column
+ * beside it. Room is left on wide screens for other modules. Phones keep the swipe
+ * pages and 44 px targets above. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .topbar {
+    gap: 6px 10px;
+  }
+  .topbar h1 {
+    font-size: 20px;
+  }
+  .topbar button {
+    min-height: 36px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  /* The panel drawn to scale (D-077): about 4.2 px per mm, less on narrow windows. */
+  .panel.placed .panel-face {
+    width: min(calc(var(--pw) * 4.2px), calc(100vw - 330px));
+  }
+  .module {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    grid-template-areas:
+      "vco vco vco mixer vcf vcf"
+      "vca seq seq steps steps steps";
+    align-content: start;
+    gap: 6px;
+    padding: 6px;
+  }
+  .sec-vco {
+    grid-area: vco;
+  }
+  .sec-mixer {
+    grid-area: mixer;
+  }
+  .sec-vcf {
+    grid-area: vcf;
+  }
+  .sec-vca {
+    grid-area: vca;
+  }
+  .sec-seq {
+    grid-area: seq;
+  }
+  .sec-steps {
+    grid-area: steps;
+  }
+  .panel-section {
+    padding: 4px 6px 6px;
+  }
+  .panel-section h2 {
+    margin-bottom: 2px;
+  }
+  .panel-controls {
+    gap: 2px 4px;
+  }
+  .ctl {
+    min-width: 48px;
+    min-height: 36px;
+  }
+  .ctl-label {
+    font-size: 10.5px;
+    max-width: 64px;
+  }
+  .knob svg {
+    width: 38px;
+    height: 38px;
+  }
+  .lever-hit {
+    min-width: 28px;
+    min-height: 34px;
+  }
+  .toggle,
+  .action {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .action {
+    min-width: 52px;
+  }
+  .sec-steps .panel-controls {
+    grid-template-columns: repeat(8, minmax(48px, 1fr));
+    gap: 0 2px;
+  }
+  /* Patch bay: the original's 3 × 8 grid (D-075), beside the panel. */
+  .patchbay {
+    padding: 6px 8px;
+  }
+  .patchbay h2 {
+    font-size: 11px;
+  }
+  .pb-help {
+    display: none;
+  }
+  .pb-field {
+    padding-bottom: 6px;
+  }
+  .pb-grid {
+    gap: 3px 4px;
+  }
+  .pb-grid-mode .pb-socket {
+    width: 28px;
+    height: 28px;
+  }
+  .pb-list {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .pb-list li {
+    justify-content: space-between;
+    padding-left: 6px;
+  }
+  .pb-list button {
+    min-height: 24px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .pb-status {
+    font-size: 11px;
+  }
+}
+
+/* Skillet's lights (S5.1): red, green and yellow, as the original's tri-colour lights. */
+.panel,
+.statusbar {
+  --led-off: #2f3843;
+  --led-c1: #ff4b3e;
+  --led-c2: #49d66a;
+  --led-c3: #ffd43b;
+}
+.loc-lights,
+.tempo-light {
+  display: contents;
+}
+.midi-light-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

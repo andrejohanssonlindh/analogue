@@ -72,7 +72,8 @@ for (const inst of INSTRUMENTS) {
       for (const c of inst.controls) {
         const el = page.locator(`[data-control="${c.id}"]`);
         await expect(el, c.id).toHaveCount(1);
-        expect(await el.getAttribute("role"), c.id).toBe(ROLE[c.kind]);
+        // The computed role: a native <button> (momentary buttons, J6) has no attribute.
+        await expect(el, c.id).toHaveRole(ROLE[c.kind] as "button" | "slider");
         expect(await el.getAttribute("aria-label"), c.id).toContain(c.label);
         if (c.kind === "switch" || c.kind === "pedal") {
           expect(await el.getAttribute("aria-pressed"), c.id).toBe(String(!!c.default));
