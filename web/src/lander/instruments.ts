@@ -45,5 +45,6 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
       "an attack-decay envelope and a 32-step sequencer with 64 pattern memories, all behind " +
       "a 32-point patch bay. Follows MIDI clock and notes.",
     path: "skillet/",
+    links: [{ label: "Listening page", path: "skillet/listen/" }],
   },
 ];

@@ -15,7 +15,7 @@ import { loadKeyMap } from "../input/keymap";
 import { MidiInput } from "../input/midi";
 import { NoteRouter } from "../input/notes";
 import { instrument } from "../instrument";
-import { initParams, type Cables, type Params } from "../programs/patch";
+import { initParams, type Cables, type Data, type Params } from "../programs/patch";
 import { ProgramStore } from "../programs/store";
 import "./listening.css";
 
@@ -59,11 +59,11 @@ export function listeningPage(folder: string): {
   const strip = new KeyboardStrip(router);
   linkKeyboards(keyboard, strip);
   document.querySelector("#aud-keys")!.append(strip.root);
-  const programs = new Map<string, { params: Params; cables: Cables }>(
+  const programs = new Map<string, { params: Params; cables: Cables; data: Data }>(
     new ProgramStore()
       .all()
       .filter((p) => p.factory)
-      .map((p) => [p.name, { params: p.params, cables: p.cables }]),
+      .map((p) => [p.name, { params: p.params, cables: p.cables, data: p.data }]),
   );
   // Controls a demo may move (wheels, pedals, run): back to their defaults before each one.
   const performance = instrument().controls.filter(
@@ -97,6 +97,12 @@ export function listeningPage(folder: string): {
     const params: Params = { ...initParams(), ...(program?.params ?? {}) };
     await s.loadPatchParams(params, new Float32Array(s.patchCount));
     s.setCables(program?.cables ?? {});
+    // The program's data blocks (a pattern, S5.4), by their index in the instrument's list.
+    const blocks = instrument().data ?? [];
+    for (const [id, values] of Object.entries(program?.data ?? {})) {
+      const k = blocks.findIndex((b) => b.id === id);
+      if (k >= 0) await s.setData(k, values);
+    }
     // Start every demo from rest, as the render does.
     for (const c of performance) s.set(c.id, Number(c.default ?? 0));
     status.textContent = `Live: ${item.name} — demo playing; the keyboard plays this program.`;

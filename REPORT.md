@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 113 design decisions recorded with alternatives and evidence (section 4).
+- 114 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -209,6 +209,7 @@ measured evidence and the reason for the choice.
 | D-111 | Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13) |
 | D-112 | Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13) |
 | D-113 | Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13) |
+| D-114 | Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13) |
 
 ## 5. Open items
 
@@ -224,7 +225,6 @@ measured evidence and the reason for the choice.
 - S4.6b (feature) Verifier S4 follow-ups: patchbay.rs asserts the 1V/OCT ±5 V span (8 Hz–8 kHz), CUTOFF +5 V (20 kHz), EXT AUDIO unity gain and VCO MOD −5..+8 V; skillet-bay.spec checks the output legends' inverted colours (open)
 - S5.1a (feature, kit) Per-instance instrument definitions: Synth, patch model, program store, settings and panel take their InstrumentDef instead of the page-global `instrument()`, so instruments of different kinds play in one rack; Skillet's rack module becomes playable beside Kettle (open)
 - S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
-- S5.4 (feature) Factory bank: 12 programs including the nine patch sheets of [SM p.65–67] (re-created from the drawings under our own names) and pattern demos for bass, percussion and the HP resonance patch (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)

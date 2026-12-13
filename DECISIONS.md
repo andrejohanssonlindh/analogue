@@ -119,6 +119,7 @@ and golden-file regenerations need an entry here first.
 - D-111 Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13)
 - D-112 Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13)
 - D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
+- D-114 Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13)
 
 ---
 
@@ -2403,3 +2404,8 @@ Choice and reason, row by row:
 Options considered: the 64 locations inside every program (as the format did since S3.8: 8 × 1824 values per program, and loading a program overwrote the whole memory), or the memory as the instrument's own state beside the programs, as on the original, where the memory is in the unit and a patch is the panel.
 Evidence: crates/render patch.rs memory_blocks_are_not_part_of_patches, tests/python test_j5 test_memory_blocks_are_not_part_of_patches, skillet memory_panel the_memory_indicator_counts_saves_only; web/tests/skillet-memory.spec.ts (3 tests): a save to bank 2 pattern 5 survives a reload and selects back with the same steps; export/import of the whole memory; four kinds of bad file refused with nothing changed; a program carries only `pattern` (with its timing: division, swing) and loading one sends it to the engine.
 Choice and reason: beside the programs. A data block flagged `memory` (kit schema, Rust DataBlock, TS, Python) is set and read through the same engine interface but is not part of patches; a file with one is refused as an unknown block. The page keeps memory blocks in localStorage, writes them when the engine's `memory` indicator (saves so far) changes, sends them at Start audio, and exports/imports them as `<id>-memory` version 1 from Settings. The active pattern stays a program block, read from the engine twice a second so programs see edits. Skillet's page had not registered its data blocks at all; it does now.
+
+## D-114 Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13)
+Options considered: the sheets' knob positions exactly (four programs then sit 8–17 LU under the bank's median: their short decays click under the provisional EG law of D-083), or the sheets with the smallest changes that make them sound, each change stated in the program's notes.
+Evidence: reports/presets-skillet.json: median −29.5 LUFS, every program within ±2.4 LU, peaks 0.09–0.35; tests/python/test_s54_presets.py.
+Choice and reason: the sheets, re-read from the drawings to about a quarter of a dial unit, with decays lengthened in four, cutoff or filter envelope raised in two and one tempo taken off the minimum ("ours" in the notes), and VOLUME set per program to level the bank (`level_note`). Every program carries an 8-step pattern of our own, since the sheets show no sequence; the HP feedback sheet is kept although it cannot ring until S4.4a.

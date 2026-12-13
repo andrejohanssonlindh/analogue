@@ -112,3 +112,25 @@ test("a program carries the active pattern, not the memory", async ({ page }) =>
   await expect(page.locator("#program-name")).toHaveText("Loaded");
   await expect.poll(async () => (await getData(page, 0))[NOTE1]).toBe(-0.25);
 });
+
+test("listening page: Play live loads the program with its cables and pattern and runs it", async ({ page }) => {
+  await page.goto("./skillet/listen/");
+  await expect(page.locator(".aud-preset")).toHaveCount(12);
+  const row = page.locator(".aud-preset").filter({ has: page.locator(".aud-name", { hasText: /^Step Bass$/ }) });
+  await row.getByRole("button", { name: "Play live" }).click();
+  await expect(page.locator("#aud-status")).toContainText("Step Bass", { timeout: 15_000 });
+  const synth = () => page.evaluate(async () => {
+    const s = window.skilletAudition.runtime.synth!;
+    return { cables: (await s.debug()).cables, pattern: await s.getData(0) };
+  });
+  await expect.poll(async () => (await synth()).cables).toEqual({ in_vcf_cutoff: "out_kb" });
+  // Step 3 of the program's pattern: 5 semitones under 0 V, stored relative to -1 V.
+  await expect.poll(async () => Math.round((await synth()).pattern[NOTE1 + 14] * 1e3) / 1e3).toBe(0.583);
+  expect((await synth()).pattern[0], "8 steps").toBe(7);
+  let peak = 0;
+  for (let i = 0; i < 30; i++) {
+    peak = Math.max(peak, await page.evaluate(() => window.skilletAudition.runtime.level()));
+    await page.waitForTimeout(25);
+  }
+  expect(peak).toBeGreaterThan(0.005);
+});

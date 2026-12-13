@@ -327,3 +327,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 C0.8 PASS on re-run (the one blocking finding fixed)
 2026-12-13 C1.4 PASS: Colander control table checked against SPEC §1–§3 and §5; C1.4a follow-ups done
 2026-12-13 S5.2 done: pattern memory beside programs (kit memory blocks, localStorage, memory file); 3 Playwright tests; Skillet's data blocks were not registered on the page (fixed) (D-113)
+2026-12-13 S5.4 done: Skillet factory bank 12 programs, median −29.5 LUFS, all within ±2.4 LU, peaks ≤ 0.35; listening page /skillet/listen/ (D-114)

@@ -71,6 +71,11 @@ DEMOS = {
     # Sequencer instruments: RUN from the first step for `run` seconds, then the tail.
     "pattern": lambda: _pattern(4.0),
     "pattern-long": lambda: _pattern(6.0),
+    # A sequencer started and stopped by a momentary RUN/STOP button (S5.4).
+    "run-stop": lambda: {"duration_s": 5.0, "events": [_set(0.0, "run_stop", 1), _set(0.01, "run_stop", 0),
+                                                        _set(4.0, "run_stop", 1), _set(4.01, "run_stop", 0)]},
+    # One held note, then its release.
+    "hold": lambda: {"duration_s": 6.0, "events": [_on(0.0, 48), _off(4.5, 48)]},
 }
 
 

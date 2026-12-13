@@ -1,0 +1,101 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-bouncing-octaves.json",
+      "name": "Bouncing Octaves",
+      "category": "lead",
+      "demo": "run-stop",
+      "notes": "Sheet: VC MIX into LIN FM with GATE on MIX 2, so each note bounces an octave as it is held; turn VC MIX to set the interval. Decay longer than the sheet's (ours).",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/02-noise-burst.json",
+      "name": "Noise Burst",
+      "category": "percussion",
+      "demo": "run-stop",
+      "notes": "Sheet: the EG raises the noise in the mix (MIX CV from VC MIX, EG on MIX 2), so every hit starts with a burst of noise over the pulse. Decay longer than the sheet's (ours).",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/03-tin-snare.json",
+      "name": "Tin Snare",
+      "category": "percussion",
+      "demo": "run-stop",
+      "notes": "Sheet: noise-heavy mix with a fast square LFO on the pulse width; the EG opens the VCA and KB pitch tracks the filter. Tempo, cutoff and decay ours (the sheet's tempo is near the minimum).",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/04-step-bass.json",
+      "name": "Step Bass",
+      "category": "bass",
+      "demo": "run-stop",
+      "notes": "Sheet: pulse bass, the EG sweeping the pulse width and a low-pass with the keyboard voltage on CUTOFF.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/05-high-pass-ring.json",
+      "name": "High-Pass Ring",
+      "category": "filter",
+      "demo": "run-stop",
+      "notes": "Sheet: the VCF output patched back into EXT AUDIO with the filter on high-pass, the LFO moving the cutoff. On the original this rings; here the loop cannot self-oscillate yet (S4.4a).",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/06-chip-hits.json",
+      "name": "Chip Hits",
+      "category": "percussion",
+      "demo": "run-stop",
+      "notes": "Sheet: saw and noise with the VCA held open and the EG on VCA CV, the VCO saw on CUTOFF for a gritty, bit-crushed edge.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/07-tom-run.json",
+      "name": "Tom Run",
+      "category": "percussion",
+      "demo": "run-stop",
+      "notes": "Sheet: the EG sweeps the VCO down for a tom; the steps tune a fill down the kit.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/08-brass-stab.json",
+      "name": "Brass Stab",
+      "category": "lead",
+      "demo": "lead",
+      "notes": "Sheet: the saw into EXT AUDIO beside the pulse, the EG on pulse width, a short low-pass envelope for a brassy attack. Cutoff, filter envelope and decay higher than the sheet's (ours).",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/09-thump-kick.json",
+      "name": "Thump Kick",
+      "category": "percussion",
+      "demo": "run-stop",
+      "notes": "Sheet: the pulse into EXT AUDIO and a high resonance high-pass, the EG sweeping a low cutoff: a short, pitched thump.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/10-acid-steps.json",
+      "name": "Acid Steps",
+      "category": "bass",
+      "demo": "run-stop",
+      "notes": "Our own: saw through a resonant low-pass, accents opening the filter and glides between steps.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/11-slow-sweep.json",
+      "name": "Slow Sweep",
+      "category": "drone",
+      "demo": "hold",
+      "notes": "Our own: VCA open, the triangle LFO slowly sweeping a resonant low-pass over a held pulse.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/12-glide-lead.json",
+      "name": "Glide Lead",
+      "category": "lead",
+      "demo": "lead",
+      "notes": "Our own: a saw lead with glide and a gentle filter envelope, played from the keys.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    }
+  ]
+}

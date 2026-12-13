@@ -1,10 +1,29 @@
 // Skillet: the mono synth with a 32-step sequencer and a patch bay. Its definition for the
 // web kit: control table (generated from spec/skillet/controls.json), engine module and
-// settings. No factory bank yet (S5.4). Import this module first in every Skillet page.
+// settings. The factory bank is presets/skillet (S5.4). Import this module first in every Skillet page.
 
-import { useInstrument } from "../../kit/instrument";
+import { useInstrument, type FactoryEntry } from "../../kit/instrument";
 import { CONTROLS, DATA, JACKS, LAYOUT, SECTIONS } from "./controls.generated";
 import { ENGINE_SETTINGS, type Settings } from "./settings";
+
+// The factory bank (S5.4): presets/skillet/index.json and presets/skillet/factory/*.json.
+interface IndexEntry {
+  file: string;
+  name: string;
+  category: string;
+}
+const index = Object.values(
+  import.meta.glob("../../../../presets/skillet/index.json", { eager: true, import: "default" }),
+)[0] as { presets: IndexEntry[] };
+const files = import.meta.glob("../../../../presets/skillet/factory/*.json", { eager: true, import: "default" });
+
+function factory(): FactoryEntry[] {
+  return index.presets.map((e) => {
+    const data = files[`../../../../presets/skillet/${e.file}`];
+    if (!data) throw new Error(`factory preset missing: ${e.file}`);
+    return { ...e, data };
+  });
+}
 
 export const SKILLET = useInstrument<Settings>({
   id: "skillet",
@@ -16,7 +35,7 @@ export const SKILLET = useInstrument<Settings>({
   layout: LAYOUT,
   wasmUrl: () => `${import.meta.env.BASE_URL}wasm/skillet.wasm`,
   settings: ENGINE_SETTINGS,
-  factory: () => [],
+  factory,
 });
 
 /** Engine indicators (crates/skillet `INDICATORS` order). */

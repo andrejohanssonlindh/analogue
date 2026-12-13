@@ -1,0 +1,64 @@
+{
+  "sample_rate": 48000,
+  "frames": 240000,
+  "duration_s": 5.0,
+  "peak": 0.12402310967445374,
+  "rms": 0.027869587993063695,
+  "dc": -1.9128674213538656e-11,
+  "non_finite": 0,
+  "settings": [
+    [
+      "midi_channel",
+      1.0
+    ],
+    [
+      "follow_midi_clock",
+      1.0
+    ],
+    [
+      "follow_midi_start_stop",
+      1.0
+    ],
+    [
+      "tempo_jack_mode",
+      1.0
+    ],
+    [
+      "clock_in_ppqn",
+      4.0
+    ],
+    [
+      "tempo_jack_unipolar",
+      0.0
+    ],
+    [
+      "delay_pattern_change",
+      1.0
+    ],
+    [
+      "load_saved_timing",
+      1.0
+    ],
+    [
+      "save_mode",
+      0.0
+    ],
+    [
+      "assign_source",
+      1.0
+    ],
+    [
+      "clock_out_ppqn",
+      4.0
+    ],
+    [
+      "clock_out_swing",
+      1.0
+    ],
+    [
+      "accent_out_cv_only",
+      0.0
+    ]
+  ],
+  "latency_s": 0.000328125
+}
