@@ -1,0 +1,17 @@
+[package]
+name = "whisk-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Whisk as a WASM module (kit::export_wasm!)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+whisk = { path = "../whisk" }
+kit = { path = "../kit" }
+
+[lints]
+workspace = true

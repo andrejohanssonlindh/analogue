@@ -125,6 +125,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skillet",
+ "whisk",
 ]
 
 [[package]]
@@ -218,9 +219,19 @@ dependencies = [
 name = "whisk"
 version = "0.1.0"
 dependencies = [
+ "alloc-guard",
  "dsp",
  "kit",
  "libm",
+ "serde_json",
+]
+
+[[package]]
+name = "whisk-wasm"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "whisk",
 ]
 
 [[package]]

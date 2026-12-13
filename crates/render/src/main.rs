@@ -514,6 +514,7 @@ const INSTRUMENTS: &[(&str, RenderFn)] = &[
     (kettle::Engine::ID, render::<kettle::Engine>),
     (skillet::Engine::ID, render::<skillet::Engine>),
     (colander::Engine::ID, render::<colander::Engine>),
+    (whisk::Engine::ID, render::<whisk::Engine>),
 ];
 
 fn render_any(args: &Args) -> Result<Metrics, String> {

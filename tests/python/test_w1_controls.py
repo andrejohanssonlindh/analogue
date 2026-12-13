@@ -88,7 +88,8 @@ def test_panel_positions_are_kept():
 
 def test_generated_files_are_current_and_whisk_is_registered():
     inst = instruments.INSTRUMENTS["whisk"]
-    assert not inst.engine and "whisk" not in instruments.ENGINES and "whisk" not in instruments.PREVIEWS
+    # W2.6: the engine exists; the control table stays generated.
+    assert inst.engine and "whisk" in instruments.ENGINES and "whisk" not in instruments.PREVIEWS
     for path, text in gen_patch.outputs(inst).items():
         assert path.read_text(encoding="utf-8") == text, path
     rs = (ROOT / "crates" / "whisk" / "src" / "params.rs").read_text(encoding="utf-8")

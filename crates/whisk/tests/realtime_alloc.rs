@@ -1,0 +1,47 @@
+//! Allocation guard (CLAUDE.md hard rule) for Whisk's real-time paths.
+use alloc_guard::{GuardAlloc, count_allocations, is_installed};
+use kit::Instrument;
+use whisk::{BLOCK_FRAMES, Engine};
+
+#[global_allocator]
+static ALLOC: GuardAlloc = GuardAlloc;
+
+#[test]
+fn realtime_paths_do_not_allocate() {
+    assert!(
+        is_installed(),
+        "guard allocator not active: the test would prove nothing"
+    );
+    for fs in [48_000.0f32, 96_000.0, 192_000.0] {
+        let mut e = <Engine as Instrument>::new(fs, 7).unwrap();
+        let mut block = [0.0f32; BLOCK_FRAMES];
+        let patch: Vec<f32> = whisk::params::PATCH_CONTROLS
+            .iter()
+            .map(|c| c.max)
+            .collect();
+        let (_, n) = count_allocations(|| {
+            Instrument::note_on(&mut e, 48, 120);
+            for i in 0..<Engine as Instrument>::param_count() {
+                Instrument::set(&mut e, i, 7.0);
+                e.process(&mut block);
+            }
+            e.load_patch(&patch);
+            Instrument::set_settings(&mut e, &[3.0]);
+            for i in 0..whisk::jacks::INPUTS {
+                Instrument::set_cable(&mut e, i, Some((i * 5) % whisk::jacks::OUTPUTS));
+            }
+            Instrument::set_cable(&mut e, 0, None);
+            Instrument::set_jack_external(&mut e, 1, Some(2.0));
+            for _ in 0..50 {
+                e.process(&mut block);
+            }
+            Instrument::midi_message(&mut e, 0xB0, 123, 0);
+            Instrument::note_off(&mut e, 48);
+            for k in 0..<Engine as Instrument>::INDICATORS.len() {
+                let _ = Instrument::indicator(&e, k);
+            }
+            e.process(&mut block);
+        });
+        assert_eq!(n, 0, "{n} allocations at {fs} Hz");
+    }
+}

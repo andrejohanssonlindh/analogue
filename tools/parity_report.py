@@ -167,11 +167,40 @@ COLANDER_CASES = [
 ]
 
 
+def _events_whisk() -> dict:
+    ev = [{"t": 0.0, "type": "set", "id": "trigger", "value": 1.0},
+          {"t": 0.01, "type": "set", "id": "trigger", "value": 0.0},
+          {"t": 0.3, "type": "set", "id": "fold", "value": 7.0},
+          {"t": 0.4, "type": "note_on", "note": 60, "velocity": 100},
+          {"t": 0.5, "type": "set", "id": "order", "value": 0.0},
+          {"t": 0.6, "type": "note_off", "note": 60},
+          {"t": 0.7, "type": "set", "id": "cutoff", "value": 4.0},
+          {"t": 0.8, "type": "set", "id": "trigger", "value": 1.0},
+          {"t": 0.85, "type": "set", "id": "trigger", "value": 0.0},
+          {"t": 1.0, "type": "set", "id": "order", "value": 2.0},
+          {"t": 1.1, "type": "set", "id": "trigger", "value": 1.0},
+          {"t": 1.15, "type": "set", "id": "trigger", "value": 0.0}]
+    return {"duration_s": 1.5, "events": ev}
+
+
+WHISK_BUSY = {"vco_freq": 4.0, "fm_amt": 3.0, "mod_vco_freq": 7.0, "vco_level": 6.0, "ring_level": 4.0,
+              "mod_vco_level": 3.0, "noise_level": 2.0, "noise_tone": 3.0, "fold": 3.0, "fold_eg1_amt": 7.0,
+              "bias": 6.5, "cutoff": 6.0, "cutoff_eg1_amt": 7.5, "resonance": 7.0, "filter_mode": 4.0,
+              "vco_eg1_amt": 6.0, "mod_vco_eg1_amt": 3.0, "eg1_decay": 5.0, "eg2_decay": 6.0}
+
+WHISK_CASES = [
+    # Thru-zero FM, ring, noise, folder and filter in each ORDER, triggers from the button and a note.
+    ("trigger-order-48k", dict(WHISK_BUSY), _events_whisk(), {"rate": 48000, "seed": 41, "settle": 0.1}),
+    ("trigger-order-96k", {**WHISK_BUSY, "resonance": 9.5, "fm_amt": 8.0}, _events_whisk(),
+     {"rate": 96000, "seed": 42, "settle": 0.1, "settings": {"midi_channel": 0.0}}),
+]
+
+
 # Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands,
 # "settings": {name: value} for any engine setting (render CLI --setting name=value), and
 # "cables": {input jack: output jack} (patch format v2, D-070).
 CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES, "skillet": SKILLET_CASES,
-         "colander": COLANDER_CASES}
+         "colander": COLANDER_CASES, "whisk": WHISK_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
 

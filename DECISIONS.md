@@ -131,6 +131,7 @@ and golden-file regenerations need an entry here first.
 - D-123 The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13)
 - D-124 Skillet's step view edits the active pattern block directly (S5.3, 2026-12-13)
 - D-125 Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13)
+- D-126 Whisk engine before the sequencers: notes trigger while stopped, a 20 kHz pitch ceiling, OMNI by default (W2.6, 2026-12-13)
 
 ---
 
@@ -2523,3 +2524,8 @@ Choice and reason: the data block, through the page's existing pattern poll: no 
 Options considered: the engine's flash on every note, CC and real-time byte (computer keys reach the same note path, so typing lit it; only the selected channel arrives); a flag on notes from MIDI; a light driven by the page from the raw MIDI input.
 Choice and reason: the page lights the socket for 60 ms on every incoming message, any channel, through the kit MidiInput's new `onActivity` (the SPEC: "an LED shows MIDI data" [CM p.36]); the engine's `midi` indicator, used by the rack slot, flashes only on CCs and real-time bytes. colander-page.spec: a computer key leaves it dark, a note on channel 5 lights it.
 C5.5: the rack slot lights its socket the same way, on any MIDI data the rack passes to the slot (a slot set to off receives none).
+
+## D-126 Whisk engine before the sequencers: notes trigger while stopped, a 20 kHz pitch ceiling, OMNI by default (W2.6, 2026-12-13)
+Options considered: notes ignored until the sequencers exist (W3), or triggering at once; the oscillators unbounded, bounded at a fraction of the oversampled rate, or at a fixed frequency; MIDI channel 1 or OMNI by default.
+Evidence: tests in crates/whisk/tests/engine.rs (the initialized panel plus TRIGGER: 316 Hz within 0.5 %, fundamental > 98 %, down by 98 % after 150 ms; each ORDER routing told apart at both BLEND ends with margins of 50 dB and 1000:1); parity 0.0 at 48 and 96 kHz; fuzz 1,000 cases, 0 failures; WASM 89 kB, RTF 36 in Node.
+Choice and reason: a MIDI Note On triggers both envelopes at velocity 1 while RUN is off, as SPEC §4 says for stopped sequencers [WM p.47]; with RUN on it does nothing until W3 adds the transpose. Both oscillators stop at 20 kHz, a model bound rather than a hardware fact: EG1 at full amount can push the VCO 8 octaves over its 5 kHz knob end, and above 20 kHz nothing audible is lost while aliasing would grow; it is the same at every sample rate, so renders match across rates. The MIDI channel setting defaults to OMNI, as the original [WM p.47]. Until W3 and W4 the SEQ CVs read 0 V, M VCO SYNC is low and cables are stored only.

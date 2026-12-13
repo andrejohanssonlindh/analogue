@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 125 design decisions recorded with alternatives and evidence (section 4).
+- 126 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -221,6 +221,7 @@ measured evidence and the reason for the choice.
 | D-123 | The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13) |
 | D-124 | Skillet's step view edits the active pattern block directly (S5.3, 2026-12-13) |
 | D-125 | Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13) |
+| D-126 | Whisk engine before the sequencers: notes trigger while stopped, a 20 kHz pitch ceiling, OMNI by default (W2.6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -232,13 +233,13 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
+- R5 (feature) Rack cable drag between modules (user report 2026-12-13): a cable pulled from one module to another is drawn behind the other module while dragging and snaps in front on release; draw it above every module for the whole drag (open)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W0.8 (feature) Verifier W0 follow-ups on the kit seed setting: a changed seed takes effect when audio next starts (re-create the engine on a seed change while running, or the hint and D-123 say "after a reload"); an invalid typed seed keeps the last valid one instead of the default; a test from the stored seed through AudioRuntime into the engine (debug hook); SEED_DEFAULT shared with synth.ts's default; the New seed button outside the textbox's label (open)
-- W2.6 crates/whisk engine, kit::Instrument, WASM crate, ORDER routing, U MIX, output stage, render and parity entries (model) (open)
 - W2.7 Render-level measurements and headroom: tools/measure_env.py on EG1/EG2 renders at the knob ends; VCO and cutoff ends on renders; worst-case patch peak (model) (open)
 - W2.8 Phase W2 verifier sign-off, hardware mode (open)
 - W3.1 Bit sequencer core (crates/whisk/src/seq.rs): two rows of 8 bits with voltages, play and write heads, LENGTH, BIT SHIFT with rotate-back, BIT FLIP (press, held, jack per D-entry), RESET, ADVANCE disabled while running, seeded voltage streams (model) (open)

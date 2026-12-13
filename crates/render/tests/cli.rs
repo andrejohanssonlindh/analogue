@@ -722,3 +722,40 @@ fn renders_a_colander_held_note() {
     assert!(peak(sr / 2, sr) < 0.9, "below the output's knee");
     assert!(peak(23 * sr / 10, 5 * sr / 2) < 1e-3, "no release");
 }
+
+/// W2.6: the CLI renders Whisk: the initialized panel plus TRIGGER gives a decaying sine,
+/// silent before the trigger.
+#[test]
+fn renders_a_whisk_trigger() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/whisk/init_patch.json"
+    );
+    let ev = r#"{ "duration_s": 1.0, "events": [
+        { "t": 0.25, "type": "set", "id": "trigger", "value": 1 },
+        { "t": 0.26, "type": "set", "id": "trigger", "value": 0 } ] }"#;
+    let events = write("whisk.events.json", ev);
+    let out = scratch("whisk.wav");
+    let o = run(&[
+        "--instrument".as_ref(),
+        "whisk".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let x: Vec<f32> = hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    let sr = 48_000usize;
+    let peak = |a: usize, b: usize| x[a..b].iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    assert!(peak(0, sr / 5) < 1e-4, "sound before the trigger");
+    let hit = peak(sr / 4, sr / 4 + sr / 50);
+    assert!(hit > 0.2 && hit < 0.9, "the hit: {hit}");
+    assert!(peak(sr / 2, sr) < 0.02 * hit, "it decays");
+}
