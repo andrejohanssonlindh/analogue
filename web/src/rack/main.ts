@@ -16,6 +16,7 @@ import { NoteRouter } from "../kit/input/notes";
 import { RackCables } from "./cables";
 import { KettleModule } from "./kettle";
 import { SkilletModule } from "./skillet";
+import { ColanderModule } from "./colander";
 import { MODULES, byId } from "./modules";
 import { PreviewModule, type SlotModule } from "./slot";
 import { applyTheme, THEMES, themeById } from "./themes";
@@ -26,8 +27,8 @@ ensureIsolation();
 const SLOTS = 4;
 
 /** A module with an engine: its own note router (MIDI and computer keys reach it). */
-type Playable = KettleModule | SkilletModule;
-const playable = (m: SlotModule | undefined): m is Playable => m instanceof KettleModule || m instanceof SkilletModule;
+type Playable = KettleModule | SkilletModule | ColanderModule;
+const playable = (m: SlotModule | undefined): m is Playable => m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule;
 const KEY = "rack.slots.v1";
 const MIDI_KEY = "rack.midi.v1";
 const KBD_KEY = "rack.keyboard.v1";
@@ -227,6 +228,7 @@ function make(id: string, slot: number): SlotModule {
   const info = byId(id)!;
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
+  if (id === "colander") return new ColanderModule(slot, hooks(slot));
   return new PreviewModule(id, info, slot, hooks(slot));
 }
 

@@ -26,7 +26,7 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
 }
 
 test("the engine host gets the cables as jack indices once audio runs", async ({ page }) => {
-  await start(page, ["kettle", "colander", "kettle", null]);
+  await start(page, ["kettle", "whisk", "kettle", null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 2, "in_trigger"));
   // A cable to a panel-only module is kept but carries nothing.
   const sk = await slot(page, 1).locator("[data-jack]:not([data-fixed-jack])").evaluateAll((els) =>

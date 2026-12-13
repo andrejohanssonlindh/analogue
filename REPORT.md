@@ -237,7 +237,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - C4.2 (feature) The bay on the Colander page: the 8 × 4 grid at the original's positions, cables in the patch (format v2), the MIDI IN light (open)
 - C4.3 Phase C4 verifier sign-off (open)
-- C5.1 (feature) /colander/ page: panel in the desktop look at the original's places, step lights, QUANTIZE and SEQ OCT LED rows, ASSIGN and rhythm SEQ lights, EG tri-state, PLAY light, long-press functions; lander entry; playable in a rack slot; Settings: MIDI channel, transport, note priority, rhythm logic, fine tune (open)
 - C5.2 (feature) 12 factory programs with our own names: chords from sub ratios, polyrhythm riffs, a filter-ping kick, drones, PWM pads, just-intonation chords (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - C5.4 Colander verifier sign-off (open)

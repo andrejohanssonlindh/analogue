@@ -365,7 +365,11 @@ impl Engine {
 
     /// A control's value by id (NaN if unknown).
     pub fn get_value(&self, id: &str) -> f32 {
-        params::get(&self.patch, &self.live, id).unwrap_or(f32::NAN)
+        match id {
+            "seq_out_wide" => f32::from(u8::from(self.seq_out_wide)),
+            "seq_out_unquantized" => f32::from(u8::from(self.seq_out_unquantized)),
+            _ => params::get(&self.patch, &self.live, id).unwrap_or(f32::NAN),
+        }
     }
 
     /// Each VCO's frequency, Hz, at the last sample.
@@ -789,6 +793,7 @@ impl kit::Instrument for Engine {
         "seq1_step",
         "seq2_step",
         "clock",
+        "playing",
     ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
@@ -799,8 +804,12 @@ impl kit::Instrument for Engine {
             .then(|| Engine::new(sample_rate, seed))
     }
 
+    /// Patch controls, live controls, actions, then the hold functions (`HOLD_IDS`).
     fn param_count() -> usize {
-        params::PATCH_CONTROLS.len() + params::LIVE_CONTROLS.len() + params::ACTION_IDS.len()
+        params::PATCH_CONTROLS.len()
+            + params::LIVE_CONTROLS.len()
+            + params::ACTION_IDS.len()
+            + HOLD_IDS.len()
     }
 
     fn param_id(i: usize) -> Option<&'static str> {
@@ -809,8 +818,12 @@ impl kit::Instrument for Engine {
             Some(params::PATCH_CONTROLS[i].id)
         } else if i < np + nl {
             Some(params::LIVE_CONTROLS[i - np].id)
-        } else {
+        } else if i < np + nl + params::ACTION_IDS.len() {
             params::ACTION_IDS.get(i - np - nl).copied()
+        } else {
+            HOLD_IDS
+                .get(i - np - nl - params::ACTION_IDS.len())
+                .copied()
         }
     }
 
@@ -829,9 +842,7 @@ impl kit::Instrument for Engine {
     }
 
     fn get(&self, i: usize) -> f32 {
-        <Self as kit::Instrument>::param_id(i)
-            .and_then(|id| params::get(&self.patch, &self.live, id))
-            .unwrap_or(f32::NAN)
+        <Self as kit::Instrument>::param_id(i).map_or(f32::NAN, |id| self.get_value(id))
     }
 
     fn load_patch(&mut self, values: &[f32]) {
@@ -946,6 +957,7 @@ impl kit::Instrument for Engine {
             3 => self.transport.step(0) as f32,
             4 => self.transport.step(1) as f32,
             5 => f32::from(u8::from(self.transport.clock_out())),
+            6 => f32::from(u8::from(self.transport.playing())),
             _ => f32::NAN,
         }
     }

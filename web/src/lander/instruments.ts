@@ -47,4 +47,14 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
     path: "skillet/",
     links: [{ label: "Listening page", path: "skillet/listen/" }],
   },
+  {
+    id: "colander",
+    name: "Colander",
+    kind: "Subharmonic polyrhythm synth",
+    blurb:
+      "Two oscillators, each with two sub-oscillators at integer divisions, a ladder low-pass " +
+      "and two attack-decay envelopes, played by two 4-step sequencers that four rhythm " +
+      "generators clock in polyrhythms. Follows MIDI clock and notes; a 32-point patch bay.",
+    path: "colander/",
+  },
 ];

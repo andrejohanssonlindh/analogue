@@ -1,0 +1,475 @@
+/* Colander page (C5.1): the kit page layout (as Skillet's, S5.1) in Colander's own
+ * colours (graphite panel, violet accents), plus the sequencers' step lights.
+ * Page layout (P11.5): top bar, status line, programs, panel, keyboard strip.
+ * Small screens (narrow, or short = phone landscape): the panel becomes swipe pages,
+ * one section per page, with a section strip; every touch target is at least 44 px. */
+body {
+  margin: 8px;
+  background: #141318;
+  color: #ece9f5;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.topbar h1 {
+  margin: 0 8px 0 0;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+.topbar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 14px;
+  margin: 0;
+  border: 1px solid #46515e;
+  border-radius: 6px;
+  background: #1f1d26;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.topbar .start-audio {
+  background: #a395ff;
+  color: #2a1606;
+  font-weight: 600;
+  border-color: #a395ff;
+}
+.topbar p,
+.statusbar p {
+  margin: 0;
+}
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 12px;
+  color: #aaa5bf;
+}
+.help {
+  margin: 0;
+  font-size: 12px;
+  color: #aaa5bf;
+}
+.panel-nav {
+  display: none;
+}
+
+/* Keyboard strip */
+.kbd-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kbd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #aaa5bf;
+}
+.kbd-oct {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #46515e;
+  border-radius: 6px;
+  background: #1f1d26;
+  color: #ece9f5;
+  font: 600 18px system-ui, sans-serif;
+  cursor: pointer;
+}
+.kbd-oct:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.osk {
+  --bw: max(44px, calc(60% / var(--n)));
+  display: flex;
+  position: relative;
+  height: 7rem;
+  user-select: none;
+}
+.osk-key {
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+}
+.osk-key.white {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background: #f2f0f7;
+}
+.osk-key.black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2);
+  width: var(--bw);
+  height: 60%;
+  background: #1b1b1b;
+}
+.osk-key.down {
+  background: #a395ff;
+}
+/* P14.8: the computer key that plays each shown key. */
+.osk-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font: 600 12px system-ui, sans-serif;
+  color: #4f5966;
+  pointer-events: none;
+}
+.osk-key.black .osk-label {
+  color: #c4ccd6;
+}
+
+/* Small screens: swipe pages. */
+@media (max-width: 900px), (max-height: 500px) {
+  body {
+    margin: 4px;
+  }
+  #app {
+    gap: 4px;
+  }
+  .topbar {
+    gap: 4px 8px;
+  }
+  .topbar h1 {
+    font-size: 18px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  .help {
+    display: none;
+  }
+  /* Panel and keyboard first; programs below them. */
+  #programs {
+    order: 10;
+  }
+  .panel-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .panel-nav button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 1px solid #35323f;
+    border-radius: 6px;
+    background: #1f1d26;
+    color: #aaa5bf;
+    font: 12px system-ui, sans-serif;
+    white-space: nowrap;
+  }
+  .panel-nav button[aria-current="true"] {
+    color: #2a1606;
+    background: #a395ff;
+    border-color: #a395ff;
+    font-weight: 600;
+  }
+  .panel {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .panel::-webkit-scrollbar {
+    display: none;
+  }
+  /* Colander's sections are grouped in panel rows on wide screens; on small ones each
+   * section is a swipe page of its own. */
+  .panel-row {
+    display: contents;
+  }
+  .panel-section {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    border-radius: 8px;
+  }
+  .panel-section h2 {
+    display: none; /* the section strip names the page */
+  }
+  .panel-controls {
+    gap: 4px 8px;
+  }
+  /* Horizontal swipes pass through controls; vertical drags adjust them. */
+  .ctl {
+    touch-action: pan-x;
+  }
+  .toggle,
+  .action {
+    min-height: 44px;
+    min-width: 56px;
+    box-sizing: border-box;
+  }
+  .wheel-slot {
+    height: 72px;
+  }
+  .osk {
+    height: 92px;
+  }
+  /* Programs: 44 px rows and controls. */
+  #programs input[type="search"],
+  #programs input[type="text"],
+  .prog-buttons button,
+  .prog-item {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .prog-item {
+    align-items: center;
+  }
+}
+
+/* Phone landscape: the octave buttons sit beside the keys to save height. */
+@media (max-height: 500px) {
+  .kbd-strip {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .kbd-bar {
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kbd-range {
+    display: none;
+  }
+  .osk {
+    flex: 1;
+  }
+}
+
+/* Colander's panel colours (the kit panel reads these variables). */
+.panel {
+  --panel-bg: #26242e;
+  --panel-edge: #46425a;
+  --legend: #ece9f5;
+  --legend-dim: #aaa5bf;
+  --accent: #a395ff;
+  --knob: #0e0d12;
+  background: linear-gradient(180deg, #302d3a, var(--panel-bg));
+}
+
+/* Colander's patch bay colours (the kit patch bay reads these variables, K4.2). */
+.patchbay {
+  --pb-bg: #26242e;
+  --pb-edge: #46425a;
+  --pb-legend: #ece9f5;
+  --pb-dim: #aaa5bf;
+  --pb-accent: #a395ff;
+  --pb-socket: #0a090d;
+}
+
+.step-lights {
+  display: contents;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .sec-seq .panel-controls {
+    gap: 2px;
+  }
+  .sec-seq .ctl {
+    min-width: 44px;
+  }
+  .sec-seq .knob svg {
+    width: 40px;
+    height: 40px;
+  }
+  .sec-seq .ctl-label {
+    max-width: 44px;
+    font-size: 10px;
+  }
+}
+
+.help a {
+  color: #a395ff;
+}
+
+/* Compact desktop layout (after K5): the instrument is one module of fixed size, the
+ * panel's sections in two rows as on a hardware panel, the patch bay as a narrow column
+ * beside it. Room is left on wide screens for other modules. Phones keep the swipe
+ * pages and 44 px targets above. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .topbar {
+    gap: 6px 10px;
+  }
+  .topbar h1 {
+    font-size: 20px;
+  }
+  .topbar button {
+    min-height: 36px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  /* The panel drawn to scale (D-077): about 4.2 px per mm, less on narrow windows. */
+  .panel.placed .panel-face {
+    width: min(calc(var(--pw) * 4.2px), calc(100vw - 330px));
+  }
+  .module {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    grid-template-areas:
+      "osc osc osc vcf vcf vca"
+      "seq seq poly transport mixer env";
+    align-content: start;
+    gap: 6px;
+    padding: 6px;
+  }
+  .sec-osc {
+    grid-area: osc;
+  }
+  .sec-vcf {
+    grid-area: vcf;
+  }
+  .sec-vca {
+    grid-area: vca;
+  }
+  .sec-seq {
+    grid-area: seq;
+  }
+  .sec-poly {
+    grid-area: poly;
+  }
+  .sec-transport {
+    grid-area: transport;
+  }
+  .sec-mixer {
+    grid-area: mixer;
+  }
+  .sec-env {
+    grid-area: env;
+  }
+  .panel-section {
+    padding: 4px 6px 6px;
+  }
+  .panel-section h2 {
+    margin-bottom: 2px;
+  }
+  .panel-controls {
+    gap: 2px 4px;
+  }
+  .ctl {
+    min-width: 48px;
+    min-height: 36px;
+  }
+  .ctl-label {
+    font-size: 10.5px;
+    max-width: 64px;
+  }
+  .knob svg {
+    width: 38px;
+    height: 38px;
+  }
+  .lever-hit {
+    min-width: 28px;
+    min-height: 34px;
+  }
+  .toggle,
+  .action {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .action {
+    min-width: 52px;
+  }
+  /* Patch bay: the original's 8 × 4 grid (D-075), beside the panel. */
+  .patchbay {
+    padding: 6px 8px;
+  }
+  .patchbay h2 {
+    font-size: 11px;
+  }
+  .pb-help {
+    display: none;
+  }
+  .pb-field {
+    padding-bottom: 6px;
+  }
+  .pb-grid {
+    gap: 3px 4px;
+  }
+  .pb-grid-mode .pb-socket {
+    width: 28px;
+    height: 28px;
+  }
+  .pb-list {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .pb-list li {
+    justify-content: space-between;
+    padding-left: 6px;
+  }
+  .pb-list button {
+    min-height: 24px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .pb-status {
+    font-size: 11px;
+  }
+}
+
+/* Colander's lights (C5.1): the step rows and the kit's button lights. */
+.panel,
+.statusbar {
+  --led-off: #35323f;
+  --led-c1: #c4b8ff;
+}
+.step-lights {
+  display: contents;
+}
+.step-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--led-off);
+  border: 1px solid #55506a;
+}
+.step-light.on {
+  background: var(--led-c1);
+  box-shadow: 0 0 8px var(--led-c1);
+}
