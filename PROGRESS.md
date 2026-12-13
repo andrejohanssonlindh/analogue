@@ -3,6 +3,23 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-13, end of run after W5.5: all five instruments built)
+- Done:
+  - Whisk (the generative dual-sequence synth): phases W0–W5, every phase signed off by the verifier. Page /whisk/ with the sequencer strip, settings and MIDI; 12 factory programs from the manual's patch sheets under our own names (D-141), listening page /whisk/listen/; the rack plays it.
+  - Colander signed off; Skillet built through S5 except the items below; Skillet MIDI out (S5.6).
+  - Rack: plays Kettle, Skillet, Colander and Whisk on one audio context; cables between modules drag correctly (R5), and show in each module's cable list, where tapping the input removes them (R6, user report).
+  - Whisk follow-ups from the W5 sign-off fixed (W5.5a–c): program loads no longer race the data poll, RUN does not flick back, button presses are counted per button.
+  - check.py green at HEAD.
+- Blocked:
+  - S4.4a (Skillet HP feedback recipe) waits on S5.5, your Skillet listening session; S5.7 (Skillet sign-off) waits on S4.4a.
+  - Not blocked but open as a hardware unknown: whether a cable into Whisk's TRIGGER replaces or adds to the sequencer triggers (SPEC row 46, D-143). The manual's diagram and one of its patch sheets disagree; the model follows the diagram. "Violet Eddy" leaves that one cable out.
+- HUMAN tasks waiting (how-tos are in each task line):
+  - W5.4: Whisk listening session (/whisk/listen/, then FOLD, BIAS, the filter and CORRUPT on /whisk/).
+  - C5.3: Colander listening session.
+  - S5.5: Skillet listening session (unblocks S4.4a and S5.7).
+  - K5.3: Kettle listening session.
+  - P14.4: Fivefold on a phone; P14.5: Fivefold final listening; P1.8: optional SPEC skim.
+
 ## Run summary (2026-12-12, end of run after K5.6: Kettle built)
 - Done: Kettle phases K0–K5. The verifier passed every phase: K2 (hardware mode), K3, K4, and K5 on a re-run after the K5.4a fixes.
   - Engine: the voice, the 8-step sequencer, MIDI clock with Clock Scale, play mode, a 24-point patch bay with cables saved in programs (patch format v2), and a soft limit on the output.
