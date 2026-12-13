@@ -207,19 +207,64 @@ fn the_bit_flip_cables_write_the_pattern() {
             "{}: the pattern changed {changes} times",
             tip.name
         );
-        // Uncabled, nothing writes.
-        let quiet = Tip {
-            cables: &[],
-            ..TIPS[0]
-        };
+        // The same tip uncabled writes nothing (W4.3a: each tip's own control).
         let (_, none) = render(
             &Tip {
-                name: "uncabled",
-                ..quiet
+                cables: &[],
+                ..*tip
             },
             11,
         );
-        assert!(none.iter().all(|&b| b == 0), "uncabled: bits written");
+        assert!(
+            none.iter().all(|&b| b == 0),
+            "{} uncabled: bits written",
+            tip.name
+        );
+    }
+}
+
+#[test]
+fn feedback_loops_stay_bounded_for_20_seconds() {
+    // W4.3a: the VCA into FOLD, CUTOFF and BLEND, U MIX fed back into itself and the
+    // VCF IN, NOISE into SYNC, at 48 and 96 kHz: finite, within full scale, and the last
+    // second no louder than twice the loudest second from 2 s on.
+    for fs in [48_000.0f32, 96_000.0] {
+        let mut e = Engine::new(fs, 5);
+        for (id, v) in [
+            ("vco_level", 6.0),
+            ("ring_level", 4.0),
+            ("fold", 4.0),
+            ("resonance", 9.0),
+            ("eg2_decay", 7.0),
+            ("umix1_level", 8.0),
+            ("volume", 8.0),
+            ("tempo", 7.0),
+            ("corrupt_1", 7.0),
+        ] {
+            e.set(id, v);
+        }
+        for (i, o) in [
+            ("in_fold", "out_vca"),
+            ("in_cutoff", "out_vca"),
+            ("in_blend", "out_vca"),
+            ("in_umix1", "out_umix"),
+            ("in_vcf", "out_umix"),
+            ("in_mvco_sync", "out_noise"),
+        ] {
+            e.set_cable(input(i), Some(output(o)));
+        }
+        e.set("run", 1.0);
+        let n = fs as usize;
+        let mut sec = Vec::new();
+        let mut x = vec![0.0f32; n];
+        for _ in 0..20 {
+            e.process(&mut x);
+            assert!(x.iter().all(|v| v.is_finite() && v.abs() <= 1.0), "{fs}");
+            sec.push(rms(&x));
+        }
+        let before = sec[2..19].iter().fold(0.0f32, |m, &v| m.max(v));
+        assert!(sec[19] <= 2.0 * before + 1e-4, "{fs}: {sec:?}");
+        assert!(before > 0.01, "{fs}: the loop sounds ({before})");
     }
 }
 

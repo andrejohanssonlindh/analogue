@@ -53,7 +53,7 @@ use crate::qtz;
 use crate::seq::{SNAPSHOT_VALUES, STEPS, Sequencers, Snapshot};
 use dsp::blend::{crossfade, vca_linear};
 use dsp::decay_env::{DecayEnv, DecayOptions};
-use dsp::oversample::{Factor, Oversampler};
+use dsp::oversample::{Factor, Oversampler, OversamplerN};
 use dsp::ringmod::RingMod;
 use dsp::rng::Rng;
 use dsp::softmix::SoftMix;
@@ -74,6 +74,14 @@ pub const OUT_PER_V: f32 = 0.1;
 pub const OUT_KNEE: f32 = 0.9;
 /// Output coupling high-pass, Hz.
 pub const OUT_COUPLING_HZ: f32 = 5.0;
+/// The audio jacks decimated for per-frame readers (W4.3a); the VCA jack has the voice's
+/// own decimator.
+const AUDIO_JACKS: [usize; 4] = [
+    jacks::OUT_MVCO,
+    jacks::OUT_NOISE,
+    jacks::OUT_MIXER,
+    jacks::OUT_UMIX,
+];
 /// Control smoothing time constant, seconds.
 pub const SMOOTH_S: f32 = 0.002;
 /// Envelope peak, volts (EG1 / EG2 outputs 0..+8 V [WM pp.41–42]).
@@ -250,6 +258,14 @@ pub struct Engine {
     button: bool,
     pending: bool,
     down: Oversampler,
+    /// M VCO, NOISE, MIXER and U MIX decimated for per-frame readers (W4.3a).
+    down_jacks: OversamplerN<4>,
+    /// The jacks as read once per frame (`jack_out`, the rack): the audio jacks decimated,
+    /// the others their last value. Cables within the voice read `outs`.
+    frame_outs: [f32; jacks::OUTPUTS],
+    /// Each output's lowest and highest oversampled value since `take_jack_range`.
+    jack_lo: [f32; jacks::OUTPUTS],
+    jack_hi: [f32; jacks::OUTPUTS],
     dc: f32,
     /// The last output frame before the output's bend, full scale (tests).
     pre: f32,
@@ -337,6 +353,10 @@ impl Engine {
             button: false,
             pending: false,
             down: Oversampler::new(factor),
+            down_jacks: OversamplerN::new(factor),
+            frame_outs: [0.0; jacks::OUTPUTS],
+            jack_lo: [f32::INFINITY; jacks::OUTPUTS],
+            jack_hi: [f32::NEG_INFINITY; jacks::OUTPUTS],
             dc: 0.0,
             pre: 0.0,
             ceiling: PITCH_CEILING_HZ.min(PITCH_CEILING_NYQUIST * fs_os),
@@ -462,7 +482,16 @@ impl Engine {
 
     /// Output jack `k`'s value at the last frame, volts.
     pub fn jack_out(&self, k: usize) -> f32 {
-        self.outs.get(k).copied().unwrap_or(f32::NAN)
+        self.frame_outs.get(k).copied().unwrap_or(f32::NAN)
+    }
+
+    /// Each output's (lowest, highest) value at the voice's rate since the last call: what
+    /// cables hear (tests and meters, W4.3a).
+    pub fn take_jack_range(&mut self) -> ([f32; jacks::OUTPUTS], [f32; jacks::OUTPUTS]) {
+        let r = (self.jack_lo, self.jack_hi);
+        self.jack_lo = [f32::INFINITY; jacks::OUTPUTS];
+        self.jack_hi = [f32::NEG_INFINITY; jacks::OUTPUTS];
+        r
     }
 
     /// Everything that follows the patch: targets, ORDER, noise tilt, decay times, CORRUPT.
@@ -867,16 +896,33 @@ impl Engine {
         let os = self.os;
         for x in out.iter_mut() {
             self.control();
-            for b in buf[..os].iter_mut() {
+            let mut lanes = [[0.0f32; 4]; 4];
+            for (b, l) in buf[..os].iter_mut().zip(lanes.iter_mut()) {
                 *b = self.voice();
+                *l = AUDIO_JACKS.map(|j| self.outs[j]);
+                for ((v, lo), hi) in self
+                    .outs
+                    .iter()
+                    .zip(&mut self.jack_lo)
+                    .zip(&mut self.jack_hi)
+                {
+                    *lo = lo.min(*v);
+                    *hi = hi.max(*v);
+                }
             }
             self.down.downsample(&buf[..os], &mut o);
+            self.frame_outs = self.outs;
+            for (j, v) in AUDIO_JACKS
+                .into_iter()
+                .zip(self.down_jacks.downsample(&lanes))
+            {
+                self.frame_outs[j] = v;
+            }
             self.dc += (o[0] - self.dc) * self.dc_a;
             self.pre = (o[0] - self.dc) * OUT_PER_V;
             *x = soft_limit(self.pre, OUT_KNEE, 1.0);
-            // The VCA jack between frames: the decimated output (the rack and meters
-            // read it once per frame); within a frame cables hear the oversampled one.
-            self.outs[jacks::OUT_VCA] = o[0];
+            // The VCA jack once per frame: the decimated output, as the audio out hears it.
+            self.frame_outs[jacks::OUT_VCA] = o[0];
         }
     }
 }

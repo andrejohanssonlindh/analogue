@@ -229,6 +229,7 @@ fn the_ring_modulator_reaches_u_mix_1_and_u_mix_2_sums_at_unity() {
     // A dummy plug breaks it; U MIX 2 from MOD VCO is summed at unity.
     e.set_cable(input("in_umix1"), Some(DUMMY));
     e.set_cable(input("in_umix2"), Some(output("out_mvco")));
+    e.process(&mut vec![0.0f32; 2_000]); // the per-frame decimators' tail
     let mut d = 0.0f32;
     for _ in 0..N {
         e.process(&mut [0.0f32; 1]);
@@ -250,6 +251,26 @@ fn the_ring_modulator_reaches_u_mix_1_and_u_mix_2_sums_at_unity() {
         }
     }
     assert!(r < 0.02, "U MIX 1 LVL at noon is a half: off by {r}");
+}
+
+#[test]
+fn the_ring_normal_reaches_u_mix_in_every_order() {
+    // W4.3a: the ring → U MIX 1 normal does not depend on ORDER; a dummy plug breaks it.
+    for order in ORDERS {
+        let extra = [("mod_vco_freq", 6.0), ("umix1_level", 10.0)];
+        let level = |cables: &[(usize, usize)]| {
+            let mut e = tone_with(order, &extra, cables, &[]);
+            let mut u = vec![0.0f32; N];
+            for v in u.iter_mut() {
+                e.process(&mut [0.0f32; 1]);
+                *v = e.jack_out(output("out_umix"));
+            }
+            rms(&u)
+        };
+        let (on, off) = (level(&[]), level(&[(input("in_umix1"), DUMMY)]));
+        assert!(on > 0.5, "{order:?}: the ring at U MIX ({on})");
+        assert!(off < 1e-3, "{order:?}: broken by a dummy plug ({off})");
+    }
 }
 
 #[test]
@@ -287,6 +308,8 @@ fn the_pitch_inputs_add_1_v_per_octave() {
 fn m_vco_sync_holds_the_triangle_while_high() {
     let mut e = tone(Order::Parallel, &[("mod_vco_freq", 6.0)]);
     e.set_jack_external(input("in_mvco_sync"), Some(5.0));
+    // The jack's per-frame value is decimated: skip the decimator's tail (W4.3a).
+    e.process(&mut [0.0f32; 200]);
     let mut hi = 0.0f32;
     for _ in 0..4_800 {
         e.process(&mut [0.0f32; 1]);
@@ -382,8 +405,12 @@ fn outputs_stay_in_their_ranges_over_random_patches_and_cables() {
         ("out_clock", 0.0, 5.0),
     ];
     let mut rng = Rng::stream(2026, 41);
+    // Per frame (`jack_out`, the rack: the audio jacks decimated) and at the voice's rate
+    // (`take_jack_range`, what cables hear).
     let mut lo = [f32::INFINITY; OUTPUTS];
     let mut hi = [f32::NEG_INFINITY; OUTPUTS];
+    let mut clo = [f32::INFINITY; OUTPUTS];
+    let mut chi = [f32::NEG_INFINITY; OUTPUTS];
     for case in 0..300 {
         let fs = [44_100.0f32, 48_000.0, 96_000.0][case % 3];
         let mut e = Engine::new(fs, case as u64);
@@ -420,12 +447,39 @@ fn outputs_stay_in_their_ranges_over_random_patches_and_cables() {
                 hi[k] = hi[k].max(v);
             }
         }
+        // Every value at the voice's rate, as cables hear them (W4.3a).
+        let (l, h) = e.take_jack_range();
+        for k in 0..OUTPUTS {
+            assert!(
+                l[k].is_finite() && h[k].is_finite(),
+                "case {case}: {}",
+                OUTPUT_IDS[k]
+            );
+            clo[k] = clo[k].min(l[k]);
+            chi[k] = chi[k].max(h[k]);
+        }
     }
     for (k, id) in OUTPUT_IDS.iter().enumerate() {
-        println!("{id}: {:.3} .. {:.3} V", lo[k], hi[k]);
+        println!(
+            "{id}: cables {:.3} .. {:.3} V, per frame {:.3} .. {:.3} V",
+            clo[k], chi[k], lo[k], hi[k]
+        );
     }
     for (k, (id, l, h)) in bounds.iter().enumerate() {
         assert_eq!(*id, OUTPUT_IDS[k]);
+        assert!(
+            clo[k] >= l - 1e-3 && chi[k] <= h + 1e-3,
+            "{id}: cables {} .. {} V",
+            clo[k],
+            chi[k]
+        );
+        // Per frame the audio jacks are band-limited: their peaks between the voice's
+        // samples may rise above the cable view's (D-127, D-135), by at most 1.6 times.
+        let (l, h) = if [OUT_MVCO, OUT_NOISE, OUT_MIXER, OUT_UMIX, OUT_VCA].contains(&k) {
+            (l * 1.6, h * 1.6)
+        } else {
+            (*l, *h)
+        };
         assert!(
             lo[k] >= l - 1e-3 && hi[k] <= h + 1e-3,
             "{id}: {} .. {} V",
