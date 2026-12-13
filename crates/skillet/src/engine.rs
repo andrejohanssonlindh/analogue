@@ -42,9 +42,14 @@ use kit::patchbay::PatchBay;
 pub const BLOCK_FRAMES: usize = 128;
 /// Full-scale output per volt at the VCA output (D-091): the HP self-oscillating at
 /// full resonance (about 14 V at the VCF) stays below the output's knee.
-pub const OUT_PER_V: f32 = 0.06;
+pub const OUT_PER_V: f32 = 0.08;
 /// Output stage: linear to `OUT_KNEE`, then a soft bend below full scale (D-068).
 pub const OUT_KNEE: f32 = 0.9;
+/// The VCF output stage: linear to `VCF_KNEE_V`, then a soft bend toward `VCF_LIMIT_V`:
+/// "maximum output is approximately ±5 V" [SM p.49] (S2.9, D-103; the bend's shape is
+/// UNVERIFIED, SPEC §5 row 44).
+pub const VCF_KNEE_V: f32 = 4.5;
+pub const VCF_LIMIT_V: f32 = 5.5;
 /// Output coupling high-pass, Hz.
 pub const OUT_COUPLING_HZ: f32 = 5.0;
 /// Control smoothing time constant, seconds.
@@ -223,6 +228,8 @@ pub struct Engine {
     accent_cv_only: bool,
     midi_cv: MidiCv,
     midi_led: u32,
+    /// The last output sample before the output limiter (full scale), for tests.
+    pre_limit: f32,
 }
 
 /// MIDI values the ASSIGN output can carry, each as −5..+5 V (S4.2) [SM p.57].
@@ -346,6 +353,7 @@ impl Engine {
             accent_cv_only: false,
             midi_cv: MidiCv::INIT,
             midi_led: 0,
+            pre_limit: 0.0,
         };
         e.apply_patch();
         e
@@ -1104,6 +1112,11 @@ impl Engine {
         self.midi_led = (MIDI_LED_S * self.fs) as u32;
     }
 
+    /// The last output sample before the output limiter, full scale (S2.9).
+    pub fn pre_limit(&self) -> f32 {
+        self.pre_limit
+    }
+
     /// The ASSIGN output's mode (0..16; program changes 71–86) [SM p.57].
     pub fn assign_mode(&self) -> u8 {
         self.assign_mode
@@ -1172,6 +1185,7 @@ impl Engine {
                 100 => self.rpn.1 = d2,
                 6 if self.rpn == (0, 0) => self.bend_st = d2.min(12),
                 120 | 123 => {
+                    self.sustained = 0;
                     let ev = self.notes.clear();
                     self.play(ev);
                 }
@@ -1246,7 +1260,7 @@ impl Engine {
         };
         let fc = libm::exp2f(cutoff_oct).clamp(10.0, MAX_CUTOFF_FRAC * self.fs_os);
         self.ladder.set(fc, self.fs_os, res, mode);
-        let y = self.ladder.process(mix);
+        let y = soft_limit(self.ladder.process(mix), VCF_KNEE_V, VCF_LIMIT_V);
 
         let gain = vca_gain(p.vca_on, eg, self.input(jacks::IN_VCA_CV, 0.0)) * acc_gain;
         let vca = y * gain * t.volume;
@@ -1295,6 +1309,12 @@ impl Engine {
             if let (true, Some(l)) = (switched, pending) {
                 self.take_pattern(l);
             }
+            // Stopped with a change still queued: it takes effect now, as a selection
+            // made while stopped does (row 39, S3.12).
+            if let (false, Some(l)) = (self.seq.running(), self.seq.pending()) {
+                self.take_pattern(l);
+                self.seq.switch_now(&self.memory.active, &mut self.actions);
+            }
             let due = self.actions;
             self.actions.clear();
             for (j, b) in buf[..os].iter_mut().enumerate() {
@@ -1307,7 +1327,8 @@ impl Engine {
             }
             self.down.downsample(&buf[..os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
-            *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
+            self.pre_limit = (o[0] - self.dc) * OUT_PER_V;
+            *x = soft_limit(self.pre_limit, OUT_KNEE, 1.0);
         }
     }
 }

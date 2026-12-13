@@ -190,3 +190,50 @@ fn second_knob_functions_leave_the_octave() {
     press(&mut e, "step");
     assert_eq!(e.get_live("octave"), 5.0);
 }
+
+/// S3.12: restore and initialize bring back the pattern's timing controls (row 42); a
+/// change queued while running takes effect when the sequencer stops; all notes off
+/// silences notes the pedal holds.
+#[test]
+fn restore_and_initialize_reset_timing_and_a_queued_change_applies_at_stop() {
+    let mut e = Engine::new(FS, 1);
+    let init_div = e.get_live("clock_division");
+    e.set("clock_division", 9.0);
+    e.set("shift", 1.0);
+    e.set("swing_amount", 40.0);
+    e.set("shift", 0.0);
+    combo(&mut e, &["pattern_bank", "reset_accent"]);
+    assert_eq!(e.get_live("clock_division"), init_div, "restore");
+    assert_eq!(e.get_live("swing_amount"), 0.0);
+    e.set("clock_division", 9.0);
+    combo(&mut e, &["shift", "reset_accent", "pattern_bank"]);
+    assert_eq!(e.get_live("clock_division"), init_div, "initialize");
+    assert_eq!(e.memory().active.division as f32, init_div);
+
+    // Queued while running (delay pattern change on), applied at STOP.
+    e.memory_mut().active.set_end(8);
+    press(&mut e, "run_stop");
+    render(&mut e, 2000);
+    e.midi_message(0xC0, 5, 0);
+    assert_eq!(e.sequencer().pending(), Some(5));
+    press(&mut e, "run_stop");
+    render(&mut e, 10);
+    assert_eq!(e.memory().location(), 5);
+    assert_eq!(e.sequencer().pending(), None);
+
+    // CC 123 with the pedal down: the sustained note stops.
+    e.midi_message(0xB0, 64, 127);
+    e.note_on(60, 100);
+    e.note_off(60);
+    render(&mut e, 10);
+    assert!(e.gate());
+    e.midi_message(0xB0, 123, 0);
+    render(&mut e, 10);
+    assert!(!e.gate());
+    // A later note under the pedal is held only by the pedal.
+    e.note_on(62, 100);
+    e.note_off(62);
+    e.midi_message(0xB0, 64, 0);
+    render(&mut e, 10);
+    assert!(!e.gate());
+}

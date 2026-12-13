@@ -308,3 +308,5 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S3.10 done: 13 setup settings with SPEC §2.5 defaults, every value round-trips, PPQN limited to 1–14/24/48 (render refuses 20), web settings form round trip (D-101)
 2026-12-13 S3.11 PASS: verifier at 0b240fc, no blocking findings; 4 non-blocking → S3.12, 1 → S4.2
 2026-12-13 S4.1 done: bay through the engine, 10 tests: the four normals made and broken, every CV input's span (VCF 632 Hz centre, 1 V/oct, LFO 0.18–190 Hz), GATE thresholds, output levels ±5 V nominal (BLEP ringing to ~7 V, D-102)
+2026-12-13 S3.12 done: alloc guard over panel/memory/MIDI/TEMPO jack paths 0 allocations; a queued pattern change applies at STOP; restore/initialize reset timing asserted; CC 123 clears the pedal mask
+2026-12-13 S2.9 done: VCF output stage holds the HP at 5.50 V (was 10.7–13.9 V), output scale 0.08 FS/V, worst of 500 random patches 0.882 before the limiter (knee 0.9) (D-103)

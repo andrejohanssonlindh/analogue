@@ -5,15 +5,25 @@
 use dsp::rng::Rng;
 use kit::Instrument;
 use skillet::Engine;
-use skillet::engine::OUT_KNEE;
+use skillet::engine::{OUT_KNEE, VCF_LIMIT_V};
+use skillet::jacks;
 use skillet::params::PATCH_CONTROLS;
 
 fn peak(e: &mut Engine, frames: usize) -> f32 {
-    let mut x = vec![0.0f32; frames];
-    for c in x.chunks_mut(128) {
-        e.process(c);
+    peaks(e, frames).0
+}
+
+/// The output's peak and the peak before the output limiter (S2.9: the limiter is a
+/// guard, not part of the sound: `pre` must stay at or below the knee).
+fn peaks(e: &mut Engine, frames: usize) -> (f32, f32) {
+    let mut s = [0.0f32; 1];
+    let (mut out, mut pre) = (0.0f32, 0.0f32);
+    for _ in 0..frames {
+        e.process(&mut s);
+        out = out.max(s[0].abs());
+        pre = pre.max(e.pre_limit().abs());
     }
-    x.iter().fold(0.0f32, |m, v| m.max(v.abs()))
+    (out, pre)
 }
 
 #[test]
@@ -39,10 +49,14 @@ fn worst_case_patch_stays_below_full_scale() {
             }
             e.set_accent(true);
             e.note_on(36, 127);
-            let p = peak(&mut e, fs as usize);
-            println!("{fs} hp {highpass}: worst-case peak {p:.3}");
-            assert!(p <= 1.0, "{fs}: {p}");
-            let loud = if highpass { 0.3 } else { 0.05 };
+            let (p, pre) = peaks(&mut e, fs as usize);
+            println!("{fs} hp {highpass}: worst-case peak {p:.3}, before the limiter {pre:.3}");
+            assert!(
+                pre <= OUT_KNEE,
+                "{fs} hp {highpass}: {pre} reaches the limiter"
+            );
+            // The VCF output stage caps the HP at about 5.5 V (S2.9, D-103): 0.2, not 0.3.
+            let loud = if highpass { 0.2 } else { 0.05 };
             assert!(p > loud, "{fs} hp {highpass}: the patch is loud ({p})");
         }
     }
@@ -68,13 +82,16 @@ fn random_patches_stay_below_full_scale() {
         e.set_accent(rng.next_f32() < 0.5);
         let note = 24 + (rng.next_u32() % 72) as u8;
         Instrument::note_on(&mut e, note, 100);
-        let p = peak(&mut e, (fs * 0.3) as usize);
+        let (_, p) = peaks(&mut e, (fs * 0.3) as usize);
         Instrument::note_off(&mut e, note);
-        let q = peak(&mut e, (fs * 0.1) as usize);
+        let (_, q) = peaks(&mut e, (fs * 0.1) as usize);
         worst = worst.max(p).max(q);
-        assert!(p <= 1.0 && q <= 1.0, "case {case}: {p} {q}");
+        assert!(
+            p <= OUT_KNEE && q <= OUT_KNEE,
+            "case {case}: before the limiter {p} {q}"
+        );
     }
-    println!("500 random patches: worst peak {worst:.3}");
+    println!("500 random patches: worst peak before the limiter {worst:.3}");
 }
 
 /// D-091: the HP self-oscillating at full resonance (no accent), once it has settled,
@@ -102,4 +119,56 @@ fn hp_self_oscillation_stays_below_the_knee() {
         assert!(p < OUT_KNEE, "cutoff {cut}: {p}");
     }
     println!("HP self-oscillation: worst peak {worst:.3}");
+}
+
+/// S2.9: the VCF output is about ±5 V at most [SM p.49]: the input-tapped HP at full
+/// resonance (14 V in the ladder) and the LP stay within VCF_LIMIT_V at the VCF jack,
+/// while the LP's ordinary levels pass unchanged and the resonant HP stays loud.
+#[test]
+fn vcf_output_stays_near_the_manuals_5_v() {
+    let mut hp_full = 0.0f32;
+    for hp in [0.0f32, 1.0] {
+        for res in [0.0f32, 10.0] {
+            for cut in [0.0f32, 3.0, 6.0, 10.0] {
+                let mut e = Engine::new(48_000.0, 1);
+                for (id, v) in [
+                    ("vcf_highpass", hp),
+                    ("vcf_resonance", res),
+                    ("vcf_cutoff", cut),
+                    ("vcf_mod_amount", 0.0),
+                    ("vca_on", 1.0),
+                ] {
+                    e.set(id, v);
+                }
+                e.note_on(36, 100);
+                let mut s = [0.0f32; 1];
+                let mut v = 0.0f32;
+                for _ in 0..48_000 {
+                    e.process(&mut s);
+                    v = v.max(e.outputs()[jacks::OUT_VCF].abs());
+                }
+                println!("hp {hp} res {res} cutoff {cut}: VCF jack peak {v:.2} V");
+                assert!(v <= VCF_LIMIT_V, "hp {hp} res {res} cutoff {cut}: {v} V");
+                if hp == 1.0 && res == 10.0 {
+                    hp_full = hp_full.max(v);
+                }
+            }
+        }
+    }
+    assert!(hp_full > 4.5, "the resonant HP stays loud: {hp_full} V");
+    // The LP's own levels pass unchanged: the open LP passes the ±5 V saw (with its
+    // edge ringing) as before.
+    let mut e = Engine::new(48_000.0, 1);
+    e.set("vcf_cutoff", 10.0);
+    e.set("vcf_mod_amount", 0.0);
+    e.note_on(36, 100);
+    let mut s = [0.0f32; 1];
+    let mut x = Vec::new();
+    for _ in 0..24_000 {
+        e.process(&mut s);
+        x.push(e.outputs()[jacks::OUT_VCF]);
+    }
+    x.sort_by(f32::total_cmp);
+    let hi = x[x.len() * 99 / 100];
+    assert!((hi - 4.3).abs() < 0.8, "open LP 99th percentile {hi} V");
 }

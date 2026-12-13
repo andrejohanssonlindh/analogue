@@ -108,6 +108,7 @@ and golden-file regenerations need an entry here first.
 - D-100 Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13)
 - D-101 Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13)
 - D-102 Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13)
+- D-103 Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091)
 
 ---
 
@@ -2305,3 +2306,8 @@ Choice and reason: 13 settings in the setup pages' order after the earlier eight
 Options considered: a linear-phase or no band-limiter on the jack outputs; clipping the jacks at ±5 V; keeping the shared core's minimum-phase BLEP.
 Evidence: crates/skillet/tests/patchbay.rs outputs_carry_their_stated_ranges. The 1–99 % levels are ±5 V within 0.25 V. The peaks are a 7.0–7.2 V saw/pulse undershoot after each reset at notes 36–96, and 6.1 V on the LFO square.
 Choice and reason: keep it. The ringing is the band-limiting of D-015: brief, and its energy sits at the top of the band. A clip would put the aliasing back, and a jack fed into another module's CV input sees the same level a filtered analog edge would give. SPEC §3's "±5 V" is the nominal level.
+
+## D-103 Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091)
+Options considered: keep the ladder's raw level (the input-tapped HP reached 10.7 V at resonance 0 and 13.9 V at 10) and record the deviation from [SM p.49]; or an output stage that holds the VCF output near the stated maximum. With the stage: an output scale of 0.06 (D-091), 0.08 or 0.1 (Kettle's).
+Evidence: the manual states "Maximum output is approximately +/-5V" for the VCF output [SM p.49]; how the circuit gets there is not stated (SPEC §5 row 44, UNVERIFIED). crates/skillet/tests/headroom.rs vcf_output_stays_near_the_manuals_5_v: the HP sits at 5.50 V at the VCF jack at resonance 0 and 10, every cutoff; the LP peaks are unchanged (0.8–4.9 V). Before the output limiter, the 500 random patches peak at 0.662 at 0.06, 0.882 at 0.08, and would reach 1.10 at 0.1. The excess is the DC blocker's transient at note onsets with large DC (a narrow pulse), on top of a 5.5 V signal. The HP self-oscillation peaks at 0.46–0.59 at 0.08 (crates/skillet/examples/filter_levels.rs).
+Choice and reason: a soft limit after the ladder: linear to 4.5 V, then a tanh bend toward 5.5 V. It feeds both the VCF jack and the VCA, so the manual's level holds at the jack and the LP's ordinary levels pass unchanged. Output scale 0.08: the highest that keeps every tested patch below the 0.9 knee, so the output limiter is only a guard (the headroom tests now assert the level before it). 0.1 would put the onset transients into the limiter. The worst-case patch's "is it loud" bound for HP drops from 0.3 to 0.2 (measured 0.254): the cap makes the HP quieter, and the random patches remain the worst cases.

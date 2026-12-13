@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 102 design decisions recorded with alternatives and evidence (section 4).
+- 103 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -198,6 +198,7 @@ measured evidence and the reason for the choice.
 | D-100 | Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13) |
 | D-101 | Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13) |
 | D-102 | Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13) |
+| D-103 | Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091) |
 
 ## 5. Open items
 
@@ -209,9 +210,7 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- S2.9 (model) VCF output level: the input-tapped HP reaches 10.7 V at r 0 and 13.9 V at r 10 at the VCF jack (LP ≤ 4.4 V), above SPEC §1.5's "about ±5 V" [SM p.49]; decide (DECISIONS) whether the VCF output stage saturates near the manual's level, which may let D-091's 0.06 FS/V move back toward 0.1, or keeps the level and records the deviation in SPEC; make the headroom tests assert the level before the output limiter (the `p <= 1.0` checks cannot fail) (S2.8 non-blocking 2, 3) (open)
 - S2.10 (model) Engine-level EG tests: SUSTAIN ON legato without retrigger and OFF retrigger through notes and the GATE jack; accent raises a rendered peak by the decided amount (S2.8 non-blocking 4, 5) (open)
-- S3.12 (feature) S3 verifier follow-ups: realtime_alloc drives program change (select/take pattern, auto save), CC 5/64/65, MIDI notes while recording, panel combos, the save hold timer and the four TEMPO jack modes; a delayed pattern change queued while running is cleared on STOP (or row 39 states that it survives); memory_panel asserts that restore and initialize reset the timing controls (row 42); CC 120/123 clear the sustain mask (open)
 - S4.2 (model) ASSIGN output, 16 sources: accent pulse, clocks at the clock-out PPQN, /2, /4, step ramp/saw/triangle over the pattern length, step random (seeded), step-1 trigger, MIDI velocity/pressure/bend/CC 1/2/4/7 as ±5 V; Accent Out CV Only (open)
 - S4.3 (feature, kit) Dummy plug: kit::patchbay input plugged with no source reads 0 V; patch format `cables` value "none" for it (Python, Rust, web models); patchbay.ts lets a plug be dropped without a source (open)
 - S4.4 (model) The manual's patch recipes as engine tests: VCF → EXT. AUDIO in HP with RESONANCE 0 resonates and self-oscillates as MIX rises [SM p.15]; LP, RESONANCE and MIX full, dummy plug in EXT. AUDIO, KB → CUTOFF plays a sine that follows the keys (§5 row 10) [SM p.15]; PULSE → EXT. AUDIO with SAW selected blends both [SM p.12]; VC MIX as a 0..+5 V source [SM p.52] (open)
