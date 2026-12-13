@@ -24,6 +24,9 @@ test("skillet settings: defaults, encoding and the form round trip", async ({ pa
       clockOutSwing: false,
       accentOutCvOnly: true,
       showValues: true,
+      // S5.6, the page's own (not encoded): a port not connected is kept and listed.
+      midiOut: true,
+      midiOutPort: "Elsewhere",
     };
     const f = document.createElement("form");
     f.innerHTML = m.SETTINGS_FORM.html;
@@ -43,7 +46,7 @@ test("skillet settings: defaults, encoding and the form round trip", async ({ pa
   });
   expect(r.defaults).toEqual([1, 1, 1, 1, 4, 0, 1, 1, 0, 1, 4, 1, 0]);
   expect(r.encoded).toEqual([0, 0, 0, 3, 24, 1, 0, 0, 2, 15, 48, 0, 1]);
-  expect(r.decoded).toEqual({ ...r.other, showValues: false });
+  expect(r.decoded).toEqual({ ...r.other, showValues: false, midiOut: false, midiOutPort: "" });
   expect(r.read).toEqual(r.other);
   expect([r.clamped.clockInPpqn, r.clamped.clockOutPpqn, r.clamped.assignSource]).toEqual([24, 48, 15]);
   expect(r.sources).toBe(16);

@@ -48,6 +48,8 @@ pub const BLOCK_FRAMES: usize = 128;
 pub const OUT_PER_V: f32 = 0.08;
 /// Output stage: linear to `OUT_KNEE`, then a soft bend below full scale (D-068).
 pub const OUT_KNEE: f32 = 0.9;
+/// MIDI out (S5.6): an unaccented note's velocity, 0..1 (an accented one is 1, D-136).
+pub const NOTE_VELOCITY: f32 = 0.75;
 /// The VCF output stage: linear to `VCF_KNEE_V`, then a soft bend toward `VCF_LIMIT_V`:
 /// "maximum output is approximately ±5 V" [SM p.49] (S2.9, D-103; the bend's shape is
 /// UNVERIFIED, SPEC §5 row 44).
@@ -170,6 +172,12 @@ pub struct Engine {
     /// The held key's gate and its KB volts (before glide and bend).
     key_gate: bool,
     kb_target: f32,
+    /// MIDI out (S5.6, D-136): notes so far (a gate rising or a new pitch under a held
+    /// gate), the last note's pitch and velocity, and the gate at the last frame.
+    out_notes: u32,
+    note_v: f32,
+    note_velocity: f32,
+    note_gate: bool,
     /// The GATE jack's state.
     gate_in: Gate,
     ext_gate: bool,
@@ -328,6 +336,10 @@ impl Engine {
             notes: MonoNotes::new(Priority::Last),
             key_gate: false,
             kb_target: 0.0,
+            out_notes: 0,
+            note_v: 0.0,
+            note_velocity: 0.0,
+            note_gate: false,
             gate_in: jacks::gate(),
             ext_gate: false,
             bend_v: 0.0,
@@ -408,6 +420,19 @@ impl Engine {
     /// EG level, volts (for tests and measurement taps).
     pub fn eg_level(&self) -> f32 {
         self.eg.level()
+    }
+
+    /// Counts a note for MIDI out (S5.6, D-136): the gate rising, or a new pitch while it
+    /// is held (a step tied into another pitch, legato keys). Velocity 1 accented, else
+    /// 0.75.
+    fn count_notes(&mut self) {
+        let g = self.gate();
+        if g && (!self.note_gate || self.kb_target != self.note_v) {
+            self.out_notes = (self.out_notes + 1) & 0xff_ffff;
+            self.note_v = self.kb_target;
+            self.note_velocity = if self.accent_on { 1.0 } else { NOTE_VELOCITY };
+        }
+        self.note_gate = g;
     }
 
     /// True while the gate (key, GATE jack, sequencer or a step heard while selected) is
@@ -1412,6 +1437,7 @@ impl Engine {
             self.dc += (o[0] - self.dc) * self.dc_a;
             self.pre_limit = (o[0] - self.dc) * OUT_PER_V;
             *x = soft_limit(self.pre_limit, OUT_KNEE, 1.0);
+            self.count_notes();
         }
     }
 }
@@ -1451,7 +1477,7 @@ impl kit::Instrument for Engine {
     /// LOCATION, the 8 step lights, the tempo light (S5.1, crate::leds).
     const INDICATORS: &'static [&'static str] = &[
         "gate", "kb_v", "eg_v", "editing", "midi", "step", "running", "location", "steps", "tempo",
-        "memory",
+        "memory", "notes", "note_v", "velocity",
     ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
@@ -1688,6 +1714,10 @@ impl kit::Instrument for Engine {
             }
             // Saves so far, below 2^24 so the f32 is exact.
             10 => (self.memory.saves() & 0xff_ffff) as f32,
+            // MIDI out (S5.6): below 2^24, so the f32 is exact.
+            11 => self.out_notes as f32,
+            12 => self.note_v,
+            13 => self.note_velocity,
             _ => f32::NAN,
         }
     }

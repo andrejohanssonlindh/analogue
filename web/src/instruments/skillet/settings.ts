@@ -26,6 +26,10 @@ export interface Settings {
   accentOutCvOnly: boolean;
   /** Values under the knobs (else only in the bubble on hover, focus and drag). */
   showValues: boolean;
+  /** MIDI out of KB/GATE as notes (S5.6, the page's own): off by default. */
+  midiOut: boolean;
+  /** Output name to send to; "" = every output. */
+  midiOutPort: string;
 }
 
 /** The setup page 1 list [SM p.59]. */
@@ -69,6 +73,8 @@ export const DEFAULT_SETTINGS: Settings = {
   clockOutSwing: true,
   accentOutCvOnly: false,
   showValues: false,
+  midiOut: false,
+  midiOutPort: "",
 };
 
 const finite = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
@@ -97,7 +103,15 @@ export function clampSettings(s: Settings): Settings {
     clockOutSwing: flag(s.clockOutSwing, d.clockOutSwing),
     accentOutCvOnly: flag(s.accentOutCvOnly, d.accentOutCvOnly),
     showValues: flag(s.showValues, d.showValues),
+    midiOut: flag(s.midiOut, d.midiOut),
+    midiOutPort: typeof s.midiOutPort === "string" ? s.midiOutPort.slice(0, 200) : "",
   };
+}
+
+// MIDI output names for the port list, set by the page once MIDI has started.
+let outputNames: string[] = [];
+export function setMidiOutputs(names: string[]): void {
+  outputNames = names;
 }
 
 const b = (x: boolean) => (x ? 1 : 0);
@@ -135,6 +149,8 @@ export const ENGINE_SETTINGS: EngineSettings<Settings> = {
       clockOutSwing: v[11] === 1,
       accentOutCvOnly: v[12] === 1,
       showValues: DEFAULT_SETTINGS.showValues,
+      midiOut: DEFAULT_SETTINGS.midiOut,
+      midiOutPort: DEFAULT_SETTINGS.midiOutPort,
     }),
   clamp: clampSettings,
 };
@@ -157,6 +173,7 @@ const CHECKS = [
   "clockOutSwing",
   "accentOutCvOnly",
   "showValues",
+  "midiOut",
 ] as const;
 
 export const SETTINGS_FORM: SettingsForm<Settings> = {
@@ -186,15 +203,27 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
         <label><input type="checkbox" name="loadSavedTiming" /> Load saved timing
           <small>A new pattern brings its clock division and swing.</small></label>
         <label><input type="checkbox" name="showValues" /> Values under the knobs
-          <small>Off: a knob's value shows in a bubble while you point at or turn it.</small></label>`,
+          <small>Off: a knob's value shows in a bubble while you point at or turn it.</small></label>
+        <label><input type="checkbox" name="midiOut" /> MIDI out
+          <small>Not on the original. While the sequencer runs, each note goes to the MIDI outputs on the MIDI channel (1 when Omni): its pitch, velocity 127 accented and 95 otherwise; the gate's end ends it.</small></label>
+        <label>MIDI out port <select name="midiOutPort"></select>
+          <small>The list fills once audio (and MIDI) has started.</small></label>`,
   read: (f) => {
     const s = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
     for (const n of SELECTS) s[n] = Number(el(f, n).value);
     for (const n of CHECKS) s[n] = el(f, n).checked;
+    s.midiOutPort = el(f, "midiOutPort").value;
     return clampSettings(s as unknown as Settings);
   },
   show: (f, s) => {
     for (const n of SELECTS) el(f, n).value = String(s[n]);
     for (const n of CHECKS) el(f, n).checked = s[n];
+    const port = el(f, "midiOutPort");
+    const names = s.midiOutPort && !outputNames.includes(s.midiOutPort) ? [...outputNames, s.midiOutPort] : outputNames;
+    port.replaceChildren(
+      new Option("All outputs", ""),
+      ...names.map((n) => new Option(outputNames.includes(n) ? n : `${n} (not connected)`, n)),
+    );
+    port.value = s.midiOutPort;
   },
 };

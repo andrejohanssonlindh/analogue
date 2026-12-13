@@ -17,7 +17,11 @@ async function start(page: Page) {
         if (f) listeners.push(f);
       },
     };
-    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map(), onstatechange: null };
+    // S5.6: a fake output that records what MIDI out sends.
+    const sent: number[][] = [];
+    (window as unknown as { midiSent: number[][] }).midiSent = sent;
+    const output = { id: "out-1", name: "Test MIDI output", send: (d: number[]) => sent.push([...d]) };
+    const access = { inputs: new Map([["fake-1", input]]), outputs: new Map([["out-1", output]]), onstatechange: null };
     Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
     (window as unknown as { midiSend: (b: number[]) => void }).midiSend = (b) =>
       listeners.forEach((f) => f({ data: new Uint8Array(b) }));
@@ -132,4 +136,51 @@ test("a grid edit changes the engine's pattern block; the engine's pattern shows
   await page.evaluate((v) => (window as unknown as W).skilletRuntime.synth.setData(0, v), b);
   await expect(page.getByLabel("Step 5 rest", { exact: true })).toBeChecked();
   await expect(page.locator(".step-grid td.past-end")).toHaveCount(24 * 6);
+});
+
+// S5.6: MIDI out of KB/GATE (kit NoteOut, D-136): while the sequencer runs, each note
+// goes out at its pitch on the MIDI channel, velocity 95 unaccented, and the gate's fall
+// (or the stop) ends it; off, nothing is sent.
+test("MIDI out sends the sequencer's notes and ends each with its gate", async ({ page }) => {
+  await start(page);
+  const sent = () => page.evaluate(() => (window as unknown as { midiSent: number[][] }).midiSent.slice());
+  const settings = async (on: boolean) => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.locator('select[name="midiChannel"]').selectOption("2");
+    await dialog.locator('input[name="midiOut"]').setChecked(on);
+    await expect(dialog.locator('select[name="midiOutPort"] option')).toHaveText(["All outputs", "Test MIDI output"]);
+    await page.keyboard.press("Escape");
+  };
+  await settings(true);
+  await page.locator('[data-control="run_stop"]').click();
+  await page.waitForTimeout(1500);
+  await page.locator('[data-control="run_stop"]').click();
+  await page.waitForTimeout(300);
+  const m = await sent();
+  const ons = m.filter((x) => x[0] === 0x91);
+  // The power-up pattern: every step at −1 V (MIDI note 48), gate half a step.
+  expect(ons.length).toBeGreaterThanOrEqual(3);
+  for (const x of ons) expect(x).toEqual([0x91, 48, 95]);
+  // Note-on, note-off, alternating: each gate's fall ends its note before the next.
+  let open: number | undefined;
+  for (const [st, note] of m) {
+    if (st === 0x91) {
+      expect(open).toBeUndefined();
+      open = note;
+    } else {
+      expect(st).toBe(0x81);
+      expect(note).toBe(open);
+      open = undefined;
+    }
+  }
+  expect(open).toBeUndefined();
+  // Off: nothing more is sent.
+  await settings(false);
+  const before = (await sent()).length;
+  await page.locator('[data-control="run_stop"]').click();
+  await page.waitForTimeout(800);
+  await page.locator('[data-control="run_stop"]').click();
+  await page.waitForTimeout(300);
+  expect((await sent()).length).toBe(before);
 });

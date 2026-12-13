@@ -10,6 +10,7 @@ import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
 import { ensureIsolation } from "../../kit/app/coi";
 import { loadKeyMap, type KeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
+import { MidiOutput } from "../../kit/input/midiout";
 import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
@@ -21,7 +22,7 @@ import { KeyMapEditor } from "../../kit/ui/keymap";
 import { ExtendedToggle, loadExtended } from "../../kit/ui/extended";
 import { StepGrid } from "./stepgrid";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
-import { SETTINGS_FORM, type Settings } from "./settings";
+import { SETTINGS_FORM, setMidiOutputs, type Settings } from "./settings";
 import { skilletLights } from "./lights";
 // Last, so the page layout (and its small-screen rules) wins over component CSS.
 import "./app.css";
@@ -63,6 +64,11 @@ stepReadout.id = "current-step";
 stepReadout.className = "visually-hidden";
 stepReadout.setAttribute("aria-live", "off");
 
+// MIDI out of KB/GATE (S5.6, D-136): a note per new note the engine counts, while the
+// sequencer runs; the gate's fall or the stop ends it.
+const midiOut = new MidiOutput();
+let wasRunning = false;
+
 const runtime = new AudioRuntime<Settings>({
   sampleRate: forced,
   onMeter: (m) => {
@@ -74,8 +80,13 @@ const runtime = new AudioRuntime<Settings>({
     const extra = ctx && s === "running" ? ` · ${ctx.sampleRate / 1000} kHz · ${runtime.synth?.mode ?? ""}` : "";
     audioStatus.textContent = `Audio: ${labels[s]}${extra}${detail ? ` (${detail})` : ""}`;
     audioStatus.dataset.state = s;
+    if (s !== "running" && s !== "starting") midiOut.silence(); // no hanging notes outside
   },
   onIndicators: (v) => {
+    const running = v[INDICATOR.running] === 1;
+    midiOut.hit(v[INDICATOR.notes], v[INDICATOR.noteV], v[INDICATOR.velocity], running);
+    if (v[INDICATOR.gate] !== 1 || (!running && wasRunning)) midiOut.silence();
+    wasRunning = running;
     lights.location.show(v[INDICATOR.location]);
     lights.steps.show(v[INDICATOR.steps]);
     lights.tempo.show(v[INDICATOR.tempo]);
@@ -99,12 +110,22 @@ const runtime = new AudioRuntime<Settings>({
 const router = new NoteRouter();
 const midi = new MidiInput(router);
 
+function applyMidiOut(s: Settings): void {
+  midiOut.enabled = s.midiOut;
+  midiOut.channel = s.midiChannel || 1;
+  if (midiOut.port !== s.midiOutPort) midiOut.silence(); // end the note where it was sent
+  midiOut.port = s.midiOutPort;
+}
+window.addEventListener("pagehide", () => midiOut.silence());
+
 runtime.settings = loadSettings<Settings>();
 midi.channel = runtime.settings.midiChannel;
+applyMidiOut(runtime.settings);
 const settingsSheet = new SettingsSheet(
   () => runtime.settings,
   (s) => {
     midi.channel = s.midiChannel;
+    applyMidiOut(s);
     void runtime.setSettings(s);
     panel.showValues(s.showValues);
     panel.refresh();
@@ -286,6 +307,7 @@ start.addEventListener("click", async () => {
   if (PATTERN_K >= 0 && active.pattern) await runtime.synth?.setData(PATTERN_K, active.pattern);
   window.setInterval(() => void pollPattern(), 500);
   const m = await midi.start();
+  setMidiOutputs(await midiOut.start());
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer keys or the panel)"
     : m.error

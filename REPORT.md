@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 135 design decisions recorded with alternatives and evidence (section 4).
+- 136 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -231,6 +231,7 @@ measured evidence and the reason for the choice.
 | D-133 | Whisk MIDI: START also makes MIDI the master clock, any message keeps it 5 s, TEMPO waits meanwhile; notes transpose always and trigger while stopped (W3.7, 2026-12-13) |
 | D-134 | Whisk programs: sequencer and buffer data blocks relative to the power-on state; loading puts the heads on bit 1; bit lights in the kit's bits code (W3.8, 2026-12-13) |
 | D-135 | Whisk patch bay: audio jacks at the voice's oversampled rate, U MIX bent at 5 V, the output ranges the fuzz measures (W4.1, 2026-12-13) |
+| D-136 | Skillet MIDI out: a note per new note (gate rise or new pitch under a held gate), ended by the gate's fall, velocity 127/95 by accent (S5.6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -244,11 +245,11 @@ measured evidence and the reason for the choice.
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
-- S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W4.1a (model) The VCA jack's level through the VCF path against its stated −5..+5 V (10 Vpp) [WM p.40]: random patches reach ±17.9 V there at high RESONANCE (Q 12, tanh on the integrator inputs at 5 V, D-116 row 14; W2.4 measured the resonant peak above 5 V; D-127, D-135). Decide whether the filter's output or the VCF path is bounded (e.g. the VCW stage's 4.8 → 5 V bend before the VCF VCA, or a lower integrator limit), by its effect on the filter's measured response (W2.4's tests stay green) and on the resonance's sound; update row 14 or a new row and the fuzz bound in tests/jacks.rs (open)
-- W4.3 Phase W4 verifier sign-off, feature mode (open)
+- W4.3a (feature) Verifier W4 follow-ups: keep the VCA jack's oversampled value in the bay for cables and give `jack_out(OUT_VCA)` the decimated one from its own field (a cable now reads a stale decimated value at each frame's first oversampled sample); decimate (or hold band-limited) M VCO, NOISE and U MIX for per-frame readers such as the rack (W5.1); the range fuzz samples every oversampled value; the ring → U MIX 1 normal tested in all three ORDERs; patches.rs's uncabled control built from each tip (the EG2 tip's own); a 20 s feedback-loop test; SPEC §3's range column points to D-135 for M VCO, NOISE and VCA (open)
+- W4.3b (model) NOISE output level against the ±12 V rails: 2.5 V RMS Gaussian noise (D-116 row 8) peaks at ±13.3 V in the W4.1 fuzz, beyond what the supply allows; decide a crest-factor limit or rail clipping and whether the M VCO's sync-edge overshoot (±7.4 V under audio-rate SYNC) needs one (open)
 - W5.1 /whisk/ page and rack slot on the live engine: panel from controls.json, bay with the data MIDI jack, bit lights on kit/ui/leds.ts, transport buttons, lander entry, the rack's Whisk slot plays (open)
 - W5.2 Sequencer strip and settings: QTZ mode selector, write-head offset/reset, chain offset/snap, length and rotate reset, Save/Recall/Clear buffer, keyboard combos; settings for MIDI channel, MIDI clock division, CV polarity, RESET IN mode and seed (open)
 - W5.3 12 factory programs with sequencer states: the manual's ten patch ideas (pp.48–53) under our own names (one contains the product name), plus a kick/percussion kit and a slow evolving drone (open)

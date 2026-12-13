@@ -52,6 +52,10 @@ export const INDICATOR = {
   tempo: 9,
   /** Saves so far: the page stores the pattern banks when it changes (S5.2). */
   memory: 10,
+  /** MIDI out (S5.6): notes so far, the last note's volts (0 V = middle C) and velocity. */
+  notes: 11,
+  noteV: 12,
+  velocity: 13,
 } as const;
 
 /** The 13 keys from the low C: white keys are the step buttons 1–8, black keys the page
