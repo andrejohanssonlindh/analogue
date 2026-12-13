@@ -1,5 +1,5 @@
 {
-  "bytes": 184527,
+  "bytes": 193173,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -41,16 +41,16 @@
   "imports": [],
   "module": "skillet_wasm.wasm",
   "sections": {
-    "1": 338,
-    "10": 101847,
-    "11": 72648,
-    "3": 154,
+    "1": 346,
+    "10": 109816,
+    "11": 72872,
+    "3": 161,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 639,
-    "9": 18,
-    "custom:name": 8590,
+    "9": 20,
+    "custom:name": 9026,
     "custom:producers": 78,
     "custom:target_features": 157
   },

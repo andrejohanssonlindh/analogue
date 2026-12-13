@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 119 design decisions recorded with alternatives and evidence (section 4).
+- 120 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -215,6 +215,7 @@ measured evidence and the reason for the choice.
 | D-117 | Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13) |
 | D-118 | Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13) |
 | D-119 | Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13) |
+| D-120 | Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13) |
 
 ## 5. Open items
 
@@ -233,8 +234,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
-- C2.10 (feature) Colander output above a 100 kHz host rate: the voice runs at 1x there, so the ladder's ultrasonic self-oscillation reaches the output unfiltered (verifier C2 finding 1: peak 0.894 at 100,001 Hz vs 0.352 at 50,001 Hz for the loudest resonant patch); low-pass the output (or run the voice at 2x) above 100 kHz (open)
-- C3.6 Phase C3 verifier sign-off (open)
 - C4.1 (feature) Colander jacks on kit::patchbay (17 in × 15 out): normals (VCO 2 ← VCO 1 input, PWM ← SUB 1 saw in WAVE middle, CLOCK ← internal), the scalings of SPEC §3 and the D-entries, gate inputs through kit::gate, MIDI IN as a no-cable jack (open)
 - C4.1a (feature) Colander audio outputs at the jacks keep their SPEC range: the band-limited ±5 V saw and pulse (dsp::saw_vco, dsp::subdiv) overshoot to ~7.2 V at high pitch and the sub pulse to 9.4 V with the duty flipping between 1 % and 99 % (verifier C2 finding 3); decide clamp or leave with a DECISIONS line (open)
 - C4.2 (feature) The bay on the Colander page: the 8 × 4 grid at the original's positions, cables in the patch (format v2), the MIDI IN light (open)
@@ -247,7 +246,6 @@ measured evidence and the reason for the choice.
 - W0.7 Phase W0 verifier sign-off, feature mode (open)
 - W1.3 spec/whisk/controls.json from preview to engine form: value laws and units from W1.1/W1.2, resolution, scope, jacks with ranges, normals and the data kind; `preview` removed; gen_patch for whisk; register whisk in tools/instruments.py (model) (open)
 - W1.4 Phase W1 verifier sign-off, hardware mode (open)
-- W2.1 dsp::tzfm sine VCO with thru-zero linear FM, and the triangle MOD VCO on dsp::blosc with reset-while-high sync (model) (open)
 - W2.6 crates/whisk engine, kit::Instrument, WASM crate, ORDER routing, U MIX, output stage, render and parity entries (model) (open)
 - W2.7 Render-level measurements and headroom: tools/measure_env.py on EG1/EG2 renders at the knob ends; VCO and cutoff ends on renders; worst-case patch peak (model) (open)
 - W2.8 Phase W2 verifier sign-off, hardware mode (open)

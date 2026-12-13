@@ -125,6 +125,7 @@ and golden-file regenerations need an entry here first.
 - D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
 - D-118 Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13)
 - D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
+- D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
 
 ---
 
@@ -2485,3 +2486,10 @@ Choice and reason:
 - A sub, EG-time CC sets that knob's control (the panel shows it; moving the knob overrides it, as stated [CM pp.41–43]); the VCO frequency CCs are an offset added to the knob, kept outside the patch.
 - Settings: rhythm logic (CC 113 too), note priority (CC 91 too), MIDI transport on/off (SysEx on the original [CM p.43]), with MIDI channel and fine tune.
 - Gates across PLAY (C3.6 verifier): a key held when PLAY starts keeps its gate until released; a key pressed while running only transposes, and still gates nothing after STOP until the next key. Provisional; UNVERIFIED.
+
+## D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
+Options considered: run the voice at 2x above 100 kHz (twice the voice cost at rates where only the halfband's cut matters); a low-pass on the 1x output (kit `dsp::butter`, 4 biquads per host sample).
+Evidence: a resonant VCF-EG chirp (the loudest case of 150 random resonant patches) peaked +11.3 dB higher at 100,001 Hz than at 50,001 Hz; with the low-pass, +0.00 / +0.69 / +0.46 dB on three such chirps (crates/colander/tests/high_rate.rs), and at 192 kHz 0.051 against 0.25 at 96 kHz, whose halfband passes up to about 43 kHz.
+Choice and reason: the low-pass. Both voices then run at about 100 kHz with ultrasonics removed; −0.23 dB at 20 kHz.
+Skillet (S5.1b) had the same gap (+10.5 dB, a self-oscillating open filter) and takes the same low-pass: +0.01..+0.98 dB on five chirps.
+

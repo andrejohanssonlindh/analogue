@@ -15,6 +15,7 @@ pub mod ad_env;
 pub mod blend;
 pub mod blep;
 pub mod blosc;
+pub mod butter;
 pub mod decay_env;
 pub mod denormal;
 pub mod drift;

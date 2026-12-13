@@ -33,6 +33,7 @@ use crate::params::{self, Live, Patch, SetResult};
 use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern, division_quarters};
 use crate::seq::{Action, Actions, Sequencer, Source, TempoMode, divider_division, snap_ppqn};
 use crate::vco::{Vco, hz};
+use dsp::butter::ButterLp;
 use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::rng::Rng;
@@ -160,6 +161,9 @@ pub struct Engine {
     accent: Accent,
     accent_on: bool,
     down: Oversampler,
+    /// Above a 100 kHz host rate the voice runs at 1x: this low-pass stands in for the
+    /// decimation filter (S5.1b, D-120).
+    hi_lp: Option<ButterLp<4>>,
     dc: f32,
     dc_a: f32,
     notes: MonoNotes,
@@ -278,6 +282,9 @@ pub enum SaveMode {
     WriteProtect,
 }
 
+/// Corner of the output low-pass at host rates above 100 kHz, Hz (D-120).
+const HI_LP_HZ: f32 = 24_000.0;
+
 impl Engine {
     /// Engine at `sample_rate` (8 kHz to 384 kHz), random start phases from `seed`.
     pub fn new(sample_rate: f32, seed: u64) -> Self {
@@ -315,6 +322,7 @@ impl Engine {
             accent: Accent::new(fs_os),
             accent_on: false,
             down: Oversampler::new(factor),
+            hi_lp: (os == 1).then(|| ButterLp::new(sample_rate, HI_LP_HZ)),
             dc: 0.0,
             dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
             notes: MonoNotes::new(Priority::Last),
@@ -1398,6 +1406,9 @@ impl Engine {
                 self.clock_out_swing,
             );
             self.down.downsample(&buf[..os], &mut o);
+            if let Some(lp) = self.hi_lp.as_mut() {
+                o[0] = lp.process(o[0]);
+            }
             self.dc += (o[0] - self.dc) * self.dc_a;
             self.pre_limit = (o[0] - self.dc) * OUT_PER_V;
             *x = soft_limit(self.pre_limit, OUT_KNEE, 1.0);
