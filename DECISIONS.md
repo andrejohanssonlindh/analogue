@@ -126,6 +126,7 @@ and golden-file regenerations need an entry here first.
 - D-118 Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13)
 - D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
 - D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
+- D-121 Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13)
 
 ---
 
@@ -2492,4 +2493,9 @@ Options considered: run the voice at 2x above 100 kHz (twice the voice cost at r
 Evidence: a resonant VCF-EG chirp (the loudest case of 150 random resonant patches) peaked +11.3 dB higher at 100,001 Hz than at 50,001 Hz; with the low-pass, +0.00 / +0.69 / +0.46 dB on three such chirps (crates/colander/tests/high_rate.rs), and at 192 kHz 0.051 against 0.25 at 96 kHz, whose halfband passes up to about 43 kHz.
 Choice and reason: the low-pass. Both voices then run at about 100 kHz with ultrasonics removed; −0.23 dB at 20 kHz.
 Skillet (S5.1b) had the same gap (+10.5 dB, a self-oscillating open filter) and takes the same low-pass: +0.01..+0.98 dB on five chirps.
+
+## D-121 Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13)
+Options considered: swap the page-global instrument around each call (breaks for event handlers that run later); one rack page per instrument kind; an explicit definition per component, defaulting to the page-global one.
+Evidence: web/tests/rack.spec.ts and rack-audio.spec.ts: Skillet beside Kettle lists its own factory programs, keeps its own cables and sounds from MIDI; the Kettle, Fivefold and Skillet page specs pass unchanged.
+Choice and reason: the explicit definition (ProgramStore, MemoryStore, Panel, the patch functions, the engine's wasm URL), with the global as the default, so single-instrument pages need no change.
 

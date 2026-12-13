@@ -4,7 +4,8 @@
 // they face each other across the middle. One audio context and one engine host for
 // every playable module; cables between slots (R2c) run across the middle (D-085).
 
-import "../instruments/kettle/instrument"; // registers Kettle: its programs and engine
+// Every rack module passes its own instrument definition to the kit (S5.1a), so the
+// page-global one (the last instrument module imported) is not used.
 import { ensureIsolation } from "../kit/app/coi";
 import { EngineHost } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
@@ -14,6 +15,7 @@ import { handleMidi, MidiInput } from "../kit/input/midi";
 import { NoteRouter } from "../kit/input/notes";
 import { RackCables } from "./cables";
 import { KettleModule } from "./kettle";
+import { SkilletModule } from "./skillet";
 import { MODULES, byId } from "./modules";
 import { PreviewModule, type SlotModule } from "./slot";
 import { applyTheme, THEMES, themeById } from "./themes";
@@ -22,6 +24,10 @@ import "./rack.css";
 ensureIsolation();
 
 const SLOTS = 4;
+
+/** A module with an engine: its own note router (MIDI and computer keys reach it). */
+type Playable = KettleModule | SkilletModule;
+const playable = (m: SlotModule | undefined): m is Playable => m instanceof KettleModule || m instanceof SkilletModule;
 const KEY = "rack.slots.v1";
 const MIDI_KEY = "rack.midi.v1";
 const KBD_KEY = "rack.keyboard.v1";
@@ -123,13 +129,13 @@ function midiIn(data: Uint8Array | number[]): void {
   const d = data instanceof Uint8Array ? data : Uint8Array.from(data);
   filled.forEach((m, i) => {
     const c = midiChoice[i];
-    if (!(m instanceof KettleModule) || c === "off") return;
+    if (!playable(m) || c === "off") return;
     handleMidi(m.router, d, c === "all" ? 0 : Number(c));
   });
 }
 const midi = new MidiInput();
 midi.onMessage = midiIn;
-midi.onUnplug = () => filled.forEach((m) => m instanceof KettleModule && m.router.allOff("midi"));
+midi.onUnplug = () => filled.forEach((m) => playable(m) && m.router.allOff("midi"));
 
 function midiSelect(slot: number): HTMLSelectElement {
   const sel = document.createElement("select");
@@ -144,7 +150,7 @@ function midiSelect(slot: number): HTMLSelectElement {
   sel.value = midiChoice[slot];
   sel.addEventListener("change", () => {
     const m = filled[slot];
-    if (m instanceof KettleModule) m.router.allOff("midi");
+    if (playable(m)) m.router.allOff("midi");
     midiChoice[slot] = sel.value;
     localStorage.setItem(MIDI_KEY, JSON.stringify(midiChoice));
   });
@@ -170,7 +176,10 @@ function showKeyboard(on: boolean): void {
 }
 kbdToggle.addEventListener("click", () => showKeyboard(!kbdOn));
 
-const sounding = (slot: number) => filled[slot] instanceof KettleModule && !!(filled[slot] as KettleModule).synth;
+const sounding = (slot: number) => {
+  const m = filled[slot];
+  return playable(m) && !!m.synth;
+};
 const rackCables = new RackCables(grid, {
   jacks: (slot) => filled[slot]?.jacks,
   socket: (slot, id) => cells[slot]?.querySelector<HTMLElement>(`[data-jack="${CSS.escape(id)}"]`) ?? null,
@@ -216,21 +225,23 @@ function save(): void {
 
 function make(id: string, slot: number): SlotModule {
   const info = byId(id)!;
-  return info.playable ? new KettleModule(slot, hooks(slot)) : new PreviewModule(id, info, slot, hooks(slot));
+  if (id === "kettle") return new KettleModule(slot, hooks(slot));
+  if (id === "skillet") return new SkilletModule(slot, hooks(slot));
+  return new PreviewModule(id, info, slot, hooks(slot));
 }
 
 /** The slot the computer keys play: the playable module last touched (R3a). */
 let keysSlot = -1;
 function aim(slot: number): void {
-  if (!(filled[slot] instanceof KettleModule)) return;
+  const m = filled[slot];
+  if (!playable(m)) return;
   keysSlot = slot;
   cells.forEach((c, i) => (c.dataset.keys = String(i === slot)));
-  const m = filled[slot] as KettleModule;
   router.attach(m.synth);
   kbdTarget.textContent = `Plays slot ${slot + 1}: ${byId(m.id)!.name}`;
 }
 function aimFirst(): void {
-  const i = filled.findIndex((m) => m instanceof KettleModule);
+  const i = filled.findIndex((m) => playable(m));
   if (i >= 0) aim(i);
   else {
     keysSlot = -1;
@@ -275,7 +286,7 @@ function render(slot: number): void {
     remove.textContent = "Remove";
     remove.setAttribute("aria-label", `Remove ${byId(m.id)!.name} from slot ${slot + 1}`);
     remove.addEventListener("click", () => fill(slot, null));
-    if (m instanceof KettleModule) head.append(midiSelect(slot));
+    if (playable(m)) head.append(midiSelect(slot));
     head.append(
       themeSelect(`Theme for slot ${slot + 1}`, themes.slots[slot], true, (v) => {
         themes.slots[slot] = v;

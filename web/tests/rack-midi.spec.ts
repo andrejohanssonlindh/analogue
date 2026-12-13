@@ -18,7 +18,7 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
 }
 
 test("each playable slot listens to its own MIDI channel", async ({ page }) => {
-  await start(page, ["kettle", "kettle", "skillet", null]);
+  await start(page, ["kettle", "kettle", "colander", null]);
   const sel = (i: number) => page.getByLabel(`MIDI channel for slot ${i + 1}`);
   await expect(sel(0)).toHaveValue("off");
   await expect(sel(2)).toHaveCount(0); // panel only

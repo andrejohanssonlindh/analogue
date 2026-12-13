@@ -120,3 +120,29 @@ test("several Kettles: each has its own programs and panel; computer keys follow
   await expect(slot(page, 2)).not.toHaveAttribute("data-keys", "true");
 });
 
+
+test("Skillet beside Kettle (S5.1a): each slot lists its own factory programs and keeps its own cables", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await fillAll(page, ["kettle", "skillet", null, null]);
+  const k = slot(page, 0);
+  const s = slot(page, 1);
+  await expect(s).toHaveAttribute("data-module", "skillet");
+  await expect(s.locator(".slot-note")).toHaveCount(0); // playable: no "panel only" note
+  await k.locator(".prog-head").click();
+  await expect(k.locator(".prog-list")).toContainText("Deep Kick");
+  await expect(k.locator(".prog-list")).not.toContainText("Bouncing Octaves");
+  await s.locator(".prog-head").click();
+  await expect(s.locator(".prog-list")).toContainText("Bouncing Octaves");
+  await expect(s.locator(".prog-list")).not.toContainText("Deep Kick");
+  // Loading a Skillet program sets Skillet's panel only.
+  await s.locator(".prog-list").getByText("Bouncing Octaves", { exact: true }).click();
+  await expect(s.locator(".program-name")).toHaveText("Bouncing Octaves");
+  await expect(k.locator(".program-name")).toHaveText("Init");
+  // A cable in Skillet's bay stays in Skillet's bay (the program brought its own).
+  const before = await s.locator(".pb-list li").count();
+  const kBefore = await k.locator(".pb-list li").count();
+  await s.locator('[data-jack="out_vca"]').click();
+  await s.locator('[data-jack="in_vca_cv"]').click();
+  await expect(s.locator(".pb-list li")).toHaveCount(before + 1);
+  await expect(k.locator(".pb-list li")).toHaveCount(kBefore);
+});

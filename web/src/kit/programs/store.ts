@@ -2,7 +2,7 @@
 // user's own programs (localStorage). Replaces the original's bank/group/number and
 // Record workflow with a named, searchable list.
 
-import { instrument, storageKey } from "../instrument";
+import { instrument, type InstrumentDef } from "../instrument";
 import { defaultData, fromDict, PatchError, toDict, type Cables, type Data, type Params } from "./patch";
 
 export interface Program {
@@ -18,9 +18,9 @@ export interface Program {
 }
 
 /** The instrument's factory bank (InstrumentDef.factory), validated as patch files. */
-function factoryPrograms(): Program[] {
-  return (instrument().factory?.() ?? []).map((e) => {
-    const p = fromDict(e.data);
+function factoryPrograms(def: InstrumentDef<unknown>): Program[] {
+  return (def.factory?.() ?? []).map((e) => {
+    const p = fromDict(e.data, def);
     return { id: `factory:${e.file}`, name: p.name, params: p.params, cables: p.cables, data: p.data, factory: true, category: e.category };
   });
 }
@@ -31,14 +31,21 @@ export function copyData(d: Data): Data {
 }
 
 export class ProgramStore {
-  private readonly factory = factoryPrograms();
+  private readonly factory: Program[];
   private user: Program[] = [];
+  private readonly key: string;
 
-  constructor(private readonly storage: Storage = localStorage) {
+  /** `def`: the instrument (default the page's registered one, S5.1a). */
+  constructor(
+    private readonly storage: Storage = localStorage,
+    readonly def: InstrumentDef<unknown> = instrument(),
+  ) {
+    this.factory = factoryPrograms(def);
+    this.key = `${def.id}.programs.v1`;
     try {
-      const raw = JSON.parse(this.storage.getItem(storageKey("programs.v1")) ?? "[]") as { id: string; patch: unknown }[];
+      const raw = JSON.parse(this.storage.getItem(this.key) ?? "[]") as { id: string; patch: unknown }[];
       for (const r of raw) {
-        const p = fromDict(r.patch);
+        const p = fromDict(r.patch, def);
         this.user.push({ id: r.id, name: p.name, params: p.params, cables: p.cables, data: p.data, factory: false });
       }
     } catch {
@@ -64,7 +71,7 @@ export class ProgramStore {
   }
 
   /** Overwrite a user program's values (factory programs are read-only). */
-  save(id: string, params: Params, cables: Cables = {}, data: Data = defaultData()): Program {
+  save(id: string, params: Params, cables: Cables = {}, data: Data = defaultData(this.def)): Program {
     const p = this.user.find((u) => u.id === id);
     if (!p) throw new Error("factory programs are read-only: use Save as");
     p.params = { ...params };
@@ -74,7 +81,7 @@ export class ProgramStore {
     return p;
   }
 
-  saveAs(name: string, params: Params, cables: Cables = {}, data: Data = defaultData()): Program {
+  saveAs(name: string, params: Params, cables: Cables = {}, data: Data = defaultData(this.def)): Program {
     const p: Program = {
       id: `user:${crypto.randomUUID()}`,
       name: this.unique(name),
@@ -104,7 +111,7 @@ export class ProgramStore {
   exportJson(id: string): string {
     const p = this.get(id);
     if (!p) throw new Error("no such program");
-    return JSON.stringify(toDict(p.name, p.params, p.cables, p.data), null, 2) + "\n";
+    return JSON.stringify(toDict(p.name, p.params, p.cables, p.data, this.def), null, 2) + "\n";
   }
 
   /** Import a patch file as a new user program. Throws PatchError with the reason. */
@@ -115,7 +122,7 @@ export class ProgramStore {
     } catch {
       throw new PatchError("not a JSON file");
     }
-    const p = fromDict(data);
+    const p = fromDict(data, this.def);
     return this.saveAs(p.name || fallbackName, p.params, p.cables, p.data);
   }
 
@@ -126,7 +133,7 @@ export class ProgramStore {
   }
 
   private persist(): void {
-    const raw = this.user.map((u) => ({ id: u.id, patch: toDict(u.name, u.params, u.cables, u.data) }));
-    this.storage.setItem(storageKey("programs.v1"), JSON.stringify(raw));
+    const raw = this.user.map((u) => ({ id: u.id, patch: toDict(u.name, u.params, u.cables, u.data, this.def) }));
+    this.storage.setItem(this.key, JSON.stringify(raw));
   }
 }

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 120 design decisions recorded with alternatives and evidence (section 4).
+- 121 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -216,6 +216,7 @@ measured evidence and the reason for the choice.
 | D-118 | Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13) |
 | D-119 | Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13) |
 | D-120 | Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13) |
+| D-121 | Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13) |
 
 ## 5. Open items
 
@@ -229,7 +230,6 @@ measured evidence and the reason for the choice.
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S4.6b (feature) Verifier S4 follow-ups: patchbay.rs asserts the 1V/OCT ±5 V span (8 Hz–8 kHz), CUTOFF +5 V (20 kHz), EXT AUDIO unity gain and VCO MOD −5..+8 V; skillet-bay.spec checks the output legends' inverted colours (open)
-- S5.1a (feature, kit) Per-instance instrument definitions: Synth, patch model, program store, settings and panel take their InstrumentDef instead of the page-global `instrument()`, so instruments of different kinds play in one rack; Skillet's rack module becomes playable beside Kettle (open)
 - S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)

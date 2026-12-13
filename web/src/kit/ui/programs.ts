@@ -33,9 +33,9 @@ export interface ProgramsOptions {
 export class ProgramsView {
   readonly root: HTMLElement;
   private current?: Program;
-  private stored: Params = initParams();
+  private stored: Params;
   private storedCables: Cables = {};
-  private storedData: Data = defaultData();
+  private storedData: Data;
   private readonly listEl: HTMLElement;
   private readonly nameEl: HTMLElement;
   private readonly editedEl: HTMLElement;
@@ -51,6 +51,9 @@ export class ProgramsView {
     private readonly bay?: CableHost,
     private readonly opts: ProgramsOptions = {},
   ) {
+    // The store's instrument (S5.1a: a rack has several kinds).
+    this.stored = initParams(store.def);
+    this.storedData = defaultData(store.def);
     const x = opts.idSuffix ?? "";
     this.root = document.createElement("section");
     this.root.id = `programs${x}`;
@@ -148,7 +151,7 @@ export class ProgramsView {
     this.stored = { ...p.params };
     this.storedCables = { ...p.cables };
     this.storedData = copyData(p.data);
-    for (const c of patchControls()) this.panel.set(c.id, p.params[c.id]);
+    for (const c of patchControls(this.store.def)) this.panel.set(c.id, p.params[c.id]);
     this.bay?.set(p.cables);
     this.opts.data?.set(copyData(p.data));
     this.onLoad(p.params, p.cables, copyData(p.data));
@@ -160,7 +163,7 @@ export class ProgramsView {
   }
 
   private panelParams(): Params {
-    return Object.fromEntries(patchControls().map((c) => [c.id, this.panel.get(c.id)]));
+    return Object.fromEntries(patchControls(this.store.def).map((c) => [c.id, this.panel.get(c.id)]));
   }
 
   private panelCables(): Cables {
@@ -168,7 +171,7 @@ export class ProgramsView {
   }
 
   private pageData(): Data {
-    return this.opts.data ? copyData(this.opts.data.get()) : defaultData();
+    return this.opts.data ? copyData(this.opts.data.get()) : defaultData(this.store.def);
   }
 
   private keep(p: Program): void {
@@ -215,7 +218,7 @@ export class ProgramsView {
 
   private exportCurrent(): void {
     const name = this.current?.name ?? "Init";
-    const json = JSON.stringify(toDict(name, this.panelParams(), this.panelCables(), this.pageData()), null, 2) + "\n";
+    const json = JSON.stringify(toDict(name, this.panelParams(), this.panelCables(), this.pageData(), this.store.def), null, 2) + "\n";
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -247,9 +250,9 @@ export class ProgramsView {
   private refresh(): void {
     this.nameEl.textContent = this.current?.name ?? "Init";
     this.editedEl.hidden =
-      !differs(this.stored, this.panelParams()) &&
+      !differs(this.stored, this.panelParams(), this.store.def) &&
       !cablesDiffer(this.storedCables, this.panelCables()) &&
-      !dataDiffer(this.storedData, this.pageData());
+      !dataDiffer(this.storedData, this.pageData(), this.store.def);
     const user = !!this.current && !this.current.factory;
     this.buttons.Save.disabled = !user;
     this.buttons.Rename.disabled = !user;

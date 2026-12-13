@@ -32,6 +32,7 @@ export class KettleModule implements SlotModule {
   ) {
     let programs: ProgramsView | undefined;
     this.panel = new Panel({
+      def: KETTLE,
       look: "scale",
       values: false,
       onChange: (id, v) => {
@@ -56,7 +57,7 @@ export class KettleModule implements SlotModule {
       { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el) },
     );
     programs = this.programs = new ProgramsView(
-      new ProgramStore(),
+      new ProgramStore(localStorage, KETTLE),
       this.panel,
       (params, cables) => {
         const s = this.synth;
@@ -79,7 +80,7 @@ export class KettleModule implements SlotModule {
   async attach(host: EngineHost, out: AudioNode): Promise<void> {
     if (this.synth) return;
     this.host = host;
-    const s = await host.engine(this.slot);
+    const s = await host.engine(this.slot, { wasmUrl: KETTLE.wasmUrl() });
     s.connect(out);
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());

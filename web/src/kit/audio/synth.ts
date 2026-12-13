@@ -71,7 +71,7 @@ export class Synth<S = unknown> {
         this.onIndicators?.(r.values);
         return;
       }
-      if (r.type === "error") console.error(`${instrument().id} worklet: ${r.message}`);
+      if (r.type === "error") console.error(`engine worklet: ${r.message}`);
       this.pendingAcks.shift()?.(r);
     };
   }
