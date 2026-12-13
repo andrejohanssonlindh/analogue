@@ -197,3 +197,33 @@ fn renders_are_reproducible_per_seed() {
     assert_eq!(go(3), go(3));
     assert_ne!(go(3), go(4));
 }
+
+/// W2.7a (D-127): the VCW path stays inside the VCA jack's ±5 V [WM p.40] at every FOLD;
+/// at FOLD 0 a 5 V sine passes as before (4.86 V, D-116 row 10).
+#[test]
+fn the_folded_path_stays_within_the_jack_range() {
+    let path_peak = |fold: f32| {
+        let mut e = engine();
+        for (id, v) in [
+            ("blend", 0.0),
+            ("fold", fold),
+            ("volume", 10.0),
+            ("eg2_decay", 10.0),
+        ] {
+            e.set(id, v);
+        }
+        e.settle(0.05);
+        trigger(&mut e);
+        // Volts at the VCA jack: OUT_PER_V full scale per volt.
+        peak(&render(&mut e, 0.2)[2400..]) / whisk::engine::OUT_PER_V
+    };
+    let clean = path_peak(0.0);
+    // 4.86 V less EG2's slow decay over the window (a few per cent).
+    assert!(clean > 4.6 && clean < 4.9, "FOLD 0: {clean} V");
+    for fold in [2.5, 5.0, 7.5, 10.0] {
+        let v = path_peak(fold);
+        // The stage stops at 5 V; read at the output, the 4x decimator's band-limiting
+        // overshoots a flattened top by a few per cent (5.11 V measured at FOLD 10).
+        assert!(v > 4.5 && v <= 5.2, "FOLD {fold}: {v} V");
+    }
+}

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 126 design decisions recorded with alternatives and evidence (section 4).
+- 127 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -222,6 +222,7 @@ measured evidence and the reason for the choice.
 | D-124 | Skillet's step view edits the active pattern block directly (S5.3, 2026-12-13) |
 | D-125 | Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13) |
 | D-126 | Whisk engine before the sequencers: notes trigger while stopped, a 20 kHz pitch ceiling, OMNI by default (W2.6, 2026-12-13) |
+| D-127 | Whisk's VCW output bent into the VCA jack's ±5 V (W2.7a, 2026-12-13) |
 
 ## 5. Open items
 
@@ -239,7 +240,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W0.8 (feature) Verifier W0 follow-ups on the kit seed setting: a changed seed takes effect when audio next starts (re-create the engine on a seed change while running, or the hint and D-123 say "after a reload"); an invalid typed seed keeps the last valid one instead of the default; a test from the stored seed through AudioRuntime into the engine (debug hook); SEED_DEFAULT shared with synth.ts's default; the New seed button outside the textbox's label (open)
-- W2.7a (model) The VCW path's level against the VCA jack's ±5 V [WM p.40]: with D-116 row 10's A = 12 V the folder's output reaches ±12 V once FOLD ≥ 3.8 (a 5 V input), so a folded VCW path at VOLUME full runs the output stage into its limit (peaks 1.000 in W2.7's worst case) and sounds ~8 dB louder than the clean path; decide in a D-entry (options: a soft limit at the jack level after the folder, an output gain on the folder, a smaller A with the FOLD 0 THD it costs) (open)
 - W2.8 Phase W2 verifier sign-off, hardware mode (open)
 - W3.1 Bit sequencer core (crates/whisk/src/seq.rs): two rows of 8 bits with voltages, play and write heads, LENGTH, BIT SHIFT with rotate-back, BIT FLIP (press, held, jack per D-entry), RESET, ADVANCE disabled while running, seeded voltage streams (model) (open)
 - W3.2 CORRUPT: law per D-entry on the write head, a fixed number of draws per pass (model) (open)

@@ -66,7 +66,11 @@ fn worst_case_patch_stays_below_full_scale() {
                 assert!(p <= 1.0, "{fs} {order} {blend}: {p}");
                 loudest = loudest.max(p);
             }
-            assert!(loudest > 0.9, "{fs} {order}: the patch is loud ({loudest})");
+            // The VCA jack's ±5 V is ±0.5 full scale (D-116 row 21, D-127).
+            assert!(
+                loudest > 0.45,
+                "{fs} {order}: the patch is loud ({loudest})"
+            );
         }
     }
 }

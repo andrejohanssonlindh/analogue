@@ -14,7 +14,8 @@
 //!   it (`dsp::tzfm::TzSine`), each pitch the knob moved 1 V/oct by EG1 × EG1 AMT;
 //! - the ring modulator, the tilted noise and the saturating mixer (VCO, RING, MOD VCO,
 //!   NOISE);
-//! - the wavefolder (VCW) at FOLD + EG1 × EG1/CV AMT and BIAS, the state-variable filter
+//! - the wavefolder (VCW) at FOLD + EG1 × EG1/CV AMT and BIAS, its output bent into the
+//!   VCA jack's ±5 V (D-127), the state-variable filter
 //!   (VCF) at CUTOFF moved by EG1 × EG1/CV AMT, morphed LP → BP by FILTER MODE, in the
 //!   order the ORDER switch picks;
 //! - a linear VCA per path from EG2, BLEND, VOLUME. The output is `OUT_PER_V` full scale
@@ -52,6 +53,10 @@ pub const EG_PEAK_V: f32 = 8.0;
 pub const VCA_UNITY_V: f32 = 8.0;
 /// The folder's amplitude A, volts (D-116 row 10).
 pub const FOLD_A_V: f32 = 12.0;
+/// The VCW stage's output: identity to `VCW_KNEE_V`, then bent toward `VCW_LIMIT_V`, so
+/// the folded path stays inside the VCA jack's ±5 V [WM p.40] (D-127).
+pub const VCW_KNEE_V: f32 = 4.8;
+pub const VCW_LIMIT_V: f32 = 5.0;
 /// Noise level, volts RMS (D-116 row 8).
 pub const NOISE_RMS_V: f32 = 2.5;
 /// The model's pitch ceiling for both oscillators, Hz: an implementation bound (D-126),
@@ -305,18 +310,17 @@ impl Engine {
         let fc = libm::exp2f(t[CUTOFF_LOG2] + t[CUTOFF_EG1] * eg1);
         let q = libm::exp2f(t[Q_LOG2]);
         let mode = t[MODE];
+        let fold = &mut self.fold;
+        let mut vcw = |x: f32| soft_limit(fold.process(x, gain, bias), VCW_KNEE_V, VCW_LIMIT_V);
         let (vcw, vcf) = match self.order {
             Order::VcwVcf => {
-                let w = self.fold.process(mixer, gain, bias);
+                let w = vcw(mixer);
                 (w, self.vcf.process(w, fc, q).morph(mode))
             }
-            Order::Parallel => (
-                self.fold.process(mixer, gain, bias),
-                self.vcf.process(mixer, fc, q).morph(mode),
-            ),
+            Order::Parallel => (vcw(mixer), self.vcf.process(mixer, fc, q).morph(mode)),
             Order::VcfVcw => {
                 let f = self.vcf.process(mixer, fc, q).morph(mode);
-                (self.fold.process(f, gain, bias), f)
+                (vcw(f), f)
             }
         };
         let blended = crossfade(
