@@ -305,6 +305,62 @@ pub struct Snapshot {
     pub chained: bool,
 }
 
+/// Values of a `Snapshot` in a data block (D-134): bits (0/1) of SEQ1 then SEQ2, their
+/// voltages, 8 − LENGTH each, the write offsets, CHAIN SEQ.
+pub const SNAPSHOT_VALUES: usize = 2 * STEPS + 2 * STEPS + 2 + 2 + 1;
+
+/// A data-block value rounded and clamped to `0..=max` (NaN → 0).
+fn whole(v: f32, max: u8) -> u8 {
+    if v.is_nan() {
+        0
+    } else {
+        libm::roundf(v).clamp(0.0, f32::from(max)) as u8
+    }
+}
+
+impl Snapshot {
+    /// Writes `SNAPSHOT_VALUES` values, relative to the power-on state (all 0).
+    pub fn write(&self, out: &mut [f32]) {
+        let n = 2 * STEPS;
+        for k in 0..2 {
+            for i in 0..STEPS {
+                out[k * STEPS + i] = f32::from((self.bits[k] >> i) & 1);
+                out[n + k * STEPS + i] = self.volts[k][i];
+            }
+            out[2 * n + k] = f32::from(STEPS as u8 - self.lengths[k]);
+            out[2 * n + 2 + k] = f32::from(self.write_offsets[k]);
+        }
+        out[2 * n + 4] = f32::from(u8::from(self.chained));
+    }
+
+    /// Reads `SNAPSHOT_VALUES` values; out-of-range values are clamped, NaN is 0.
+    pub fn read(v: &[f32]) -> Self {
+        let n = 2 * STEPS;
+        let mut s = Snapshot {
+            bits: [0; 2],
+            volts: [[0.0; STEPS]; 2],
+            lengths: [STEPS as u8; 2],
+            write_offsets: [0; 2],
+            chained: false,
+        };
+        for k in 0..2 {
+            for i in 0..STEPS {
+                s.bits[k] |= whole(v[k * STEPS + i], 1) << i;
+                let x = v[n + k * STEPS + i];
+                s.volts[k][i] = if x.is_nan() {
+                    0.0
+                } else {
+                    x.clamp(-VOLTS, VOLTS)
+                };
+            }
+            s.lengths[k] = STEPS as u8 - whole(v[2 * n + k], STEPS as u8 - 1);
+            s.write_offsets[k] = whole(v[2 * n + 2 + k], 1);
+        }
+        s.chained = whole(v[2 * n + 4], 1) == 1;
+        s
+    }
+}
+
 /// One write's decision, drawn by the sequencer whose head writes.
 #[derive(Clone, Copy, Debug)]
 struct Write {
@@ -366,6 +422,38 @@ impl Sequencers {
         }
         self.set_chain(s.chained);
         self.crot = 0;
+    }
+
+    /// The rotations a program keeps (D-134): each row's since its LENGTH changed, and the
+    /// chained ones.
+    pub fn rotations(&self) -> [u8; 3] {
+        [self.rows[0].rotation, self.rows[1].rotation, self.crot]
+    }
+
+    /// A program's state: the pattern and rotations; every head on bit 1 and the held CVs
+    /// at 0 V, so a program plays the same whatever ran before (D-134).
+    pub fn load(&mut self, s: &Snapshot, rotations: [u8; 3]) {
+        self.restore(s);
+        for (k, r) in self.rows.iter_mut().enumerate() {
+            r.rotation = rotations[k] % r.length;
+            r.held_cv = 0.0;
+        }
+        self.crot_len = self.chain_length() as u8;
+        self.crot = rotations[2] % self.crot_len;
+        self.reset();
+    }
+
+    /// Where sequencer `k`'s play and write heads are, as (row, bit).
+    pub fn heads(&self, k: usize) -> ((usize, usize), (usize, usize)) {
+        let k = k.min(1);
+        if self.chained {
+            (self.cell(self.play_head(k)), self.cell(self.write_head(k)))
+        } else {
+            (
+                (k, self.rows[k].play_head()),
+                (k, self.rows[k].write_head()),
+            )
+        }
     }
 
     /// BUFFER + RESET: every bit off and both write offsets 0 (D-117 row 34).

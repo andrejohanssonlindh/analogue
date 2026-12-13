@@ -7,9 +7,31 @@
 //! knobs store `levels` codes (D-007); `quantise` snaps a value to its code.
 
 /// Patch format version (`version` in the JSON, tools/patch_model.py).
-pub const PATCH_VERSION: u32 = 2;
+pub const PATCH_VERSION: u32 = 3;
 
 pub use kit::params::{ControlInfo, Kind, quantise};
+
+pub use kit::params::DataBlock;
+
+/// Data blocks (controls.json `data`), in file order; `memory` ones are not in patches.
+pub const DATA: [DataBlock; 2] = [
+    DataBlock {
+        id: "sequencer",
+        len: 41,
+        min: -5.0,
+        max: 15.0,
+        default: 0.0,
+        memory: false,
+    },
+    DataBlock {
+        id: "buffer",
+        len: 39,
+        min: -5.0,
+        max: 15.0,
+        default: 0.0,
+        memory: false,
+    },
+];
 
 /// Programmable controls, in controls.json order.
 pub const PATCH_CONTROLS: [ControlInfo; 33] = [

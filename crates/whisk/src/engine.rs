@@ -50,7 +50,7 @@ use crate::map;
 use crate::panel::{Action, Buttons, Panel};
 use crate::params::{self, Live, Patch, SetResult};
 use crate::qtz;
-use crate::seq::{Sequencers, Snapshot};
+use crate::seq::{SNAPSHOT_VALUES, STEPS, Sequencers, Snapshot};
 use dsp::blend::{crossfade, vca_linear};
 use dsp::decay_env::{DecayEnv, DecayOptions};
 use dsp::oversample::{Factor, Oversampler};
@@ -530,6 +530,30 @@ impl Engine {
         }
     }
 
+    /// Bit lights of row `row` in kit/ui/leds.ts's "bits" code: per light, colour 1 an on
+    /// bit, 2 a play head, and the blink bit an offset write head (D-134).
+    fn lights(&self, row: usize) -> f32 {
+        let mut code = [0u32; STEPS];
+        let bits = self.seqs.rows[row].bits();
+        for (i, c) in code.iter_mut().enumerate() {
+            *c = u32::from((bits >> i) & 1);
+        }
+        for k in 0..2 {
+            let ((pr, pi), (wr, wi)) = self.seqs.heads(k);
+            if pr == row {
+                code[pi] = (code[pi] & 4) | 2;
+            }
+            if wr == row && (wr, wi) != (pr, pi) {
+                code[wi] |= 4;
+            }
+        }
+        let v = code
+            .iter()
+            .enumerate()
+            .fold(0u32, |acc, (i, &c)| acc | c << (3 * i));
+        v as f32
+    }
+
     /// BUFFER recall; the CHAIN SEQ switch follows the recalled status.
     fn recall(&mut self) {
         if let Some((snap, mode)) = self.buffer {
@@ -783,8 +807,20 @@ impl kit::Instrument for Engine {
     /// the default, or 1) [WM p.46]; RESET IN also recalls the buffer (0 off, the
     /// default, or 1) [WM p.46].
     const SETTINGS: &'static [&'static str] = &["midi_channel", "cv_unipolar", "reset_recall"];
-    /// Both EGs' volts.
-    const INDICATORS: &'static [&'static str] = &["eg1_v", "eg2_v"];
+    /// Both EGs' volts; each row's bit lights (kit/ui/leds.ts "bits" code) and LENGTH;
+    /// the quantizer mode and the MIDI division, 1-based as the panel counts them.
+    const INDICATORS: &'static [&'static str] = &[
+        "eg1_v",
+        "eg2_v",
+        "seq1_lights",
+        "seq2_lights",
+        "seq1_length",
+        "seq2_length",
+        "qtz_mode",
+        "midi_division",
+    ];
+    /// Block 0 `sequencer`, block 1 `buffer` (D-134).
+    const DATA: &'static [kit::params::DataBlock] = &params::DATA;
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -844,6 +880,66 @@ impl kit::Instrument for Engine {
 
     fn note_off(&mut self, note: u8) {
         Engine::note_off(self, note);
+    }
+
+    fn data(&self, k: usize, out: &mut [f32]) {
+        let n = SNAPSHOT_VALUES;
+        let mode = |m: usize| m as f32 - qtz::DEFAULT_MODE as f32;
+        match k {
+            0 if out.len() >= n + 4 => {
+                self.seqs.snapshot().write(&mut out[..n]);
+                let rot = self.seqs.rotations();
+                out[n] = mode(self.qtz_mode);
+                out[n + 1] = f32::from(rot[0]);
+                out[n + 2] = f32::from(rot[1]);
+                out[n + 3] = f32::from(rot[2]);
+            }
+            1 if out.len() >= n + 2 => match self.buffer {
+                Some((snap, m)) => {
+                    out[0] = 1.0;
+                    snap.write(&mut out[1..=n]);
+                    out[n + 1] = mode(m);
+                }
+                None => out[..n + 2].fill(0.0),
+            },
+            _ => {}
+        }
+    }
+
+    fn set_data(&mut self, k: usize, values: &[f32]) {
+        let n = SNAPSHOT_VALUES;
+        let mode = |v: f32| {
+            if v.is_nan() {
+                qtz::DEFAULT_MODE
+            } else {
+                (libm::roundf(v) + qtz::DEFAULT_MODE as f32)
+                    .clamp(0.0, (qtz::MODES.len() - 1) as f32) as usize
+            }
+        };
+        let rot = |v: f32| {
+            if v.is_nan() {
+                0
+            } else {
+                libm::roundf(v).clamp(0.0, 15.0) as u8
+            }
+        };
+        match k {
+            0 if values.len() >= n + 4 => {
+                let snap = Snapshot::read(&values[..n]);
+                self.seqs.load(
+                    &snap,
+                    [rot(values[n + 1]), rot(values[n + 2]), rot(values[n + 3])],
+                );
+                self.live.chain_seq = snap.chained;
+                self.qtz_mode = mode(values[n]);
+                self.held = [0.0; 2];
+            }
+            1 if values.len() >= n + 2 => {
+                self.buffer = (values[0] >= 0.5)
+                    .then(|| (Snapshot::read(&values[1..=n]), mode(values[n + 1])));
+            }
+            _ => {}
+        }
     }
 
     fn midi_realtime(&mut self, status: u8) {
@@ -916,6 +1012,10 @@ impl kit::Instrument for Engine {
         match k {
             0 => self.eg_v.0,
             1 => self.eg_v.1,
+            2 | 3 => self.lights(k - 2),
+            4 | 5 => self.seqs.rows[k - 4].length() as f32,
+            6 => (self.qtz_mode + 1) as f32,
+            7 => (self.midi_division + 1) as f32,
             _ => f32::NAN,
         }
     }

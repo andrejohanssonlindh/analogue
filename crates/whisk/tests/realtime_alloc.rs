@@ -66,6 +66,15 @@ fn realtime_paths_do_not_allocate() {
             for k in 0..<Engine as Instrument>::INDICATORS.len() {
                 let _ = Instrument::indicator(&e, k);
             }
+            // W3.8: programs' data blocks, out and in.
+            let mut seq = [0.0f32; 41];
+            let mut buf = [0.0f32; 39];
+            e.data(0, &mut seq);
+            e.data(1, &mut buf);
+            e.set_data(0, &seq);
+            e.set_data(1, &buf);
+            seq.fill(f32::NAN);
+            e.set_data(0, &seq);
             e.process(&mut block);
         });
         assert_eq!(n, 0, "{n} allocations at {fs} Hz");

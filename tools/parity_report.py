@@ -212,6 +212,18 @@ WHISK_CASES = [
          {"t": 0.8, "type": "midi", "status": 242, "data": [0, 0]},
          {"t": 1.3, "type": "midi", "status": 252}], key=lambda e: e["t"])},
      {"rate": 48000, "seed": 44, "settle": 0.1}),
+    # W3.8: a program's sequencer and buffer blocks (format v3), chained, with CORRUPT.
+    ("program-96k", {**WHISK_BUSY, "tempo": 8.5, "corrupt_1": 6.0, "seq1_cv_range": 9.0,
+                     "seq2_cv_range": 5.0, "vco_seq1_amt": 10.0, "cutoff_seq2_amt": 7.0,
+                     "eg_trig_mix": 4.0},
+     {"duration_s": 1.5, "events": [{"t": 0.0, "type": "set", "id": "run", "value": 1.0},
+                                    {"t": 0.6, "type": "set", "id": "buffer", "value": 1.0},
+                                    {"t": 0.65, "type": "set", "id": "buffer", "value": 0.0}]},
+     {"rate": 96000, "seed": 45, "settle": 0.1, "data": {
+         "sequencer": [1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1]
+         + [round(-4.0 + 0.55 * i, 3) for i in range(16)] + [1, 2, 0, 1, 1, 7, 2, 0, 3],
+         "buffer": [1] + [0, 1, 0, 0, 1, 0, 0, 1] * 2 + [round(3.0 - 0.4 * i, 3) for i in range(16)]
+         + [0, 0, 0, 0, 0, -1]}}),
 ]
 
 
@@ -248,6 +260,8 @@ def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, para
              "params": {k: v for k, v in params.items() if k in ids}}
     if "cables" in o:
         patch["cables"] = o["cables"]
+    if "data" in o:
+        patch["data"] = o["data"]
     pp, ep = tmp / f"{name}.patch.json", tmp / f"{name}.events.json"
     pp.write_text(json.dumps(patch), encoding="utf-8")
     ep.write_text(json.dumps(events), encoding="utf-8")
