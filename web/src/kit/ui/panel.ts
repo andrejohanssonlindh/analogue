@@ -69,6 +69,10 @@ interface Entry {
   render: () => void;
 }
 
+/** The page help line for the mouse latches (J15). */
+export const LATCH_HELP =
+  "With a mouse, Alt-click (Option-click) holds a button for the next button press, right-click holds it until clicked again; Esc lets go.";
+
 export class Panel {
   readonly root: HTMLElement;
   /** Section strip (P11.5): jump buttons, shown in the mobile (swipe pages) layout. */
@@ -81,8 +85,15 @@ export class Panel {
   private readonly flags = new Set<string>();
   private readonly altDeps = new Map<string, string[]>();
   private readonly tip: Tip;
+  /** Momentary buttons held by a mouse latch (J15): `once` until the next button press
+   * ends, `hold` until clicked again. */
+  private readonly latches = new Map<string, { mode: "once" | "hold"; unlatch: () => void }>();
+  private unlatching = false;
 
   constructor(private readonly opts: PanelOptions = {}) {
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") for (const l of [...this.latches.values()]) l.unlatch();
+    });
     this.root = document.createElement("div");
     this.root.className = `panel look-${opts.look ?? "arc"}`;
     this.def = opts.def ?? instrument();
@@ -300,6 +311,14 @@ export class Panel {
       this.tip.refresh(dep.el, dep.def);
     }
     if (notify) this.opts.onChange?.(id, value);
+    // The end of another button's press lets go of an Alt-click latch (J15).
+    const b = e.def.button;
+    if (notify && b && !this.unlatching && !this.latches.has(id) && (b.mode !== "momentary" || !value)) this.endOnce();
+  }
+
+  /** Let go of the buttons an Alt-click holds (J15). */
+  private endOnce(): void {
+    for (const l of [...this.latches.values()]) if (l.mode === "once") l.unlatch();
   }
 
   /** Every settable control's current value (buttons excluded). */
@@ -653,15 +672,33 @@ export class Panel {
 
   /** 1 while held: by any number of pointers, Space or Enter; blur lets go. With
    * `touch_latch`, a touch tap holds it until the next tap (two-button combinations on
-   * one-finger screens). */
+   * one-finger screens). With a mouse (J15), Alt-click holds it until the next button
+   * press ends, right-click until it is clicked again; Escape lets all go. */
   private momentary(el: HTMLElement, c: ControlDef): void {
     const pointers = new Set<number>();
     let key = false;
     let latched = false;
     const press = () => this.set(c.id, 1, true);
     const maybeRelease = () => {
-      if (pointers.size === 0 && !key && !latched) this.set(c.id, 0, true);
+      if (pointers.size === 0 && !key && !latched && !this.latches.has(c.id)) this.set(c.id, 0, true);
     };
+    const unlatch = () => {
+      if (!this.latches.delete(c.id)) return;
+      delete el.dataset.latch;
+      this.unlatching = true;
+      try {
+        maybeRelease();
+      } finally {
+        this.unlatching = false;
+      }
+    };
+    const mouseLatch = (mode: "once" | "hold") => {
+      if (this.latches.has(c.id)) return unlatch();
+      this.latches.set(c.id, { mode, unlatch });
+      el.dataset.latch = mode;
+      press();
+    };
+    el.addEventListener("contextmenu", (ev) => ev.preventDefault());
     el.addEventListener("pointerdown", (ev) => {
       if (c.button!.touch_latch && ev.pointerType === "touch") {
         latched = !latched;
@@ -669,7 +706,11 @@ export class Panel {
         else maybeRelease();
         return;
       }
+      if (ev.pointerType === "mouse" && ev.button === 2) return mouseLatch("hold");
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if (ev.pointerType === "mouse" && ev.altKey) return mouseLatch("once");
+      // A plain press of a held button: it lets go at the end of this press.
+      if (this.latches.delete(c.id)) delete el.dataset.latch;
       try {
         el.setPointerCapture(ev.pointerId);
       } catch {
@@ -748,7 +789,10 @@ export class Panel {
       el.innerHTML = `<span class="led-space" aria-hidden="true"></span><span class="push-cap" aria-hidden="true"></span><span class="ctl-label"></span>`;
       el.querySelector(".ctl-label")!.textContent = c.label;
     } else el.textContent = c.label;
-    el.addEventListener("click", () => this.opts.onAction?.(c.id));
+    el.addEventListener("click", () => {
+      this.opts.onAction?.(c.id);
+      this.endOnce();
+    });
     this.register(c, el, () => {});
     return el;
   }

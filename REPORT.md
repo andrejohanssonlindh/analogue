@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 144 design decisions recorded with alternatives and evidence (section 4).
+- 145 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -240,6 +240,7 @@ measured evidence and the reason for the choice.
 | D-142 | Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13) |
 | D-143 | Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13) |
 | D-144 | Factory banks voiced for playing after the first listening (W5.4a, S5.5a, 2026-12-13) |
+| D-145 | Mouse latches for button combinations (J15, 2026-12-13) |
 
 ## 5. Open items
 

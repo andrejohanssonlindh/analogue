@@ -46,6 +46,8 @@ const panel = new Panel({
   onChange: (id, v) => changes.push([id, v]),
 });
 document.getElementById("panel")!.append(panel.root);
+// J15: a button pressed from outside the panel (computer keys on an instrument page).
+Object.assign(window, { kitPanel: panel });
 
 const clicks: number[] = [];
 const leds = {

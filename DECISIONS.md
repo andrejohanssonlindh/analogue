@@ -150,6 +150,7 @@ and golden-file regenerations need an entry here first.
 - D-142 Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13)
 - D-143 Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13)
 - D-144 Factory banks voiced for playing after the first listening: Whisk's pitch ranges and decays, Skillet's Tom Run (W5.4a, S5.5a, 2026-12-13)
+- D-145 Mouse latches for button combinations: Alt-click holds for the next press, right-click until released (J15, 2026-12-13)
 
 ---
 
@@ -2641,4 +2642,9 @@ Choice and reason: keep the drawing, the one explicit statement of the circuit; 
 Options considered: keep the sheet readings (D-141) as drawn; change the models' laws (CV RANGE, EG and VCO MOD depth); voice the programs.
 Evidence: the user heard Whisk's bank as unmelodic (drums and very high chirps) and Skillet's Tom Run as "a laser show". Whisk renders: notes spanning 30 Hz–3.5 kHz at ~40 ms, from CV RANGE near full (the manual's full 10 octaves [WM p.14]) and decays near 2; Satellite Chatter silent 91 % of the time (U MIX 1 LVL at 0 shuts its VCW VCA; rows empty). Tom Run: a ~4.8-octave EG sweep. With CV RANGE 3–4 and decays 4.5, First Steps plays 144–531 Hz.
 Choice and reason: voice the programs. The models follow their manuals (CV RANGE's 10 octaves and the 9-o'clock octave are stated; Skillet's VCO MOD depth is UNVERIFIED but one program is no evidence against it). The sheets are starting points [WM p.48], and the manual's own melodic tutorial uses CV RANGE at 9 to 12 o'clock. tools/whisk_bank.py playable(): in the sequence and drone programs, a sequence playing a VCO's pitch keeps CV RANGE ≤ 4 (~2.5 octaves), EG1/EG2 DECAY ≥ 3.5/4.5; rows the sheet leaves empty start with three seeded bits; Satellite Chatter starts U MIX 1 LVL at 5 along its sheet's sweep. Percussion and effects programs keep their sheet values. Tom Run: VCO MOD AMOUNT 4.5, DECAY 5.5, CUTOFF 7 (about an octave per hit).
+
+## D-145 Mouse latches for button combinations (J15, 2026-12-13)
+Options considered: Shift-click to hold (the user's first idea); Alt-click or right-click to hold; a long press on touch screens.
+Evidence: on Skillet, Shift is already SHIFT (Shift-click on a step is SHIFT + step), so Shift-click cannot also hold; a long press would block hardware gestures that hold a button (holding RESET).
+Choice and reason: the user's design. Alt-click (Option-click) holds a momentary button until the next button press ends, then lets go: one combination with two clicks. Right-click holds it until it is clicked or right-clicked again, for several presses under one held button. Esc lets every latch go. Kit-wide in panel.ts `momentary()`, so every instrument gets it; a dashed ring marks the Alt latch, a solid ring the right-click latch. Touch screens keep two fingers and `touch_latch`.
 

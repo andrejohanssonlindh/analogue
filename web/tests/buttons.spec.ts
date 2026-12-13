@@ -138,3 +138,58 @@ test("two pointers hold two momentary buttons at once; a touch latch stays down"
   await ctl(page, "shift").click();
   expect(await log(page)).toEqual([["shift", 1], ["shift", 0]]);
 });
+
+// J15: combinations with one mouse. Alt-click holds a button down until the next button
+// press ends; right-click holds it until it is clicked again or Escape is pressed.
+test("mouse latches: Alt-click holds for the next press, right-click until released", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./dev/kit.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  const a = ctl(page, "mom_a");
+  const b = ctl(page, "mom_b");
+  // Alt-click: A stays down while B is pressed, and lets go when B does.
+  await a.click({ modifiers: ["Alt"] });
+  await expect(a).toHaveAttribute("aria-pressed", "true");
+  await expect(a).toHaveAttribute("data-latch", "once");
+  await b.click();
+  await expect(a).toHaveAttribute("aria-pressed", "false");
+  await expect(a).not.toHaveAttribute("data-latch");
+  expect(await log(page)).toEqual([["mom_a", 1], ["mom_b", 1], ["mom_b", 0], ["mom_a", 0]]);
+  // A second Alt-click lets go without a press of another button.
+  await a.click({ modifiers: ["Alt"] });
+  await a.click({ modifiers: ["Alt"] });
+  expect(await log(page)).toEqual([["mom_a", 1], ["mom_a", 0]]);
+  // A cycling button's press ends it too, as does a button pressed from outside the panel.
+  await a.click({ modifiers: ["Alt"] });
+  await ctl(page, "cyc").click();
+  expect(await log(page)).toEqual([["mom_a", 1], ["cyc", 1], ["mom_a", 0]]);
+  await a.click({ modifiers: ["Alt"] });
+  await page.evaluate(() => {
+    const p = (window as unknown as { kitPanel: { set(id: string, v: number, n: boolean): void } }).kitPanel;
+    p.set("mom_b", 1, true);
+    p.set("mom_b", 0, true);
+  });
+  expect(await log(page)).toEqual([["mom_a", 1], ["mom_b", 1], ["mom_b", 0], ["mom_a", 0]]);
+  // Right-click: A stays down through several presses of B, until right-clicked again.
+  await a.click({ button: "right" });
+  await expect(a).toHaveAttribute("data-latch", "hold");
+  await b.click();
+  await b.click();
+  await expect(a).toHaveAttribute("aria-pressed", "true");
+  await a.click({ button: "right" });
+  await expect(a).toHaveAttribute("aria-pressed", "false");
+  expect(await log(page)).toEqual([["mom_a", 1], ["mom_b", 1], ["mom_b", 0], ["mom_b", 1], ["mom_b", 0], ["mom_a", 0]]);
+  // A plain click on a held button lets it go at the end of that click; Escape lets all go.
+  await a.click({ button: "right" });
+  await a.click();
+  expect(await log(page)).toEqual([["mom_a", 1], ["mom_a", 0]]);
+  await a.click({ button: "right" });
+  await b.click({ modifiers: ["Alt"] });
+  await page.keyboard.press("Escape");
+  await expect(a).toHaveAttribute("aria-pressed", "false");
+  await expect(b).toHaveAttribute("aria-pressed", "false");
+  expect((await log(page)).sort()).toEqual([["mom_a", 0], ["mom_a", 1], ["mom_b", 0], ["mom_b", 1]]);
+  // No browser menu over a button that a right-click holds.
+  const shown = await a.evaluate((el) => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+  expect(shown).toBe(false);
+});

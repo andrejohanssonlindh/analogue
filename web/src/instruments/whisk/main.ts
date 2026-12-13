@@ -14,7 +14,7 @@ import { ComputerKeyboard } from "../../kit/input/keyboard";
 import { loadKeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
 import { NoteRouter } from "../../kit/input/notes";
-import { Panel } from "../../kit/ui/panel";
+import { LATCH_HELP, Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
 import { seedValue } from "../../kit/ui/seed";
@@ -199,7 +199,8 @@ const help = document.createElement("p");
 help.className = "help";
 const helpText = (m: Parameters<typeof keyHelp>[0]) =>
   `${keyHelp(m)} Keys and MIDI notes trigger the envelopes while stopped and transpose the quantizer while running. ` +
-  "Patch cables in the bay; the bit lights show each sequence and its play head.";
+  "Patch cables in the bay; the bit lights show each sequence and its play head. " +
+  LATCH_HELP;
 help.textContent = helpText(keyboard.map);
 const listen = document.createElement("p");
 listen.className = "help";

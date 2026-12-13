@@ -12,7 +12,7 @@ import { loadKeyMap, type KeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
 import { MidiOutput } from "../../kit/input/midiout";
 import { NoteRouter } from "../../kit/input/notes";
-import { Panel } from "../../kit/ui/panel";
+import { LATCH_HELP, Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
 import { defaultData, PatchError, type Data } from "../../kit/programs/patch";
 import { memoryBlocks, memoryText, MemoryStore, parseMemory } from "../../kit/programs/memory";
@@ -321,7 +321,7 @@ const helpText = (m: KeyMap) =>
   `Computer keys are the panel's 13 keys (${m.notes.slice(0, 13).length} keys from ` +
   `${m.labels[m.notes[0]] ?? m.notes[0].replace(/^Key/, "")}), ` +
   `${m.labels[m.octaveDown] ?? m.octaveDown.replace(/^Key/, "")} / ` +
-  `${m.labels[m.octaveUp] ?? m.octaveUp.replace(/^Key/, "")} the KB / STEP arrows and Shift is SHIFT.`;
+  `${m.labels[m.octaveUp] ?? m.octaveUp.replace(/^Key/, "")} the KB / STEP arrows and Shift is SHIFT. ${LATCH_HELP}`;
 help.textContent = helpText(loadKeyMap());
 const keyMapEditor = new KeyMapEditor(loadKeyMap(), (m) => {
   keys.setMap(m);

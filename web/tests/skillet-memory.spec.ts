@@ -134,3 +134,32 @@ test("listening page: Play live loads the program with its cables and pattern an
   }
   expect(peak).toBeGreaterThan(0.005);
 });
+
+// J15: a combination with one mouse. Alt-click PATTERN holds it while step 5 is clicked:
+// pattern 5 loads, as with both buttons held.
+test("Alt-click PATTERN then click step 5 loads pattern 5", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./skillet/");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await start(page);
+  const pat = await getData(page, 0);
+  pat[NOTE1] = 1.5;
+  await setData(page, 0, pat);
+  // Saved as bank 1 pattern 5, then the active pattern changed.
+  await press(page, "shift", 1);
+  await press(page, "run_stop", 1);
+  await page.waitForTimeout(1300);
+  await press(page, "run_stop", 0);
+  await press(page, "shift", 0);
+  await combo(page, ["pattern_bank", "step_1"]);
+  await combo(page, ["shift", "step_5"]);
+  await combo(page, ["shift", "run_stop"]);
+  await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null")?.data?.bank_1?.[4 * 228 + 4], KEY)).toBe(1.5);
+  pat[NOTE1] = 0;
+  await setData(page, 0, pat);
+  await page.locator('[data-control="pattern_bank"]').click({ modifiers: ["Alt"] });
+  await page.locator('[data-control="step_5"]').click();
+  await expect.poll(async () => (await getData(page, 0))[NOTE1]).toBe(1.5);
+  await expect(page.locator('[data-control="pattern_bank"]')).toHaveAttribute("aria-pressed", "false");
+});
