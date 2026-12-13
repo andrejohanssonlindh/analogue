@@ -306,6 +306,9 @@ pub struct Engine {
     /// Index into `map::MIDI_TICKS_PER_STEP`.
     midi_division: usize,
     bit_flip_in: [Gate; 2],
+    /// Buttons pressed by `set` since the last frame: a press and its release within
+    /// one block still last one frame (D-139).
+    tapped: Buttons,
     reset_in: Gate,
     midi: MidiClock,
     /// MIDI is the master clock; frames since the last MIDI message; a MIDI step due.
@@ -390,6 +393,7 @@ impl Engine {
             reset_recalls: false,
             midi_division: map::MIDI_DEFAULT_DIVISION,
             bit_flip_in: [Gate::default(); 2],
+            tapped: Buttons::default(),
             reset_in: Gate::default(),
             midi: MidiClock::new(),
             midi_master: false,
@@ -521,6 +525,13 @@ impl Engine {
         if r == SetResult::Patch {
             self.apply_patch();
         }
+        if v >= 0.5 {
+            self.tapped = self.tapped.or(buttons(&self.live));
+            // TRIGGER: the next frame fires even if the release came in the same block.
+            if id == "trigger" && !self.button {
+                self.pending = true;
+            }
+        }
         r
     }
 
@@ -642,15 +653,8 @@ impl Engine {
     #[inline]
     fn panel(&mut self) {
         let l = self.live;
-        let on = |v: f32| v >= 0.5;
-        let now = Buttons {
-            length: [on(l.length_1), on(l.length_2)],
-            bit_shift: [on(l.bit_shift_1), on(l.bit_shift_2)],
-            bit_flip: [on(l.bit_flip_1), on(l.bit_flip_2)],
-            reset: on(l.reset),
-            advance: on(l.advance),
-            buffer: on(l.buffer),
-        };
+        let now = buttons(&l).or(self.tapped);
+        self.tapped = Buttons::default();
         let mut panel = self.panel;
         let held = panel.update(now, |a| self.act(a));
         self.panel = panel;
@@ -1171,4 +1175,17 @@ impl kit::Instrument for Engine {
 #[inline]
 fn pulse_v(high: bool) -> f32 {
     if high { PULSE_V } else { 0.0 }
+}
+
+/// The panel buttons' states in the live controls.
+fn buttons(l: &Live) -> Buttons {
+    let on = |v: f32| v >= 0.5;
+    Buttons {
+        length: [on(l.length_1), on(l.length_2)],
+        bit_shift: [on(l.bit_shift_1), on(l.bit_shift_2)],
+        bit_flip: [on(l.bit_flip_1), on(l.bit_flip_2)],
+        reset: on(l.reset),
+        advance: on(l.advance),
+        buffer: on(l.buffer),
+    }
 }

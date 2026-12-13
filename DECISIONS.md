@@ -144,6 +144,7 @@ and golden-file regenerations need an entry here first.
 - D-136 Skillet MIDI out: a note per new note (gate rise or new pitch under a held gate), ended by the gate's fall, velocity 127/95 by accent (S5.6, 2026-12-13)
 - D-137 Whisk NOISE bent from 9 V towards 10 V inside the rails; M VCO's sync-edge overshoot kept (W4.3b, 2026-12-13)
 - D-138 Whisk VCF output bent from 4.8 V towards 5 V, as the VCW stage (W4.1a, 2026-12-13)
+- D-139 Whisk page: a button press seen between two frames lasts one frame; programs read the sequencer state back (W5.1, 2026-12-13)
 
 ---
 
@@ -2605,4 +2606,9 @@ Choice and reason: the soft limit on the noise source, shared by the NOISE jack 
 Options considered: the filter path as it was (its resonant peak reaches ±18 V at the VCA jack, against the stated −5..+5 V, 10 Vpp [WM p.40]); the kit's soft limit on the filter's output, knee 4.8 V towards 5 V, as the VCW stage (D-127); a lower limit on the integrators' tanh (D-116 row 14), which would change the filter's measured response; a gain after the filter, which would lower the unresonant path too.
 Evidence: tests/jacks.rs fuzz (300 random patches, 6 cables each): the VCA at the voice's rate −5.000..5.000 V (was −18.0..17.1 V), per frame (decimated) −7.15..7.66 V; tests/headroom.rs 500 random patches: worst 0.990 full scale after the output's bend and 1.045 before it (was 1.486), the VCA jack 7.67 V (15.05 V); the worst-case patch rows unchanged in kind (all < 1.0 before the bend); dsp svf2 (W2.4's response tests) unchanged and green, the filter itself untouched; test_w2_render 8/8 (CUTOFF ends at full RESONANCE with low-level noise, below the knee).
 Choice and reason: the bend after the filter, so the filter's response at levels below 4.8 V is exactly as W2.4 measured and the path stays inside the VCA jack's 10 Vpp at every RESONANCE, as the VCW path does. A loud input at high RESONANCE now saturates at the filter's output, so its resonant peak no longer rises above the input's level; quieter inputs keep the full peak. UNVERIFIED (SPEC row 45): where the original's filter path limits is not stated.
+
+## D-139 Whisk page: a button press seen between two frames lasts one frame; programs read the sequencer state back (W5.1, 2026-12-13)
+Options considered: the engine's buttons read once a frame (a click's press and release arriving in one audio block were lost: the page's BIT FLIP did nothing in Playwright); a minimum press time in the kit's momentary buttons (every instrument's timing changes); edges handled in `set` as Skillet does (the combos and 1 s holds are counted per frame in panel.rs); a press latched by `set` and OR-ed into the next frame's buttons.
+Evidence: tests/panel.rs a_press_and_release_between_two_frames_is_still_a_press (BIT FLIP, BIT SHIFT + LENGTH, ADVANCE twice) and a_trigger_press_between_two_frames_still_triggers (TRIGGER, read once a frame too: its press sets the trigger line's pending flag, as a MIDI note while stopped does); the panel tests unchanged and green; whisk-page.spec 5/5.
+Choice and reason: the latch: a press lasts at least one frame wherever it comes from, the combos keep their frame-counted rules. Programs carry the sequencer state and the buffer (D-134), which the engine changes as it plays: the page and the rack slot read both blocks back twice a second (as Skillet's pattern, S5.3), kept at 1e-4.
 

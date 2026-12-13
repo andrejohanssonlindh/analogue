@@ -7,6 +7,7 @@ import * as fivefold from "../../src/instruments/fivefold/controls.generated";
 import * as kettle from "../../src/instruments/kettle/controls.generated";
 import * as skillet from "../../src/instruments/skillet/controls.generated";
 import * as colander from "../../src/instruments/colander/controls.generated";
+import * as whisk from "../../src/instruments/whisk/controls.generated";
 
 interface Table {
   CONTROLS: readonly ControlDef[];
@@ -19,6 +20,7 @@ const TABLES: Record<string, Table> = {
   kettle: { ...kettle, keyboard: false },
   skillet: { ...skillet, keyboard: false },
   colander: { ...colander, keyboard: false },
+  whisk: { ...whisk, keyboard: false },
 };
 
 export interface TestInstrument extends LanderEntry {

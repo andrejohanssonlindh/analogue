@@ -58,4 +58,14 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
     path: "colander/",
     links: [{ label: "Listening page", path: "colander/listen/" }],
   },
+  {
+    id: "whisk",
+    name: "Whisk",
+    kind: "Generative dual-sequence synth",
+    blurb:
+      "A sine oscillator with through-zero FM, a modulation oscillator, a wavefolder and a " +
+      "state-variable filter in three orders, played by two 8-bit sequencers that CORRUPT " +
+      "rewrites as they run, through a quantizer. Follows MIDI clock and notes; a 32-point patch bay.",
+    path: "whisk/",
+  },
 ];

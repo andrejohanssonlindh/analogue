@@ -29,6 +29,21 @@ pub struct Buttons {
     pub buffer: bool,
 }
 
+impl Buttons {
+    /// Each button pressed in either.
+    pub fn or(self, o: Buttons) -> Buttons {
+        let or2 = |a: [bool; 2], b: [bool; 2]| [a[0] || b[0], a[1] || b[1]];
+        Buttons {
+            length: or2(self.length, o.length),
+            bit_shift: or2(self.bit_shift, o.bit_shift),
+            bit_flip: or2(self.bit_flip, o.bit_flip),
+            reset: self.reset || o.reset,
+            advance: self.advance || o.advance,
+            buffer: self.buffer || o.buffer,
+        }
+    }
+}
+
 /// What the buttons ask for; `usize` is the sequencer (0 or 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {

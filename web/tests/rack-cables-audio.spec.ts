@@ -28,19 +28,20 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
 test("the engine host gets the cables as jack indices once audio runs", async ({ page }) => {
   await start(page, ["kettle", "whisk", "kettle", null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 2, "in_trigger"));
-  // A cable to a panel-only module is kept but carries nothing.
-  const sk = await slot(page, 1).locator("[data-jack]:not([data-fixed-jack])").evaluateAll((els) =>
+  // A cable into Whisk (playable since W5.1): one of its inputs.
+  const wk = await slot(page, 1).locator("[data-jack]:not([data-fixed-jack])").evaluateAll((els) =>
     els.map((e) => (e as HTMLElement).dataset.jack!),
   );
-  const skIn = sk.find((id) => id.startsWith("in_"))!;
-  await drag(page, jack(page, 0, "out_vco1"), jack(page, 1, skIn));
+  const wkIn = wk.find((id) => id.startsWith("in_"))!;
+  await drag(page, jack(page, 0, "out_vco1"), jack(page, 1, wkIn));
   await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(2);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
-  await expect.poll(() => page.evaluate(() => window.rack.hostCables().length)).toBe(1);
-  const [c] = await page.evaluate(() => window.rack.hostCables());
-  expect(c.from).toBe(0);
-  expect(c.to).toBe(2);
-  expect(c.out).toBeGreaterThanOrEqual(0);
-  expect(c.inp).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => page.evaluate(() => window.rack.hostCables().length)).toBe(2);
+  const cables = await page.evaluate(() => window.rack.hostCables());
+  expect(cables.map((c) => `${c.from}->${c.to}`).sort()).toEqual(["0->1", "0->2"]);
+  for (const c of cables) {
+    expect(c.out).toBeGreaterThanOrEqual(0);
+    expect(c.inp).toBeGreaterThanOrEqual(0);
+  }
 });

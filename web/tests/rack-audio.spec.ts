@@ -112,3 +112,46 @@ test("Colander in the rack (C5.5): PLAY sounds and moves its step lights; MIDI d
   expect(await socket.evaluate((el) => el.classList.contains("on"))).toBe(true);
   await expect(socket).not.toHaveClass(/\bon\b/);
 });
+
+test("Whisk in the rack (W5.1): TRIGGER sounds; RUN moves its play-head light", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await fillAll(page, ["kettle", "skillet", "colander", "whisk"]);
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  await page.evaluate(() => {
+    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.rack.ctx().createAnalyser();
+    a.fftSize = 2048;
+    w.rack.master().connect(a);
+    w.rackLevel = a;
+  });
+  const level = () =>
+    page.evaluate(() => {
+      const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+      const buf = new Float32Array(a.fftSize);
+      a.getFloatTimeDomainData(buf);
+      return Math.max(...buf.map(Math.abs));
+    });
+  type R = { rack: { slots: { synth?: unknown }[] } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).rack.slots[3]?.synth), { timeout: 10_000 }).toBe(true);
+  const s = slot(page, 3);
+  // TRIGGER on the initialized panel: a decaying sine (no bit is set, so RUN alone is silent).
+  let best = 0;
+  for (let i = 0; i < 10 && best <= 0.01; i++) {
+    await s.locator('[data-control="trigger"]').click();
+    for (let j = 0; j < 10; j++) {
+      best = Math.max(best, await level());
+      await page.waitForTimeout(15);
+    }
+  }
+  expect(best).toBeGreaterThan(0.01);
+  await s.locator('[data-control="run"]').click();
+  const head = () => s.locator(".seq1-bits .kit-led").evaluateAll((els) => els.findIndex((e) => e.classList.contains("c2")));
+  const seen = new Set<number>();
+  for (let i = 0; i < 60 && seen.size < 3; i++) {
+    seen.add(await head());
+    await page.waitForTimeout(50);
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(3);
+  await s.locator('[data-control="run"]').click();
+});

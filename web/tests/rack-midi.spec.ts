@@ -21,7 +21,8 @@ test("each playable slot listens to its own MIDI channel", async ({ page }) => {
   await start(page, ["kettle", "kettle", "whisk", null]);
   const sel = (i: number) => page.getByLabel(`MIDI channel for slot ${i + 1}`);
   await expect(sel(0)).toHaveValue("off");
-  await expect(sel(2)).toHaveCount(0); // panel only
+  await expect(sel(2)).toHaveValue("off"); // Whisk plays too (W5.1)
+  await expect(sel(3)).toHaveCount(0); // an empty slot
   await sel(0).selectOption("1");
   await sel(1).selectOption("2");
   const midiIn = (d: number[]) => page.evaluate((d) => (window as unknown as { rack: RackT }).rack.midiIn(d), d);

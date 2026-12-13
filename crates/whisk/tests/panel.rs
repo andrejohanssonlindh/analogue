@@ -213,3 +213,50 @@ fn the_bit_flip_and_reset_jacks() {
     frame(&mut e);
     assert_eq!(e.sequencers().rows[0].play_head(), 0);
 }
+
+#[test]
+fn a_press_and_release_between_two_frames_is_still_a_press() {
+    // W5.1: the page sends a short click's press and release in one audio block; the
+    // press lasts one frame all the same (D-139).
+    let mut e = engine();
+    e.set("bit_flip_1", 1.0);
+    e.set("bit_flip_1", 0.0);
+    frame(&mut e);
+    frame(&mut e);
+    assert_eq!(e.sequencers().rows[0].bits(), 1);
+    // A combo: BIT SHIFT 1 held, LENGTH 1 tapped within a block: the scale steps down,
+    // and BIT SHIFT's own release does not rotate.
+    let mut e = engine();
+    let mode = e.indicator(6);
+    e.set("bit_shift_1", 1.0);
+    frame(&mut e);
+    e.set("length_1", 1.0);
+    e.set("length_1", 0.0);
+    frame(&mut e);
+    e.set("bit_shift_1", 0.0);
+    frame(&mut e);
+    frame(&mut e);
+    assert_ne!(e.indicator(6), mode);
+    assert_eq!(e.sequencers().rows[0].length(), 8);
+    // ADVANCE tapped within a block, twice: two steps.
+    let mut e = engine();
+    for _ in 0..2 {
+        e.set("advance", 1.0);
+        e.set("advance", 0.0);
+        frame(&mut e);
+        frame(&mut e);
+    }
+    assert_eq!(e.sequencers().rows[0].play_head(), 2);
+}
+
+#[test]
+fn a_trigger_press_between_two_frames_still_triggers() {
+    // D-139: TRIGGER pressed and released in one block fires the envelopes.
+    let mut e = engine();
+    e.set("trigger", 1.0);
+    e.set("trigger", 0.0);
+    for _ in 0..48 {
+        frame(&mut e);
+    }
+    assert!(e.indicator(0) > 1.0, "EG1 {} V", e.indicator(0));
+}

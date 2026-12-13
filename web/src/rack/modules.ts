@@ -38,7 +38,7 @@ export const MODULES: readonly ModuleInfo[] = [
   { id: "kettle", name: "Kettle", kind: "percussion synth, 8-step sequencer", playable: true },
   { id: "skillet", name: "Skillet", kind: "mono synth, 32-step sequencer", playable: true, def: table(skillet) },
   { id: "colander", name: "Colander", kind: "subharmonic polyrhythm synth", playable: true, def: table(colander) },
-  { id: "whisk", name: "Whisk", kind: "generative dual-sequence synth (panel only)", playable: false, def: table(whisk) },
+  { id: "whisk", name: "Whisk", kind: "generative dual-sequence synth", playable: true, def: table(whisk) },
 ];
 
 export const byId = (id: string) => MODULES.find((m) => m.id === id);
