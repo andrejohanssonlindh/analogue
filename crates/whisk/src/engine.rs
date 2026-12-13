@@ -94,6 +94,10 @@ pub const FOLD_A_V: f32 = 12.0;
 /// the folded path stays inside the VCA jack's ±5 V [WM p.40] (D-127).
 pub const VCW_KNEE_V: f32 = 4.8;
 pub const VCW_LIMIT_V: f32 = 5.0;
+/// The VCF's output stage: identity to `VCF_KNEE_V`, then bent toward `VCF_LIMIT_V`, so the
+/// resonant peak stays inside the VCA jack's ±5 V [WM p.40] (W4.1a, D-138; SPEC row 45).
+pub const VCF_KNEE_V: f32 = 4.8;
+pub const VCF_LIMIT_V: f32 = 5.0;
 /// BLEND jack: ±5 V moves the crossfade its full travel each way (row 17).
 pub const BLEND_PER_V: f32 = 0.2;
 /// U MIX 1+2 output: identity to `UMIX_KNEE_V`, then bent toward `UMIX_LIMIT_V`, as the
@@ -102,6 +106,10 @@ pub const UMIX_KNEE_V: f32 = 4.8;
 pub const UMIX_LIMIT_V: f32 = 5.0;
 /// Noise level, volts RMS (D-116 row 8).
 pub const NOISE_RMS_V: f32 = 2.5;
+/// The noise source: identity to `NOISE_KNEE_V`, then bent toward `NOISE_LIMIT_V`, inside
+/// the ±12 V rails (W4.3b, D-137; SPEC row 44, UNVERIFIED).
+pub const NOISE_KNEE_V: f32 = 9.0;
+pub const NOISE_LIMIT_V: f32 = 10.0;
 /// The model's pitch ceiling for both oscillators, Hz: an implementation bound (D-126),
 /// far above the knobs' ends, where EG1 can push the pitch 8 octaves up. At host rates
 /// below about 11 kHz the voice's Nyquist is lower: there the ceiling is
@@ -830,7 +838,7 @@ impl Engine {
             tri / PEAK_V,
         );
         let ring = RING.process(sine, tri);
-        let noise = self.noise.process();
+        let noise = soft_limit(self.noise.process(), NOISE_KNEE_V, NOISE_LIMIT_V);
         let mixer = MIX.mix(
             [sine, ring, tri, noise],
             [t[GAIN], t[GAIN + 1], t[GAIN + 2], t[GAIN + 3]],
@@ -844,18 +852,24 @@ impl Engine {
         let mode = t[MODE];
         let fold = &mut self.fold;
         let mut vcw = |x: f32| soft_limit(fold.process(x, gain, bias), VCW_KNEE_V, VCW_LIMIT_V);
+        // The filter's output stage, bent as the VCW stage's (W4.1a, D-138).
+        let filter = &mut self.vcf;
+        let mut vcf = |x: f32| {
+            soft_limit(
+                filter.process(x, fc, q).morph(mode),
+                VCF_KNEE_V,
+                VCF_LIMIT_V,
+            )
+        };
         // VCW IN and VCF IN: a cable replaces the normal ORDER gives (SPEC §3).
         let (vcw, vcf) = match self.order {
             Order::VcwVcf => {
                 let w = vcw(vcw_in.unwrap_or(mixer));
-                (w, self.vcf.process(vcf_in.unwrap_or(w), fc, q).morph(mode))
+                (w, vcf(vcf_in.unwrap_or(w)))
             }
-            Order::Parallel => (
-                vcw(vcw_in.unwrap_or(mixer)),
-                self.vcf.process(vcf_in.unwrap_or(mixer), fc, q).morph(mode),
-            ),
+            Order::Parallel => (vcw(vcw_in.unwrap_or(mixer)), vcf(vcf_in.unwrap_or(mixer))),
             Order::VcfVcw => {
-                let f = self.vcf.process(vcf_in.unwrap_or(mixer), fc, q).morph(mode);
+                let f = vcf(vcf_in.unwrap_or(mixer));
                 (vcw(vcw_in.unwrap_or(f)), f)
             }
         };

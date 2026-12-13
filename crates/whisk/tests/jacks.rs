@@ -391,9 +391,9 @@ fn the_cv_inputs_sum_with_their_knobs() {
 fn outputs_stay_in_their_ranges_over_random_patches_and_cables() {
     // (output, low, high) volts: SPEC §3 ranges, with the measured margins of D-135.
     let bounds: [(&str, f32, f32); OUTPUTS] = [
-        ("out_vca", -20.0, 20.0),
+        ("out_vca", -5.0, 5.0),
         ("out_mvco", -8.0, 8.0),
-        ("out_noise", -15.0, 15.0),
+        ("out_noise", -10.0, 10.0),
         ("out_mixer", -5.0, 5.0),
         ("out_eg1", 0.0, 8.0),
         ("out_eg2", 0.0, 8.0),
@@ -485,6 +485,46 @@ fn outputs_stay_in_their_ranges_over_random_patches_and_cables() {
             "{id}: {} .. {} V",
             lo[k],
             hi[k]
+        );
+    }
+}
+
+#[test]
+fn the_noise_stays_inside_the_rails_at_its_level() {
+    // W4.3b: 2.5 V RMS (row 8), bent from 9 V towards 10 V inside the ±12 V rails
+    // (row 44): the level is unchanged within 1 % of the Gaussian source's.
+    for (fs, tone, rms_v) in [(48_000.0f32, 0.0f32, 2.6393f32), (96_000.0, 0.0, 2.6584)] {
+        let mut e = Engine::new(fs, 3);
+        e.set("noise_tone", tone);
+        e.process(&mut vec![0.0f32; 4_800]);
+        e.take_jack_range();
+        let n = (fs * 10.0) as usize;
+        let mut s = 0.0f64;
+        for _ in 0..n {
+            e.process(&mut [0.0f32; 1]);
+            let v = e.jack_out(OUT_NOISE);
+            s += f64::from(v * v);
+        }
+        let r = (s / n as f64).sqrt() as f32;
+        let (lo, hi) = e.take_jack_range();
+        println!(
+            "{fs} tone {tone}: RMS {r:.4} V, {:.2} .. {:.2} V",
+            lo[OUT_NOISE], hi[OUT_NOISE]
+        );
+        assert!((r / rms_v - 1.0).abs() < 0.01, "{fs}: RMS {r} V");
+        assert!(
+            lo[OUT_NOISE] >= -10.0 && hi[OUT_NOISE] <= 10.0,
+            "{fs}: {lo:?} {hi:?}"
+        );
+    }
+    for tone in [5.0f32, 10.0] {
+        let mut e = Engine::new(48_000.0, 3);
+        e.set("noise_tone", tone);
+        e.process(&mut vec![0.0f32; 480_000]);
+        let (lo, hi) = e.take_jack_range();
+        assert!(
+            lo[OUT_NOISE] >= -10.0 && hi[OUT_NOISE] <= 10.0,
+            "tone {tone}"
         );
     }
 }

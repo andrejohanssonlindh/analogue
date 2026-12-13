@@ -165,10 +165,10 @@ without a normal sum with their panel control or have no effect unpatched.
 | VCO 1V/OCT | in | −5..+5 V | VCO pitch, calibrated 1 V/oct, sums with FREQUENCY | — | [WM p.39] |
 | M VCO SYNC | in | 0..+5 V | resets the MOD VCO while high | — | [WM p.39] |
 | M VCO 1V/OCT | in | −5..+5 V | MOD VCO pitch, calibrated 1 V/oct, sums with FREQUENCY | — | [WM p.40] |
-| VCA | out | −5..+5 V (10 Vpp); the model's VCF path exceeds it at high RESONANCE (D-135, W4.1a) | the audio output at Eurorack level, after VOLUME | — | [WM p.40, p.32] |
+| VCA | out | −5..+5 V (10 Vpp); per frame the band-limited peaks reach ±7.7 V (D-135, D-138) | the audio output at Eurorack level, after VOLUME | — | [WM p.40, p.32] |
 | BLEND | in | −5..+5 V | sums with the BLEND knob | — | [WM p.40] |
 | M VCO | out | −5..+5 V; band-limited sync edges overshoot to ±7.5 V in the model (D-135) | MOD VCO triangle | — | [WM p.40] |
-| NOISE | out | −5..+5 V; 2.5 V RMS Gaussian peaks reach ±13 V in the model (D-135, W4.3b) | variable-tone noise | — | [WM p.40] |
+| NOISE | out | −5..+5 V; 2.5 V RMS, peaks bent towards ±10 V in the model (D-137) | variable-tone noise | — | [WM p.40] |
 | MIXER | out | −5..+5 V | mixer output | — | [WM p.41] |
 | VCW IN | in | −5..+5 V | wavefolder audio input | MIXER (ORDER PARALLEL or VCW→VCF); VCF output (ORDER VCF→VCW) | [WM p.41, p.33, p.59] |
 | FOLD | in | −5..+5 V | fold CV, through EG1/CV AMT, sums with VCW FOLD; positive folds more | EG1 | [WM p.41] |
@@ -257,3 +257,5 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 41 | What BUFFER + RESET clears | the playing sequence (bits, offsets, mode); the buffer's memory stays | D-132 |
 | 42 | MIDI START before the first tick; transpose while stopped | START makes MIDI the master at once, the first tick the downbeat; a note's transpose is kept whether running or not | D-133 |
 | 43 | U MIX 1+2 output saturation | soft limit as the mixer's sum: identity to 4.8 V, bent towards 5 V | D-135 |
+| 44 | Noise source swing | soft limit: identity to 9 V, bent towards 10 V (inside ±12 V rails) | D-137 |
+| 45 | VCF output stage swing | soft limit: identity to 4.8 V, bent towards 5 V (as the VCW stage) | D-138 |
