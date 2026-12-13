@@ -203,6 +203,8 @@ const rackCables = new RackCables(grid, {
       }
     }
     void host?.setCables(rackCables.forHost(sounding));
+    // Each bay lists the rack cables on its jacks (removable there too).
+    for (const m of filled) m?.bay.externalChanged();
   },
 });
 topbar.append(rackCables.list);
@@ -213,6 +215,7 @@ function hooks(slot: number) {
     ownCables: (own: Record<string, string>) => {
       for (const inp of Object.keys(own)) rackCables.freeInput(slot, inp);
     },
+    external: () => rackCables.touching(slot),
   };
 }
 

@@ -59,7 +59,7 @@ export class WhiskModule implements SlotModule {
         hooks.ownCables(this.bay.get());
         programs?.changed();
       },
-      { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el) },
+      { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el), external: () => hooks.external() },
     );
     programs = this.programs = new ProgramsView(
       new ProgramStore(localStorage, WHISK),

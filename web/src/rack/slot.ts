@@ -3,7 +3,7 @@
 import type { EngineHost } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
 import type { Panel } from "../kit/ui/panel";
-import type { PatchBayView } from "../kit/ui/patchbay";
+import type { ExternalCable, PatchBayView } from "../kit/ui/patchbay";
 import { PatchBayView as Bay } from "../kit/ui/patchbay";
 import { Panel as PanelView } from "../kit/ui/panel";
 import type { ModuleInfo } from "./modules";
@@ -14,6 +14,8 @@ export interface BayHooks {
   foreignDrop(from: JackDef, el: HTMLElement): void;
   /** The slot's own cables changed (an input it patched is no longer free for a rack cable). */
   ownCables(cables: Record<string, string>): void;
+  /** The rack cables that end on this slot's jacks, for its bay's list and sockets. */
+  external(): readonly ExternalCable[];
 }
 
 export interface SlotModule {
@@ -48,6 +50,7 @@ export class PreviewModule implements SlotModule {
       id: `patchbay-${slot}`,
       menu: true,
       onForeignDrop: (from, el) => hooks.foreignDrop(from, el),
+      external: () => hooks.external(),
     });
     const note = document.createElement("span");
     note.className = "slot-note";

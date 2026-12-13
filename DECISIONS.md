@@ -147,6 +147,7 @@ and golden-file regenerations need an entry here first.
 - D-139 Whisk page: a button press seen between two frames lasts one frame; programs read the sequencer state back (W5.1, 2026-12-13)
 - D-140 Whisk sequencer strip: the combos as controls under the panel; MIDI division beside QTZ; no keyboard chords (W5.2, 2026-12-13)
 - D-141 Whisk factory bank: the manual's twelve patch sheets read off their drawings, under our own names (W5.3, 2026-12-13)
+- D-142 Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13)
 
 ---
 
@@ -2623,4 +2624,8 @@ Choice and reason: a "Sequencer Functions" section of 13 controls in controls.js
 Options considered: programs of our own design; the manual's patch sheets (pp.48–53: twelve sheets, among them a percussion kit, a kick-and-lead patch and a slowest-tempo piece) read off their drawings; for each sheet's random sequencer voltages, values of ours or seeded draws.
 Evidence: the sheets rendered from refs/laby/manual.pdf and read to half a knob unit (a small knob's white notch is a line from the centre to the rim); reports/presets-whisk.json: 12 programs at −28.0 ± 1.0 LUFS, peaks 0.14..0.49; tests/python/test_w53_presets.py.
 Choice and reason: the sheets, since they are the original's own starting points: knob positions, ORDER, cables, bit rows (lengths where a row draws fewer lights) and the QTZ mode each sheet's notes name (Major where none is named); a voltage per set bit drawn from a seeded stream in ±5 V, as a flip draws one; the buffer empty. Our own names throughout (one sheet's title names the product). Changes from the drawings: VOLUME levels the bank (linear gain, `tools/whisk_bank.py --suggest-levels`); Satellite Chatter's VOLUME, drawn at 0 with a sweep up, starts on the sweep; Hedge Maze's BLEND moves along its drawn sweep from the filter side to 6 (at the drawn 10 it is 13 LU under the bank, beyond what VOLUME can make up); Violet Eddy leaves out the sheet's EG2 → TRIGGER cable, which in this model replaces the sequencers' triggers (SPEC §2, the TRIGGER normal) so nothing would start — task W5.3a. Four sheets start with empty bit rows and CORRUPT near full: their patterns are written as they run.
+
+## D-142 Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13)
+Options considered: rack cables only in the rack's top-bar list (users look in the module and find nothing); copying them into the bays' own cables (the bay would send them to its own engine, and the rack and bay could disagree); the kit bay told of "external" cables it lists and draws as patched but does not own, removed through the owner.
+Choice and reason: external cables: the rack stays the one owner, the bay shows and removes them the way it does its own (tap the patched input, or Remove in its list); tapping an output still selects it, since an output can feed several cables. Kit code names no instrument or rack: the option is a list callback.
 

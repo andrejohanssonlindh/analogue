@@ -26,6 +26,15 @@ import "./patchbay.css";
 
 const SVG = "http://www.w3.org/2000/svg";
 const DRAG_PX = 6;
+/** A cable that ends on one of this bay's jacks but is kept elsewhere (see `external`). */
+export interface ExternalCable {
+  /** This bay's jack it ends on. */
+  jack: string;
+  /** Its name in the list, e.g. "Slot 1 Trigger → Slot 2 Trigger". */
+  text: string;
+  remove(): void;
+}
+
 /** The dummy plug's source, used like an output jack. */
 const DUMMY: JackDef = { id: DUMMY_PLUG, label: "Dummy plug", direction: "out" } as JackDef;
 /** Cable colours, by input jack index (our own palette). */
@@ -47,6 +56,7 @@ export class PatchBayView {
   private suppressClick = false;
   private summary?: HTMLElement;
   private readonly onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
+  private readonly external?: () => readonly ExternalCable[];
 
   constructor(
     private readonly jacks: readonly JackDef[],
@@ -58,9 +68,14 @@ export class PatchBayView {
       menu?: boolean;
       /** A drag from one of this bay's jacks ended on a jack of another bay (R2c). */
       onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
+      /** Cables that end on this bay's jacks but belong elsewhere (a rack's cables between
+       * bays): listed with this bay's own, their sockets patched; tapping their input here
+       * removes them. Call `externalChanged()` when the list changes. */
+      external?: () => readonly ExternalCable[];
     } = {},
   ) {
     this.onForeignDrop = opts.onForeignDrop;
+    this.external = opts.external;
     this.root = document.createElement("section");
     this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
     this.root.className = "patchbay";
@@ -288,6 +303,12 @@ export class PatchBayView {
     const s = this.selected;
     if (!s) {
       if (j.direction === "in" && j.id in this.cables) return this.disconnect(j.id);
+      const ext = j.direction === "in" ? this.external?.().find((c) => c.jack === j.id) : undefined;
+      if (ext) {
+        ext.remove();
+        this.say(`Removed cable ${ext.text}.`);
+        return;
+      }
       this.select(j);
       this.say(`${this.label(j.id)} selected: now choose ${j.direction === "in" ? "an output" : "an input"}.`);
       return;
@@ -316,11 +337,18 @@ export class PatchBayView {
     this.statusEl.textContent = text;
   }
 
+  /** The external cables changed: redraw the sockets and the list. */
+  externalChanged(): void {
+    this.render();
+  }
+
   private render(): void {
     const used = new Set(Object.values(this.cables));
+    const ext = this.external?.() ?? [];
+    const outside = new Set(ext.map((c) => c.jack));
     for (const [id, b] of this.buttons) {
       const j = this.byId.get(id)!;
-      const on = j.direction === "in" ? id in this.cables : j !== DUMMY && used.has(id);
+      const on = (j.direction === "in" ? id in this.cables : j !== DUMMY && used.has(id)) || outside.has(id);
       b.classList.toggle("patched", on);
       b.dataset.patched = String(on);
     }
@@ -339,6 +367,19 @@ export class PatchBayView {
       li.append(span, rm);
       return li;
     });
+    for (const c of ext) {
+      const li = document.createElement("li");
+      li.className = "pb-external";
+      const span = document.createElement("span");
+      span.textContent = c.text;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", `Remove cable ${c.text}`);
+      rm.addEventListener("click", () => c.remove());
+      li.append(span, rm);
+      items.push(li);
+    }
     if (!items.length) {
       const li = document.createElement("li");
       li.className = "pb-empty";
@@ -347,7 +388,7 @@ export class PatchBayView {
     }
     this.listEl.replaceChildren(...items);
     if (this.summary) {
-      const n = Object.keys(this.cables).length;
+      const n = Object.keys(this.cables).length + ext.length;
       this.summary.textContent = n ? `Cables: ${n}` : "No cables";
     }
     this.draw();

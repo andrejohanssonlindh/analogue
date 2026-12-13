@@ -84,3 +84,33 @@ test("R5: a cable being dragged to another slot is drawn above that slot, not be
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
   expect(await z(0)).toBe("auto");
 });
+
+test("a rack cable shows in both slots' cable lists; tapping its input removes it", async ({ page }) => {
+  await start(page, ["kettle", "whisk", null, null]);
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  const rack = page.locator(".rack-cables li[data-rack-cable]");
+  await expect(rack).toHaveCount(1);
+  // Each slot's own list names it, with a Remove button; both sockets read as patched.
+  for (const i of [0, 1]) {
+    await expect(slot(page, i).locator(".pb-list li.pb-external")).toHaveCount(1);
+    await expect(slot(page, i).locator(".pb-list li.pb-external")).toContainText(/Slot 1 .* → Slot 2 /);
+  }
+  await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-patched", "true");
+  await expect(jack(page, 0, "out_trigger")).toHaveAttribute("data-patched", "true");
+  // Tapping the receiving input removes it, as for a slot's own cable.
+  await jack(page, 1, "in_trigger").click();
+  await expect(rack).toHaveCount(0);
+  await expect(slot(page, 1).locator(".pb-list li.pb-external")).toHaveCount(0);
+  await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-patched", "false");
+  // Again, removed from the sending slot's list.
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  await expect(rack).toHaveCount(1);
+  await slot(page, 0).locator(".pb-menu summary").click();
+  await expect(slot(page, 0).locator(".pb-menu summary")).toHaveText("Cables: 1");
+  await slot(page, 0).locator(".pb-list li.pb-external").getByRole("button", { name: /Remove/ }).click();
+  await expect(rack).toHaveCount(0);
+  // Tapping the sending output does not remove it (an output feeds many cables): it selects.
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  await jack(page, 0, "out_trigger").click();
+  await expect(rack).toHaveCount(1);
+});

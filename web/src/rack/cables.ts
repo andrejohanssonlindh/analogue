@@ -6,6 +6,7 @@
 
 import type { HostCable } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
+import type { ExternalCable } from "../kit/ui/patchbay";
 
 export interface RackCable {
   from: number;
@@ -78,6 +79,18 @@ export class RackCables {
   disconnect(c: RackCable): void {
     this.cables = this.cables.filter((x) => x !== c);
     this.update();
+  }
+
+  /** The cables that end on `slot`'s jacks, as its bay lists them: tapping the input end
+   * (or Remove) disconnects one. */
+  touching(slot: number): ExternalCable[] {
+    return this.cables.flatMap((c) => {
+      const out: ExternalCable[] = [];
+      const remove = () => this.disconnect(c);
+      if (c.from === slot) out.push({ jack: c.out, text: this.label(c), remove });
+      if (c.to === slot) out.push({ jack: c.inp, text: this.label(c), remove });
+      return out;
+    });
   }
 
   /** Drop the cables into `slot`'s input `inp` (the slot patched its own cable there). */

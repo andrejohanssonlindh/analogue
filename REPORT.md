@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 141 design decisions recorded with alternatives and evidence (section 4).
+- 142 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -237,6 +237,7 @@ measured evidence and the reason for the choice.
 | D-139 | Whisk page: a button press seen between two frames lasts one frame; programs read the sequencer state back (W5.1, 2026-12-13) |
 | D-140 | Whisk sequencer strip: the combos as controls under the panel; MIDI division beside QTZ; no keyboard chords (W5.2, 2026-12-13) |
 | D-141 | Whisk factory bank: the manual's twelve patch sheets read off their drawings, under our own names (W5.3, 2026-12-13) |
+| D-142 | Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13) |
 
 ## 5. Open items
 
