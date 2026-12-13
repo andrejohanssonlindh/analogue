@@ -97,6 +97,23 @@
   stroke-linecap: round;
   opacity: 0.85;
 }
+/* S4.3: the dummy plug's source, after the jacks, and the stub on a plugged input. */
+.pb-dummy {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+.pb-socket[data-direction="dummy"] {
+  border-style: dashed;
+  border-color: var(--pb-dim);
+  background: radial-gradient(circle, var(--pb-legend) 0 30%, #3a3f44 32% 56%, #24282c 58%);
+}
+.pb-dummy-stub {
+  color: var(--pb-legend);
+  stroke-width: 12;
+  stroke-linecap: butt;
+  opacity: 1;
+}
 .pb-dragging {
   stroke-dasharray: 8 6;
 }

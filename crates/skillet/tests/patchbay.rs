@@ -72,6 +72,24 @@ fn ext_audio_takes_the_noise_until_patched() {
     );
 }
 
+/// S4.3: a dummy plug (a plug with no cable) breaks the normal like a 0 V cable, through
+/// the host's `set_cable` with the dummy index, and comes out again.
+#[test]
+fn a_dummy_plug_in_ext_audio_silences_the_noise_normal() {
+    let mut e = open_voice();
+    e.set("mix", 10.0); // all EXT. AUDIO, settled as above
+    e.settle(0.25);
+    let dummy = <Engine as kit::Instrument>::JACKS_OUT.len();
+    kit::Instrument::set_cable(&mut e, jacks::IN_EXT_AUDIO, Some(dummy));
+    assert_eq!(kit::Instrument::cable(&e, jacks::IN_EXT_AUDIO), Some(dummy));
+    e.settle(0.05);
+    let plugged = rms(&trace(&mut e, jacks::OUT_VCA, 0.2));
+    assert!(plugged < 1e-3, "dummy plug: {plugged}");
+    kit::Instrument::set_cable(&mut e, jacks::IN_EXT_AUDIO, None);
+    e.settle(0.05);
+    assert!(rms(&trace(&mut e, jacks::OUT_VCA, 0.2)) > 0.05, "unplugged");
+}
+
 #[test]
 fn vco_mod_takes_the_eg_until_patched() {
     let mut e = Engine::new(FS, 1);

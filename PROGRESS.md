@@ -312,3 +312,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S2.9 done: VCF output stage holds the HP at 5.50 V (was 10.7–13.9 V), output scale 0.08 FS/V, worst of 500 random patches 0.882 before the limiter (knee 0.9) (D-103)
 2026-12-13 S2.10 done: SUSTAIN ON holds 7.5 V through legato keys and the GATE jack, OFF retriggers each note and jack edge from the current level; accent +2.92 dB RMS
 2026-12-13 S4.2 done: ASSIGN 16 sources, clock 6000/12000/24000-sample periods with 5 ms pulses, swing 9000/3000 locked or straight, PC 71–86 hold until the sheet's value changes (D-104)
+2026-12-13 S4.3 done: dummy plug = output index O reading 0 V; EXT AUDIO noise normal rms < 1e-3 when plugged; "none" round-trips in Rust, Python and web; Playwright 2 tests (D-105)

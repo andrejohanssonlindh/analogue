@@ -5,7 +5,8 @@ A patch file is JSON (`<instrument id>-patch`, one `PatchModel` per instrument):
     "params": { "<id>": value, ... } }
 An instrument with a patch bay (controls.json `jacks`) writes version 2, which adds
   "cables": { "<input jack id>": "<output jack id>", ... }
-one entry per patched input, in jack order (D-070). Version 1 files of such an instrument
+one entry per patched input, in jack order (D-070); the output "none" is a dummy plug, a
+plug with no cable that breaks the input's normal and reads 0 V (S4.3). Version 1 files of such an instrument
 load with no cables; Fivefold has no jacks and stays at version 1.
 An instrument with data blocks (controls.json `data`: sequencer memory, engine state;
 J5) writes version 3, which adds
@@ -41,6 +42,9 @@ VERSION_CABLES = 2
 VERSION_DATA = 3
 DECIMALS = 4
 
+
+# A dummy plug's "output" in a patch's cables (S4.3).
+DUMMY_PLUG = "none"
 
 class PatchError(ValueError):
     pass
@@ -178,7 +182,7 @@ class PatchModel:
         for i, o in cables.items():
             if i not in self.jacks_in:
                 raise PatchError(f"cables: unknown input jack {i!r}")
-            if o not in self.jacks_out:
+            if o != DUMMY_PLUG and o not in self.jacks_out:
                 raise PatchError(f"cables: {i}: unknown output jack {o!r}")
         return {i: cables[i] for i in self.jacks_in if i in cables}
 

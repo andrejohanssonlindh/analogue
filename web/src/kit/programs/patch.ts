@@ -135,6 +135,10 @@ export function readData(d: unknown, missing: string[] = []): Data {
   return out;
 }
 
+/** A dummy plug's "output" in a patch's cables: a plug with no cable, which breaks the
+ * input's normal and reads 0 V (S4.3). The engine's index for it is the output count. */
+export const DUMMY_PLUG = "none";
+
 /** Validated cables in input jack order. */
 export function readCables(c: unknown): Cables {
   if (typeof c !== "object" || c === null || Array.isArray(c)) throw new PatchError("cables must be an object");
@@ -143,7 +147,7 @@ export function readCables(c: unknown): Cables {
   const m = c as Record<string, unknown>;
   for (const [i, o] of Object.entries(m)) {
     if (!ins.includes(i)) throw new PatchError(`cables: unknown input jack ${JSON.stringify(i)}`);
-    if (typeof o !== "string" || !outs.has(o)) throw new PatchError(`cables: ${i}: unknown output jack ${JSON.stringify(o)}`);
+    if (typeof o !== "string" || (o !== DUMMY_PLUG && !outs.has(o))) throw new PatchError(`cables: ${i}: unknown output jack ${JSON.stringify(o)}`);
   }
   return Object.fromEntries(ins.filter((i) => i in m).map((i) => [i, m[i] as string]));
 }

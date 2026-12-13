@@ -30,6 +30,15 @@ def test_cables_round_trip_in_jack_order():
     assert KETTLE.to_dict(q) == d
 
 
+def test_a_dummy_plug_round_trips_as_none():
+    # S4.3: a plug with no cable.
+    p = KETTLE.init_patch()
+    p.cables = {"in_vco1_cv": "none", "in_trigger": "out_vco1"}
+    d = KETTLE.to_dict(p)
+    assert d["cables"] == {"in_trigger": "out_vco1", "in_vco1_cv": "none"}
+    assert KETTLE.from_dict(json.loads(json.dumps(d))).cables == d["cables"]
+
+
 def test_init_patch_file_has_no_cables():
     d = json.loads((ROOT / "spec" / "kettle" / "init_patch.json").read_text(encoding="utf-8"))
     assert d["version"] == 2 and d["cables"] == {}

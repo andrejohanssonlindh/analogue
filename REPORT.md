@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 104 design decisions recorded with alternatives and evidence (section 4).
+- 105 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -200,6 +200,7 @@ measured evidence and the reason for the choice.
 | D-102 | Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13) |
 | D-103 | Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091) |
 | D-104 | Skillet ASSIGN step sources, clock-out swing and who owns the ASSIGN mode (S4.2, 2026-12-13) |
+| D-105 | Dummy plug as a virtual output one past the last (S4.3, 2026-12-13) |
 
 ## 5. Open items
 
@@ -211,7 +212,6 @@ measured evidence and the reason for the choice.
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
-- S4.3 (feature, kit) Dummy plug: kit::patchbay input plugged with no source reads 0 V; patch format `cables` value "none" for it (Python, Rust, web models); patchbay.ts lets a plug be dropped without a source (open)
 - S4.4 (model) The manual's patch recipes as engine tests: VCF → EXT. AUDIO in HP with RESONANCE 0 resonates and self-oscillates as MIX rises [SM p.15]; LP, RESONANCE and MIX full, dummy plug in EXT. AUDIO, KB → CUTOFF plays a sine that follows the keys (§5 row 10) [SM p.15]; PULSE → EXT. AUDIO with SAW selected blends both [SM p.12]; VC MIX as a 0..+5 V source [SM p.52] (open)
 - S4.5 (feature) Skillet's bay on the page and in the rack: the 8 × 4 grid in the original's order, inverted output legends, circled gate inputs, cables and dummy plugs saved in programs (open)
 - S4.6 Phase S4 verifier sign-off (hardware mode for S4.1, S4.2, S4.4; feature mode for S4.3, S4.5) (open)

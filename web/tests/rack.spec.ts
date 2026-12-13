@@ -70,7 +70,9 @@ for (const [id, t] of Object.entries(PREVIEWS)) {
     }
     // Jacks that take no cable (J8, MIDI IN) are drawn as fixed sockets.
     const fixed = t.JACKS.filter((j) => j.cable === false);
-    await expect(s.locator("[data-jack]")).toHaveCount(t.JACKS.length - fixed.length);
+    // (Plus the kit's Dummy plug socket, S4.3.)
+    await expect(s.locator('[data-jack]:not([data-jack="none"])')).toHaveCount(t.JACKS.length - fixed.length);
+    await expect(s.locator('[data-jack="none"]')).toHaveCount(1);
     await expect(s.locator("[data-fixed-jack]")).toHaveCount(fixed.length);
     const lever = t.CONTROLS.find((c) => c.lever && c.kind === "switch");
     if (lever) {

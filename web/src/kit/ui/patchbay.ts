@@ -10,15 +10,22 @@
 // An input holds one cable, and a new one replaces it. An output feeds any number of
 // inputs. A patched input breaks its normal (the engine's kit::patchbay).
 //
+// A dummy plug (S4.3) is a plug with no cable: it breaks an input's normal, which then
+// reads 0 V. The "Dummy plug" socket below the jacks is a source of them, used like an
+// output (drag, or select it and then an input); a plugged input shows a short stub.
+// Patches write it as "none" (DUMMY_PLUG).
+//
 // When every jack has a `pos`, the bay is one grid in the original's order, outputs
 // marked by an inverted legend (D-075); else outputs and inputs are two groups.
 
 import type { JackDef } from "../instrument";
-import type { Cables } from "../programs/patch";
+import { DUMMY_PLUG, type Cables } from "../programs/patch";
 import "./patchbay.css";
 
 const SVG = "http://www.w3.org/2000/svg";
 const DRAG_PX = 6;
+/** The dummy plug's source, used like an output jack. */
+const DUMMY: JackDef = { id: DUMMY_PLUG, label: "Dummy plug", direction: "out" } as JackDef;
 /** Cable colours, by input jack index (our own palette). */
 const COLOURS = ["#e0a23a", "#5fbfa9", "#d9644a", "#8fa8e0", "#c9c25a", "#c77fc0", "#7fcf6a", "#e08a8a"];
 
@@ -111,6 +118,13 @@ export class PatchBayView {
         (j.direction === "out" ? outs : ins).append(b.parentElement!);
       }
     }
+    if (this.inputs().length) {
+      const d = document.createElement("div");
+      d.className = "pb-dummy";
+      this.byId.set(DUMMY.id, DUMMY);
+      d.append(this.jackButton(DUMMY).parentElement!);
+      this.field.append(d);
+    }
     new ResizeObserver(() => this.draw()).observe(this.field);
     this.render();
   }
@@ -145,7 +159,9 @@ export class PatchBayView {
     if (this.byId.get(input)!.cable === false || this.byId.get(output)!.cable === false) return;
     this.cables[input] = output;
     this.set(this.cables);
-    this.say(`Patched ${this.label(output)} to ${this.label(input)}.`);
+    this.say(
+      output === DUMMY.id ? `Dummy plug in ${this.label(input)}: it reads 0 V.` : `Patched ${this.label(output)} to ${this.label(input)}.`,
+    );
     this.onChange(this.get());
   }
 
@@ -163,6 +179,7 @@ export class PatchBayView {
   }
 
   private label(id: string): string {
+    if (id === DUMMY.id) return DUMMY.label;
     const j = this.byId.get(id)!;
     return `${j.label} ${j.direction === "in" ? "input" : "output"}`;
   }
@@ -191,12 +208,13 @@ export class PatchBayView {
     b.type = "button";
     b.className = "pb-socket";
     b.dataset.jack = j.id;
-    b.dataset.direction = j.direction;
+    b.dataset.direction = j === DUMMY ? "dummy" : j.direction;
     b.setAttribute("aria-label", this.label(j.id));
     b.setAttribute("aria-pressed", "false");
     if (j.normal) b.title = `Unpatched: ${j.normal}`;
+    if (j === DUMMY) b.title = "A plug with no cable: the input it goes in reads 0 V";
     const name = document.createElement("span");
-    name.className = `pb-name ${j.direction}`;
+    name.className = `pb-name ${j === DUMMY ? "dummy" : j.direction}`; // no output legend
     name.textContent = j.label;
     name.setAttribute("aria-hidden", "true");
     if (j.pos) cell.append(name, b); // legend above the socket, as printed
@@ -246,7 +264,8 @@ export class PatchBayView {
       setTimeout(() => (this.suppressClick = false), 0);
       if (!drop) return;
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-jack]");
-      if (el && !this.root.contains(el)) return this.onForeignDrop?.(d.from, el);
+      // A dummy plug stays in its own bay.
+      if (el && !this.root.contains(el)) return d.from === DUMMY ? undefined : this.onForeignDrop?.(d.from, el);
       const to = el ? this.byId.get(el.dataset.jack!) : undefined;
       if (!to || to.direction === d.from.direction) return;
       const [inp, out] = d.from.direction === "in" ? [d.from, to] : [to, d.from];
@@ -294,13 +313,14 @@ export class PatchBayView {
     const used = new Set(Object.values(this.cables));
     for (const [id, b] of this.buttons) {
       const j = this.byId.get(id)!;
-      const on = j.direction === "in" ? id in this.cables : used.has(id);
+      const on = j.direction === "in" ? id in this.cables : j !== DUMMY && used.has(id);
       b.classList.toggle("patched", on);
       b.dataset.patched = String(on);
     }
     const items = Object.entries(this.cables).map(([inp, out]) => {
       const li = document.createElement("li");
       const text = `${this.byId.get(out)!.label} → ${this.byId.get(inp)!.label}`;
+      if (out === DUMMY.id) li.classList.add("pb-dummy-item");
       const span = document.createElement("span");
       span.textContent = text;
       const rm = document.createElement("button");
@@ -345,8 +365,15 @@ export class PatchBayView {
     this.svg.setAttribute("viewBox", `0 0 ${f.width} ${f.height}`);
     const ins = this.inputs().map((j) => j.id);
     const paths = Object.entries(this.cables).map(([inp, out]) => {
-      const a = this.centre(out);
       const b = this.centre(inp);
+      if (out === DUMMY.id) {
+        // A stub: the plug's body hanging from the socket.
+        const p = this.path("pb-cable pb-dummy-stub", "currentColor");
+        p.setAttribute("d", `M ${b.x} ${b.y} l 0 14`);
+        p.dataset.cable = inp;
+        return p;
+      }
+      const a = this.centre(out);
       const p = this.path("pb-cable", COLOURS[ins.indexOf(inp) % COLOURS.length]);
       p.setAttribute("d", curve(a.x, a.y, b.x, b.y));
       p.dataset.cable = inp;

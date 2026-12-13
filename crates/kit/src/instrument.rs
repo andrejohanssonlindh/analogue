@@ -93,6 +93,7 @@ pub trait Instrument: Sized {
     /// block's range; callers check). Default: ignored.
     fn set_data(&mut self, _k: usize, _values: &[f32]) {}
     /// Patch output `out` into input `inp`, or remove the cable at `inp` (`None`).
+    /// `out == JACKS_OUT.len()` is a dummy plug (kit::patchbay, S4.3).
     /// Indices out of range are ignored.
     fn set_cable(&mut self, _inp: usize, _out: Option<usize>) {}
     /// The output patched into input `inp`.

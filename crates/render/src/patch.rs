@@ -23,6 +23,9 @@ pub struct Format {
     pub data: &'static [DataBlock],
 }
 
+/// A dummy plug's "output" in a patch's cables: a plug with no cable (S4.3).
+pub const DUMMY_PLUG: &str = "none";
+
 /// The first format version with cables.
 pub const VERSION_CABLES: u64 = 2;
 /// The first format version with data blocks.
@@ -198,9 +201,14 @@ impl Format {
                 .iter()
                 .position(|j| j == k)
                 .ok_or_else(|| format!("cables: unknown input jack {k:?}"))?;
+            // "none": a dummy plug, output index `jacks_out.len()` (kit::patchbay, S4.3).
             let o = v
                 .as_str()
-                .and_then(|s| self.jacks_out.iter().position(|j| *j == s))
+                .and_then(|s| {
+                    (s == DUMMY_PLUG)
+                        .then_some(self.jacks_out.len())
+                        .or_else(|| self.jacks_out.iter().position(|j| *j == s))
+                })
                 .ok_or_else(|| format!("cables: {k}: unknown output jack {v}"))?;
             out.push((i, o));
         }
@@ -230,7 +238,10 @@ impl Format {
             sorted.sort_unstable();
             let c: Map<String, Value> = sorted
                 .iter()
-                .map(|&(i, o)| (self.jacks_in[i].to_string(), json!(self.jacks_out[o])))
+                .map(|&(i, o)| {
+                    let out = self.jacks_out.get(o).copied().unwrap_or(DUMMY_PLUG);
+                    (self.jacks_in[i].to_string(), json!(out))
+                })
                 .collect();
             d["cables"] = Value::Object(c);
         }
@@ -353,6 +364,11 @@ mod tests {
             json!({"in_trigger": "out_vco1", "in_vco2_cv": "out_vco2"})
         );
         assert_eq!(KETTLE.read(&d).unwrap().cables, vec![(0, 4), (11, 5)]);
+        // A dummy plug (S4.3): "none", output index jacks_out.len().
+        let n = KETTLE.jacks_out.len();
+        let dummy = KETTLE.write("x", &l.values, &[(3, n)], &[]);
+        assert_eq!(dummy["cables"][KETTLE.jacks_in[3]], json!("none"));
+        assert_eq!(KETTLE.read(&dummy).unwrap().cables, vec![(3, n)]);
         let mut bad = d.clone();
         bad["cables"]["in_nope"] = json!("out_vco1");
         assert!(

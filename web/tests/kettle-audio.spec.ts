@@ -145,7 +145,10 @@ test("patch bay cables reach the engine: made before Start, changed live, loaded
   // The cable is heard: with the noise mixed out and VCO 2 into the filter at full
   // modulation, a TRIGGER hit still sounds (the voice is patched, not broken).
   await page.locator('[data-control="trigger"]').click();
-  expect(await level(page)).toBeGreaterThan(0.005);
+  expect(await level(page)).toBeGreaterThan(0.005);  // A dummy plug (S4.3) reaches the engine as the index past the outputs: read back "none".
+  await page.locator('[data-jack="none"]').click();
+  await page.locator('[data-jack="in_tempo"]').click();
+  await expect.poll(engineCables).toEqual({ in_vcf_mod: "out_vco2", in_vco1_cv: "out_vcf_eg", in_tempo: "none" });
 });
 
 test("listening page: Play live loads the program with its cables and runs its pattern", async ({ page }) => {

@@ -196,3 +196,29 @@ test("phone: a touch drag from an output to an input connects (Chromium touch ev
   await expect.poll(() => cables(page)).toEqual({ in_vco2_cv: "out_vcf_eg" });
   await ctx.close();
 });
+
+test("a dummy plug breaks a normal: plugged, listed, saved as none, removed (S4.3)", async ({ page }) => {
+  await expect(jack(page, "none")).toHaveAccessibleName("Dummy plug");
+  await drag(page, "none", "in_vcf_mod");
+  expect(await cables(page)).toEqual({ in_vcf_mod: "none" });
+  await expect(jack(page, "in_vcf_mod")).toHaveAttribute("data-patched", "true");
+  await expect(page.locator("path.pb-dummy-stub[data-cable=in_vcf_mod]")).toHaveCount(1);
+  await openList(page);
+  await expect(listed(page)).toHaveText(["Dummy plug → VCF ModRemove"]);
+  // Tap: the plug, then an input; the engine gets it (debug reads it back as "none").
+  await jack(page, "none").click();
+  await jack(page, "in_tempo").click();
+  expect(await cables(page)).toEqual({ in_tempo: "none", in_vcf_mod: "none" });
+  // Saved in a program as "none".
+  await openPrograms(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
+  const data = JSON.parse(readFileSync(await download.path(), "utf-8"));
+  expect(data.cables).toEqual({ in_tempo: "none", in_vcf_mod: "none" });
+  await page.keyboard.press("Escape");
+  // Tap a plugged input to pull the plug.
+  await jack(page, "in_vcf_mod").click();
+  expect(await cables(page)).toEqual({ in_tempo: "none" });
+  // A drag from an input to the dummy socket plugs it too.
+  await drag(page, "in_vco1_cv", "none");
+  expect(await cables(page)).toEqual({ in_tempo: "none", in_vco1_cv: "none" });
+});

@@ -7,6 +7,7 @@
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { instrument } from "../instrument";
 import { EventKind, EventRing, ringBytes } from "./ring";
+import { DUMMY_PLUG } from "../programs/patch";
 import type { IndicatorReport, MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
 
 export type Mode = "sab" | "message";
@@ -193,7 +194,9 @@ export class Synth<S = unknown> {
     jacks
       .filter((j) => j.direction === "in")
       .forEach((j, i) => {
-        const o = cables[j.id] ? outs.indexOf(cables[j.id]) : -1;
+        // A dummy plug ("none", S4.3) is the index one past the last output.
+        const c = cables[j.id];
+        const o = !c ? -1 : c === DUMMY_PLUG ? outs.length : outs.indexOf(c);
         if ((this.sentCables.get(i) ?? -1) === o) return;
         // A full ring drops the event: then leave the cache so the next call retries.
         if (this.event(EventKind.Cable, i, o)) this.sentCables.set(i, o);
@@ -249,6 +252,7 @@ export class Synth<S = unknown> {
         const cables: Record<string, string> = {};
         r.cables.forEach((o, i) => {
           if (o >= 0 && ins[i] && outs[o]) cables[ins[i].id] = outs[o].id;
+          else if (o === outs.length && ins[i]) cables[ins[i].id] = DUMMY_PLUG;
         });
         resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables });
       });

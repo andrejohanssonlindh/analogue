@@ -110,6 +110,7 @@ and golden-file regenerations need an entry here first.
 - D-102 Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13)
 - D-103 Skillet VCF output stage at about ±5 V; output scale 0.08 full scale per volt (S2.9, 2026-12-13; revises D-091)
 - D-104 Skillet ASSIGN step sources, clock-out swing and who owns the ASSIGN mode (S4.2, 2026-12-13)
+- D-105 Dummy plug as a virtual output one past the last (S4.3, 2026-12-13)
 
 ---
 
@@ -2317,3 +2318,8 @@ Choice and reason: a soft limit after the ladder: linear to 4.5 V, then a tanh b
 Options considered: step ramp scaled by step number or by time through the pattern; triangle as one up-down sweep a run or ramp and saw on alternate runs; for the ASSIGN mode, the setup sheet always winning, the last writer winning, or a program change holding until the sheet's value changes.
 Evidence: [SM p.52–53] lists the 16 sources and says the step sources follow the pattern length but not their exact steps; [SM p.61] clock output swing and Accent Out CV Only. crates/skillet/tests/assign.rs (5 tests): clock pulses at 6000/12000/24000 samples at 120 BPM 1/16, 240-sample (5 ms) pulses, 24 PPQN gives 6 a step; swing +50 % gives 9000/3000 gaps with clock swing on and 6000/6000 off; ramp −5, −1.67, 1.67, 5 V mid-step over 4 steps; random seeded, new each step; step-1 trigger every 4 steps; accent 4.5–5 V on accented steps only; Accent Out CV Only leaves the voice level unchanged (ratio 1 ± 1e-3); PC 81 survives the same sheet re-sent.
 Choice and reason: by step number (rests included) so each step has a fixed voltage, as a step sequencer's CV would; triangle as alternating runs, which keeps one value per step. The web page sends the whole settings sheet whenever one value changes, so "sheet always wins" would undo a program change on any unrelated edit: a program change holds until the sheet's ASSIGN value itself changes (last writer per change). SPEC §5 row 45 (UNVERIFIED).
+
+## D-105 Dummy plug as a virtual output one past the last (S4.3, 2026-12-13)
+Options considered: a separate per-input "plugged" flag with its own API and ABI exports; or the dummy as output index O (one past the outputs) that reads 0 V.
+Evidence: kit patchbay a_dummy_plug_breaks_the_normal_and_reads_0_v; skillet a_dummy_plug_in_ext_audio_silences_the_noise_normal (VCA rms < 1e-3 plugged, > 0.05 unplugged); render, Python and web round trips of "none"; Playwright kettle-patchbay and kettle-audio (the engine reads it back as "none").
+Choice and reason: the index O. It needs no new ABI export (inst_set_cable/inst_cable carry it), every engine gets it through PatchBay::read, and patches name it "none". A drag of the dummy into another bay does nothing: a rack cable needs a real output.

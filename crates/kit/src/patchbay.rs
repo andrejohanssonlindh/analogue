@@ -10,6 +10,10 @@
 //! One cable per input (a jack takes one plug); an output may feed several inputs, as
 //! with stackable cables (D-064). Fixed-size state only: no allocation.
 //!
+//! A dummy plug (S4.3) is a plug with no cable behind it: it breaks the input's normal and
+//! reads 0 V. It is output index `O` (one past the last output jack), so hosts pass it
+//! through `connect` and `source` like any output; patches write it as "none".
+//!
 //! An input can also be driven from outside the engine (R2a: a cable from another
 //! instrument in the rack, held for one block): it then reads as patched with that value,
 //! ahead of any internal cable, until the external value is cleared.
@@ -45,19 +49,22 @@ impl<const I: usize, const O: usize> Default for PatchBay<I, O> {
 }
 
 impl<const I: usize, const O: usize> PatchBay<I, O> {
+    /// The dummy plug's output index: `O`.
+    pub const DUMMY: usize = O;
+
     /// No cables.
     pub const fn new() -> Self {
-        assert!(I < 255 && O < 255, "at most 254 jacks per side");
+        assert!(I < 255 && O < 254, "at most 254 inputs and 253 outputs");
         Self {
             src: [NONE; I],
             ext: [f32::NAN; I],
         }
     }
 
-    /// Connects output `out` to input `inp`, replacing any cable at that input. False
-    /// (and no change) for a jack that does not exist.
+    /// Connects output `out` (or the dummy plug, `DUMMY`) to input `inp`, replacing any
+    /// cable at that input. False (and no change) for a jack that does not exist.
     pub fn connect(&mut self, inp: usize, out: usize) -> bool {
-        if inp >= I || out >= O {
+        if inp >= I || out > O {
             return false;
         }
         self.src[inp] = out as u8;
@@ -76,7 +83,7 @@ impl<const I: usize, const O: usize> PatchBay<I, O> {
         self.src = [NONE; I];
     }
 
-    /// The output patched into input `inp`.
+    /// The output patched into input `inp` (`DUMMY` for a dummy plug).
     pub fn source(&self, inp: usize) -> Option<usize> {
         self.src
             .get(inp)
@@ -85,7 +92,12 @@ impl<const I: usize, const O: usize> PatchBay<I, O> {
             .map(usize::from)
     }
 
-    /// Patched by an internal cable or driven from outside.
+    /// A dummy plug at input `inp`.
+    pub fn is_dummy(&self, inp: usize) -> bool {
+        self.source(inp) == Some(O)
+    }
+
+    /// Patched by an internal cable, a dummy plug or driven from outside.
     pub fn is_patched(&self, inp: usize) -> bool {
         self.source(inp).is_some() || self.external(inp).is_some()
     }
@@ -112,20 +124,20 @@ impl<const I: usize, const O: usize> PatchBay<I, O> {
         self.ext = [f32::NAN; I];
     }
 
-    /// Cables as (input, output) pairs, by input.
+    /// Cables as (input, output) pairs, by input; a dummy plug's output is `DUMMY`.
     pub fn cables(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
         (0..I).filter_map(|i| self.source(i).map(|o| (i, o)))
     }
 
     /// The value at input `inp`: its external value, else the patched output's value from
-    /// `outputs`, else `normal`.
+    /// `outputs` (0 V for a dummy plug), else `normal`.
     #[inline]
     pub fn read(&self, inp: usize, outputs: &[f32; O], normal: f32) -> f32 {
         if let Some(v) = self.external(inp) {
             return v;
         }
         match self.src.get(inp) {
-            Some(&s) if s != NONE => outputs[usize::from(s)],
+            Some(&s) if s != NONE => outputs.get(usize::from(s)).copied().unwrap_or(0.0),
             _ => normal,
         }
     }
@@ -199,11 +211,34 @@ mod tests {
     fn jacks_that_do_not_exist_are_refused() {
         let mut b = Bay::new();
         assert!(!b.connect(15, 0));
-        assert!(!b.connect(0, 9));
+        assert!(
+            !b.connect(0, 10),
+            "9 is the dummy plug (S4.3); 10 does not exist"
+        );
         assert_eq!(b, Bay::new());
         b.disconnect(99);
         assert_eq!(b.source(99), None);
         let outs = [1.0f32; 9];
         assert_eq!(b.read(99, &outs, 0.25), 0.25);
+    }
+
+    #[test]
+    fn a_dummy_plug_breaks_the_normal_and_reads_0_v() {
+        let mut b = Bay::new();
+        let outs = [1.0f32; 9];
+        assert_eq!(b.read(2, &outs, 3.5), 3.5, "the normal");
+        assert!(b.connect(2, Bay::DUMMY));
+        assert!(b.is_dummy(2) && b.is_patched(2));
+        assert_eq!(b.read(2, &outs, 3.5), 0.0);
+        assert_eq!(b.source(2), Some(9));
+        assert_eq!(b.cables().collect::<Vec<_>>(), vec![(2, 9)]);
+        assert!(!b.connect(2, 10), "past the dummy");
+        b.set_external(2, Some(1.5));
+        assert_eq!(b.read(2, &outs, 3.5), 1.5, "an external value comes first");
+        b.clear_external();
+        assert!(b.connect(2, 4));
+        assert!(!b.is_dummy(2));
+        b.disconnect(2);
+        assert!(!b.is_patched(2));
     }
 }
