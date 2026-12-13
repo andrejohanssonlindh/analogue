@@ -4,9 +4,10 @@
 //!
 //! The voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as Kettle's, and is
 //! decimated by `dsp::oversample`. The transport runs once per host sample, before the
-//! voice. Its jacks (CLOCK, PLAY, RESET, TRIGGER, RHYTHM 1–4 in; CLOCK, SEQ 1/2, SEQ CLK
-//! 1/2, TRIGGER, the EGs out) work; the voice's jacks follow with C4.1, until then those
-//! inputs read their normals.
+//! voice. Every jack of SPEC §3 works (C3, C4.1): the voice's inputs are read at the
+//! oversampled rate, so audio-rate patches work; VCO 2's input is normalled to VCO 1's,
+//! each PWM input to its sub saw in WAVE middle; the oscillator outputs are soft-limited
+//! to ±5.2 V (D-122); MIDI IN takes no cable.
 //!
 //! Per host sample (C3):
 //! - the transport's pulses; a played step moves its sequencer's VCO pitch (ASSIGN OSC)
@@ -72,11 +73,20 @@ pub const HOLD_IDS: [&str; 2] = ["seq_out_wide", "seq_out_unquantized"];
 
 /// Input and output jack indices used here (jacks::INPUT_IDS / OUTPUT_IDS order).
 mod jack {
+    pub const IN_VCO: [usize; 2] = [0, 4];
+    pub const IN_SUB: [usize; 2] = [1, 5];
+    pub const IN_PWM: [usize; 2] = [2, 6];
+    pub const IN_VCA: usize = 3;
+    pub const IN_CUTOFF: usize = 7;
     pub const IN_PLAY: usize = 8;
     pub const IN_RESET: usize = 9;
     pub const IN_TRIGGER: usize = 10;
     pub const IN_RHYTHM: [usize; 4] = [11, 12, 13, 14];
+    pub const IN_MIDI: usize = 15;
     pub const IN_CLOCK: usize = 16;
+    pub const OUT_VCA: usize = 0;
+    /// Per VCO: [VCO, SUB 1, SUB 2].
+    pub const OUT_OSC: [[usize; 3]; 2] = [[1, 2, 3], [5, 6, 7]];
     pub const OUT_VCA_EG: usize = 4;
     pub const OUT_VCF_EG: usize = 8;
     pub const OUT_SEQ: [usize; 2] = [9, 11];
@@ -265,7 +275,13 @@ pub struct Engine {
     /// Each VCO's frequency and sub divisors at the last oversampled sample.
     last_hz: [f32; 2],
     last_div: [[u32; 2]; 2],
+    last_fc: f32,
 }
+
+/// The oscillator jacks' soft limit, volts (C4.1a, D-122): ±5 V waves pass, their
+/// band-limiting overshoot is held under the limit.
+const JACK_KNEE_V: f32 = 4.8;
+const JACK_LIMIT_V: f32 = 5.2;
 
 /// Corner of the output low-pass at host rates above 100 kHz, Hz (C2.10).
 const HI_LP_HZ: f32 = 24_000.0;
@@ -327,6 +343,7 @@ impl Engine {
             cc_eg: [Cc14::new(23), Cc14::new(24), Cc14::new(28), Cc14::new(29)],
             last_hz: [0.0; 2],
             last_div: [[16; 2]; 2],
+            last_fc: 0.0,
         };
         e.apply_patch();
         e
@@ -359,6 +376,11 @@ impl Engine {
     /// Each VCO's sub divisors [SUB 1, SUB 2] at the last sample.
     pub fn sub_divs(&self) -> [[u32; 2]; 2] {
         self.last_div
+    }
+
+    /// The filter's cutoff at the last sample, Hz.
+    pub fn vcf_hz(&self) -> f32 {
+        self.last_fc
     }
 
     /// Sequencers and clock.
@@ -585,34 +607,58 @@ impl Engine {
         }
         let t = Targets::from_arr(self.smooth);
         let sw = self.sw;
+        // The voice's jacks (C4.1), read at the oversampled rate so audio patches work.
+        let vco1_in = self.bay.read(jack::IN_VCO[0], &self.outs, 0.0);
+        let cv = [vco1_in, self.bay.read(jack::IN_VCO[1], &self.outs, vco1_in)];
         let mut src = [0.0f32; 6];
         for i in 0..2 {
             let a = sw.assign[i];
             let seq = self.seq_v[i];
+            let sub_v = self.bay.read(jack::IN_SUB[i], &self.outs, 0.0);
+            let pwm = self.patched(jack::IN_PWM[i]);
             let hz = Pitch {
                 knob_v: t.freq_v[i] + self.cc_freq_v[i],
                 step_v: if a[0] { seq } else { 0.0 },
                 transpose_v: self.note_v,
                 fine_cents: self.fine_cents,
-                cv_v: 0.0,
+                cv_v: cv[i],
             }
             .hz(sw.quantize);
             let div = [
-                sub_div(sw.sub_index[i][0], if a[1] { seq } else { 0.0 }),
-                sub_div(sw.sub_index[i][1], if a[2] { seq } else { 0.0 }),
+                sub_div(sw.sub_index[i][0], sub_v + if a[1] { seq } else { 0.0 }),
+                sub_div(sw.sub_index[i][1], sub_v + if a[2] { seq } else { 0.0 }),
             ];
             self.last_hz[i] = hz;
             self.last_div[i] = div;
-            let o = self.osc[i].step(hz, sw.wave[i], None, div);
+            let o = self.osc[i].step(hz, sw.wave[i], pwm, div);
             src[3 * i] = o.vco;
             src[3 * i + 1] = o.sub1;
             src[3 * i + 2] = o.sub2;
+            // The jacks keep their 10 Vpp range (C4.1a, D-122); the mix keeps the waves.
+            let [j0, j1, j2] = jack::OUT_OSC[i];
+            let lim = |v: f32| soft_limit(v, JACK_KNEE_V, JACK_LIMIT_V);
+            self.outs[j0] = lim(o.vco);
+            self.outs[j1] = lim(o.sub1);
+            self.outs[j2] = lim(o.sub2);
         }
         let (vcf_eg, vca_eg) = self.env.process();
         self.eg_v = (vcf_eg, vca_eg);
-        let fc = cutoff_hz(libm::exp2f(t.cutoff_oct), vcf_eg, t.eg_oct, 0.0);
+        let cut_v = self.bay.read(jack::IN_CUTOFF, &self.outs, 0.0);
+        let fc = cutoff_hz(libm::exp2f(t.cutoff_oct), vcf_eg, t.eg_oct, cut_v);
+        self.last_fc = fc;
         let y = self.vcf.process(mix(src, t.levels), fc, t.res);
-        vca(y, vca_eg, 0.0, t.volume)
+        let vca_v = self.bay.read(jack::IN_VCA, &self.outs, 0.0);
+        let out = vca(y, vca_eg, vca_v, t.volume);
+        self.outs[jack::OUT_VCA] = out;
+        out
+    }
+
+    /// An input's volts when something is plugged in (a cable, a dummy plug or an
+    /// outside value), else None: the input's normal applies.
+    #[inline]
+    fn patched(&self, inp: usize) -> Option<f32> {
+        (self.bay.is_patched(inp) || self.bay.external(inp).is_some())
+            .then(|| self.bay.read(inp, &self.outs, 0.0))
     }
 
     /// Renders `out.len()` mono frames (full scale 1.0).
@@ -873,6 +919,9 @@ impl kit::Instrument for Engine {
     }
 
     fn set_cable(&mut self, inp: usize, out: Option<usize>) {
+        if inp == jack::IN_MIDI {
+            return; // takes no cable (J8)
+        }
         match out {
             Some(o) => {
                 self.bay.connect(inp, o);

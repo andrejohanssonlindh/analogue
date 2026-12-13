@@ -1,6 +1,6 @@
 //! The patch bay's jacks, in spec/colander/controls.json `jacks` order
-//! (tests/controls_map.rs checks the order). C2.7: cables are stored and saved with a
-//! patch; the jacks take effect with C4.1 (until then every input reads its normal).
+//! (tests/controls_map.rs checks the order). Cables are saved with a patch (C2.7) and act
+//! on the engine (C3, C4.1).
 
 pub const INPUTS: usize = 17;
 pub const OUTPUTS: usize = 15;

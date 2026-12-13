@@ -127,6 +127,7 @@ and golden-file regenerations need an entry here first.
 - D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
 - D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
 - D-121 Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13)
+- D-122 Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13)
 
 ---
 
@@ -2498,4 +2499,9 @@ Skillet (S5.1b) had the same gap (+10.5 dB, a self-oscillating open filter) and 
 Options considered: swap the page-global instrument around each call (breaks for event handlers that run later); one rack page per instrument kind; an explicit definition per component, defaulting to the page-global one.
 Evidence: web/tests/rack.spec.ts and rack-audio.spec.ts: Skillet beside Kettle lists its own factory programs, keeps its own cables and sounds from MIDI; the Kettle, Fivefold and Skillet page specs pass unchanged.
 Choice and reason: the explicit definition (ProgramStore, MemoryStore, Panel, the patch functions, the engine's wasm URL), with the global as the default, so single-instrument pages need no change.
+
+## D-122 Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13)
+Options considered: leave the band-limited waves' overshoot at the jacks; a hard clamp (a corner on every edge); a soft limit at the jacks only.
+Evidence: unlimited, the six oscillator jacks reached 11.0 V over a 60-patch fuzz (sub pulses with the duty near 1 % / 99 %, high pitch); with soft_limit(knee 4.8 V, limit 5.2 V) the worst is 5.200 V and a ±5 V wave passes (crates/colander/tests/jacks.rs). The PWM duty at the jack still reads 1.0 / 50.1 / 99.0 % at −5 / 0 / +5 V.
+Choice and reason: the soft limit at the jacks, so a patched destination sees the SPEC's 10 Vpp; the voice mix keeps the unlimited waves (its sound is unchanged).
 
