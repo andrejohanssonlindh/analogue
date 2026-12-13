@@ -76,6 +76,10 @@ DEMOS = {
                                                         _set(4.0, "run_stop", 1), _set(4.01, "run_stop", 0)]},
     # One held note, then its release.
     "hold": lambda: {"duration_s": 6.0, "events": [_on(0.0, 48), _off(4.5, 48)]},
+    # A sequencer started and stopped by a latching PLAY switch (C5.2).
+    "play": lambda: {"duration_s": 5.5, "events": [_set(0.0, "play", 1), _set(4.5, "play", 0)]},
+    # Nothing to play: the program sounds by itself (envelopes held open, C5.2).
+    "drone": lambda: {"duration_s": 5.0, "events": []},
 }
 
 

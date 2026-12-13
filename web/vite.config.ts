@@ -31,6 +31,7 @@ export default defineConfig({
         "skillet-listen": fileURLToPath(new URL("./skillet/listen/index.html", import.meta.url)),
         skillet: fileURLToPath(new URL("./skillet/index.html", import.meta.url)),
         colander: fileURLToPath(new URL("./colander/index.html", import.meta.url)),
+        "colander-listen": fileURLToPath(new URL("./colander/listen/index.html", import.meta.url)),
         rack: fileURLToPath(new URL("./rack/index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
         guide: fileURLToPath(new URL("./audition/guide.html", import.meta.url)),

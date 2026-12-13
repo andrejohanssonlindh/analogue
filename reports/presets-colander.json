@@ -1,0 +1,151 @@
+{
+  "sample_rate": 48000,
+  "seed": 1,
+  "median_lufs": -29.5,
+  "presets": [
+    {
+      "file": "factory/01-undertone-organ.json",
+      "name": "Undertone Organ",
+      "category": "drone",
+      "demo": "drone",
+      "sha256": "f572d3d3105fbc52",
+      "peak": 0.0795,
+      "rms": 0.03773,
+      "non_finite": 0,
+      "lufs": -29.47,
+      "lu_from_median": 0.03
+    },
+    {
+      "file": "factory/02-pentagon-riff.json",
+      "name": "Pentagon Riff",
+      "category": "sequence",
+      "demo": "play",
+      "sha256": "b312177ab8166cd2",
+      "peak": 0.2769,
+      "rms": 0.03167,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/03-ping-kick.json",
+      "name": "Ping Kick",
+      "category": "percussion",
+      "demo": "play",
+      "sha256": "352d2cf21640cc50",
+      "peak": 0.265,
+      "rms": 0.02952,
+      "non_finite": 0,
+      "lufs": -32.17,
+      "lu_from_median": -2.67
+    },
+    {
+      "file": "factory/04-slow-beating-drone.json",
+      "name": "Slow Beating Drone",
+      "category": "drone",
+      "demo": "drone",
+      "sha256": "04d4d44b337d1020",
+      "peak": 0.1122,
+      "rms": 0.037,
+      "non_finite": 0,
+      "lufs": -29.51,
+      "lu_from_median": -0.01
+    },
+    {
+      "file": "factory/05-pwm-pad.json",
+      "name": "PWM Pad",
+      "category": "pad",
+      "demo": "play",
+      "sha256": "26933c58670e093d",
+      "peak": 0.1016,
+      "rms": 0.03557,
+      "non_finite": 0,
+      "lufs": -29.48,
+      "lu_from_median": 0.02
+    },
+    {
+      "file": "factory/06-just-fifths.json",
+      "name": "Just Fifths",
+      "category": "chord",
+      "demo": "play",
+      "sha256": "9200655fc76a7339",
+      "peak": 0.1922,
+      "rms": 0.03424,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/07-eight-step-walk.json",
+      "name": "Eight-Step Walk",
+      "category": "sequence",
+      "demo": "play",
+      "sha256": "a0b69b9695a70cc4",
+      "peak": 0.2182,
+      "rms": 0.03265,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/08-sub-bass-steps.json",
+      "name": "Sub Bass Steps",
+      "category": "bass",
+      "demo": "play",
+      "sha256": "da958d595988d310",
+      "peak": 0.297,
+      "rms": 0.04495,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/09-glass-undertones.json",
+      "name": "Glass Undertones",
+      "category": "bells",
+      "demo": "play",
+      "sha256": "de6006c25f3f831c",
+      "peak": 0.2164,
+      "rms": 0.02846,
+      "non_finite": 0,
+      "lufs": -29.51,
+      "lu_from_median": -0.01
+    },
+    {
+      "file": "factory/10-hocket.json",
+      "name": "Hocket",
+      "category": "sequence",
+      "demo": "play",
+      "sha256": "d38e9687ed40f9f5",
+      "peak": 0.2392,
+      "rms": 0.0319,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/11-resonant-chirp.json",
+      "name": "Resonant Chirp",
+      "category": "sequence",
+      "demo": "play",
+      "sha256": "e58f265ecdf682ee",
+      "peak": 0.2964,
+      "rms": 0.02513,
+      "non_finite": 0,
+      "lufs": -30.86,
+      "lu_from_median": -1.36
+    },
+    {
+      "file": "factory/12-ratio-swell.json",
+      "name": "Ratio Swell",
+      "category": "drone",
+      "demo": "hold",
+      "sha256": "8b643c949aa9c0da",
+      "peak": 0.1282,
+      "rms": 0.04454,
+      "non_finite": 0,
+      "lufs": -29.5,
+      "lu_from_median": 0.0
+    }
+  ]
+}

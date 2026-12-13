@@ -171,6 +171,9 @@ const helpText = (m: Parameters<typeof keyHelp>[0]) =>
   `${keyHelp(m)} Keys and MIDI notes play both oscillators while stopped and transpose the sequence while playing. ` +
   "Hold QUANTIZE or SEQ OCT (or Shift+Enter on it) for its second function.";
 help.textContent = helpText(keyboard.map);
+const listen = document.createElement("p");
+listen.className = "help";
+listen.innerHTML = `Hear every factory program on the <a href="listen/">listening page</a>.`;
 const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
   keyboard.setMap(m);
   help.textContent = helpText(m);
@@ -186,7 +189,7 @@ module.className = "module";
 module.append(panel.root, bay.root);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
-statusbar.append(statusLine, cpu, midiStatus, stepReadout, help);
+statusbar.append(statusLine, cpu, midiStatus, stepReadout, help, listen);
 app.append(topbar, statusbar, settingsSheet.dialog, panel.nav, module);
 
 declare global {

@@ -1,0 +1,32 @@
+{
+  "sample_rate": 48000,
+  "frames": 264000,
+  "duration_s": 5.5,
+  "peak": 0.2769225537776947,
+  "rms": 0.03167228776446807,
+  "dc": 2.8536581094066604e-11,
+  "non_finite": 0,
+  "settings": [
+    [
+      "midi_channel",
+      1.0
+    ],
+    [
+      "fine_tune",
+      0.0
+    ],
+    [
+      "rhythm_logic",
+      0.0
+    ],
+    [
+      "note_priority",
+      0.0
+    ],
+    [
+      "midi_transport",
+      1.0
+    ]
+  ],
+  "latency_s": 0.000328125
+}

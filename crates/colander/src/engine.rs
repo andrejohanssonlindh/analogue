@@ -627,8 +627,10 @@ impl Engine {
         let t = Targets::from_arr(self.smooth);
         let sw = self.sw;
         // The voice's jacks (C4.1), read at the oversampled rate so audio patches work.
+        // VCO 2's input is normalled to VCO 1's; both clamp to ±5 V (SPEC §3).
         let vco1_in = self.bay.read(jack::IN_VCO[0], &self.outs, 0.0);
-        let cv = [vco1_in, self.bay.read(jack::IN_VCO[1], &self.outs, vco1_in)];
+        let vco2_in = self.bay.read(jack::IN_VCO[1], &self.outs, vco1_in);
+        let cv = crate::pitch::cv_inputs(Some(vco1_in), Some(vco2_in));
         let mut src = [0.0f32; 6];
         for i in 0..2 {
             let a = sw.assign[i];

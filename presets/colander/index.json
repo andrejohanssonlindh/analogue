@@ -1,0 +1,99 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-undertone-organ.json",
+      "name": "Undertone Organ",
+      "category": "drone",
+      "demo": "drone",
+      "notes": "Sub ratios as a chord: VCO 1 with its subs at /3 and /5 and VCO 2 an octave down with /2 and /4, the envelopes held open. The undertones sit under the VCO as a minor chord.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/02-pentagon-riff.json",
+      "name": "Pentagon Riff",
+      "category": "sequence",
+      "demo": "play",
+      "notes": "Polyrhythm: sequencer 1 on rhythms /2 and /3 against sequencer 2 on /5, a minor pentatonic riff in 12-ET over a saw through a plucked filter.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/03-ping-kick.json",
+      "name": "Ping Kick",
+      "category": "percussion",
+      "demo": "play",
+      "notes": "A filter-ping kick: the ladder near self-oscillation at a low cutoff, a fast EG sweep down onto it, and a /16 sub for the click. Rhythm /2 of the tempo."
+    },
+    {
+      "file": "factory/04-slow-beating-drone.json",
+      "name": "Slow Beating Drone",
+      "category": "drone",
+      "demo": "drone",
+      "notes": "Two saws a few cents apart, each with a sub an octave and a twelfth down, beating slowly under a resonant low-pass. The envelopes are held open.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/05-pwm-pad.json",
+      "name": "PWM Pad",
+      "category": "pad",
+      "demo": "play",
+      "notes": "Both VCOs on PWM (the sub saw sweeps the pulse width), slow attack and decay, stepped through a minor seventh chord by rhythm /4 and /6.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/06-just-fifths.json",
+      "name": "Just Fifths",
+      "category": "chord",
+      "demo": "play",
+      "notes": "Just intonation: 12-JI quantize, VCO 2 a pure fifth over VCO 1, the subs at /2 and /3 so every voice lands on the harmonic grid. The sequencers move both oscillators by fifths and fourths.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/07-eight-step-walk.json",
+      "name": "Eight-Step Walk",
+      "category": "sequence",
+      "demo": "play",
+      "notes": "8-ET quantize: an equal division of the octave in eight, walking up in sequencer 1 and down in sequencer 2 on rhythms /3 and /4. Square waves through a short filter envelope.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/08-sub-bass-steps.json",
+      "name": "Sub Bass Steps",
+      "category": "bass",
+      "demo": "play",
+      "notes": "A bass line from the subs: the sequencers move Sub 1 of each VCO between divisors, so the steps are undertones of fixed oscillators. VCO 1 itself is muted.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/09-glass-undertones.json",
+      "name": "Glass Undertones",
+      "category": "bells",
+      "demo": "play",
+      "notes": "Bell-like: saws with the subs at /5 and /7, a bright filter and short decays, 12-JI quantize; rhythms /3 and /4 against each other.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/10-hocket.json",
+      "name": "Hocket",
+      "category": "sequence",
+      "demo": "play",
+      "notes": "Two voices trading notes: sequencer 1 plays VCO 1 on rhythm /2, sequencer 2 plays VCO 2 on /3, with the subs following each sequencer's steps too.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/11-resonant-chirp.json",
+      "name": "Resonant Chirp",
+      "category": "sequence",
+      "demo": "play",
+      "notes": "A resonant low-pass swept by a fast filter envelope on every step: chirps at the cutoff, with rhythms /1, /3 and /4 combined on sequencer 1."
+    },
+    {
+      "file": "factory/12-ratio-swell.json",
+      "name": "Ratio Swell",
+      "category": "drone",
+      "demo": "hold",
+      "notes": "Played from the keys: one note sets both VCOs; the subs at /2, /3, /4 and /5 build a chord from the undertone series that swells in through slow attacks.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    }
+  ]
+}

@@ -329,3 +329,36 @@ fn oscillator_jacks_stay_within_their_range_over_fuzz() {
     println!("oscillator jacks over fuzz: worst |v| {worst:.3} V");
     assert!(worst <= 5.2, "{worst}");
 }
+
+/// C4.1b: the VCO inputs span −5..+5 V (SPEC §3): beyond it they clamp, so a cable from
+/// the 8 V VCF EG or a 9 V source moves the pitch by at most 5 octaves.
+#[test]
+fn vco_inputs_clamp_at_5_v() {
+    let mut e = engine();
+    e.set("vco1_freq", 0.0);
+    e.set("vco2_freq", 0.0);
+    settle(&mut e);
+    let base = e.vco_hz();
+    e.set_jack_external(inp("in_vco1"), Some(9.0));
+    settle(&mut e);
+    let hz = e.vco_hz();
+    for i in 0..2 {
+        assert!(
+            (ratio_oct(hz[i], base[i]) - 5.0).abs() < 1e-3,
+            "+9 V, VCO {}: {hz:?} vs {base:?}",
+            i + 1
+        );
+    }
+    e.set_jack_external(inp("in_vco1"), Some(-9.0));
+    settle(&mut e);
+    assert!((ratio_oct(e.vco_hz()[0], base[0]) + 5.0).abs() < 1e-3);
+    // The VCF EG held open (8 V) into VCO 2.
+    e.set_jack_external(inp("in_vco1"), None);
+    e.set("eg", 2.0);
+    Instrument::set_cable(&mut e, inp("in_vco2"), Some(out("out_vcf_eg")));
+    let _ = run(&mut e, 48_000, 0);
+    let eg = e.jack_out(out("out_vcf_eg"));
+    assert!(eg > 7.5, "the held EG: {eg} V");
+    let up = ratio_oct(e.vco_hz()[1], base[1]);
+    assert!((up - 5.0).abs() < 1e-3, "VCF EG → VCO 2: {up} oct");
+}

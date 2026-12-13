@@ -56,5 +56,6 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
       "and two attack-decay envelopes, played by two 4-step sequencers that four rhythm " +
       "generators clock in polyrhythms. Follows MIDI clock and notes; a 32-point patch bay.",
     path: "colander/",
+    links: [{ label: "Listening page", path: "colander/listen/" }],
   },
 ];
