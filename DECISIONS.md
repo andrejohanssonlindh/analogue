@@ -128,6 +128,7 @@ and golden-file regenerations need an entry here first.
 - D-120 Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13)
 - D-121 Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13)
 - D-122 Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13)
+- D-123 The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13)
 
 ---
 
@@ -2505,3 +2506,7 @@ Options considered: leave the band-limited waves' overshoot at the jacks; a hard
 Evidence: unlimited, the six oscillator jacks reached 11.0 V over a 60-patch fuzz (sub pulses with the duty near 1 % / 99 %, high pitch); with soft_limit(knee 4.8 V, limit 5.2 V) the worst is 5.200 V and a ±5 V wave passes (crates/colander/tests/jacks.rs). The PWM duty at the jack still reads 1.0 / 50.1 / 99.0 % at −5 / 0 / +5 V.
 Choice and reason: the soft limit at the jacks, so a patched destination sees the SPEC's 10 Vpp; the voice mix keeps the unlimited waves (its sound is unchanged).
 
+## D-123 The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13)
+Options considered: reseed a running engine through a setting (every instrument's set_settings would need a reseed path, and a reseed mid-note jumps phases); a seed in each program (loading a program would change unrelated random streams, against the Whisk plan); the seed in the page's settings, passed when the engine is created.
+Evidence: colander-page.spec: two offline renders with seed 5eedf1e5 are sample-identical, seed 123456789abcdef0 differs; colander-seed.spec: New seed, reload, Reset.
+Choice and reason: the page's settings, as 1–16 hex digits (default 5eedf1e5, the host's, so a page that adopts it sounds as before), sent at creation; a changed seed applies when audio next starts. kit/ui/seed.ts gives the field, New seed (crypto.getRandomValues, stored) and the cleaning; SettingsForm gains `wire` for its button. Colander adopts it first; Whisk will.

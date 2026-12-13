@@ -1,8 +1,10 @@
 // Colander's global settings (crates/colander `SETTINGS` order: midi_channel, fine_tune,
 // rhythm_logic, note_priority, midi_transport; D-119), the engine encoding, ranges and the
-// settings-sheet fields. `showValues` is the page's own: the engine does not see it.
+// settings-sheet fields. `showValues` is the page's own: the engine does not see it; `seed`
+// (W0.6) reaches the engine when it is created.
 
 import type { EngineSettings } from "../../kit/instrument";
+import { SEED_DEFAULT, cleanSeed, seedField } from "../../kit/ui/seed";
 import type { SettingsForm } from "../../kit/ui/settings";
 
 export type RhythmLogic = "or" | "xor";
@@ -21,6 +23,8 @@ export interface Settings {
   midiTransport: boolean;
   /** Values under the knobs (else only in the bubble on hover, focus and drag). */
   showValues: boolean;
+  /** The random seed, hex (the oscillators' start phases). */
+  seed: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notePriority: "last",
   midiTransport: true,
   showValues: false,
+  seed: SEED_DEFAULT,
 };
 
 const finite = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
@@ -43,6 +48,7 @@ export function clampSettings(s: Settings): Settings {
     notePriority: PRIORITIES.includes(s.notePriority) ? s.notePriority : "last",
     midiTransport: s.midiTransport !== false,
     showValues: s.showValues === true,
+    seed: cleanSeed(s.seed),
   };
 }
 
@@ -56,6 +62,7 @@ export const ENGINE_SETTINGS: EngineSettings<Settings> = {
     notePriority: PRIORITIES[priority] ?? "last",
     midiTransport: transport !== 0,
     showValues: DEFAULT_SETTINGS.showValues,
+    seed: DEFAULT_SETTINGS.seed,
   }),
   clamp: clampSettings,
 };
@@ -64,6 +71,7 @@ const chOpts = ['<option value="0">Omni (all channels)</option>']
   .concat(Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`))
   .join("");
 type El = HTMLInputElement & HTMLSelectElement;
+const seed = seedField();
 const el = (f: HTMLFormElement, n: string) => f.elements.namedItem(n) as El;
 
 export const SETTINGS_FORM: SettingsForm<Settings> = {
@@ -82,7 +90,7 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
     <label><input type="checkbox" name="midiTransport" /> MIDI start and stop
       <small>MIDI start, stop and continue run the sequencers; MIDI clock drives them while it comes.</small></label>
     <label><input type="checkbox" name="showValues" /> Values under the knobs
-      <small>Off: a knob's value shows in a bubble while you point at or turn it.</small></label>`,
+      <small>Off: a knob's value shows in a bubble while you point at or turn it.</small></label>${seed.html}`,
   read: (f) =>
     clampSettings({
       midiChannel: Number(el(f, "midiChannel").value),
@@ -91,6 +99,7 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
       notePriority: el(f, "notePriority").value as NotePriority,
       midiTransport: el(f, "midiTransport").checked,
       showValues: el(f, "showValues").checked,
+      seed: seed.read(f),
     }),
   show: (f, s) => {
     el(f, "midiChannel").value = String(s.midiChannel);
@@ -99,5 +108,7 @@ export const SETTINGS_FORM: SettingsForm<Settings> = {
     el(f, "notePriority").value = s.notePriority;
     el(f, "midiTransport").checked = s.midiTransport;
     el(f, "showValues").checked = s.showValues;
+    seed.show(f, s.seed);
   },
+  wire: seed.wire,
 };

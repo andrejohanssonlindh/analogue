@@ -395,7 +395,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 
 ## Whisk — Phase W0 (docs/instruments/whisk/PLAN.md §4)
 - [x] W0.0 Review and approve the Whisk plan (docs/instruments/whisk/PLAN.md): name, scope, browser translations [HUMAN] (deps: V1) — user asked to plan all three and start, 2026-12-12
-- [ ] W0.6 (feature) The seed setting: a kit settings helper for a seed field with a "New seed" button; the engine's random streams start from it (deps: N1) — Playwright: the seed persists and Reset restores it; two renders with one seed are identical
+- [x] W0.6 (feature) The seed setting: a kit settings helper for a seed field with a "New seed" button; the engine's random streams start from it (deps: N1) — Playwright: the seed persists and Reset restores it; two renders with one seed are identical — done: kit/ui/seed.ts (seed field, New seed from crypto.getRandomValues, hex cleaning, default 5eedf1e5 = the host's), SettingsForm `wire`, AudioRuntime `seed` option read at start; Colander's settings adopt it (D-123); colander-seed.spec (New seed persists over a reload, typed 0xABC cleans to abc, Reset restores the default); colander-page.spec: two offline renders with one seed sample-identical, another seed differs
 - [ ] W0.7 Phase W0 verifier sign-off, feature mode (deps: W0.6, J8, J11) — verifier PASS logged
 
 ## Whisk — Phase W1 (docs/instruments/whisk/PLAN.md §4)

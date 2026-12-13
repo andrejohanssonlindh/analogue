@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 122 design decisions recorded with alternatives and evidence (section 4).
+- 123 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -218,6 +218,7 @@ measured evidence and the reason for the choice.
 | D-120 | Colander above a 100 kHz host rate: an 8th-order Butterworth low-pass at 24 kHz on the 1x output (C2.10, 2026-12-13) |
 | D-121 | Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13) |
 | D-122 | Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13) |
+| D-123 | The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -238,7 +239,6 @@ measured evidence and the reason for the choice.
 - C5.2 (feature) 12 factory programs with our own names: chords from sub ratios, polyrhythm riffs, a filter-ping kick, drones, PWM pads, just-intonation chords (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - C5.4 Colander verifier sign-off (open)
-- W0.6 (feature) The seed setting: a kit settings helper for a seed field with a "New seed" button; the engine's random streams start from it (open)
 - W0.7 Phase W0 verifier sign-off, feature mode (open)
 - W1.3 spec/whisk/controls.json from preview to engine form: value laws and units from W1.1/W1.2, resolution, scope, jacks with ranges, normals and the data kind; `preview` removed; gen_patch for whisk; register whisk in tools/instruments.py (model) (open)
 - W1.4 Phase W1 verifier sign-off, hardware mode (open)

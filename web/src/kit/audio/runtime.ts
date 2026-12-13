@@ -27,6 +27,8 @@ export interface RuntimeOptions {
   onIndicators?: (values: readonly number[]) => void;
   /** Called when the CPU governor lowers the settings (P13.4; InstrumentDef.settings.lower). */
   onFallback?: (m: MeterReport) => void;
+  /** The engine's random seed, read when audio starts (W0.6; default the host's). */
+  seed?: () => bigint;
 }
 
 /** Audio context lifecycle around the page's instrument; `S` is its settings type. */
@@ -71,7 +73,7 @@ export class AudioRuntime<S = unknown> {
       unlock.start();
       const resumed = ctx.resume();
       ctx.onstatechange = () => this.fromContext();
-      this.synth = await Synth.create<S>(ctx, { mode: this.opts.mode });
+      this.synth = await Synth.create<S>(ctx, { mode: this.opts.mode, seed: this.opts.seed?.() });
       // Settings chosen before audio started (P11.4); the engine starts at the defaults.
       await this.synth.setSettings(this.settings);
       this.synth.onMeter = (m) => {

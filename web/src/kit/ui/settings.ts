@@ -14,6 +14,8 @@ export interface SettingsForm<S> {
   show(f: HTMLFormElement, s: S): void;
   /** Fields that apply while being dragged ("input" events), e.g. range sliders. */
   live?: readonly string[];
+  /** Once, after the fields are built: wire buttons inside them (e.g. the seed's). */
+  wire?(f: HTMLFormElement): void;
 }
 
 const key = () => storageKey("settings.v1");
@@ -67,6 +69,7 @@ export class SettingsSheet<S> {
         input.setAttribute("aria-describedby", hint.id);
       }
     }
+    fields.wire?.(this.form);
     const live = new Set(fields.live ?? []);
     box.addEventListener("change", (e) => {
       if (!live.has((e.target as HTMLInputElement).name)) this.commit();

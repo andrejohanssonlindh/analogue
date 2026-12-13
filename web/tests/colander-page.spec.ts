@@ -1,6 +1,7 @@
 // C5.1: the Colander page with audio. MIDI start and clock through a fake input move the
 // step lights; MIDI data lights the MIDI IN socket (C4.2); a long press on QUANTIZE (Shift+Enter) switches its second function, the
-// SEQ outputs unquantized, in the engine (debug hook). Web MIDI is a fake access object
+// SEQ outputs unquantized, in the engine (debug hook); two offline renders with one seed
+// are identical, with another seed not (W0.6). Web MIDI is a fake access object
 // (as skillet-page.spec.ts).
 import { expect, test, type Page } from "@playwright/test";
 
@@ -89,4 +90,27 @@ test("a long press on QUANTIZE switches the SEQ outputs unquantized", async ({ p
   await expect.poll(() => engineValue(page, "seq_out_unquantized")).toBe(1);
   await page.keyboard.press("Shift+Enter");
   await expect.poll(() => engineValue(page, "seq_out_unquantized")).toBe(0);
+});
+
+test("two renders with one seed are identical; another seed changes the start phases", async ({ page }) => {
+  await page.goto("./colander/");
+  const renders = await page.evaluate(async (seeds) => {
+    const path = "/src/kit/audio/synth.ts"; // served by the Vite dev server (the page registered Colander)
+    const { Synth } = (await import(/* @vite-ignore */ path)) as typeof import("../src/kit/audio/synth");
+    const out: number[][] = [];
+    for (const seed of seeds) {
+      const ctx = new OfflineAudioContext(1, 4800, 48_000);
+      const synth = await Synth.create(ctx, { seed: BigInt(`0x${seed}`), settleSeconds: 0.05 });
+      synth.connect(ctx.destination);
+      synth.set("volume", 10); // the initial patch is silent
+      synth.noteOn(48, 100);
+      await synth.flush();
+      out.push(Array.from((await ctx.startRendering()).getChannelData(0)));
+    }
+    return out;
+  }, ["5eedf1e5", "5eedf1e5", "123456789abcdef0"]);
+  const rms = Math.sqrt(renders[0].reduce((a, v) => a + v * v, 0) / renders[0].length);
+  expect(rms).toBeGreaterThan(0.01);
+  expect(renders[1]).toEqual(renders[0]);
+  expect(renders[2]).not.toEqual(renders[0]);
 });

@@ -14,6 +14,7 @@ import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
+import { seedValue } from "../../kit/ui/seed";
 import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor, keyHelp } from "../../kit/ui/keymap";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
@@ -64,8 +65,10 @@ function showSteps(s1: number, s2: number): void {
   stepReadout.dataset.steps = `${s1},${s2}`;
 }
 
-const runtime = new AudioRuntime<Settings>({
+const runtime: AudioRuntime<Settings> = new AudioRuntime<Settings>({
   sampleRate: forced,
+  // The stored seed (W0.6), read when audio starts.
+  seed: (): bigint => seedValue(runtime.settings.seed),
   onMeter: (m) => {
     cpu.textContent = `CPU: ${(m.load * 100).toFixed(1)} % (worst quantum ${(m.peak * 100).toFixed(0)} %)`;
     cpu.dataset.load = String(m.load);
