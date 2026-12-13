@@ -1048,6 +1048,52 @@ export const CONTROLS: readonly ControlDef[] = [
     }
   },
   {
+    "id": "step_gate",
+    "label": "Gate Length",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 1,
+    "max": 8,
+    "default": 4,
+    "levels": 8,
+    "value": {
+      "unit": "eighths of the step",
+      "curve": "stepped",
+      "at_min": 1,
+      "at_max": 8,
+      "choices": [
+        "1/8",
+        "2/8",
+        "3/8",
+        "4/8",
+        "5/8",
+        "6/8",
+        "7/8",
+        "tie"
+      ]
+    }
+  },
+  {
+    "id": "step_glide",
+    "label": "Step Glide",
+    "section": "shifted",
+    "kind": "knob",
+    "scope": "performance",
+    "programmable": false,
+    "min": 0,
+    "max": 10,
+    "default": 0,
+    "value": {
+      "unit": "travel",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 10,
+      "off_at_min": true
+    }
+  },
+  {
     "id": "octave",
     "label": "Octave",
     "section": "shifted",

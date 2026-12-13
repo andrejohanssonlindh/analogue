@@ -56,7 +56,7 @@ def test_buttons_are_momentary_parameters_and_the_shifted_functions_live():
     assert len(buttons) == 20
     assert all(c["button"]["mode"] == "momentary" and c["taper"] == "momentary" for c in buttons)
     assert BY["shift"]["button"].get("touch_latch") is True
-    for id in ("swing_amount", "swing_interval", "clock_division", "live_ratchet", "octave"):
+    for id in ("swing_amount", "swing_interval", "clock_division", "live_ratchet", "octave", "step_gate", "step_glide"):
         c = BY[id]
         assert c["section"] == "shifted" and c["scope"] == "performance" and not c["programmable"], id
     assert len(BY["clock_division"]["value"]["choices"]) == 24

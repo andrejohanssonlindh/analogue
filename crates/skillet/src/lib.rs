@@ -7,6 +7,7 @@
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod editor;
 pub mod eg;
 pub mod engine;
 pub mod jacks;

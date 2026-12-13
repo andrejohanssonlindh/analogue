@@ -21,6 +21,7 @@
 //! - VCA: EG or ON, + VCA CV, × accent, × VOLUME; the output is `OUT_PER_V` full scale
 //!   per volt, AC coupled at `OUT_COUPLING_HZ` and soft-limited.
 
+use crate::editor::{BLACK_KEYS, Editor, Mode as PanelMode, WHITE_KEYS, octave_note};
 use crate::eg::{Eg, vca_gain, volume_gain};
 use crate::jacks::{self, Gate};
 use crate::map;
@@ -64,6 +65,13 @@ pub const TRANSPOSE_REF_NOTE: u8 = 48;
 pub fn note_volts(note: u8) -> f32 {
     let n = if note > 120 { note - 12 } else { note };
     (f32::from(n) - f32::from(MIDI_ZERO_NOTE)) / 12.0
+}
+
+/// True for the panel's momentary buttons.
+fn is_button(id: &str) -> bool {
+    params::LIVE_CONTROLS
+        .iter()
+        .any(|c| c.id == id && c.kind == kit::params::Kind::Button)
 }
 
 /// Smoothed continuous controls, in physical units.
@@ -190,6 +198,13 @@ pub struct Engine {
     /// Setup: delay pattern change and load saved timing (page 8, default on).
     delay_change: bool,
     load_timing: bool,
+    /// Panel editing (S3.6): KB/STEP mode, record, the edited step; the notes the 13 keys
+    /// sent (released as sent, whatever the octave is by then); a stopped step's note
+    /// sounding while SHIFT + step is held; KB and STEP pressed together.
+    editor: Editor,
+    key_notes: [Option<u8>; 13],
+    audition: bool,
+    arrow_combo: bool,
 }
 
 impl Engine {
@@ -262,6 +277,10 @@ impl Engine {
             transpose_v: 0.0,
             delay_change: true,
             load_timing: true,
+            editor: Editor::default(),
+            key_notes: [None; 13],
+            audition: false,
+            arrow_combo: false,
         };
         e.apply_patch();
         e
@@ -294,9 +313,20 @@ impl Engine {
         self.eg.level()
     }
 
-    /// True while the gate (key, GATE jack or sequencer) is high.
+    /// True while the gate (key, GATE jack, sequencer or a step heard while selected) is
+    /// high.
     pub fn gate(&self) -> bool {
-        self.key_gate || self.ext_gate || self.seq_gate
+        self.key_gate || self.ext_gate || self.seq_gate || self.audition
+    }
+
+    /// A control's value by id (patch or live), NaN for an unknown id.
+    pub fn get_live(&self, id: &str) -> f32 {
+        params::get(&self.patch, &self.live, id).unwrap_or(f32::NAN)
+    }
+
+    /// The panel's editing state (mode, record, edited step, page).
+    pub fn editor(&self) -> &Editor {
+        &self.editor
     }
 
     fn apply_patch(&mut self) {
@@ -308,6 +338,7 @@ impl Engine {
 
     /// Sets a control by id.
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let before = params::get(&self.patch, &self.live, id).unwrap_or(0.0);
         let pressed = |old: f32| old < 0.5 && v >= 0.5;
         let run_press = id == "run_stop" && pressed(self.live.run_stop);
         let shift = self.live.shift >= 0.5;
@@ -317,6 +348,11 @@ impl Engine {
             self.apply_patch();
         }
         if r == SetResult::Unknown {
+            return r;
+        }
+        // Buttons with an editing or keyboard function first (S3.6).
+        let (was, down) = (before >= 0.5, v >= 0.5);
+        if is_button(id) && was != down && self.panel_button(id, down, shift) {
             return r;
         }
         if tempo_moved && self.seq.tempo_mode == TempoMode::SingleClockAdvance {
@@ -365,6 +401,19 @@ impl Engine {
                 self.live_mute = false;
                 self.seq.live_ratchet = None;
             }
+            // The knobs' functions while a step is edited [SM p.25–28].
+            "step_gate" => {
+                let g = libm::roundf(self.live.step_gate).clamp(1.0, 8.0) as u8;
+                self.editor.with_step(pat, |s| s.gate = g);
+            }
+            "step_glide" => {
+                let on = self.live.step_glide > 0.0;
+                self.editor.with_step(pat, |s| s.glide = on);
+            }
+            "live_ratchet" if shift && self.editor.cursor.is_some() => {
+                let n = libm::roundf(self.live.live_ratchet).clamp(1.0, 4.0) as u8;
+                self.editor.with_step(pat, |s| s.ratchet = n);
+            }
             "live_ratchet" if shift => {
                 self.seq.live_ratchet = Some(libm::roundf(self.live.live_ratchet) as u8);
             }
@@ -386,6 +435,167 @@ impl Engine {
             _ => {}
         }
         r
+    }
+
+    /// A button's editing and keyboard functions (S3.6, S3.7); false when the button
+    /// keeps its transport function.
+    fn panel_button(&mut self, id: &str, down: bool, shift: bool) -> bool {
+        let (kb, st) = (self.live.kb >= 0.5, self.live.step >= 0.5);
+        let mode = self.editor.mode;
+        let step_k = id
+            .strip_prefix("step_")
+            .and_then(|k| k.parse::<usize>().ok());
+        let page_k = match id {
+            "page_1_8" => Some(0),
+            "page_9_16" => Some(1),
+            "page_17_24" => Some(2),
+            "page_25_32" => Some(3),
+            _ => None,
+        };
+        match id {
+            "run_stop" if down && shift && mode == PanelMode::Kb => {
+                // SHIFT + REC: the record function, with the clock paused [SM p.24].
+                if self.seq.running() {
+                    self.seq.run(false, &self.memory.active, &mut self.actions);
+                }
+                self.editor.start_recording();
+                true
+            }
+            "run_stop" if down && self.editor.recording => {
+                self.editor.stop_recording(); // RUN/STOP ends recording [SM p.28]
+                true
+            }
+            "kb" | "step" => {
+                if down {
+                    if shift {
+                        // SHIFT + KB / STEP: the mode [SM p.24][SM p.37].
+                        self.editor.mode = if id == "kb" {
+                            PanelMode::Kb
+                        } else {
+                            PanelMode::Step
+                        };
+                        if self.editor.mode == PanelMode::Step {
+                            self.editor.stop_recording();
+                        }
+                        self.arrow_combo = true;
+                    } else if kb && st {
+                        self.arrow_combo = true; // both held: a combination follows
+                    }
+                } else {
+                    if !self.arrow_combo {
+                        if mode == PanelMode::Kb || self.editor.cursor.is_some() {
+                            // A lone arrow, on release: the octave [SM p.18][SM p.45].
+                            let d = if id == "kb" { -1.0 } else { 1.0 };
+                            self.live.octave = (self.live.octave + d).clamp(1.0, 8.0);
+                        } else {
+                            // STEP mode: rotate the pattern, KB to the left [SM p.35].
+                            self.memory.active.rotate(id == "kb");
+                        }
+                    }
+                    if !kb && !st {
+                        self.arrow_combo = false;
+                    }
+                }
+                true
+            }
+            _ if step_k.is_some() => {
+                let k = step_k.unwrap_or(1).clamp(1, 8) - 1;
+                if kb && st {
+                    // KB + STEP + step 1–4: the playback order [SM p.41].
+                    if down && k < 4 {
+                        self.seq.playhead.order = [
+                            crate::pattern::Order::Forward,
+                            crate::pattern::Order::Reverse,
+                            crate::pattern::Order::Pendulum,
+                            crate::pattern::Order::Random,
+                        ][k];
+                        self.arrow_combo = true;
+                    }
+                    return true;
+                }
+                if shift && down {
+                    let sel = self.editor.shift_step(&mut self.memory.active, k);
+                    // Stopped, a selected step's note is heard [SM p.31][SM p.44].
+                    if let (Some(i), false) = (sel, self.seq.running()) {
+                        self.hear_step(i);
+                    }
+                    return true;
+                }
+                if !down && self.audition {
+                    self.audition = false;
+                    if !self.gate() {
+                        self.eg.gate(false, false);
+                    }
+                }
+                if mode == PanelMode::Kb || self.editor.cursor.is_some() {
+                    self.key(WHITE_KEYS[k], k, down);
+                } else if down {
+                    // STEP mode: the step on or off, or the end after SET END [SM p.33].
+                    self.editor.step_button(&mut self.memory.active, k);
+                }
+                true
+            }
+            _ if page_k.is_some() || id == "set_end" => {
+                if shift && down {
+                    match page_k {
+                        Some(k) => self.editor.shift_page(k),
+                        None => self.editor.setting_end = true,
+                    }
+                    return true;
+                }
+                if mode == PanelMode::Kb || self.editor.cursor.is_some() {
+                    let b = page_k.unwrap_or(4);
+                    self.key(BLACK_KEYS[b], 8 + b, down);
+                } else if down {
+                    // STEP mode: the page, or SET END [SM p.33][SM p.37].
+                    match page_k {
+                        Some(k) => self.editor.shift_page(k),
+                        None => self.editor.setting_end = true,
+                    }
+                }
+                true
+            }
+            // While a step is edited: ACCENT toggles its accent [SM p.25].
+            "reset_accent" if !shift && self.editor.cursor.is_some() => {
+                if down {
+                    self.editor
+                        .with_step(&mut self.memory.active, |s| s.accent = !s.accent);
+                }
+                true
+            }
+            // REST: a rest step (step-write) or a toggle (a selected step) [SM p.26].
+            "hold_rest" if !shift && (self.editor.step_write || self.editor.cursor.is_some()) => {
+                if down {
+                    self.editor.enter(&mut self.memory.active, None, false);
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// One of the 13 keys (`semi` above the octave's low C; `slot` 0..13 remembers the
+    /// note sent).
+    fn key(&mut self, semi: u8, slot: usize, down: bool) {
+        if down {
+            let n = octave_note(self.live.octave as u8) + semi;
+            self.key_notes[slot] = Some(n);
+            self.note_on(n, 100);
+        } else if let Some(n) = self.key_notes[slot].take() {
+            self.note_off(n);
+        }
+    }
+
+    /// A selected step's note sounds while its button is held (sequencer stopped).
+    fn hear_step(&mut self, i: usize) {
+        let s = self.memory.active.steps[i];
+        self.kb_target = s.note_v + self.transpose_v;
+        if !self.glide_primed {
+            self.glide.jump(self.kb_target);
+            self.glide_primed = true;
+        }
+        self.eg.gate(true, self.gate());
+        self.audition = true;
     }
 
     /// RESET and HOLD from their buttons and jacks: RESET's rise returns to the first
@@ -476,6 +686,7 @@ impl Engine {
     fn act(&mut self, a: Action) {
         match a {
             Action::Play { step } => {
+                self.editor.chase(step);
                 let s = self.memory.active.steps[step.min(crate::pattern::STEPS - 1)];
                 // Live mute: the sequencer moves on silently [SM p.30].
                 self.seq_rest = s.rest || self.live_mute;
@@ -635,9 +846,20 @@ impl Engine {
         if velocity == 0 {
             return self.note_off(note);
         }
-        // While the sequencer runs, a key transposes the pattern from its next step: the
-        // low C of octave 4 (note 48, −1 V) is no transposition (row 32) [SM p.30].
-        if self.seq.running() {
+        // Recording or a step edited (KB mode): the note goes into the pattern, and is
+        // heard while the sequencer is stopped [SM p.24][SM p.31].
+        let e = self.editor;
+        if e.step_write || e.cursor.is_some() {
+            let held = self.notes.held() > 0;
+            let v = note_volts(note.min(127));
+            self.editor.enter(&mut self.memory.active, Some(v), held);
+            if self.seq.running() {
+                return;
+            }
+        } else if self.seq.running() {
+            // While the sequencer runs, a key transposes the pattern from its next step:
+            // the low C of octave 4 (note 48, −1 V) is no transposition (row 32)
+            // [SM p.30].
             self.transpose_v = note_volts(note.min(127)) - note_volts(TRANSPOSE_REF_NOTE);
             return;
         }

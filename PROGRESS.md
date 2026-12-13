@@ -301,3 +301,5 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S3.3 done: Skillet internal and MIDI clocks; steps within 1 sample at 20/120/300 BPM and on their ticks for all 24 divisions; swing 66 % 7920/4080 samples; TEMPO divider (D-094)
 2026-12-13 S3.4 done: TEMPO jack modes; CV 20/300 BPM at both range ends, a step per SCA edge (0.25 V/ms ramp ignored), ratchet 2 at half the pulse period, ppqn 4/24, analog > MIDI > internal, step address bands, pre-arm (D-095)
 2026-12-13 S3.5 done: transport (pause/resume next step, RESET repeat, HOLD), jacks at 3.2 V with last action winning and RUN/STOP clocking, live accent/mute/ratchet 3, transpose +1 V from note 60, delayed/immediate pattern change with and without saved timing (D-096)
+2026-12-13 S3.6 done: KB mode and record; the KB-mode tutorial replayed gives its 8-step pattern (gates 1,T,1,1,1,1,T,4; accent 1, glide 3, rest 5, ratchet 2 on 6) and 6 gate rises per pass (D-097)
+2026-12-13 S3.7 done: STEP mode; the STEP-mode tutorial replayed gives end 8, rests 5/8, G tied on 2, glide 3, accents 1/4/7, ratchet 2 on 6; KB x3 rotates the rests to 2/5 and STEP x3 back (D-098)

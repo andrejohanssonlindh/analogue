@@ -1522,6 +1522,82 @@
       "notes": "A live function: not stored [SM p.30]."
     },
     {
+      "id": "step_gate",
+      "label": "Gate Length",
+      "label_hw": "TEMPO (editing)",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 1,
+        "max": 8,
+        "default": 4
+      },
+      "value": {
+        "unit": "eighths of the step",
+        "curve": "stepped",
+        "at_min": 1,
+        "at_max": 8,
+        "choices": [
+          "1/8",
+          "2/8",
+          "3/8",
+          "4/8",
+          "5/8",
+          "6/8",
+          "7/8",
+          "tie"
+        ],
+        "note": "the gate length of the step being edited, 1/8 to 8/8; 8/8 is a tie [SM p.25][SM p.26]"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 8,
+        "note": "kept per step in the sequencer data (S3.1)"
+      },
+      "sources": [
+        "SM p.25",
+        "SM p.26",
+        "SM p.42"
+      ],
+      "unverified": false,
+      "notes": "The TEMPO knob's function while a step is edited [SM p.25]; a new step takes the previous step's length [SM p.27]."
+    },
+    {
+      "id": "step_glide",
+      "label": "Step Glide",
+      "label_hw": "GLIDE (editing)",
+      "section": "shifted",
+      "kind": "knob",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "travel",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 10,
+        "off_at_min": true,
+        "note": "the step being edited glides when the knob is above fully counterclockwise [SM p.26][SM p.43]"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "on/off per step in the sequencer data (S3.1)"
+      },
+      "sources": [
+        "SM p.26",
+        "SM p.43"
+      ],
+      "unverified": false,
+      "notes": "The GLIDE knob's function while a step is edited; the glide time stays the panel GLIDE's [SM p.26]."
+    },
+    {
       "id": "octave",
       "label": "Octave",
       "label_hw": "KB / STEP arrows",

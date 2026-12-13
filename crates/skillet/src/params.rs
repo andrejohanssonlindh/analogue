@@ -269,7 +269,7 @@ pub const PATCH_CONTROLS: [ControlInfo; 23] = [
 ];
 
 /// Global and performance controls, in controls.json order.
-pub const LIVE_CONTROLS: [ControlInfo; 25] = [
+pub const LIVE_CONTROLS: [ControlInfo; 27] = [
     ControlInfo {
         id: "hold_rest",
         kind: Kind::Button,
@@ -463,6 +463,22 @@ pub const LIVE_CONTROLS: [ControlInfo; 25] = [
         levels: 4,
     },
     ControlInfo {
+        id: "step_gate",
+        kind: Kind::Knob,
+        min: 1.0,
+        max: 8.0,
+        default: 4.0,
+        levels: 8,
+    },
+    ControlInfo {
+        id: "step_glide",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 10.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
         id: "octave",
         kind: Kind::Knob,
         min: 1.0,
@@ -607,6 +623,10 @@ pub struct Live {
     pub clock_division: f32,
     /// Live Ratchet.
     pub live_ratchet: f32,
+    /// Gate Length.
+    pub step_gate: f32,
+    /// Step Glide.
+    pub step_glide: f32,
     /// Octave.
     pub octave: f32,
 }
@@ -638,6 +658,8 @@ impl Default for Live {
             swing_interval: 16.0,
             clock_division: 16.0,
             live_ratchet: 1.0,
+            step_gate: 4.0,
+            step_glide: 0.0,
             octave: 4.0,
         }
     }
@@ -897,6 +919,14 @@ pub fn set(patch: &mut Patch, live: &mut Live, id: &str, v: f32) -> SetResult {
             live.live_ratchet = v.clamp(1.0, 4.0);
             SetResult::Live
         }
+        "step_gate" => {
+            live.step_gate = v.clamp(1.0, 8.0);
+            SetResult::Live
+        }
+        "step_glide" => {
+            live.step_glide = v.clamp(0.0, 10.0);
+            SetResult::Live
+        }
         "octave" => {
             live.octave = v.clamp(1.0, 8.0);
             SetResult::Live
@@ -955,6 +985,8 @@ pub fn get(patch: &Patch, live: &Live, id: &str) -> Option<f32> {
         "swing_interval" => live.swing_interval,
         "clock_division" => live.clock_division,
         "live_ratchet" => live.live_ratchet,
+        "step_gate" => live.step_gate,
+        "step_glide" => live.step_glide,
         "octave" => live.octave,
         _ => return None,
     })

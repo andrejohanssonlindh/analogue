@@ -102,6 +102,8 @@ and golden-file regenerations need an entry here first.
 - D-094 Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13)
 - D-095 Skillet TEMPO jack: thresholds, range, stopped clocks and step address (S3.4, 2026-12-13)
 - D-096 Skillet transport details: transpose timing, RESET while stopped, live mute, pattern change point (S3.5, 2026-12-13)
+- D-097 Skillet KB-mode editing: new steps, black keys, arrows, editing knobs as controls (S3.6, 2026-12-13)
+- D-098 Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13)
 
 ---
 
@@ -2269,3 +2271,13 @@ Choice and reason: falling at 2.2 V. 0..+5 V spans what ±5 V spans, so the rang
 Options considered: transpose at once (the sounding step jumps) or from the next step; delayed pattern change at the end step or after one pass of the order.
 Evidence: [SM p.43] "the transposition will not take effect until a note is pressed"; [SM p.38] "the current pattern will finish playing". crates/skillet/tests/transport.rs: pause and resume from the next step, RESET repeats step 1 while held, HOLD repeats, jacks from 3.2 V with the last action winning, live functions, transpose +1 V from note 60, delay/now and timing on/off.
 Choice and reason: from the next step, so a key never bends a note mid-step, and kept after release (the manual describes no return). A pass of the playback order, because in reverse, pendulum and random the end step is not where the pattern finishes. SPEC §5 row 39.
+
+## D-097 Skillet KB-mode editing: new steps, black keys, arrows, editing knobs as controls (S3.6, 2026-12-13)
+Options considered: step-write keeping a step's old flags or writing a new step; octave on press or on release; the editing functions of TEMPO and GLIDE as modes of those knobs or as controls of their own.
+Evidence: [SM p.24–28] tutorial: each note writes a step and takes the previous gate length; flags are added afterwards. crates/skillet/tests/kb_mode.rs replays it into end 8, gates 1/8, tie, 1/8, 1/8, 1/8, 1/8, tie, 4/8, accent on 1, glide on 3, rest on 5, ratchet 2 on 6, and 6 gate rises when played.
+Choice and reason: a new step, so re-recording over an old pattern does not leave stray flags. The octave moves on release, so the KB + STEP combinations (order, pre-arm) leave it alone. `step_gate` and `step_glide` are performance controls in the shifted section like swing and live ratchet: the page routes TEMPO and GLIDE turns to them while a step is edited (S3.8), and the patch's tempo and glide time stay as they were. SPEC §5 row 40.
+
+## D-098 Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13)
+Options considered: KB rotating left or right; while a step is edited, step buttons as keys or still as on/off toggles.
+Evidence: [SM p.35] "Press the (KB) button three times ... the Rests have moved", the direction unstated; [SM p.34] the edited step's note comes from "the G key (located above Step LED 5)", so the buttons are keys while editing. crates/skillet/tests/step_mode.rs replays p.33–36: end 8, rests 5 and 8, G (note 55) tied on 2, glide on 3, accents 1/4/7, ratchet 2 on 6; KB ×3 moves the rests to 2 and 5, STEP ×3 back.
+Choice and reason: KB is the left arrow, so it rotates left. Keys while editing, as the tutorial does. SPEC §5 row 41.
