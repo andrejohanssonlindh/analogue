@@ -40,7 +40,7 @@ fn there_are_sixteen_modes_and_a_unit_ships_in_major() {
             "Major 13th",
             "Minor 7th",
             "Minor 11th",
-            "Hang Drum",
+            "Handpan",
             "Quads",
         ]
     );
@@ -68,7 +68,7 @@ fn the_note_sets_follow_the_manual_and_d117() {
     assert_eq!(semis(13), [0, 2, 3, 5, 7, 10]);
     assert_eq!(semis(14), [0, 2, 3, 5, 7, 8, 10]);
     assert_eq!(semis(15), [0, 3, 6, 9]);
-    // Hang Drum sits over a root a 5th below.
+    // Handpan (the manual's mode 15, a generic name) sits over a root a 5th below.
     assert!((qtz::root_v(14, 0.0) + 7.0 / 12.0).abs() < 1e-6);
     assert_eq!(qtz::root_v(2, 0.0), 0.0);
 }

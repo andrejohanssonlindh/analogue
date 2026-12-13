@@ -5,7 +5,7 @@
 //!   D-117 row 31's. One quantizer serves both sequencers; a new unit ships in Major
 //!   [WM p.16].
 //! - Scales snap on `kit::quantize` (1 V/oct, nearest degree, ties to the lower).
-//! - The root is 0 V plus the MIDI transpose (D-117 row 36), Hang Drum's a 5th below.
+//! - The root is 0 V plus the MIDI transpose (D-117 row 36), Handpan's a 5th below.
 //! - CV RANGE is `map::cv_range_gain` (D-117 row 30); the unipolar setting maps the CV
 //!   outputs only (D-117 row 32, D-130).
 
@@ -60,7 +60,7 @@ pub const MODES: [Mode; 16] = [
     mode("Minor 7th", &[0.0, 300.0, 700.0, 1000.0]),
     mode("Minor 11th", &[0.0, 200.0, 300.0, 500.0, 700.0, 1000.0]),
     Mode {
-        name: "Hang Drum",
+        name: "Handpan",
         degrees: &[0.0, 200.0, 300.0, 500.0, 700.0, 800.0, 1000.0],
         root_cents: -700.0,
     },

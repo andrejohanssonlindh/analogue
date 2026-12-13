@@ -22,7 +22,9 @@ Procedure:
 2. Checks: read reports/check-summary.txt. If it says `exit 0` and `commit <C> clean`
    (or `clean (reports regenerated)`), where C is HEAD or HEAD differs from C only in
    REPORT.md and reports/ (`git diff --stat C HEAD`), the full check already passed on
-   this tree: do not re-run it. Otherwise run
+   this tree: do not re-run it. A run made before its commit says `dirty` but ends with
+   `tree <T>`: if T is a prefix of `git rev-parse HEAD^{tree}`, the check ran on exactly
+   HEAD's files, so do not re-run it either. Otherwise run
    `py -3 tools/check.py` (about 4 minutes). Then run only the tests named by the phase's
    acceptance criteria, and probe edge cases the tests do not cover (small scripts or
    unit tests in your scratchpad are fine).

@@ -62,6 +62,14 @@ fn realtime_paths_do_not_allocate() {
                 e.process(&mut block);
             }
             Instrument::midi_message(&mut e, 0xB0, 123, 0);
+            // W3.10: MIDI clock, transport and Song Position.
+            for status in [0xFA, 0xF8, 0xF8, 0xFC, 0xFB, 0xF8] {
+                Instrument::midi_realtime(&mut e, status);
+                e.process(&mut block);
+            }
+            Instrument::midi_message(&mut e, 0xF2, 0, 0);
+            Instrument::note_on(&mut e, 67, 90);
+            e.process(&mut block);
             Instrument::note_off(&mut e, 48);
             for k in 0..<Engine as Instrument>::INDICATORS.len() {
                 let _ = Instrument::indicator(&e, k);

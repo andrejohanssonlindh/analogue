@@ -57,6 +57,35 @@ dialog.settings input[type="number"] {
 dialog.settings input[type="number"] {
   width: 7em;
 }
+/* W0.8: the seed's text field, with New seed beside its label. */
+dialog.settings input[type="text"] {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #10171c;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.seed-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  align-items: start;
+}
+.seed-field > button {
+  min-height: 36px;
+  margin-top: calc(1.3em + 4px);
+  padding: 4px 12px;
+  border: 1px solid #3a4d59;
+  border-radius: 6px;
+  background: #15212a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
 .settings-range,
 .settings-unit {
   display: flex;

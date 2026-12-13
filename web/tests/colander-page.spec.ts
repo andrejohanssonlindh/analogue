@@ -138,3 +138,25 @@ test("an imported program's cables reach the running engine", async ({ page }) =
   await expect(page.locator("#program-name")).toHaveText("Cabled");
   await expect.poll(engineCables).toEqual({ in_vco1_pwm: "out_vcf_eg", in_cutoff: "out_seq1", in_rhythm1: "none" });
 });
+
+// W0.8: the stored seed setting through AudioRuntime into the engine (the worklet's debug
+// hook reports the seed it created the engine with).
+type SeedDebug = { colanderRuntime: { synth: { debug(): Promise<{ seed: string }> } } };
+
+test("the stored seed reaches the engine when audio starts", async ({ page }) => {
+  for (const [stored, want] of [
+    [undefined, "5eedf1e5"],
+    ["123456789abcdef0", "123456789abcdef0"],
+    ["0000beef", "beef"],
+  ] as const) {
+    await page.addInitScript((s) => {
+      localStorage.clear();
+      if (s) localStorage.setItem("colander.settings.v1", JSON.stringify({ seed: s }));
+    }, stored);
+    await page.goto("./colander/");
+    await page.getByRole("button", { name: "Start audio" }).click();
+    await page.waitForFunction(() => (window as unknown as { colanderRuntime: { synth?: unknown } }).colanderRuntime.synth);
+    const seed = await page.evaluate(async () => (await (window as unknown as SeedDebug).colanderRuntime.synth.debug()).seed);
+    expect(seed).toBe(want);
+  }
+});

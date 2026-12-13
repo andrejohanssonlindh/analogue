@@ -117,6 +117,31 @@ fn a_program_round_trips_every_part_of_the_state() {
 }
 
 #[test]
+fn a_stale_chained_rotation_is_not_saved() {
+    // W3.10: after a LENGTH change while chained, rotate-back ignores the old count, so a
+    // reloaded program must too.
+    let mut a = Engine::new(FS, 12);
+    let s = a.sequencers_mut();
+    s.rows[0].set_bit(0, true);
+    s.rows[1].set_bit(5, true);
+    s.set_chain(true);
+    s.press_bit_shift(0);
+    s.press_bit_shift(0);
+    s.rows[1].press_length();
+    a.set("chain_seq", 1.0);
+    let mut o = [0.0f32; 1];
+    a.process(&mut o);
+    let b = blocks(&a);
+    assert_eq!(b[0][40], 0.0);
+    let mut c = Engine::new(FS, 12);
+    load(&mut c, &b);
+    for e in [&mut a, &mut c] {
+        e.sequencers_mut().rotate_back(0);
+    }
+    assert_eq!(c.sequencers().snapshot(), a.sequencers().snapshot());
+}
+
+#[test]
 fn loading_puts_the_heads_on_bit_1() {
     let a = rich(4);
     let b = blocks(&a);

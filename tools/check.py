@@ -335,6 +335,20 @@ def all_steps() -> list[Step]:
     return steps
 
 
+def tree_hash() -> str:
+    """The git tree of the working files as checked (tracked and untracked, not ignored),
+    through a throwaway index: when the run's files are committed as they are, it equals
+    that commit's `git rev-parse HEAD^{tree}`, so a verifier can reuse a run made before
+    the commit (W3.10)."""
+    with tempfile.TemporaryDirectory() as d:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(d) / "index")}
+        for args in (["read-tree", "HEAD"], ["add", "-A"]):
+            if subprocess.run(["git", *args], cwd=ROOT, env=env, capture_output=True).returncode:
+                return "?"
+        r = subprocess.run(["git", "write-tree"], cwd=ROOT, env=env, capture_output=True, text=True)
+        return r.stdout.strip()[:12] if r.returncode == 0 else "?"
+
+
 def write_summary(results: list[Result]) -> None:
     def git(*a: str) -> str:
         r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
@@ -346,7 +360,7 @@ def write_summary(results: list[Result]) -> None:
     own = [p for p in changed if p == "REPORT.md" or p.startswith("reports/")]
     tree = "dirty" if len(own) < len(changed) else "clean (reports regenerated)" if own else "clean"
     lines = [f"check.py {time.strftime('%Y-%m-%d %H:%M:%S')}  exit {exit_code(results)}  "
-             f"commit {git('rev-parse', '--short', 'HEAD')} {tree}"]
+             f"commit {git('rev-parse', '--short', 'HEAD')} {tree}  tree {tree_hash()}"]
     for r in results:
         lines.append(f"{'PASS' if r.ok else 'FAIL'}  {r.name:<11} {r.seconds:6.1f}s  {r.detail}".rstrip())
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)

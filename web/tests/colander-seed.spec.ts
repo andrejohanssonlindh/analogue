@@ -33,3 +33,28 @@ test("New seed stores a fresh seed; it persists, and Reset restores the default"
   await page.getByRole("button", { name: "Reset to defaults" }).click();
   await expect(page.getByRole("textbox", { name: /Random seed/ })).toHaveValue(SEED_DEFAULT);
 });
+
+// W0.8: the verifier's follow-ups on the seed setting.
+test("a typed invalid seed keeps the last valid one, and the button is not in the field's name", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("cleared")) {
+      localStorage.clear();
+      sessionStorage.setItem("cleared", "1");
+    }
+  });
+  await page.goto("./colander/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  const field = page.getByRole("textbox", { name: /Random seed/ });
+  await expect(field).not.toHaveAccessibleName(/New seed/);
+  await expect(field).toHaveAccessibleDescription(/reload/);
+  await field.fill("c0ffee");
+  await field.press("Tab");
+  await expect(field).toHaveValue("c0ffee");
+  for (const junk of ["xyz!", "", "0x", "123456789abcdef01"]) {
+    await field.fill(junk);
+    await field.press("Tab");
+    await expect(field).toHaveValue("c0ffee");
+  }
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("colander.settings.v1") ?? "{}").seed);
+  expect(stored).toBe("c0ffee");
+});

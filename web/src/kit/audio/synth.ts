@@ -5,6 +5,7 @@
 // "auto" picks "sab" when the page is isolated. The same API in both modes.
 
 import workletUrl from "../worklet/processor.ts?worker&url";
+import { SEED_DEFAULT } from "../ui/seed";
 import { instrument } from "../instrument";
 import { EventKind, EventRing, ringBytes } from "./ring";
 import { DUMMY_PLUG } from "../programs/patch";
@@ -140,7 +141,7 @@ export class Synth<S = unknown> {
       (await (await fetch(opts.wasmUrl ?? instrument().wasmUrl())).arrayBuffer());
     await loadWorklet(ctx);
     const ring = mode === "sab" ? new SharedArrayBuffer(ringBytes()) : undefined;
-    const seed = opts.seed ?? 0x5eedf1e5n;
+    const seed = opts.seed ?? BigInt(`0x${SEED_DEFAULT}`);
     const processorOptions: ProcessorOptions = {
       wasm,
       ring,
@@ -237,7 +238,7 @@ export class Synth<S = unknown> {
 
   /** Debug hook (P11.4/P11.7): the engine's current control values by id (actions
    * omitted) and its settings after clamping. */
-  debug(): Promise<{ values: Record<string, number>; settings: S; cables: Record<string, string> }> {
+  debug(): Promise<{ values: Record<string, number>; settings: S; cables: Record<string, string>; seed: string }> {
     return new Promise((resolve, reject) => {
       this.pendingAcks.push((r) => {
         if (r.type !== "debug") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
@@ -254,7 +255,7 @@ export class Synth<S = unknown> {
           if (o >= 0 && ins[i] && outs[o]) cables[ins[i].id] = outs[o].id;
           else if (o === outs.length && ins[i]) cables[ins[i].id] = DUMMY_PLUG;
         });
-        resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables });
+        resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables, seed: r.seed });
       });
       this.port.postMessage({ type: "debug" } satisfies PortCommand);
     });

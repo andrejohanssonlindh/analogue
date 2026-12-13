@@ -426,8 +426,15 @@ impl Sequencers {
 
     /// The rotations a program keeps (D-134): each row's since its LENGTH changed, and the
     /// chained ones.
+    /// The chained count only while it counts over the current chained length: after a
+    /// LENGTH change it is stale, and rotate-back would ignore it (W3.10).
     pub fn rotations(&self) -> [u8; 3] {
-        [self.rows[0].rotation, self.rows[1].rotation, self.crot]
+        let crot = if usize::from(self.crot_len) == self.chain_length() {
+            self.crot
+        } else {
+            0
+        };
+        [self.rows[0].rotation, self.rows[1].rotation, crot]
     }
 
     /// A program's state: the pattern and rotations; every head on bit 1 and the held CVs

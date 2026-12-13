@@ -38,7 +38,7 @@ export type PortCommand =
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
   | { type: "ack"; what: string }
-  | { type: "debug"; values: number[]; settings: number[]; cables: number[] }
+  | { type: "debug"; values: number[]; settings: number[]; cables: number[]; seed: string }
   | { type: "data"; k: number; values: number[] }
   | { type: "error"; message: string };
 
@@ -118,6 +118,7 @@ class EngineCore {
   private burnMs = 0;
   private meterFrames = 0;
   private readonly meter: MeterReport = { type: "meter", load: 0, peak: 0, quanta: 0 };
+  private readonly seed: string;
   private readonly indicators: IndicatorReport;
   private indicatorFrames = 0;
 
@@ -130,6 +131,9 @@ class EngineCore {
     const x = this.x;
     if (x.inst_abi_version() !== ABI) throw new Error(`WASM ABI ${x.inst_abi_version()}, expected ${ABI}`);
     if (!x.inst_init(sampleRate, o.seedLo, o.seedHi)) throw new Error(`sample rate ${sampleRate} refused`);
+    // The seed the engine was created with, as hex (W0.8: the debug hook reports it).
+    const lo = (o.seedLo >>> 0).toString(16);
+    this.seed = o.seedHi >>> 0 ? (o.seedHi >>> 0).toString(16) + lo.padStart(8, "0") : lo;
     x.inst_settle(o.settleSeconds);
     this.indicators = { type: "indicators", values: new Array<number>(x.inst_indicator_count()).fill(NaN) };
     this.out = this.view();
@@ -231,7 +235,7 @@ class EngineCore {
           for (let k = 0; k < x.inst_setting_count(); k++) settings.push(x.inst_setting(k));
           const cables: number[] = [];
           for (let i = 0; i < x.inst_jack_in_count(); i++) cables.push(x.inst_cable(i));
-          const reply: PortReply = { type: "debug", values, settings, cables };
+          const reply: PortReply = { type: "debug", values, settings, cables, seed: this.seed };
           this.port.postMessage(reply);
           return;
         }
