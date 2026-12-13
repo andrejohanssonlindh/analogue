@@ -20,8 +20,15 @@
 //! - before the clocks: the panel's sequencer buttons and combos (`panel`, W3.5a), CHAIN
 //!   SEQ, the BIT FLIP jacks (high: a flip at each clock) and the RESET jack's edges.
 //!
-//! MIDI (W3.7) and the other jacks (W4) follow; until then the M VCO SYNC is low and the
-//! other inputs read their normals.
+//! - MIDI (W3.7, D-133): a clock tick or START makes MIDI the master clock (the CLOCK 1
+//!   normal and CLOCK out), one step per `midi_ticks_per_step` ticks on kit::midiclock,
+//!   the first tick after START the downbeat; it stays the master while any MIDI message
+//!   comes within `MIDI_TIMEOUT_S`. START resets and runs, STOP stops, CONTINUE runs,
+//!   Song Position 0 resets. A note transposes the quantizer's root by (note − 60)
+//!   semitones and, while stopped, triggers. The host filters the channel.
+//!
+//! The other jacks (W4) follow; until then the M VCO SYNC is low and the other inputs
+//! read their normals.
 //!
 //! Per oversampled sample:
 //! - EG1 and EG2 (`dsp::decay_env`, zero attack, 0..`EG_PEAK_V`);
@@ -56,6 +63,7 @@ use dsp::tilt::TiltNoise;
 use dsp::tzfm::{HoldTri, PEAK_V, TzSine};
 use dsp::wavefold::Wavefold;
 use kit::gate::{Gate, Pulse};
+use kit::midiclock::{ClockEvent, MidiClock};
 use kit::stepseq::StepSeq;
 
 /// Block size of `settle` and the render tools.
@@ -94,6 +102,10 @@ const TRIGGER_VELOCITY: f32 = 1.0;
 /// is shorter (D-117 row 24).
 pub const PULSE_V: f32 = 5.0;
 pub const PULSE_S: f32 = 0.005;
+/// MIDI stays the master clock while a MIDI message came within this time [WM p.47].
+pub const MIDI_TIMEOUT_S: f32 = 5.0;
+/// MIDI note with no transpose (D-117 row 36).
+pub const MIDI_ROOT_NOTE: u8 = 60;
 /// BUFFER's long holds (save; clear with RESET), seconds [WM p.17, p.37].
 pub const BUFFER_HOLD_S: f32 = 1.0;
 
@@ -253,6 +265,11 @@ pub struct Engine {
     midi_division: usize,
     bit_flip_in: [Gate; 2],
     reset_in: Gate,
+    midi: MidiClock,
+    /// MIDI is the master clock; frames since the last MIDI message; a MIDI step due.
+    midi_master: bool,
+    midi_since: u32,
+    midi_due: bool,
 }
 
 impl Engine {
@@ -325,6 +342,10 @@ impl Engine {
             midi_division: map::MIDI_DEFAULT_DIVISION,
             bit_flip_in: [Gate::default(); 2],
             reset_in: Gate::default(),
+            midi: MidiClock::new(),
+            midi_master: false,
+            midi_since: u32::MAX,
+            midi_due: false,
         };
         e.apply_patch();
         e
@@ -361,6 +382,52 @@ impl Engine {
         map::MIDI_TICKS_PER_STEP[self.midi_division]
     }
 
+    /// The MIDI clock division, an index into `map::MIDI_TICKS_PER_STEP` (0..16).
+    pub fn set_midi_division(&mut self, index: usize) {
+        self.midi_division = index.min(map::MIDI_TICKS_PER_STEP.len() - 1);
+    }
+
+    /// The quantizer root's MIDI transpose, volts (1 V/oct).
+    pub fn transpose_v(&self) -> f32 {
+        self.transpose_v
+    }
+
+    /// A MIDI real-time byte: clock 0xF8, START 0xFA, CONTINUE 0xFB, STOP 0xFC.
+    pub fn midi_realtime(&mut self, status: u8) {
+        self.midi_since = 0;
+        let tps = f32::from(self.midi_ticks_per_step());
+        match self.midi.message(status, tps) {
+            ClockEvent::Start => {
+                self.midi_master = true;
+                self.midi_due = false;
+                self.seqs.reset();
+                self.live.run = true;
+            }
+            ClockEvent::Continue => {
+                self.midi_master = true;
+                self.live.run = true;
+            }
+            ClockEvent::Stop => self.live.run = false,
+            ClockEvent::Downbeat | ClockEvent::Step | ClockEvent::StepIn(_) => {
+                self.midi_due = true;
+            }
+            ClockEvent::None => {}
+        }
+        if status == 0xF8 {
+            self.midi_master = true;
+        }
+    }
+
+    /// Other MIDI messages: Song Position 0 resets [WM p.47]; any message keeps MIDI
+    /// the master clock.
+    pub fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        self.midi_since = 0;
+        if status == 0xF2 && d1 == 0 && d2 == 0 {
+            self.seqs.reset();
+            self.midi.realign();
+        }
+    }
+
     /// Output jack `k`'s value at the last frame, volts.
     pub fn jack_out(&self, k: usize) -> f32 {
         self.outs.get(k).copied().unwrap_or(f32::NAN)
@@ -395,12 +462,21 @@ impl Engine {
         self.smooth = self.goal;
     }
 
-    /// A note triggers both envelopes while the sequencers are stopped [WM p.47]; while
-    /// they run it transposes (W3).
-    pub fn note_on(&mut self, _note: u8, velocity: u8) {
-        if velocity > 0 && !self.live.run {
+    /// A note transposes the quantizer's root (note 60 none) and, while the sequencers
+    /// are stopped, triggers the envelopes [WM p.47].
+    pub fn note_on(&mut self, note: u8, velocity: u8) {
+        self.midi_since = 0;
+        if velocity == 0 {
+            return;
+        }
+        self.transpose_v = (f32::from(note.min(127)) - f32::from(MIDI_ROOT_NOTE)) / 12.0;
+        if !self.live.run {
             self.pending = true;
         }
+    }
+
+    pub fn note_off(&mut self, _note: u8) {
+        self.midi_since = 0;
     }
 
     pub fn settle(&mut self, seconds: f64) {
@@ -510,18 +586,33 @@ impl Engine {
         let fs = self.fs;
         // RUN: the TEMPO clock runs with it, its first clock at once (D-130).
         let run = self.live.run;
-        let mut internal = false;
+        let mut tempo_hit = false;
         if run != self.running {
             self.running = run;
             self.seqs.set_running(run);
-            internal = self.tempo.set_running(run, true).is_some();
+            tempo_hit = self.tempo.set_running(run, true).is_some();
         }
         let hz = map::TEMPO_HZ.at(self.patch.tempo);
         // The start frame is the first step's time 0: the clock counts from the next.
-        if !internal {
-            internal = self.tempo.tick(f64::from(hz)).is_some();
+        if !tempo_hit {
+            tempo_hit = self.tempo.tick(f64::from(hz)).is_some();
         }
-        let tempo_period = libm::roundf(fs / hz) as u32;
+        let mut tempo_period = libm::roundf(fs / hz) as u32;
+        // MIDI as the master clock until `MIDI_TIMEOUT_S` without a message.
+        self.midi.elapse(1);
+        self.midi_since = self.midi_since.saturating_add(1);
+        if self.midi_since as f32 > MIDI_TIMEOUT_S * fs {
+            self.midi_master = false;
+        }
+        let midi_step = core::mem::take(&mut self.midi_due);
+        let internal = if self.midi_master {
+            tempo_period =
+                libm::roundf(self.midi.tick_period() * f32::from(self.midi_ticks_per_step()))
+                    as u32;
+            midi_step && self.running
+        } else {
+            tempo_hit
+        };
         // CLOCK 1 ← the internal clock, CLOCK 2 ← the CLOCK 1 jack.
         let mut clocked = [internal, internal];
         let mut periods = [tempo_period; 2];
@@ -751,7 +842,17 @@ impl kit::Instrument for Engine {
         Engine::note_on(self, note, velocity);
     }
 
-    fn note_off(&mut self, _note: u8) {}
+    fn note_off(&mut self, note: u8) {
+        Engine::note_off(self, note);
+    }
+
+    fn midi_realtime(&mut self, status: u8) {
+        Engine::midi_realtime(self, status);
+    }
+
+    fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        Engine::midi_message(self, status, d1, d2);
+    }
 
     fn set_settings(&mut self, values: &[f32]) {
         if let Some(c) = values.first().copied().filter(|c| c.is_finite()) {

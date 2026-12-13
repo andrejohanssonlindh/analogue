@@ -80,7 +80,8 @@ if (data.length) {
 }
 x.inst_settle(opt.settle);
 
-const evs = events.events;
+// In time order, as crates/render sorts them (a stable sort keeps same-time events in order).
+const evs = [...events.events].sort((a, b) => a.t - b.t);
 const at = (e) => Math.round(e.t * opt.rate);
 const frames = Math.round(events.duration_s * opt.rate);
 const out = new Float32Array(frames);

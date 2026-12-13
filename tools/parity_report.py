@@ -200,6 +200,18 @@ WHISK_CASES = [
                          "cutoff_seq2_amt": 6.0, "fold_seq1_amt": 4.0, "eg_trig_mix": 5.0},
      {"duration_s": 1.5, "events": [{"t": 0.0, "type": "set", "id": "run", "value": 1.0}]},
      {"rate": 48000, "seed": 43, "settle": 0.1, "settings": {"cv_unipolar": 1.0}}),
+    # W3.7: MIDI START and clock drive the sequencers; a note transposes the quantizer,
+    # Song Position 0 resets, STOP stops.
+    ("midi-clock-48k", {**WHISK_BUSY, "corrupt_1": 9.0, "corrupt_2": 9.0, "seq1_cv_range": 6.0,
+                        "seq2_cv_range": 6.0, "vco_seq1_amt": 10.0, "mod_vco_seq2_amt": 10.0,
+                        "eg_trig_mix": 3.0},
+     {"duration_s": 1.5, "events": sorted(
+      [{"t": 0.02, "type": "midi", "status": 250}]
+      + [{"t": round(0.03 + k * 0.0125, 6), "type": "midi", "status": 248} for k in range(100)]
+      + [{"t": 0.5, "type": "note_on", "note": 67, "velocity": 100},
+         {"t": 0.8, "type": "midi", "status": 242, "data": [0, 0]},
+         {"t": 1.3, "type": "midi", "status": 252}], key=lambda e: e["t"])},
+     {"rate": 48000, "seed": 44, "settle": 0.1}),
 ]
 
 

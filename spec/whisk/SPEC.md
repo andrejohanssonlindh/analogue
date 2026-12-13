@@ -255,3 +255,4 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 39 | TRIGGER button with a TRIGGER cable | the button is part of the jack's normal, so a cable replaces it [WM p.58] | D-130 |
 | 40 | BUFFER before the first save; play heads on recall | empty (a recall does nothing); a recall keeps the play heads | D-132 |
 | 41 | What BUFFER + RESET clears | the playing sequence (bits, offsets, mode); the buffer's memory stays | D-132 |
+| 42 | MIDI START before the first tick; transpose while stopped | START makes MIDI the master at once, the first tick the downbeat; a note's transpose is kept whether running or not | D-133 |
