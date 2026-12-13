@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 90 design decisions recorded with alternatives and evidence (section 4).
+- 91 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -186,6 +186,7 @@ measured evidence and the reason for the choice.
 | D-088 | Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13) |
 | D-089 | Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13) |
 | D-090 | Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13) |
+| D-091 | Skillet output scale: 0.06 full scale per volt, so the self-oscillating HP stays linear (S2.7, 2026-12-13) |
 
 ## 5. Open items
 
@@ -199,7 +200,6 @@ measured evidence and the reason for the choice.
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - V3 (feature, kit) Readout curves for shaped tapers: a `squared` and an `audio` value curve (schema, gen_patch, web/src/kit/ui/format.ts physical(), kit::law) so Skillet's VCO MOD AMOUNT reads its squared taper and VOLUME its −40 dB-at-10 % taper; a knob law with an `off_at_min` flag so GLIDE at 0 reads "off" (S1.6 non-blocking 1) (open)
 - J13 (feature) When the first engine reads MIDI messages, data blocks or a no-cable jack (S2.6, C-phase engine): a render-file test that a bend/CC reaches `midi_message`; its realtime_alloc test drives `midi_message`, `set_data` and `data`; its Rust bay ignores the `cable: false` jack (open)
-- S2.7 (model) Render-level measurements and headroom: EG and glide ends on renders; LP self-oscillation pitch follows the cutoff; worst-case patch (pulse 2 %, MIX at noise, full resonance, EG +7.5 oct to cutoff, accent) set so no patch clips (open)
 - S2.8 Phase S2 verifier sign-off, hardware mode (open)
 - S3.1 (model) Pattern model and memory in crates/skillet: 32 steps (note V, gate 1–8/8 with 8 = tie, accent, rest, glide, ratchet 1–4), end step, clock division, swing amount and interval; 8 × 8 locations; initialize (−1 V, 50 %, end per §5 row 27), restore, set-end fill rule (edited steps restored), rotate left/right; playback order forward/reverse/pendulum/random (seeded); exposed as a data block (S0.3) (open)
 - S3.2 (feature, kit) kit::stepseq timing extensions: per-step length from swing (amount and an interval independent of the step; a step crossing a swing boundary finishes at the other rate), ratchet sub-hits 1–4, gate-off times from gate length, ties without gate-off; sub-sample times (open)

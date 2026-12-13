@@ -34,8 +34,9 @@ use kit::patchbay::PatchBay;
 
 /// Block size of `settle` and the render tools.
 pub const BLOCK_FRAMES: usize = 128;
-/// Full-scale output per volt at the VCA output (as Kettle, D-063).
-pub const OUT_PER_V: f32 = 0.1;
+/// Full-scale output per volt at the VCA output (D-091): the HP self-oscillating at
+/// full resonance (about 14 V at the VCF) stays below the output's knee.
+pub const OUT_PER_V: f32 = 0.06;
 /// Output stage: linear to `OUT_KNEE`, then a soft bend below full scale (D-068).
 pub const OUT_KNEE: f32 = 0.9;
 /// Output coupling high-pass, Hz.

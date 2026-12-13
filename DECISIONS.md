@@ -96,6 +96,7 @@ and golden-file regenerations need an entry here first.
 - D-088 Skillet HP: the input-tapped ladder, and the minimum-cutoff flatness band (S2.1, 2026-12-13)
 - D-089 Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13)
 - D-090 Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13)
+- D-091 Skillet output scale: 0.06 full scale per volt, so the self-oscillating HP stays linear (S2.7, 2026-12-13)
 
 ---
 
@@ -2230,3 +2231,11 @@ Choice and reason: the calibration points of p.63 win over the rounded span of p
 Options considered: leave the ranges as notes ("ours", "Eurorack levels"), or mark them UNVERIFIED with a §5 row. The S1.6 verifier found the first was an unmarked value, and that SPEC §3 cited p.52 for "Eurorack level", which p.52 does not say (p.48 says it of EXT. AUDIO only).
 Evidence: [SM p.50] gives VCO MOD in no range; its normal is the EG, 0..+7.5 V [SM p.54]. [SM p.52] says only "Buffered signal input" for MULT.
 Choice and reason: VCO MOD in −5..+8 V, so the documented range holds the EG it replaces; the engine does not clip it (the mod amount scales it). MULT passes its input unchanged; ±10 V is the documented span for the UI only. Both are UNVERIFIED, SPEC §5 row 36. The ranges are documentation: gen_patch does not emit them.
+
+## D-091 Skillet output scale: 0.06 full scale per volt, so the self-oscillating HP stays linear (S2.7, 2026-12-13)
+Options considered: Kettle's 0.1 full scale per volt with the soft limit above 0.9 (D-063, D-068); a lower scale that keeps the HP's self-oscillation below the knee; a lower still scale (0.046) that keeps even the accent's ×1.4 on it there.
+Evidence (crates/skillet/examples/filter_levels.rs, crates/skillet/tests/headroom.rs):
+- At full resonance the LP's self-oscillation is 0.3–2.7 V at the VCF output, the input-tapped HP's 8–14 V. The HP output carries k × the LP state (the taps are against the input, D-088), about 4.4 × at full resonance.
+- At 0.1 per volt the HP's self-oscillation pushed the output into the limit (0.99–1.00 from resonance 6 up), and random patches reached 1.000.
+- At 0.06, the settled HP self-oscillation peaks at 0.82 or less at every cutoff (test `hp_self_oscillation_stays_below_the_knee`). A ±5 V saw through the open LP is 0.30, or 0.42 with accent. The note's onset, accent on a self-oscillating HP, and random extreme patches still reach the soft limit (the worst of 500 random patches is 1.000).
+Choice and reason: 0.06. The resonant HP is a main sound of this instrument (the manual's patch sheets use it), so it should not run into the limiter on every note. Keeping the accent below the knee as well would cost every patch another 2.3 dB; the soft limit (D-068) handles those peaks.

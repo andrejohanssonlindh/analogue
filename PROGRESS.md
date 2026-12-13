@@ -292,3 +292,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S2.5 done: Skillet mod routing, glide τ within 1 % (1 ms–3 s), accent +1 V / ×1.4
 2026-12-13 S1.6 PASS (re-run): first pass FAIL on run_stop latching; now a momentary button; D-090 jack ranges; follow-up V3 readout curves
 2026-12-13 S2.6 done: Skillet engine + WASM (107 kB, RTF 22.5), render CLI note+bend, parity exact (2 cases), fuzz 150/0, alloc guard 0; tracking within 5 cents at notes 48/60/72
+2026-12-13 S2.7 done: Skillet render measurements (EG and glide ends within 5 %, LP self-osc 0.98–0.99 × cutoff); output 0.06 FS/V so the self-oscillating HP stays below the knee (D-091)
