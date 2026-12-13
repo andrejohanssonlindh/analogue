@@ -1,5 +1,5 @@
 //! Attack-decay envelope with a gate hold, an attack lockout and a held state (C0.4).
-//! A sibling of `decay_env`, whose behaviour (and so Kettle's) is unchanged.
+//! A sibling of `decay_env`, whose behaviour is unchanged.
 //!
 //! Segments are RC exponentials, as in `decay_env`: the attack aims at `ATTACK_TARGET` x
 //! the peak (1) and is cut off there (attack time = 0 to peak); the decay falls toward 0
@@ -80,8 +80,12 @@ impl AdEnv {
         self.a_decay = rc_factor(self.decay_s, 10.0, self.fs);
     }
 
+    /// Takes effect at once: turning `gate_hold` off during a gate's hold starts the decay.
     pub fn set_options(&mut self, o: AdOptions) {
         self.opts = o;
+        if self.stage == Stage::Hold && !self.held && !o.gate_hold {
+            self.stage = Stage::Decay;
+        }
     }
 
     /// Attack time in seconds (0 to peak). Takes effect at once.
@@ -309,6 +313,16 @@ mod tests {
             assert!((p as f32 / FS - 0.01).abs() < 0.0005);
             assert!(x[p + 1] < 1.0, "no hold: the decay starts at the peak");
         }
+    }
+
+    #[test]
+    fn turning_gate_hold_off_during_a_hold_starts_the_decay() {
+        let mut e = env(false, true);
+        e.gate(true);
+        run(&mut e, 0.05);
+        assert_eq!(e.stage(), Stage::Hold);
+        e.set_options(AdOptions::default());
+        assert_eq!(e.stage(), Stage::Decay);
     }
 
     #[test]

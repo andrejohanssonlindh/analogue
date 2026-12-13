@@ -4,8 +4,7 @@ Facts for the emulation, each citing spec/colander/sources.md. Page numbers `[CM
 PDF pages of the original's owner's manual (refs/subh/manual.pdf; the printed folio is one
 higher from p.7 on). Unknowns are UNVERIFIED and listed in §5 with the value Colander
 would use; each gets a DECISIONS entry in C1. Panel controls and jacks are in
-spec/colander/controls.json (the single source of truth; still a panel-only preview until
-C1.1 adds the value laws). "The original" is as in docs/instruments/colander/PLAN.md.
+spec/colander/controls.json (the single source of truth, in the engine form since C1.1). "The original" is as in docs/instruments/colander/PLAN.md.
 
 Firmware: the manual is version 1. Colander follows it plus the documented changes of
 firmware 1.1.0 [CF] (marked "1.1.0" below).
@@ -150,37 +149,38 @@ That is 17 inputs (RHYTHM 1..4 are four jacks) and 15 outputs.
 ## 5. UNVERIFIED list
 
 Every unknown, with the value Colander would use. None is stated in the manual [CM]; the
-reviews give only what §1–§4 cite. Each row: **DECISIONS entry to write in C1**.
+reviews give only what §1–§4 cite. Each row names its DECISIONS entry (C1.2: D-111; C1.3: D-112).
 
 | # | Item | Provisional value | Settled in |
 |---|---|---|---|
-| 1 | VCO FREQ taper and resolution | linear in octaves (0.4 oct per panel unit), continuous; the [CB] steps not modelled | DECISIONS entry to write in C1 |
-| 2 | VCO waveforms and levels | saw and pulse ±5 V; square 50 % at 0 V PWM | DECISIONS entry to write in C1 |
-| 3 | Internal PWM depth (WAVE middle) | as if SUB 1's ±5 V saw were patched into the PWM jack: 1..99 % sweep | DECISIONS entry to write in C1 |
-| 4 | VCO 2 PWM normal source | VCO 2's SUB 1 saw (p.19, the detailed text) | DECISIONS entry to write in C1 |
-| 5 | Pitch ceiling of the internal path | knob + sequencer + MIDI + fine tune clamped at 10 kHz before the CV input sums | DECISIONS entry to write in C1 |
-| 6 | When a new sub divisor takes effect | at the end of the current sub cycle (the divider's reload) | DECISIONS entry to write in C1 |
-| 7 | SUB input scaling and direction | 1.6 integer steps per volt (16 steps over 10 V, as the CCs' 16 equal bands); positive = smaller divisor (higher), like the knob CW; nearest integer, clamped 1..16 | DECISIONS entry to write in C1 |
-| 8 | Sequencer step on a SUB | the step voltage (±SEQ OCT volts) added at the SUB input's scaling | DECISIONS entry to write in C1 |
-| 9 | Quantizer scales | 12-ET semitones; 8-ET major scale 0 2 4 5 7 9 11 12; 8-JI the [CM p.16] ratios; 12-JI 1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8; root C | DECISIONS entry to write in C1 |
-| 10 | What is quantized | knob + step + MIDI transpose, to the nearest degree; not the CV inputs or fine tune; SEQ outputs quantize the step alone (0 V = C) | DECISIONS entry to write in C1 |
-| 11 | Mixer level law and saturation | linear gain 0..1 per source; tanh limit 9 V of the sum (the Kettle mixer model) | DECISIONS entry to write in C1 |
-| 12 | CUTOFF taper | exponential, 20 Hz..20 kHz | DECISIONS entry to write in C1 |
-| 13 | Resonance law and ladder drive | LP self-oscillation from 0.7 of the travel (about 2 o'clock [CS]), clean at full; drive scale 10 V; no bass compensation [CB] | DECISIONS entry to write in C1 |
-| 14 | VCF EG AMT depth | ±8 octaves at the ends (8 V EG at 1 V/oct) | DECISIONS entry to write in C1 |
-| 15 | Envelope curves and time definitions | RC segments; attack 0 to peak, decay to 10 % (the existing kit definition); exponential tapers over the stated ranges | DECISIONS entry to write in C1 |
-| 16 | Attack lockout with a gate | a trigger or gate edge during attack is ignored; a gate that ends during attack starts the decay when the attack ends | DECISIONS entry to write in C1 |
-| 17 | VCA law, VCA input and VOLUME | linear VCA; gain = VCA EG (0..8 V) + VCA input, clamped 0..8 V = 0..1; VOLUME a linear gain after it | DECISIONS entry to write in C1 |
-| 18 | Output level | VCA jack ±5 V at full; line out 0.1 full scale per volt, soft limit above 0.9 (the Kettle output stage) | DECISIONS entry to write in C1 |
-| 19 | TEMPO taper | exponential, 0.333..50 Hz | DECISIONS entry to write in C1 |
-| 20 | RHYTHM input scaling | as row 7 (1.6 steps per volt, positive = smaller divisor) | DECISIONS entry to write in C1 |
-| 21 | Rhythm and step phase after RESET or PLAY | every generator fires on the first pulse; that pulse plays step 1 without advancing | DECISIONS entry to write in C1 |
-| 22 | Coincident pulses under OR; XOR with three or four generators | one advance per base pulse; XOR = exactly one assigned generator fires | DECISIONS entry to write in C1 |
-| 23 | Clock and SEQ CLK pulse widths | high for half a base-clock period, at most 10 ms | DECISIONS entry to write in C1 |
-| 24 | Which triggers reach TRIGGER out | every EG trigger (sequencer steps with EG on, TRIGGER button, TRIGGER jack), per [CM p.28][CM p.36] rather than the drawing | DECISIONS entry to write in C1 |
-| 25 | Gate and trigger input thresholds | rising above 2.5 V, re-armed below 1 V (the kit gate) | DECISIONS entry to write in C1 |
-| 26 | MIDI START/STOP/CONTINUE | START = RESET + PLAY with the first tick as the downbeat; STOP stops; CONTINUE plays on; ignored when transport is off | DECISIONS entry to write in C1 |
-| 27 | MIDI notes while stopped | both VCOs, offset from C4, gate the EGs for the note's length; default priority last note; velocity ignored | DECISIONS entry to write in C1 |
-| 28 | MIDI transpose while running | the note's offset from C4 added to both VCOs, before the quantizer | DECISIONS entry to write in C1 |
-| 29 | VCO frequency CC centre | 8192 (MSB 64, LSB 0) adds 0; 0 and 16383 add −2.5 and +2.5 octaves (the stated default 0 read as "no offset") | DECISIONS entry to write in C1 |
-| 30 | Analog tolerances | none at slop 0; drift and per-VCO offsets only behind the kit's slop setting, later | DECISIONS entry to write in C1 |
+| 1 | VCO FREQ taper and resolution | linear in octaves (0.4 oct per panel unit), continuous; the [CB] steps not modelled | D-111 |
+| 2 | VCO waveforms and levels | saw and pulse ±5 V; square 50 % at 0 V PWM | D-111 |
+| 3 | Internal PWM depth (WAVE middle) | as if SUB 1's ±5 V saw were patched into the PWM jack: 1..99 % sweep | D-111 |
+| 4 | VCO 2 PWM normal source | VCO 2's SUB 1 saw (p.19, the detailed text) | D-111 |
+| 5 | Pitch ceiling of the internal path | knob + sequencer + MIDI + fine tune clamped at 10 kHz before the CV input sums | D-111 |
+| 6 | When a new sub divisor takes effect | at the end of the current sub cycle (the divider's reload) | D-111 |
+| 7 | SUB input scaling and direction | 1.6 integer steps per volt (16 steps over 10 V, as the CCs' 16 equal bands); positive = smaller divisor (higher), like the knob CW; nearest integer, clamped 1..16 | D-111 |
+| 8 | Sequencer step on a SUB | the step voltage (±SEQ OCT volts) added at the SUB input's scaling | D-111 |
+| 9 | Quantizer scales | 12-ET semitones; 8-ET major scale 0 2 4 5 7 9 11 12; 8-JI the [CM p.16] ratios; 12-JI 1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8; root C | D-111 |
+| 10 | What is quantized | knob + step + MIDI transpose, to the nearest degree; not the CV inputs or fine tune; SEQ outputs quantize the step alone (0 V = C) | D-111 |
+| 11 | Mixer level law and saturation | linear gain 0..1 per source; tanh limit 9 V of the sum (the Kettle mixer model) | D-112 |
+| 12 | CUTOFF taper | exponential, 20 Hz..20 kHz | D-112 |
+| 13 | Resonance law and ladder drive | LP self-oscillation from 0.7 of the travel (about 2 o'clock [CS]), clean at full; drive scale 10 V; no bass compensation [CB] | D-112 |
+| 14 | VCF EG AMT depth | ±8 octaves at the ends (8 V EG at 1 V/oct) | D-112 |
+| 15 | Envelope curves and time definitions | RC segments; attack 0 to peak, decay to 10 % (the existing kit definition); exponential tapers over the stated ranges | D-112 |
+| 16 | Attack lockout with a gate | a trigger or gate edge during attack is ignored; a gate that ends during attack starts the decay when the attack ends | D-112 |
+| 17 | VCA law, VCA input and VOLUME | linear VCA; gain = VCA EG (0..8 V) + VCA input, clamped 0..8 V = 0..1; VOLUME a linear gain after it | D-112 |
+| 18 | Output level | VCA jack ±5 V at full; line out 0.1 full scale per volt, soft limit above 0.9 (the Kettle output stage) | D-112 |
+| 19 | TEMPO taper | exponential, 0.333..50 Hz | D-112 |
+| 20 | RHYTHM input scaling | as row 7 (1.6 steps per volt, positive = smaller divisor) | D-112 |
+| 21 | Rhythm and step phase after RESET or PLAY | every generator fires on the first pulse; that pulse plays step 1 without advancing | D-112 |
+| 22 | Coincident pulses under OR; XOR with three or four generators | one advance per base pulse; XOR = exactly one assigned generator fires | D-112 |
+| 23 | Clock and SEQ CLK pulse widths | high for half a base-clock period, at most 10 ms | D-112 |
+| 24 | Which triggers reach TRIGGER out | every EG trigger (sequencer steps with EG on, TRIGGER button, TRIGGER jack), per [CM p.28][CM p.36] rather than the drawing | D-112 |
+| 25 | Gate and trigger input thresholds | rising above 2.5 V, re-armed below 1 V (the kit gate) | D-112 |
+| 26 | MIDI START/STOP/CONTINUE | START = RESET + PLAY with the first tick as the downbeat; STOP stops; CONTINUE plays on; ignored when transport is off | D-112 |
+| 27 | MIDI notes while stopped | both VCOs, offset from C4, gate the EGs for the note's length; default priority last note; velocity ignored | D-112 |
+| 28 | MIDI transpose while running | the note's offset from C4 added to both VCOs, before the quantizer | D-112 |
+| 29 | VCO frequency CC centre | 8192 (MSB 64, LSB 0) adds 0; 0 and 16383 add −2.5 and +2.5 octaves (the stated default 0 read as "no offset") | D-112 |
+| 30 | Analog tolerances | none at slop 0; drift and per-VCO offsets only behind the kit's slop setting, later | D-111 |
+| 31 | STEP knob taper | linear in volts across the SEQ OCT span (centre 0, the ends ±5, ±2 or ±1 V) | D-111 |

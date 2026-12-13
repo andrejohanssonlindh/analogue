@@ -320,3 +320,7 @@ which HUMAN tasks are waiting. -->
 2026-12-13 C0.5 done: kit::clockdiv dividers 1..16 with OR/XOR merge; 6 tests; /2 /3 /5 /7 repeat after 210 pulses (D-110)
 2026-12-13 S4.6 PASS: Skillet phase S4 verifier, no blocking; probes match SPEC §3 (1V/OCT 8.5 Hz–8.37 kHz, cutoff +5 V 20.2 kHz); follow-ups S4.6a (done), S4.6b
 2026-12-13 S4.6a done: ASSIGN MIDI cases at +5 V, sine purity bound −40 dB, comments, S5.7 deps S4.4a
+2026-12-13 C1.1 done: Colander controls.json in the engine form, 56 controls, 32 jacks (17 in); crates/colander params; registered without an engine
+2026-12-13 C1.2 done: D-111, SPEC §5 rows 1–10, 30, 31 provisional values
+2026-12-13 C1.3 done: D-112, SPEC §5 rows 11–29 provisional values
+2026-12-13 C0.8 verifier FAIL (kit comment named an instrument): fixed; gate-hold option change now decays (7 ad_env tests)

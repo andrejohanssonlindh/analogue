@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "preview": true,
-  "notes": "Colander (panel only; no engine yet). Panel facts from the owner's manual (refs/subh/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "notes": "Colander. Panel facts from the owner's manual of the original (CM, refs/subh/manual.pdf; pages in each control's sources). Value laws from spec/colander/SPEC.md §1-§3 and the §5 provisional values (D-111 voice, D-112 envelopes, clock and transport). Defaults are the manual's basic settings where it gives them, else ours (noted).",
   "layout": {
     "width_mm": 304.8,
     "height_mm": 120.6,
@@ -115,15 +114,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.25"
+        "CM p.6",
+        "CM p.11",
+        "CM p.25"
       ],
       "notes": "Pitch offset of step 1 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         12.8,
         15.6
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq1_step2",
@@ -141,15 +154,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.25"
+        "CM p.6",
+        "CM p.11",
+        "CM p.25"
       ],
       "notes": "Pitch offset of step 2 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         29.8,
         15.6
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq1_step3",
@@ -167,15 +194,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.25"
+        "CM p.6",
+        "CM p.11",
+        "CM p.25"
       ],
       "notes": "Pitch offset of step 3 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         46.8,
         15.6
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq1_step4",
@@ -193,15 +234,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.25"
+        "CM p.6",
+        "CM p.11",
+        "CM p.25"
       ],
       "notes": "Pitch offset of step 4 of sequencer 1; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         63.8,
         15.6
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq2_step1",
@@ -219,15 +274,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.26"
+        "CM p.6",
+        "CM p.11",
+        "CM p.26"
       ],
       "notes": "Pitch offset of step 1 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         12.8,
         38.3
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq2_step2",
@@ -245,15 +314,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.26"
+        "CM p.6",
+        "CM p.11",
+        "CM p.26"
       ],
       "notes": "Pitch offset of step 2 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         29.8,
         38.3
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq2_step3",
@@ -271,15 +354,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.26"
+        "CM p.6",
+        "CM p.11",
+        "CM p.26"
       ],
       "notes": "Pitch offset of step 3 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         46.8,
         38.3
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "seq2_step4",
@@ -297,15 +394,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.26"
+        "CM p.6",
+        "CM p.11",
+        "CM p.26"
       ],
       "notes": "Pitch offset of step 4 of sequencer 2; centre = no change, CW higher, CCW lower. Range set by SEQ OCT, steps follow QUANTIZE. An LED under the knob shows the active step. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         63.8,
         38.3
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "of the SEQ OCT span: ±5, ±2 or ±1 octaves at the ends, 1 V per octave (SPEC §5 row 31)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "vco1_wave",
@@ -325,6 +436,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
         "choices": [
           "Square",
           "PWM",
@@ -340,15 +454,17 @@
         "top": "min"
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.18"
+        "CM p.6",
+        "CM p.11",
+        "CM p.18"
       ],
       "notes": "Up: square from VCO 1 and both subs. Middle: VCO 1 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 1 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11).",
       "at": [
         91.3,
         26.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "vco1_freq",
@@ -364,15 +480,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.17"
+        "CM p.6",
+        "CM p.11",
+        "CM p.17"
       ],
       "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         108.3,
         26.4
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 261.63,
+        "at_max": 4186.01,
+        "note": "C4 to C8, 0.4 octave per panel unit (row 1)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "vco2_freq",
@@ -388,15 +518,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.18"
+        "CM p.6",
+        "CM p.11",
+        "CM p.18"
       ],
       "notes": "Initial pitch over four octaves: fully CCW C4 (262 Hz), fully CW C8 (4186 Hz). Steps through scale notes when QUANTIZE is on. Default centre, as drawn in the basic settings (p.11).",
       "at": [
         171.6,
         26.4
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 261.63,
+        "at_max": 4186.01,
+        "note": "C4 to C8, 0.4 octave per panel unit (row 1)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "vco2_wave",
@@ -416,6 +560,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
         "choices": [
           "Square",
           "PWM",
@@ -431,15 +578,17 @@
         "top": "min"
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.19"
+        "CM p.6",
+        "CM p.11",
+        "CM p.19"
       ],
       "notes": "Up: square from VCO 2 and both subs. Middle: VCO 2 square (pulse) with its width modulated by the Sub 1 saw (normal, broken by the VCO 2 PWM jack); both subs output saw. Down: saw from all three. Legends are printed as wave glyphs (square; pulse-arrow-saw; saw). Default up, as circled in the basic settings (p.11).",
       "at": [
         188.6,
         26.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "seq_oct",
@@ -447,18 +596,46 @@
       "label_hw": "SEQ OCT",
       "section": "osc",
       "kind": "button",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "sources": [
-        "p.6",
-        "p.11",
-        "p.27"
+        "CM p.6",
+        "CM p.11",
+        "CM p.27"
       ],
-      "notes": "Shared by both sequencers. Each press cycles the STEP knob range, shown by three LEDs: ±5, ±2, ±1 octaves. The basic settings (p.11) show ±5 lit. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks output at ±5 whatever the setting (oscillators still follow it); hold again to return.",
+      "notes": "Shared by both sequencers. Each press cycles the STEP knob range, shown by three LEDs: ±5, ±2, ±1 octaves. The basic settings (p.11) show ±5 lit. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks output at ±5 whatever the setting (oscillators still follow it); hold again to return. Stored with the program (ours).",
       "at": [
         138.1,
         35.3
-      ]
+      ],
+      "taper": "stepped",
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 0
+      },
+      "button": {
+        "mode": "cycle"
+      },
+      "value": {
+        "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
+        "choices": [
+          "±5",
+          "±2",
+          "±1"
+        ]
+      },
+      "hold": {
+        "id": "seq_out_wide",
+        "label": "SEQ outputs at ±5"
+      },
+      "resolution": {
+        "stored_levels": 3
+      },
+      "unverified": false
     },
     {
       "id": "vco1_sub1_freq",
@@ -478,6 +655,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -498,15 +678,17 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.17"
+        "CM p.6",
+        "CM p.11",
+        "CM p.17"
       ],
       "notes": "Sub 1 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
       "at": [
         95.8,
         49.6
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "vco1_sub2_freq",
@@ -526,6 +708,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -546,15 +731,17 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.18"
+        "CM p.6",
+        "CM p.11",
+        "CM p.18"
       ],
       "notes": "Sub 2 of VCO 1 = VCO 1 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
       "at": [
         120.8,
         49.6
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "vco2_sub1_freq",
@@ -574,6 +761,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -594,15 +784,17 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.19"
+        "CM p.6",
+        "CM p.11",
+        "CM p.19"
       ],
       "notes": "Sub 1 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
       "at": [
         159.1,
         49.6
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "vco2_sub2_freq",
@@ -622,6 +814,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -642,15 +837,17 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.19"
+        "CM p.6",
+        "CM p.11",
+        "CM p.19"
       ],
       "notes": "Sub 2 of VCO 2 = VCO 2 pitch divided by an integer 1-16: fully CW /1 (unison), fully CCW /16. Stepped in function (p.17); the manual does not say whether the knob is mechanically detented. Default fully CW, as drawn in the basic settings (p.11) and stated on p.12.",
       "at": [
         184.1,
         49.6
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "cutoff",
@@ -666,15 +863,29 @@
         "default": 8
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.22"
+        "CM p.6",
+        "CM p.11",
+        "CM p.22"
       ],
       "notes": "Cutoff of the 4-pole (-24 dB/oct) ladder low-pass, 20 Hz to 20 kHz. Default about 3 o'clock, read from the basic-settings drawing (p.11).",
       "at": [
         215.5,
         18.2
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 20000,
+        "note": "20 Hz to 20 kHz (row 12)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "resonance",
@@ -690,15 +901,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.22"
+        "CM p.6",
+        "CM p.11",
+        "CM p.22"
       ],
       "notes": "Filter resonance; self-oscillates near maximum. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         215.5,
         46.0
-      ]
+      ],
+      "value": {
+        "unit": "fraction",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "self-oscillation from 0.7 of the travel (row 13)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vcf_eg_amount",
@@ -715,16 +940,30 @@
         "default": 8
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.15",
-        "p.23"
+        "CM p.6",
+        "CM p.11",
+        "CM p.15",
+        "CM p.23"
       ],
       "notes": "Depth of the VCF EG on cutoff, bidirectional: centre none, CW positive, CCW inverted (printed (-)/(+)). Default about 3 o'clock, read from the basic-settings drawing (p.11).",
       "at": [
         242.3,
         46.0
-      ]
+      ],
+      "value": {
+        "unit": "oct",
+        "curve": "linear",
+        "at_min": -8,
+        "at_max": 8,
+        "note": "the 8 V EG at 1 V/oct, inverted CCW (row 14)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "volume",
@@ -740,15 +979,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.22"
+        "CM p.6",
+        "CM p.11",
+        "CM p.22"
       ],
       "notes": "Output level of the rear audio output. Default fully CCW, as drawn in the basic settings (p.11); the setup text (p.7) also starts it all the way down.",
       "at": [
         242.3,
         18.2
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "after the VCA, to the line out and the VCA jack (row 17)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "rhythm1",
@@ -769,6 +1022,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -789,16 +1045,18 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.14",
-        "p.29"
+        "CM p.6",
+        "CM p.11",
+        "CM p.14",
+        "CM p.29"
       ],
       "notes": "Rhythm generator 1: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
       "at": [
         13.0,
         64.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "rhythm2",
@@ -819,6 +1077,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -839,16 +1100,18 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.14",
-        "p.29"
+        "CM p.6",
+        "CM p.11",
+        "CM p.14",
+        "CM p.29"
       ],
       "notes": "Rhythm generator 2: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
       "at": [
         30.0,
         64.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "rhythm3",
@@ -869,6 +1132,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -889,16 +1155,18 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.14",
-        "p.29"
+        "CM p.6",
+        "CM p.11",
+        "CM p.14",
+        "CM p.29"
       ],
       "notes": "Rhythm generator 3: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
       "at": [
         47.0,
         64.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "rhythm4",
@@ -919,6 +1187,9 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 15,
         "choices": [
           "/16",
           "/15",
@@ -939,16 +1210,18 @@
         ]
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.14",
-        "p.29"
+        "CM p.6",
+        "CM p.11",
+        "CM p.14",
+        "CM p.29"
       ],
       "notes": "Rhythm generator 4: tempo divided by an integer 1-16, fully CW /1 (the tempo), fully CCW /16. Printed scale has segment marks; stepped in function (p.14), mechanical detents not stated. Default fully CW, as drawn in the basic settings (p.11).",
       "at": [
         64.0,
         64.4
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "rhythm1_seq1",
@@ -956,18 +1229,20 @@
       "label_hw": "SEQ 1",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         13.0,
         75.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm2_seq1",
@@ -975,18 +1250,20 @@
       "label_hw": "SEQ 1",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 2 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 2 advances sequencer 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         30.0,
         75.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm3_seq1",
@@ -994,18 +1271,20 @@
       "label_hw": "SEQ 1",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 3 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 3 advances sequencer 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         47.0,
         75.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm4_seq1",
@@ -1013,18 +1292,20 @@
       "label_hw": "SEQ 1",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 4 advances sequencer 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 4 advances sequencer 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         64.0,
         75.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm1_seq2",
@@ -1032,18 +1313,20 @@
       "label_hw": "SEQ 2",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 1 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 1 advances sequencer 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         13.0,
         83.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm2_seq2",
@@ -1051,18 +1334,20 @@
       "label_hw": "SEQ 2",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 2 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 2 advances sequencer 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         30.0,
         83.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm3_seq2",
@@ -1070,18 +1355,20 @@
       "label_hw": "SEQ 2",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 3 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 3 advances sequencer 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         47.0,
         83.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "rhythm4_seq2",
@@ -1089,18 +1376,20 @@
       "label_hw": "SEQ 2",
       "section": "poly",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.29"
+        "CM p.6",
+        "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 4 advances sequencer 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit: rhythm generator 4 advances sequencer 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         64.0,
         83.8
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "tempo",
@@ -1116,15 +1405,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.24"
+        "CM p.6",
+        "CM p.11",
+        "CM p.24"
       ],
       "notes": "Base clock 0.333-50 Hz (20-3000 BPM at 1 PPQ). Overridden by the CLOCK input and by MIDI clock. Also sets fine tune (±50 cents) in fine-tune mode (p.40). Default centre, as drawn in the basic settings (p.11).",
       "at": [
         19.9,
         106.2
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.333,
+        "at_max": 50,
+        "note": "base clock, 20 to 3000 BPM at 1 PPQ (row 19)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "reset",
@@ -1135,37 +1438,65 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.28"
+        "CM p.6",
+        "CM p.12",
+        "CM p.28"
       ],
       "notes": "Resets the sequencers to step 1 and the rhythm generators to their start. Held: hold function (sequencers stay on step 1, EGs keep triggering; NEXT advances while held). Combined with the RESET input.",
       "at": [
         40.2,
         98.8
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "eg",
       "label": "EG",
       "label_hw": "EG",
       "section": "transport",
-      "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
-      "default_on": false,
+      "kind": "button",
+      "scope": "patch",
+      "programmable": true,
       "sources": [
-        "p.6",
-        "p.11",
-        "p.14",
-        "p.28",
-        "p.29"
+        "CM p.6",
+        "CM p.11",
+        "CM p.14",
+        "CM p.28",
+        "CM p.29"
       ],
-      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours); a long press gives Held.",
       "at": [
         51.8,
         98.8
-      ]
+      ],
+      "taper": "stepped",
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 0
+      },
+      "button": {
+        "mode": "tristate"
+      },
+      "value": {
+        "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
+        "choices": [
+          "Off",
+          "On",
+          "Held"
+        ]
+      },
+      "resolution": {
+        "stored_levels": 3
+      },
+      "unverified": false
     },
     {
       "id": "next",
@@ -1176,15 +1507,20 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.6",
-        "p.13",
-        "p.28"
+        "CM p.6",
+        "CM p.13",
+        "CM p.28"
       ],
       "notes": "Advances the sequencer(s) one step at once; does not retrigger the EGs except while RESET is held or gated.",
       "at": [
         63.5,
         98.8
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "play",
@@ -1196,15 +1532,17 @@
       "programmable": false,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.14",
-        "p.27"
+        "CM p.6",
+        "CM p.14",
+        "CM p.27"
       ],
       "notes": "Lit: sequencers and rhythm generators run and the CLOCK output is active. Also toggled by the PLAY input. Default off is ours (the panel drawings do not show button lights).",
       "at": [
         43.0,
         108.0
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "trigger",
@@ -1215,15 +1553,20 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.6",
-        "p.27",
-        "p.28"
+        "CM p.6",
+        "CM p.27",
+        "CM p.28"
       ],
       "notes": "EG on: restarts both EGs (not during their attack). EG off: acts as a gate, EGs held at maximum while pressed. EG held: no effect. Its triggers also go to the TRIGGER output.",
       "at": [
         59.7,
         108.0
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "seq1_assign_osc",
@@ -1231,19 +1574,21 @@
       "label_hw": "OSC 1",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.25"
+        "CM p.6",
+        "CM p.12",
+        "CM p.25"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the VCO 1 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the VCO 1 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         96.5,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "seq1_assign_sub1",
@@ -1251,19 +1596,21 @@
       "label_hw": "SUB 1",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.25"
+        "CM p.6",
+        "CM p.12",
+        "CM p.25"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         108.2,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "seq1_assign_sub2",
@@ -1271,19 +1618,21 @@
       "label_hw": "SUB 2",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.26"
+        "CM p.6",
+        "CM p.12",
+        "CM p.26"
       ],
-      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 1 ASSIGN group. Lit: sequencer 1 modifies the integer of VCO 1 SUB 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         119.8,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "seq2_assign_osc",
@@ -1291,19 +1640,21 @@
       "label_hw": "OSC 2",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.26"
+        "CM p.6",
+        "CM p.12",
+        "CM p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the VCO 2 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the VCO 2 FREQ setting (subs follow). Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         161.1,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "seq2_assign_sub1",
@@ -1311,19 +1662,21 @@
       "label_hw": "SUB 1",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.26"
+        "CM p.6",
+        "CM p.12",
+        "CM p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 1. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         172.7,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "seq2_assign_sub2",
@@ -1331,19 +1684,21 @@
       "label_hw": "SUB 2",
       "section": "mixer",
       "kind": "switch",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "default_on": false,
       "sources": [
-        "p.6",
-        "p.12",
-        "p.26"
+        "CM p.6",
+        "CM p.12",
+        "CM p.26"
       ],
-      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 2. Default off is ours (the panel drawings do not show button lights).",
+      "notes": "SEQ 2 ASSIGN group. Lit: sequencer 2 modifies the integer of VCO 2 SUB 2. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
       "at": [
         184.3,
         72.6
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "vco1_level",
@@ -1359,15 +1714,29 @@
         "default": 5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.20"
+        "CM p.6",
+        "CM p.11",
+        "CM p.20"
       ],
       "notes": "Mixer level of VCO 1; near-maximum levels drive the mixer into distortion. Default centre, as drawn in the basic settings (p.11) ; the tour on the same page also sets it to centre.",
       "at": [
         108.2,
         88.3
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "quantize",
@@ -1375,18 +1744,49 @@
       "label_hw": "QUANTIZE",
       "section": "mixer",
       "kind": "button",
-      "scope": "performance",
-      "programmable": false,
+      "scope": "patch",
+      "programmable": true,
       "sources": [
-        "p.6",
-        "p.11",
-        "p.20"
+        "CM p.6",
+        "CM p.11",
+        "CM p.20"
       ],
-      "notes": "Shared by both VCOs. Each press cycles the quantizer, shown by four LEDs: off (no LED), 12-ET, 8-ET, 12-JI, 8-JI. The basic settings (p.11) show all LEDs off. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks become unquantized (oscillators still quantized). Holding OSC 1 + OSC 2 enters fine-tune mode; QUANTIZE exits it (p.40).",
+      "notes": "Shared by both VCOs. Each press cycles the quantizer, shown by four LEDs: off (no LED), 12-ET, 8-ET, 12-JI, 8-JI. The basic settings (p.11) show all LEDs off. Press and hold until the LED flashes: SEQ 1/SEQ 2 jacks become unquantized (oscillators still quantized). Holding OSC 1 + OSC 2 enters fine-tune mode; QUANTIZE exits it (p.40). Stored with the program (ours: the original has no memory). Scales: SPEC §5 row 9.",
       "at": [
         138.0,
         87.3
-      ]
+      ],
+      "taper": "stepped",
+      "panel": {
+        "min": 0,
+        "max": 4,
+        "default": 0
+      },
+      "button": {
+        "mode": "cycle"
+      },
+      "value": {
+        "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 4,
+        "choices": [
+          "Off",
+          "12-ET",
+          "8-ET",
+          "12-JI",
+          "8-JI"
+        ]
+      },
+      "hold": {
+        "id": "seq_out_unquantized",
+        "label": "SEQ outputs unquantized"
+      },
+      "resolution": {
+        "stored_levels": 5
+      },
+      "unverified": true,
+      "decision": "D-111"
     },
     {
       "id": "vco2_level",
@@ -1402,15 +1802,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.21"
+        "CM p.6",
+        "CM p.11",
+        "CM p.21"
       ],
       "notes": "Mixer level of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         172.7,
         88.3
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vco1_sub1_level",
@@ -1426,15 +1840,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.21"
+        "CM p.6",
+        "CM p.11",
+        "CM p.21"
       ],
       "notes": "Mixer level of Sub 1 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         95.6,
         108.8
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vco1_sub2_level",
@@ -1450,15 +1878,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.21"
+        "CM p.6",
+        "CM p.11",
+        "CM p.21"
       ],
       "notes": "Mixer level of Sub 2 of VCO 1. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         120.7,
         108.8
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vco2_sub1_level",
@@ -1474,15 +1916,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.21"
+        "CM p.6",
+        "CM p.11",
+        "CM p.21"
       ],
       "notes": "Mixer level of Sub 1 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         160.2,
         108.8
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vco2_sub2_level",
@@ -1498,15 +1954,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.21"
+        "CM p.6",
+        "CM p.11",
+        "CM p.21"
       ],
       "notes": "Mixer level of Sub 2 of VCO 2. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         185.2,
         108.8
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "into the mixer's 9 V soft limit (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vcf_attack",
@@ -1522,15 +1992,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.23"
+        "CM p.6",
+        "CM p.11",
+        "CM p.23"
       ],
       "notes": "VCF EG attack, 1 ms to 10 s; the EG does not retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         215.5,
         79.4
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.001,
+        "at_max": 10,
+        "note": "0 to peak (row 15)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vcf_decay",
@@ -1546,15 +2030,29 @@
         "default": 2.5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.23"
+        "CM p.6",
+        "CM p.11",
+        "CM p.23"
       ],
       "notes": "VCF EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11).",
       "at": [
         242.3,
         79.4
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.005,
+        "at_max": 10,
+        "note": "peak to 10 % (row 15)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vca_attack",
@@ -1570,15 +2068,29 @@
         "default": 0
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.23"
+        "CM p.6",
+        "CM p.11",
+        "CM p.23"
       ],
       "notes": "VCA EG attack, 1 ms to 10 s, rising to the VOLUME level; no retrigger during attack. Default fully CCW, as drawn in the basic settings (p.11).",
       "at": [
         215.5,
         107.1
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.001,
+        "at_max": 10,
+        "note": "0 to peak (row 15)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     },
     {
       "id": "vca_decay",
@@ -1594,15 +2106,29 @@
         "default": 2.5
       },
       "sources": [
-        "p.6",
-        "p.11",
-        "p.24"
+        "CM p.6",
+        "CM p.11",
+        "CM p.24"
       ],
       "notes": "VCA EG decay, 5 ms to 10 s. Default about 9:30, read from the basic-settings drawing (p.11).",
       "at": [
         242.3,
         107.1
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.005,
+        "at_max": 10,
+        "note": "peak to 10 % (row 15)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-112"
     }
   ],
   "jacks": [
@@ -1615,9 +2141,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.30"
-      ]
+        "CM p.6",
+        "CM p.30"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "1 V/oct, sums with VCO 1 FREQ and sequencer 1"
     },
     {
       "id": "in_vco1_sub",
@@ -1628,9 +2160,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.30"
-      ]
+        "CM p.6",
+        "CM p.30"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of both VCO 1 subs, 1.6 steps per volt (row 7)"
     },
     {
       "id": "in_vco1_pwm",
@@ -1641,11 +2179,17 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.18",
-        "p.31"
+        "CM p.6",
+        "CM p.18",
+        "CM p.31"
       ],
-      "normal": "VCO 1 Sub 1 saw (only with VCO 1 WAVE in the middle position)"
+      "normal": "VCO 1 Sub 1 saw (only with VCO 1 WAVE in the middle position)",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "duty 1..99 % of VCO 1 and its subs, square only; normal per rows 3 and 4"
     },
     {
       "id": "out_vca",
@@ -1656,9 +2200,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.31"
-      ]
+        "CM p.6",
+        "CM p.31"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "the voice after VOLUME, 10 V peak to peak"
     },
     {
       "id": "out_vco1",
@@ -1669,9 +2219,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.31"
-      ]
+        "CM p.6",
+        "CM p.31"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "VCO 1 wave, 10 V peak to peak"
     },
     {
       "id": "out_vco1_sub1",
@@ -1682,9 +2238,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.31"
-      ]
+        "CM p.6",
+        "CM p.31"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "sub wave, 10 V peak to peak"
     },
     {
       "id": "out_vco1_sub2",
@@ -1695,9 +2257,15 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.31"
-      ]
+        "CM p.6",
+        "CM p.31"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "sub wave, 10 V peak to peak"
     },
     {
       "id": "in_vca",
@@ -1708,9 +2276,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.32"
-      ]
+        "CM p.6",
+        "CM p.32"
+      ],
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "sums with the VCA EG, 0..8 V = gain 0..1 (row 17)"
     },
     {
       "id": "in_vco2",
@@ -1721,11 +2295,17 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.30",
-        "p.32"
+        "CM p.6",
+        "CM p.30",
+        "CM p.32"
       ],
-      "normal": "in_vco1 (the VCO 1 input also drives VCO 2)"
+      "normal": "in_vco1 (the VCO 1 input also drives VCO 2)",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "1 V/oct, sums with VCO 2 FREQ and sequencer 2"
     },
     {
       "id": "in_vco2_sub",
@@ -1736,9 +2316,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.32"
-      ]
+        "CM p.6",
+        "CM p.32"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of both VCO 2 subs (row 7)"
     },
     {
       "id": "in_vco2_pwm",
@@ -1749,11 +2335,17 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.19",
-        "p.32"
+        "CM p.6",
+        "CM p.19",
+        "CM p.32"
       ],
-      "normal": "VCO 2 Sub 1 saw (only with VCO 2 WAVE in the middle position)"
+      "normal": "VCO 2 Sub 1 saw (only with VCO 2 WAVE in the middle position)",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "duty 1..99 % of VCO 2 and its subs, square only; normal per rows 3 and 4"
     },
     {
       "id": "out_vca_eg",
@@ -1764,9 +2356,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.32"
-      ]
+        "CM p.6",
+        "CM p.32"
+      ],
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "VCA envelope"
     },
     {
       "id": "out_vco2",
@@ -1777,9 +2375,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.33"
-      ]
+        "CM p.6",
+        "CM p.33"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "VCO 2 wave, 10 V peak to peak"
     },
     {
       "id": "out_vco2_sub1",
@@ -1790,9 +2394,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.33"
-      ]
+        "CM p.6",
+        "CM p.33"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "sub wave, 10 V peak to peak"
     },
     {
       "id": "out_vco2_sub2",
@@ -1803,9 +2413,15 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.33"
-      ]
+        "CM p.6",
+        "CM p.33"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "sub wave, 10 V peak to peak"
     },
     {
       "id": "in_cutoff",
@@ -1816,9 +2432,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.33"
-      ]
+        "CM p.6",
+        "CM p.33"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "1 V/oct, ±5 octaves; sums with CUTOFF and the EG"
     },
     {
       "id": "in_play",
@@ -1829,9 +2451,16 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.33"
-      ]
+        "CM p.6",
+        "CM p.33"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "gate": true,
+      "notes": "rising edge plays, falling edge stops; the button overrides"
     },
     {
       "id": "in_reset",
@@ -1842,9 +2471,16 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.34"
-      ]
+        "CM p.6",
+        "CM p.34"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "gate": true,
+      "notes": "rising edge resets; held high = hold"
     },
     {
       "id": "in_trigger",
@@ -1855,9 +2491,16 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.34"
-      ]
+        "CM p.6",
+        "CM p.34"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "gate": true,
+      "notes": "rising edge triggers both EGs (not in attack)"
     },
     {
       "id": "out_vcf_eg",
@@ -1868,9 +2511,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.34"
-      ]
+        "CM p.6",
+        "CM p.34"
+      ],
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "VCF envelope"
     },
     {
       "id": "in_rhythm1",
@@ -1881,9 +2530,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.34"
-      ]
+        "CM p.6",
+        "CM p.34"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of rhythm generator 1, 1.6 steps per volt (row 20)"
     },
     {
       "id": "in_rhythm2",
@@ -1894,9 +2549,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.34"
-      ]
+        "CM p.6",
+        "CM p.34"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of rhythm generator 2, 1.6 steps per volt (row 20)"
     },
     {
       "id": "in_rhythm3",
@@ -1907,9 +2568,15 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.35"
-      ]
+        "CM p.6",
+        "CM p.35"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of rhythm generator 3, 1.6 steps per volt (row 20)"
     },
     {
       "id": "in_rhythm4",
@@ -1920,9 +2587,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.35"
-      ]
+        "CM p.6",
+        "CM p.35"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "integer of rhythm generator 4, 1.6 steps per volt (row 20)"
     },
     {
       "id": "out_seq1",
@@ -1933,9 +2606,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.35"
-      ]
+        "CM p.6",
+        "CM p.35"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "step CV after QUANTIZE and SEQ OCT"
     },
     {
       "id": "out_seq1_clk",
@@ -1946,9 +2625,15 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.35"
-      ]
+        "CM p.6",
+        "CM p.35"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "sequencer 1 clock"
     },
     {
       "id": "out_seq2",
@@ -1959,9 +2644,15 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.35"
-      ]
+        "CM p.6",
+        "CM p.35"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "step CV after QUANTIZE and SEQ OCT"
     },
     {
       "id": "out_seq2_clk",
@@ -1972,9 +2663,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.36"
-      ]
+        "CM p.6",
+        "CM p.36"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "sequencer 2 clock"
     },
     {
       "id": "in_midi",
@@ -1986,9 +2683,15 @@
         1
       ],
       "sources": [
-        "p.6",
-        "p.36"
-      ]
+        "CM p.6",
+        "CM p.36"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "MIDI (Type A adapter); takes no cable here"
     },
     {
       "id": "in_clock",
@@ -1999,11 +2702,18 @@
         2
       ],
       "sources": [
-        "p.6",
-        "p.24",
-        "p.36"
+        "CM p.6",
+        "CM p.24",
+        "CM p.36"
       ],
-      "normal": "internal clock (TEMPO knob); a MIDI clock overrides both"
+      "normal": "internal clock (TEMPO knob); a MIDI clock overrides both",
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "gate": true,
+      "notes": "rising edge = clock pulse; overrides TEMPO"
     },
     {
       "id": "out_clock",
@@ -2014,9 +2724,15 @@
         3
       ],
       "sources": [
-        "p.6",
-        "p.36"
-      ]
+        "CM p.6",
+        "CM p.36"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "the current clock, only while playing"
     },
     {
       "id": "out_trigger",
@@ -2027,9 +2743,15 @@
         4
       ],
       "sources": [
-        "p.6",
-        "p.36"
-      ]
+        "CM p.6",
+        "CM p.36"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "1 ms pulse on each EG trigger (row 24)"
     }
   ]
 }

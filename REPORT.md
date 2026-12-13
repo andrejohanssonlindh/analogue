@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 110 design decisions recorded with alternatives and evidence (section 4).
+- 112 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -206,6 +206,8 @@ measured evidence and the reason for the choice.
 | D-108 | Skillet's circled gate inputs (S4.5, 2026-12-13) |
 | D-109 | Envelope options in a sibling dsp::ad_env (C0.4, 2026-12-13) |
 | D-110 | kit::clockdiv counting and divisor changes (C0.5, 2026-12-13) |
+| D-111 | Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13) |
+| D-112 | Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13) |
 
 ## 5. Open items
 
@@ -227,9 +229,6 @@ measured evidence and the reason for the choice.
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C0.8 Phase C0 verifier sign-off, feature mode (open)
-- C1.1 (model) spec/colander/controls.json to an engine table: value laws from SPEC §1–§2 (and the §5 provisional values), QUANTIZE / SEQ OCT / EG / ASSIGN / rhythm SEQ buttons as stored stepped controls (feature decision: programs keep them), jacks with ranges and normals, "preview" removed; gen_patch writes crates/colander/src/params.rs, the init patch and the web table (open)
-- C1.2 (model) DECISIONS entries for SPEC §5 rows 1–10 and 30 (pitch, subs, PWM, quantizer, tolerances), each with the provisional value and the reason (open)
-- C1.3 (model) DECISIONS entries for SPEC §5 rows 11–29 (mixer, ladder, envelopes, VCA, output, clock, rhythm, triggers, gates, MIDI) (open)
 - C1.4 Phase C1 verifier sign-off, hardware mode (open)
 - C2.1 (model) dsp::saw_vco on dsp::blosc: saw and pulse at ±5 V, PW 1..99 % over −5..+5 V, exact 1 V/oct (open)
 - C2.2 (model) dsp::subdiv: divide-by-N (1..16) of a VCO's phase, phase-locked, band-limited saw and pulse sharing the VCO's PW, new N at the reload (open)

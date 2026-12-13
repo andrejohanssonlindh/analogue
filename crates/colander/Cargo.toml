@@ -1,0 +1,15 @@
+[package]
+name = "colander"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Colander: two VCOs with subharmonic dividers, two 4-step sequencers, four rhythm generators."
+
+[dependencies]
+dsp = { path = "../dsp" }
+kit = { path = "../kit" }
+libm = "0.2"
+
+[lints]
+workspace = true
