@@ -1389,7 +1389,8 @@ export const JACKS: readonly JackDef[] = [
     "pos": [
       7,
       1
-    ]
+    ],
+    "gate": true
   },
   {
     "id": "out_eg",
@@ -1434,7 +1435,8 @@ export const JACKS: readonly JackDef[] = [
     "pos": [
       8,
       2
-    ]
+    ],
+    "gate": true
   },
   {
     "id": "in_reset",
@@ -1443,7 +1445,8 @@ export const JACKS: readonly JackDef[] = [
     "pos": [
       8,
       3
-    ]
+    ],
+    "gate": true
   },
   {
     "id": "in_hold",
@@ -1452,7 +1455,8 @@ export const JACKS: readonly JackDef[] = [
     "pos": [
       8,
       4
-    ]
+    ],
+    "gate": true
   }
 ];
 

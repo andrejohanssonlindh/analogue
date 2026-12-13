@@ -97,6 +97,12 @@
   stroke-linecap: round;
   opacity: 0.85;
 }
+/* S4.5: a gate input's legend is circled, as the original marks them. */
+.pb-name.gate {
+  /* A ring drawn outside the box: it does not move the socket below. */
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px currentColor;
+}
 /* S4.3: the dummy plug's source, after the jacks, and the stub on a plugged input. */
 .pb-dummy {
   flex: 1 0 100%;

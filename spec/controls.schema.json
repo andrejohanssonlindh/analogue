@@ -79,7 +79,8 @@
         "sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "notes": {"type": "string"},
         "pos": {"$ref": "#/$defs/pos"},
-        "cable": {"type": "boolean", "description": "false: takes no cable (the original's MIDI IN), drawn with a light; not in patches (J8)."}
+        "cable": {"type": "boolean", "description": "false: takes no cable (the original's MIDI IN), drawn with a light; not in patches (J8)."},
+        "gate": {"type": "boolean", "description": "A gate input: its legend is drawn circled, as the original marks them (S4.5)."}
       }
     },
     "at": {

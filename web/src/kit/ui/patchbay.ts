@@ -10,6 +10,8 @@
 // An input holds one cable, and a new one replaces it. An output feeds any number of
 // inputs. A patched input breaks its normal (the engine's kit::patchbay).
 //
+// A gate input (`gate`, S4.5) has its legend circled, as the original marks them.
+//
 // A dummy plug (S4.3) is a plug with no cable: it breaks an input's normal, which then
 // reads 0 V. The "Dummy plug" socket below the jacks is a source of them, used like an
 // output (drag, or select it and then an input); a plugged input shows a short stub.
@@ -213,8 +215,9 @@ export class PatchBayView {
     b.setAttribute("aria-pressed", "false");
     if (j.normal) b.title = `Unpatched: ${j.normal}`;
     if (j === DUMMY) b.title = "A plug with no cable: the input it goes in reads 0 V";
+    if (j.gate) b.title = `${b.title ? `${b.title}. ` : ""}Gate input`;
     const name = document.createElement("span");
-    name.className = `pb-name ${j === DUMMY ? "dummy" : j.direction}`; // no output legend
+    name.className = `pb-name ${j === DUMMY ? "dummy" : j.direction}${j.gate ? " gate" : ""}`; // no output legend
     name.textContent = j.label;
     name.setAttribute("aria-hidden", "true");
     if (j.pos) cell.append(name, b); // legend above the socket, as printed

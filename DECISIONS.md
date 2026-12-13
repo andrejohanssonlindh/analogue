@@ -113,6 +113,7 @@ and golden-file regenerations need an entry here first.
 - D-105 Dummy plug as a virtual output one past the last (S4.3, 2026-12-13)
 - D-106 Skillet HP feedback recipe not met; the other manual recipes measured (S4.4, 2026-12-13)
 - D-107 Skillet page: the engine computes the lights; computer keys press the panel's keys (S5.1, 2026-12-13)
+- D-108 Skillet's circled gate inputs (S4.5, 2026-12-13)
 
 ---
 
@@ -2335,3 +2336,8 @@ Choice and reason: keep the filter. The 24 dB/oct HP [SM p.71], the ±5 V VCF ou
 Options considered: lights computed in the page from raw indicators (step, mode, cursor, flags) or in the engine (crate::leds) as the kit's LED bits; computer keys as notes (the kit's ComputerKeyboard) or as the panel's 13 keys and arrows.
 Evidence: crates/skillet/tests/leds.rs (4 tests: octave in red, record/edit page green and flags, gate/ratchet bars for 1 s, chase and tempo light red/green/yellow, STEP mode's lit steps); web/tests/skillet-page.spec.ts (4 tests: lights placed, SHIFT + REC then keys record with the step lights following, MIDI clock moves them and the tempo light turns green, program change 3 loads pattern 3). Building the page found an engine bug: a host restoring CLOCK DIVISION or SWING INTERVAL marked the arrows as a combination, so the first lone arrow after Start audio did nothing (kb_mode restoring_the_division_knobs_does_not_eat_the_next_arrow).
 Choice and reason: the engine owns the lights, since they follow editor and sequencer state the page cannot see, as three LED-bits indicators plus step and running. Computer keys press the panel's keys, because on the original the 13 keys are also the step and page buttons; playing notes and recording then work the same from the panel, the computer and MIDI. Details the manual leaves open are SPEC §5 row 47 (UNVERIFIED). The playable rack module needs per-instance instrument definitions in the kit (one global today): task S5.1a.
+
+## D-108 Skillet's circled gate inputs (S4.5, 2026-12-13)
+Options considered: circle every input that takes a clock or gate (GATE, TEMPO, RUN/STOP, RESET, HOLD), or only those SPEC §2 describes as gate inputs. [SM p.47] says only "patch points with circles around them are Gate inputs".
+Evidence: SPEC §2's jack table: GATE 0..+5 V, RUN/STOP, RESET and HOLD "gate, min about +3.2 V"; TEMPO −5..+5 V CV in its first mode. web/tests/skillet-bay.spec.ts (8 tests in Chromium and WebKit).
+Choice and reason: GATE, RUN/STOP, RESET and HOLD get the controls.json jack flag `gate` (kit schema, gen_patch, JackDef), drawn as a ring with box-shadow so the grid does not move. TEMPO stays uncircled: it is a CV input in one of its four modes.

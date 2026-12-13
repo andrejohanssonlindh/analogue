@@ -94,6 +94,8 @@ export interface JackDef {
   pos?: [number, number];
   /** false: a jack that takes no cable (the original's MIDI IN), drawn with a light (J8). */
   cable?: boolean;
+  /** A gate input: its legend is drawn circled, as the original marks them (S4.5). */
+  gate?: boolean;
 }
 
 export interface SectionDef {
