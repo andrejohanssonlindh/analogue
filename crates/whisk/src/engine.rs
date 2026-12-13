@@ -308,7 +308,10 @@ pub struct Engine {
     bit_flip_in: [Gate; 2],
     /// Buttons pressed by `set` since the last frame: a press and its release within
     /// one block still last one frame (D-139).
-    tapped: Buttons,
+    /// Presses seen in `set` and not yet given a frame, per button (BUTTON_IDS order), and
+    /// each button's state at the last frame (D-139, W5.5c).
+    taps: [u8; 9],
+    last_down: [bool; 9],
     reset_in: Gate,
     midi: MidiClock,
     /// MIDI is the master clock; frames since the last MIDI message; a MIDI step due.
@@ -393,7 +396,8 @@ impl Engine {
             reset_recalls: false,
             midi_division: map::MIDI_DEFAULT_DIVISION,
             bit_flip_in: [Gate::default(); 2],
-            tapped: Buttons::default(),
+            taps: [0; 9],
+            last_down: [false; 9],
             reset_in: Gate::default(),
             midi: MidiClock::new(),
             midi_master: false,
@@ -521,6 +525,7 @@ impl Engine {
 
     /// Sets a control by id.
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let was_down = to_array(buttons(&self.live));
         let r = params::set(&mut self.patch, &mut self.live, id, v);
         if r == SetResult::Patch {
             self.apply_patch();
@@ -555,7 +560,15 @@ impl Engine {
             _ => {}
         }
         if v >= 0.5 {
-            self.tapped = self.tapped.or(buttons(&self.live));
+            // Count a press of this button (only this one), so a short click within one
+            // block, or two, still reaches the panel as presses (D-139, W5.5c).
+            if let Some(k) = BUTTON_IDS
+                .iter()
+                .position(|&b| b == id)
+                .filter(|&k| !was_down[k])
+            {
+                self.taps[k] = self.taps[k].saturating_add(1).min(8);
+            }
             // TRIGGER: the next frame fires even if the release came in the same block.
             if id == "trigger" && !self.button {
                 self.pending = true;
@@ -682,8 +695,19 @@ impl Engine {
     #[inline]
     fn panel(&mut self) {
         let l = self.live;
-        let now = buttons(&l).or(self.tapped);
-        self.tapped = Buttons::default();
+        // A counted press gives the button one frame down, after a frame up if it was
+        // down at the last frame; with none counted, the button reads its live state.
+        let mut down = to_array(buttons(&l));
+        for k in 0..9 {
+            if self.taps[k] > 0 {
+                down[k] = !self.last_down[k];
+                if down[k] {
+                    self.taps[k] -= 1;
+                }
+            }
+        }
+        self.last_down = down;
+        let now = from_array(down);
         let mut panel = self.panel;
         let held = panel.update(now, |a| self.act(a));
         self.panel = panel;
@@ -1211,6 +1235,44 @@ fn pulse_v(high: bool) -> f32 {
 }
 
 /// The panel buttons' states in the live controls.
+/// The panel's buttons by control id, in `to_array` order.
+const BUTTON_IDS: [&str; 9] = [
+    "length_1",
+    "length_2",
+    "bit_shift_1",
+    "bit_shift_2",
+    "bit_flip_1",
+    "bit_flip_2",
+    "reset",
+    "advance",
+    "buffer",
+];
+
+fn to_array(b: Buttons) -> [bool; 9] {
+    [
+        b.length[0],
+        b.length[1],
+        b.bit_shift[0],
+        b.bit_shift[1],
+        b.bit_flip[0],
+        b.bit_flip[1],
+        b.reset,
+        b.advance,
+        b.buffer,
+    ]
+}
+
+fn from_array(d: [bool; 9]) -> Buttons {
+    Buttons {
+        length: [d[0], d[1]],
+        bit_shift: [d[2], d[3]],
+        bit_flip: [d[4], d[5]],
+        reset: d[6],
+        advance: d[7],
+        buffer: d[8],
+    }
+}
+
 fn buttons(l: &Live) -> Buttons {
     let on = |v: f32| v >= 0.5;
     Buttons {

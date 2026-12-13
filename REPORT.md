@@ -255,9 +255,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- W5.5a (feature) Verifier W5 follow-ups on the page: the data poll (web/src/instruments/whisk/main.ts and rack/whisk.ts pollData) copies `active` before its awaits, so a program loaded during a poll can be overwritten with the pre-load blocks and marked edited (a Save in that 500 ms window stores the old sequencer state) (open)
-- W5.5b (feature) Browser test that Whisk's settings reach the running engine: CV polarity, RESET IN mode and the seed, as colander-seed.spec does (open)
-- W5.5c (feature) The press latch (D-139) ORs held buttons in on any `set` ≥ 0.5, knobs included, and a double tap inside one block counts once: latch only on button ids, and count presses (open)
 
 ## 6. Known differences from the hardware
 

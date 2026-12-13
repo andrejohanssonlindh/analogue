@@ -7,7 +7,7 @@
 // of their own (W5.2, D-140); RUN and the strip's selectors follow the engine. Built from
 // the kit like Colander's page.
 
-import { BITS, follow, INDICATOR, WHISK } from "./instrument"; // registers the instrument: first
+import { BITS, EngineData, INDICATOR, Follower, WHISK } from "./instrument"; // registers the instrument: first
 import { AudioRuntime, type RuntimeState } from "../../kit/audio/runtime";
 import { ensureIsolation } from "../../kit/app/coi";
 import { ComputerKeyboard } from "../../kit/input/keyboard";
@@ -15,7 +15,6 @@ import { loadKeyMap } from "../../kit/input/keymap";
 import { MidiInput } from "../../kit/input/midi";
 import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
-import { defaultData, type Data } from "../../kit/programs/patch";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
 import { seedValue } from "../../kit/ui/seed";
@@ -93,7 +92,7 @@ const runtime: AudioRuntime<Settings> = new AudioRuntime<Settings>({
   },
   onIndicators: (v) => {
     showLights(v[INDICATOR.seq1Lights], v[INDICATOR.seq2Lights]);
-    follow(v, panel);
+    follower.update(v);
     headReadout.dataset.transpose = String(Math.round(v[INDICATOR.transpose] * 1200) / 100);
     headReadout.dataset.running = String(v[INDICATOR.running]);
   },
@@ -133,36 +132,16 @@ midiStatus.textContent = "MIDI: not started";
 // The sequencer state and the buffer (data blocks 0 and 1, D-134): part of programs.
 // The engine changes them as it plays and as the bit buttons are pressed; the page reads
 // them back twice a second so programs see the change and save it.
-const BLOCKS = (WHISK.data ?? []).map((block, k) => ({ block, k }));
-let active: Data = defaultData(WHISK);
-const round = (xs: number[]) => xs.map((x) => Math.round(x * 1e4) / 1e4);
+const engineData = new EngineData();
 async function pollData(): Promise<void> {
   const s = runtime.synth;
-  if (!s) return;
-  let changed = false;
-  const next: Data = { ...active };
-  for (const { block, k } of BLOCKS) {
-    const now = round(await s.getData(k));
-    const was = active[block.id];
-    if (!was || now.length !== was.length || now.some((x, i) => Math.abs(x - was[i]) > 1e-4)) {
-      next[block.id] = now;
-      changed = true;
-    }
-  }
-  if (changed) {
-    active = next;
-    programs?.changed();
-  }
-}
-async function sendData(data: Data): Promise<void> {
-  const s = runtime.synth;
-  if (!s) return;
-  for (const { block, k } of BLOCKS) if (data[block.id]) await s.setData(k, data[block.id]);
+  if (s && (await engineData.poll(s))) programs?.changed();
 }
 
 let programs: ProgramsView | undefined;
-const panel = new Panel({
+const panel: Panel = new Panel({
   onChange: (id, v) => {
+    follower.touch(id);
     router.control(id, v);
     programs?.changed();
   },
@@ -170,6 +149,7 @@ const panel = new Panel({
   look: "scale",
   values: runtime.settings.showValues,
 });
+const follower = new Follower(panel);
 for (const [k, row] of lights.entries()) panel.root.querySelector<HTMLElement>(`[data-control="corrupt_${k + 1}"]`)?.after(row.root);
 showLights(0, 0);
 
@@ -187,17 +167,16 @@ programs = new ProgramsView(
   new ProgramStore(),
   panel,
   (params, cables, data) => {
-    active = data;
     const s = runtime.synth;
-    if (!s) return;
+    if (!s) return engineData.set(data);
     const values = new Float32Array(s.patchCount);
     s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
     void s.loadPatch(values);
     s.setCables(cables);
-    void sendData(data);
+    void engineData.send(s, data);
   },
   bay,
-  { dropdown: true, data: { get: () => active, set: (d) => (active = d) } },
+  { dropdown: true, data: { get: () => engineData.get(), set: (d) => engineData.set(d) } },
 );
 
 let polling = 0;
@@ -206,7 +185,7 @@ start.addEventListener("click", async () => {
   router.attach(runtime.synth);
   for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
   runtime.synth?.setCables(bay.get());
-  await sendData(active);
+  if (runtime.synth) await engineData.send(runtime.synth, engineData.get());
   if (!polling) polling = window.setInterval(() => void pollData(), 500);
   const m = await midi.start();
   midiStatus.textContent = !m.supported

@@ -410,3 +410,43 @@ fn every_control_at_its_default_leaves_the_power_on_state() {
     frame(&mut e);
     assert_eq!(state(&e), before);
 }
+
+#[test]
+fn a_knob_moved_while_a_button_is_held_does_not_hold_it_longer() {
+    // W5.5c: the press latch takes only the pressed button. BIT SHIFT 1 held, FOLD
+    // turned, BIT SHIFT 1 released, all in one block: the release rotates at the next
+    // frame, not one frame later.
+    let mut e = engine();
+    e.sequencers_mut().rows[0].set_bit(0, true);
+    e.set("bit_shift_1", 1.0);
+    frame(&mut e);
+    e.set("fold", 3.0);
+    e.set("bit_shift_1", 0.0);
+    frame(&mut e);
+    assert!(e.sequencers().rows[0].bit(1), "rotated at the first frame");
+}
+
+#[test]
+fn two_taps_inside_one_block_are_two_presses() {
+    // W5.5c: ADVANCE pressed and released twice before a frame: two steps.
+    let mut e = engine();
+    for _ in 0..2 {
+        e.set("advance", 1.0);
+        e.set("advance", 0.0);
+    }
+    for _ in 0..4 {
+        frame(&mut e);
+    }
+    assert_eq!(e.sequencers().rows[0].play_head(), 2);
+    // A press that arrives while the button was held at the last frame (release and
+    // press in one block) is a press too.
+    let mut e = engine();
+    e.set("advance", 1.0);
+    frame(&mut e);
+    e.set("advance", 0.0);
+    e.set("advance", 1.0);
+    for _ in 0..3 {
+        frame(&mut e);
+    }
+    assert_eq!(e.sequencers().rows[0].play_head(), 2);
+}

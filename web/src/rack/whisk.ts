@@ -5,20 +5,17 @@
 // trigger the envelopes while stopped and transpose the quantizer while running; the bay's
 // MIDI IN light shows the MIDI data the slot receives.
 
-import { follow, INDICATOR, WHISK } from "../instruments/whisk/instrument";
+import { EngineData, INDICATOR, Follower, WHISK } from "../instruments/whisk/instrument";
 import { bitLights } from "../instruments/whisk/lights";
 import type { EngineHost } from "../kit/audio/host";
 import type { Synth } from "../kit/audio/synth";
 import { NoteRouter } from "../kit/input/notes";
-import { defaultData, type Data } from "../kit/programs/patch";
 import { ProgramStore } from "../kit/programs/store";
 import { Panel } from "../kit/ui/panel";
 import { PatchBayView } from "../kit/ui/patchbay";
 import { ProgramsView } from "../kit/ui/programs";
 import type { BayHooks, SlotModule } from "./slot";
 
-const BLOCKS = (WHISK.data ?? []).map((block, k) => ({ block, k }));
-const round = (xs: number[]) => xs.map((x) => Math.round(x * 1e4) / 1e4);
 
 export class WhiskModule implements SlotModule {
   readonly id = "whisk";
@@ -30,7 +27,8 @@ export class WhiskModule implements SlotModule {
   synth?: Synth;
   readonly router = new NoteRouter();
   private readonly lights = [bitLights(1), bitLights(2)];
-  private active: Data = defaultData(WHISK);
+  private readonly engineData = new EngineData();
+  private readonly follower: Follower;
   private poll = 0;
 
   constructor(
@@ -43,11 +41,13 @@ export class WhiskModule implements SlotModule {
       look: "scale",
       values: false,
       onChange: (id, v) => {
+        this.follower.touch(id);
         this.synth?.set(id, v);
         programs?.changed();
       },
       onAction: (id) => this.synth?.action(id),
     });
+    this.follower = new Follower(this.panel);
     for (const [k, row] of this.lights.entries()) {
       this.panel.root.querySelector<HTMLElement>(`[data-control="corrupt_${k + 1}"]`)?.after(row.root);
       row.show(0);
@@ -65,21 +65,20 @@ export class WhiskModule implements SlotModule {
       new ProgramStore(localStorage, WHISK),
       this.panel,
       (params, cables, data) => {
-        this.active = data;
         const s = this.synth;
-        if (!s) return;
+        if (!s) return this.engineData.set(data);
         const values = new Float32Array(s.patchCount);
         s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
         void s.loadPatch(values);
         s.setCables(cables);
         hooks.ownCables(cables);
-        void this.sendData(data);
+        void this.engineData.send(s, data);
       },
       this.bay,
       {
         dropdown: true,
         idSuffix: `-slot${slot + 1}`,
-        data: { get: () => this.active, set: (d) => (this.active = d) },
+        data: { get: () => this.engineData.get(), set: (d) => this.engineData.set(d) },
       },
     );
   }
@@ -88,30 +87,10 @@ export class WhiskModule implements SlotModule {
     return [this.programs.root];
   }
 
-  private async sendData(data: Data): Promise<void> {
-    const s = this.synth;
-    if (!s) return;
-    for (const { block, k } of BLOCKS) if (data[block.id]) await s.setData(k, data[block.id]);
-  }
-
   /** Reads the sequencer state and buffer back, so programs see them change. */
   private async pollData(): Promise<void> {
     const s = this.synth;
-    if (!s) return;
-    let changed = false;
-    const next: Data = { ...this.active };
-    for (const { block, k } of BLOCKS) {
-      const now = round(await s.getData(k));
-      const was = this.active[block.id];
-      if (!was || now.length !== was.length || now.some((x, i) => Math.abs(x - was[i]) > 1e-4)) {
-        next[block.id] = now;
-        changed = true;
-      }
-    }
-    if (changed) {
-      this.active = next;
-      this.programs.changed();
-    }
+    if (s && (await this.engineData.poll(s))) this.programs.changed();
   }
 
   async attach(host: EngineHost, out: AudioNode): Promise<void> {
@@ -124,11 +103,11 @@ export class WhiskModule implements SlotModule {
     s.onIndicators = (v) => {
       this.lights[0].show(v[INDICATOR.seq1Lights]);
       this.lights[1].show(v[INDICATOR.seq2Lights]);
-      follow(v, this.panel);
+      this.follower.update(v);
     };
     this.synth = s;
     this.router.attach(s);
-    await this.sendData(this.active);
+    await this.engineData.send(s, this.engineData.get());
     this.poll = window.setInterval(() => void this.pollData(), 500);
   }
 

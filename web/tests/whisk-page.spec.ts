@@ -217,3 +217,82 @@ test("MIDI notes on the set channel transpose and (stopped) trigger; another cha
   expect(await peak()).toBeLessThan(0.001);
   expect(await r.getAttribute("data-transpose")).toBe("2");
 });
+
+// W5.5a: a read of the engine's data that overlaps a program load is dropped.
+test("a program loaded while a slow data read is in flight keeps its state and is not edited", async ({ page }) => {
+  await start(page);
+  // Each read takes the engine's blocks now and answers 400 ms later, so reads overlap
+  // every load (the page polls every 500 ms).
+  await page.evaluate(() => {
+    const s = (window as unknown as W).whiskRuntime.synth;
+    const get = s.getData.bind(s);
+    s.getData = async (k: number) => {
+      const r = await get(k);
+      await new Promise((ok) => setTimeout(ok, 400));
+      return r;
+    };
+  });
+  await page.locator('[data-control="bit_flip_1"]').click();
+  await expect(page.locator("#program-edited")).toBeVisible();
+  await openPrograms(page);
+  await page.locator(".prog-list").getByText("First Steps", { exact: true }).click();
+  await expect(page.locator("#program-name")).toHaveText("First Steps");
+  // Watch the edited mark for two seconds: it never shows.
+  const shown = await page.evaluate(
+    () =>
+      new Promise<boolean>((done) => {
+        const mark = document.querySelector<HTMLElement>("#program-edited")!;
+        let seen = false;
+        const t = setInterval(() => (seen ||= mark.checkVisibility()), 20);
+        setTimeout(() => (clearInterval(t), done(seen)), 2000);
+      }),
+  );
+  expect(shown).toBe(false);
+});
+
+test("RUN does not flick back after a click while the engine catches up", async ({ page }) => {
+  await start(page);
+  const run = page.locator('[data-control="run"]');
+  for (const want of [true, false, true]) {
+    await run.click();
+    const flicked = await page.evaluate(
+      (w) =>
+        new Promise<boolean>((done) => {
+          const p = (window as unknown as { whiskPanel: { get(id: string): unknown } }).whiskPanel;
+          let bad = false;
+          const t = setInterval(() => (bad ||= p.get("run") !== w), 5);
+          setTimeout(() => (clearInterval(t), done(bad)), 600);
+        }),
+      want,
+    );
+    expect(flicked).toBe(false);
+  }
+});
+
+// W5.5b: the settings reach the running engine (read back through the debug hook).
+type Dbg = { whiskRuntime: { synth: { debug(): Promise<{ settings: Record<string, unknown>; seed: string }> } } };
+const engine = (page: Page) => page.evaluate(async () => await (window as unknown as Dbg).whiskRuntime.synth.debug());
+
+test("CV polarity, RESET IN recall, the MIDI channel and the seed reach the engine", async ({ page }) => {
+  await start(page);
+  expect((await engine(page)).settings).toMatchObject({ midiChannel: 0, cvUnipolar: false, resetRecall: false });
+  await page.getByRole("button", { name: "Settings" }).click();
+  const sheet = page.getByRole("dialog", { name: "Settings" });
+  await sheet.getByLabel("MIDI channel").selectOption("5");
+  await sheet.getByLabel(/SEQ CV outputs 0 to \+5 V/).check();
+  await sheet.getByLabel(/RESET IN recalls the buffer/).check();
+  await expect
+    .poll(async () => (await engine(page)).settings)
+    .toMatchObject({ midiChannel: 5, cvUnipolar: true, resetRecall: true });
+  // The seed reaches the engine when it is created (after a reload).
+  const field = sheet.getByRole("textbox", { name: /Random seed/ });
+  await field.fill("c0ffee");
+  await field.press("Tab");
+  await page.evaluate(() => sessionStorage.setItem("kept", "1"));
+  await page.reload();
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running", { timeout: 15_000 });
+  const after = await engine(page);
+  expect(after.seed).toBe("c0ffee");
+  expect(after.settings).toMatchObject({ midiChannel: 5, cvUnipolar: true, resetRecall: true });
+});
