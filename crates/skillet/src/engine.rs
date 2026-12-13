@@ -217,6 +217,10 @@ pub struct Engine {
     glide_cc: Option<f32>,
     portamento: bool,
     assign_mode: u8,
+    /// Setup pages 5, 8.3 and 8.4, for the ASSIGN output (S4.2) [SM p.60–61].
+    clock_out_ppqn: u8,
+    clock_out_swing: bool,
+    accent_cv_only: bool,
     midi_cv: MidiCv,
     midi_led: u32,
 }
@@ -276,7 +280,7 @@ impl Engine {
             fs_os,
             patch,
             live: Live::default(),
-            midi_channel: 0.0,
+            midi_channel: 1.0,
             targets,
             smooth: targets.arr(),
             smooth_a: 1.0 - libm::expf(-1.0 / (SMOOTH_S * fs_os)),
@@ -336,7 +340,10 @@ impl Engine {
             sustained: 0,
             glide_cc: None,
             portamento: true,
-            assign_mode: 0,
+            assign_mode: 1,
+            clock_out_ppqn: 4,
+            clock_out_swing: true,
+            accent_cv_only: false,
             midi_cv: MidiCv::INIT,
             midi_led: 0,
         };
@@ -1313,8 +1320,10 @@ impl kit::Instrument for Engine {
     /// on/off, default on); the TEMPO jack's mode (0 CV, 1 Single Clock Advance (default),
     /// 2 Analog Clock, 3 Step Address), clock input PPQN (1–14, 24, 48; default 4) and
     /// 0..+5 V range (default off); delay pattern change and load saved timing (page 8,
-    /// default on); save mode (page 6: 0 manual (default), 1 auto, 2 write protect)
-    /// [SM p.38][SM p.56][SM p.60–62].
+    /// default on); save mode (page 6: 0 manual (default), 1 auto, 2 write protect); the
+    /// ASSIGN source (page 1: 0..15 in the manual's order, default 1, the sequencer
+    /// clock), clock output PPQN (page 5, as page 4), clock output swing (8.3, default
+    /// on) and accent out CV only (8.4, default off) [SM p.38][SM p.56][SM p.59–62].
     const SETTINGS: &'static [&'static str] = &[
         "midi_channel",
         "follow_midi_clock",
@@ -1325,6 +1334,10 @@ impl kit::Instrument for Engine {
         "delay_pattern_change",
         "load_saved_timing",
         "save_mode",
+        "assign_source",
+        "clock_out_ppqn",
+        "clock_out_swing",
+        "accent_out_cv_only",
     ];
     /// `gate` (0/1), `kb_v` (the KB output), `eg_v` (the EG output) and `editing` (1 while
     /// a step is edited: TEMPO and GLIDE set its gate and glide, S3.8) and `midi` (the MIDI
@@ -1450,6 +1463,18 @@ impl kit::Instrument for Engine {
         if let Some(c) = ok(7) {
             self.load_timing = c >= 0.5;
         }
+        if let Some(c) = ok(9) {
+            self.assign_mode = libm::roundf(c.clamp(0.0, 15.0)) as u8;
+        }
+        if let Some(c) = ok(10) {
+            self.clock_out_ppqn = snap_ppqn(c);
+        }
+        if let Some(c) = ok(11) {
+            self.clock_out_swing = c >= 0.5;
+        }
+        if let Some(c) = ok(12) {
+            self.accent_cv_only = c >= 0.5;
+        }
         if let Some(c) = ok(8) {
             self.save_mode = match libm::roundf(c.clamp(0.0, 2.0)) as u8 {
                 0 => SaveMode::Manual,
@@ -1470,6 +1495,10 @@ impl kit::Instrument for Engine {
             6 => f32::from(u8::from(self.delay_change)),
             7 => f32::from(u8::from(self.load_timing)),
             8 => self.save_mode as u8 as f32,
+            9 => f32::from(self.assign_mode),
+            10 => f32::from(self.clock_out_ppqn),
+            11 => f32::from(u8::from(self.clock_out_swing)),
+            12 => f32::from(u8::from(self.accent_cv_only)),
             _ => f32::NAN,
         }
     }
@@ -1477,16 +1506,22 @@ impl kit::Instrument for Engine {
     fn setting_range(k: usize) -> Option<(f32, f32)> {
         match k {
             0 => Some((0.0, 16.0)),
-            1 | 2 | 5 | 6 | 7 => Some((0.0, 1.0)),
+            1 | 2 | 5 | 6 | 7 | 11 | 12 => Some((0.0, 1.0)),
             3 => Some((0.0, 3.0)),
-            4 => Some((1.0, 48.0)),
+            4 | 10 => Some((1.0, 48.0)),
             8 => Some((0.0, 2.0)),
+            9 => Some((0.0, 15.0)),
             _ => None,
         }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k < 9).then_some(1.0)
+        (k < Self::SETTINGS.len()).then_some(1.0)
+    }
+
+    /// The PPQN pages list 1–14, 24 and 48 [SM p.59–60].
+    fn setting_ok(k: usize, x: f32) -> bool {
+        !matches!(k, 4 | 10) || snap_ppqn(x) as f32 == x
     }
 
     fn midi_realtime(&mut self, status: u8) {

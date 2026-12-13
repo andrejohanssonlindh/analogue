@@ -130,7 +130,7 @@ Each step is small. The order keeps something playable from step 4 on.
 2. **Register.** Add a `layout("<id>", "<Name>")` line to `INSTRUMENTS` in `tools/instruments.py`. That gives the standard paths: `spec/<id>/`, `crates/<id>/`, `crates/<id>-wasm/`, `web/src/instruments/<id>/` and `web/public/wasm/<id>.wasm`.
 3. **Engine crate.** Add `crates/<id>/`, which depends on `dsp` and `kit`.
    - Run `py -3 tools/gen_patch.py --instrument <id>`. It writes `src/params.rs`, the init patch and the web control table.
-   - Implement `kit::Instrument`: `ID`, `PATCH = &params::PATCH_CONTROLS`, `SETTINGS`, and optionally `with_settings`, `setting_range`, `setting_step`, `SETTLE_S` and `DEFAULT_SEED`.
+   - Implement `kit::Instrument`: `ID`, `PATCH = &params::PATCH_CONTROLS`, `SETTINGS`, and optionally `with_settings`, `setting_range`, `setting_step`, `setting_ok` (a list of values with gaps, such as 1–14, 24, 48; render refuses the others), `SETTLE_S` and `DEFAULT_SEED`.
    - Add the engine to `INSTRUMENTS` in `crates/render/src/main.rs`. The render CLI and fuzz then work with `--instrument <id>`.
 4. **WASM crate.** Add `crates/<id>-wasm/` with `kit::export_wasm!(<id>::Engine);`. `crates/wasm/` is the template, with its five ABI tests.
    - `py -3 tools/build_wasm.py` builds every instrument's module to `web/public/wasm/<id>.wasm`.

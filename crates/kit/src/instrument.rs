@@ -125,6 +125,11 @@ pub trait Instrument: Sized {
     fn setting_step(_k: usize) -> Option<f32> {
         None
     }
+    /// Whether `x` (in range and on the steps) is one of setting `k`'s values, for a
+    /// setting whose values are a list with gaps (tools reject the others); default all.
+    fn setting_ok(_k: usize, _x: f32) -> bool {
+        true
+    }
     /// Delay from an event to its effect at the output (oversampling filters), seconds;
     /// `None` if the engine does not state it. Measurement tools align to it.
     fn latency_s(&self) -> Option<f64> {

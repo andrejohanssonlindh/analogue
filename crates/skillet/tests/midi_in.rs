@@ -103,7 +103,11 @@ fn program_changes_select_patterns_and_assign_modes() {
     assert_eq!(e.memory().location(), 63);
     e.midi_message(0xC0, 66, 0); // program 67: nothing
     assert_eq!(e.memory().location(), 63);
-    assert_eq!(e.assign_mode(), 0, "default: the sequencer clock");
+    assert_eq!(
+        e.assign_mode(),
+        1,
+        "default: the sequencer clock, the second mode"
+    );
     e.midi_message(0xC0, 70, 0); // program 71: the first ASSIGN mode
     assert_eq!(e.assign_mode(), 0);
     e.midi_message(0xC0, 85, 0); // program 86: the 16th

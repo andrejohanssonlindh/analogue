@@ -617,3 +617,68 @@ fn renders_a_skillet_note_and_a_bend() {
         "bend: {before} -> {after} crossings/s"
     );
 }
+
+/// S3.10: Skillet's setup settings by name, each at a value other than its default;
+/// out of range, off the steps, and a PPQN the setup page does not list are refused.
+#[test]
+fn skillet_setup_settings_are_strict() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/skillet/init_patch.json"
+    );
+    let ev = r#"{ "duration_s": 0.05, "events": [ { "t": 0.0, "type": "note_on", "note": 60 } ] }"#;
+    let events = write("skillet.settings.events.json", ev);
+    let go = |name: &str, flags: &[&str]| -> Result<(), String> {
+        let out = scratch(&format!("skillet.settings.{name}.wav"));
+        let mut args: Vec<&std::ffi::OsStr> = vec![
+            "--instrument".as_ref(),
+            "skillet".as_ref(),
+            "--patch".as_ref(),
+            init.as_ref(),
+            "--events".as_ref(),
+            events.as_os_str(),
+            "--out".as_ref(),
+            out.as_os_str(),
+            "--settle-s".as_ref(),
+            "0".as_ref(),
+        ];
+        args.extend(flags.iter().map(|f| -> &std::ffi::OsStr { f.as_ref() }));
+        let o = run(&args);
+        if o.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&o.stderr).into_owned())
+        }
+    };
+    let good = [
+        "midi_channel=16",
+        "follow_midi_clock=0",
+        "follow_midi_start_stop=0",
+        "tempo_jack_mode=3",
+        "clock_in_ppqn=24",
+        "tempo_jack_unipolar=1",
+        "delay_pattern_change=0",
+        "load_saved_timing=0",
+        "save_mode=2",
+        "assign_source=15",
+        "clock_out_ppqn=48",
+        "clock_out_swing=0",
+        "accent_out_cv_only=1",
+    ];
+    for (i, g) in good.iter().enumerate() {
+        go(&format!("ok{i}"), &["--setting", g]).unwrap_or_else(|e| panic!("{g}: {e}"));
+    }
+    for (i, (bad, why)) in [
+        ("assign_source=16", "out of range"),
+        ("save_mode=3", "out of range"),
+        ("tempo_jack_mode=1.5", "not one of the steps"),
+        ("clock_in_ppqn=20", "not one of the values"),
+        ("clock_out_ppqn=15", "not one of the values"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let e = go(&format!("bad{i}"), &["--setting", bad]).unwrap_err();
+        assert!(e.contains(why) && e.contains(bad), "{bad}: {e}");
+    }
+}

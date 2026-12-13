@@ -392,6 +392,9 @@ fn settings<I: Instrument>(args: &Args) -> Result<Vec<f32>, String> {
                 ));
             }
         }
+        if !I::setting_ok(k, *x) {
+            return Err(format!("{what} is not one of the values {name} takes"));
+        }
         v[k] = *x;
     }
     Ok(v)

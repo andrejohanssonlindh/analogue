@@ -106,6 +106,7 @@ and golden-file regenerations need an entry here first.
 - D-098 Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13)
 - D-099 Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13)
 - D-100 Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13)
+- D-101 Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13)
 
 ---
 
@@ -2293,3 +2294,8 @@ Choice and reason: (1) on release, so a save never stops the sequencer or starts
 Options considered: CC 65 as a glide on/off or ignored; panel keys setting accents like MIDI velocity or not.
 Evidence: [SM p.57] lists CC 65 "Portamento On/Off" without its effect, velocity ≥ 96 sets the edited step's accent, programs 1–64 and 71–86. crates/skillet/tests/midi_in.rs: notes 0/60/120/121 give −5/0/+5/note 109's volts; transpose while running; record and step edit take note and accent (96 on, 95 off); programs 3, 64, 71, 86 and the ones between ignored; a delayed change while running; CC 64 holds and releases; CC 5 glides until GLIDE moves; CC 65 off/on; the ASSIGN values; the LED.
 Choice and reason: CC 65 switches the glide off for everything the glide circuit does, as a portamento switch would. Panel keys carry no velocity, so they leave accents to the ACCENT button; host notes cannot be told from MIDI, so they count as MIDI. SPEC §5 row 43.
+
+## D-101 Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13)
+Options considered: PPQN as an index 0..15 or as the pulse count with a list check; MIDI channel default omni (as Kettle) or 1.
+Evidence: crates/skillet/tests/settings.rs (names, SPEC §2.5 defaults, round trip of every value, the 16 PPQN values), crates/render/tests/cli.rs skillet_setup_settings_are_strict, web/tests/skillet-settings.spec.ts.
+Choice and reason: 13 settings in the setup pages' order after the earlier eight; PPQN as the pulse count (readable in patches and on the command line) with a kit `setting_ok` hook so render refuses 20 or 15; channel 1 as the manual says, with 0 kept for omni; ASSIGN 0..15 in the page-1 order, so 1 (sequencer clock) is the default.

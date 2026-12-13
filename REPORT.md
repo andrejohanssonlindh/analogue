@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 100 design decisions recorded with alternatives and evidence (section 4).
+- 101 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -196,6 +196,7 @@ measured evidence and the reason for the choice.
 | D-098 | Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13) |
 | D-099 | Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13) |
 | D-100 | Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13) |
+| D-101 | Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13) |
 
 ## 5. Open items
 
@@ -209,7 +210,6 @@ measured evidence and the reason for the choice.
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S2.9 (model) VCF output level: the input-tapped HP reaches 10.7 V at r 0 and 13.9 V at r 10 at the VCF jack (LP ≤ 4.4 V), above SPEC §1.5's "about ±5 V" [SM p.49]; decide (DECISIONS) whether the VCF output stage saturates near the manual's level, which may let D-091's 0.06 FS/V move back toward 0.1, or keeps the level and records the deviation in SPEC; make the headroom tests assert the level before the output limiter (the `p <= 1.0` checks cannot fail) (S2.8 non-blocking 2, 3) (open)
 - S2.10 (model) Engine-level EG tests: SUSTAIN ON legato without retrigger and OFF retrigger through notes and the GATE jack; accent raises a rendered peak by the decided amount (S2.8 non-blocking 4, 5) (open)
-- S3.10 (feature) Setup as settings: ASSIGN source, MIDI channel, TEMPO jack mode, clock in/out PPQN, save mode and the seven on/off options with the manual's defaults [SM p.62]; settings sheet form; within MAX_SETTINGS (open)
 - S3.11 Phase S3 verifier sign-off (hardware mode for S3.1, S3.3–S3.9; feature mode for S3.2, S3.10) (open)
 - S4.1 (model) 18 × 14 jacks through kit::patchbay in controls.json order: ranges and scaling from SPEC §3, the four normals, GATE input combined per §5 row 22, KB/GATE/EG/VCA/VCF/VCO/LFO/NOISE/VC MIX/MULT outputs (open)
 - S4.2 (model) ASSIGN output, 16 sources: accent pulse, clocks at the clock-out PPQN, /2, /4, step ramp/saw/triangle over the pattern length, step random (seeded), step-1 trigger, MIDI velocity/pressure/bend/CC 1/2/4/7 as ±5 V; Accent Out CV Only (open)
