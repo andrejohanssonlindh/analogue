@@ -10,9 +10,11 @@ version = "0.1.0"
 name = "colander"
 version = "0.1.0"
 dependencies = [
+ "alloc-guard",
  "dsp",
  "kit",
  "libm",
+ "serde_json",
 ]
 
 [[package]]
