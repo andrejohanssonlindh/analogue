@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 143 design decisions recorded with alternatives and evidence (section 4).
+- 144 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -239,6 +239,7 @@ measured evidence and the reason for the choice.
 | D-141 | Whisk factory bank: the manual's twelve patch sheets read off their drawings, under our own names (W5.3, 2026-12-13) |
 | D-142 | Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13) |
 | D-143 | Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13) |
+| D-144 | Factory banks voiced for playing after the first listening (W5.4a, S5.5a, 2026-12-13) |
 
 ## 5. Open items
 
@@ -253,7 +254,6 @@ measured evidence and the reason for the choice.
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
-- C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 
 ## 6. Known differences from the hardware

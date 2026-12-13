@@ -26,16 +26,16 @@
     "resonance": 0.0,
     "filter_mode": 0.0,
     "blend": 5.0,
-    "volume": 6.97,
+    "volume": 2.26,
     "umix1_level": 0.0,
     "tempo": 6.5,
     "corrupt_1": 0.5,
-    "seq1_cv_range": 9.5,
+    "seq1_cv_range": 4.0,
     "corrupt_2": 0.5,
     "seq2_cv_range": 0.5,
     "eg_trig_mix": 5.0,
-    "eg1_decay": 2.0,
-    "eg2_decay": 2.0
+    "eg1_decay": 3.5,
+    "eg2_decay": 4.5
   },
   "cables": {},
   "data": {

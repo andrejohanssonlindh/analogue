@@ -72,8 +72,8 @@ PROGRAMS = [
      dict(bits1=[2, 4, 5, 7, 8], bits2=[2, 6, 8], qtz=QTZ["min7"], seed=3)),
     # Sheet: "Celestial Conversations".
     ("Satellite Chatter", "sequence", "pattern",
-     "Two voices answering each other in the Handpan tuning: the ring modulator feeds the utility mixer, EG1 flips SEQ1's bits and EG2 moves BLEND. Bring U MIX 1 LVL up for the second timbre; EG1 DECAY adds a chorus-like smear.",
-     dict(vco_freq=7.5, vco_eg1_amt=5, vco_seq1_amt=9.5, fm_amt=0.5, mod_vco_freq=5, mod_vco_eg1_amt=5, mod_vco_seq2_amt=4, vco_level=9, noise_level=0.5, ring_level=6.5, noise_tone=0.5, mod_vco_level=6, fold=5, fold_eg1_amt=6.5, fold_seq1_amt=6.5, bias=2, order=0, cutoff=2, cutoff_eg1_amt=9.5, cutoff_seq2_amt=9.5, resonance=6, filter_mode=5, blend=1.5, volume=8, umix1_level=0, tempo=4.5, corrupt_1=9.5, seq1_cv_range=9.5, corrupt_2=9.5, seq2_cv_range=5, eg_trig_mix=8, eg1_decay=3.5, eg2_decay=6.5),
+     "Two voices answering each other in the Handpan tuning: the ring modulator feeds the utility mixer, EG1 flips SEQ1's bits and EG2 moves BLEND. U MIX 1 LVL opens the sine path (the sheet starts it at 0 and sweeps it up; it starts halfway here); EG1 DECAY adds a chorus-like smear.",
+     dict(vco_freq=7.5, vco_eg1_amt=5, vco_seq1_amt=9.5, fm_amt=0.5, mod_vco_freq=5, mod_vco_eg1_amt=5, mod_vco_seq2_amt=4, vco_level=9, noise_level=0.5, ring_level=6.5, noise_tone=0.5, mod_vco_level=6, fold=5, fold_eg1_amt=6.5, fold_seq1_amt=6.5, bias=2, order=0, cutoff=2, cutoff_eg1_amt=9.5, cutoff_seq2_amt=9.5, resonance=6, filter_mode=5, blend=1.5, volume=8, umix1_level=5.0, tempo=4.5, corrupt_1=9.5, seq1_cv_range=9.5, corrupt_2=9.5, seq2_cv_range=5, eg_trig_mix=8, eg1_decay=3.5, eg2_decay=6.5),
      {"in_blend": "out_eg2", "in_umix1": "out_mvco", "in_bit_flip1": "out_eg1", "in_vcw_vca": "out_umix"},
      dict(bits1=[], bits2=[], qtz=QTZ["handpan"], seed=4)),
     # Sheet: "Spiral Enigma".
@@ -127,7 +127,38 @@ PROGRAMS = [
 ]
 
 # VOLUME per program, levelled to the bank's median (tools/render_presets.py, ±3 LU).
-LEVEL: dict[str, float] = {"First Steps": 6.97, "Hedge Maze": 10.0, "Bristle Kit": 10.0, "Satellite Chatter": 10.0, "Slow Coil": 6.83, "Violet Eddy": 5.73, "Far Field": 6.68, "Tom Kit": 9.78, "Clockwork Finches": 8.59, "Kick Shadow": 5.33, "Light Feet": 4.92, "Tar Seep": 2.27}
+LEVEL: dict[str, float] = {"First Steps": 2.26, "Hedge Maze": 9.3, "Bristle Kit": 10.0, "Satellite Chatter": 10.0, "Slow Coil": 6.83, "Violet Eddy": 5.73, "Far Field": 5.34, "Tom Kit": 9.79, "Clockwork Finches": 8.62, "Kick Shadow": 6.86, "Light Feet": 4.43, "Tar Seep": 1.82}
+
+
+# Playability (D-144, after the first listening, 2026-12-13). The sheets are jumping-off
+# points [WM p.48]; read literally, most draw CV RANGE near full (the full 10 octaves
+# [WM p.14]) and decays near 2 (~36 ms), so a melodic program plays 30 Hz thumps and
+# 3 kHz chirps. For the melodic categories, a sequence that plays a VCO's pitch keeps
+# CV RANGE at or under PITCH_RANGE (~2.5 octaves; the manual's tutorial uses 9 o'clock
+# to 12 o'clock [WM p.14]) and the decays reach at least the floors below. Rows the sheet
+# leaves empty start with a few bits (seeded), so the demo does not wait for CORRUPT.
+# Percussion and effects programs keep the sheet's values.
+MELODIC = ("sequence", "drone")
+PITCH_RANGE = 4.0
+EG1_FLOOR, EG2_FLOOR = 3.5, 4.5
+START_BITS = 3
+
+
+def playable(cat: str, params: dict, seq: dict) -> tuple[dict, dict]:
+    params, seq = dict(params), dict(seq)
+    if cat in MELODIC:
+        for n, amt in ((1, "vco_seq1_amt"), (2, "mod_vco_seq2_amt")):
+            key = f"seq{n}_cv_range"
+            if params.get(amt, INIT[amt]) >= 5 and params.get(key, INIT[key]) > PITCH_RANGE:
+                params[key] = PITCH_RANGE
+        params["eg1_decay"] = max(params.get("eg1_decay", INIT["eg1_decay"]), EG1_FLOOR)
+        params["eg2_decay"] = max(params.get("eg2_decay", INIT["eg2_decay"]), EG2_FLOOR)
+    rng = random.Random(1000 + seq["seed"])
+    lengths = seq.get("lengths", (8, 8))
+    for k in (1, 2):
+        if not seq[f"bits{k}"]:
+            seq[f"bits{k}"] = sorted(rng.sample(range(1, lengths[k - 1] + 1), min(START_BITS, lengths[k - 1])))
+    return params, seq
 
 
 def main():
@@ -138,6 +169,7 @@ def main():
     for i, (name, cat, demo, notes, params, cables, seq) in enumerate(PROGRAMS, 1):
         unknown = set(params) - set(INIT)
         assert not unknown, (name, unknown)
+        params, seq = playable(cat, params, seq)
         p = {**INIT, **params}
         if name in LEVEL:
             p["volume"] = LEVEL[name]
@@ -162,7 +194,7 @@ def suggest_levels(target_lufs: float | None = None):
     only a first step: render again and repeat."""
     rep = json.loads((ROOT / "reports" / "presets-whisk.json").read_text(encoding="utf-8"))
     target = rep["median_lufs"] if target_lufs is None else target_lufs
-    by = {name: {**INIT, **params} for name, _, _, _, params, _, _ in PROGRAMS}
+    by = {name: {**INIT, **playable(cat, params, seq)[0]} for name, cat, _, _, params, _, seq in PROGRAMS}
     out = {}
     for r in rep["presets"]:
         vol = LEVEL.get(r["name"], by[r["name"]]["volume"])

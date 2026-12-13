@@ -83,9 +83,9 @@ PROGRAMS = [
           vco_mod_amount=0.5, vcf_mod_amount=9.5, tempo=8.5, lfo_rate=2.5, eg_attack=0.5, eg_decay=7, vc_mix=0.5),
      {"in_vca_cv": "out_eg", "in_vcf_cutoff": "out_vco_saw"},
      pattern([C, st(12), C, st(7), C, st(12), st(5), st(7)], gates=[2] * 8, rests=(3,))),
-    ("Tom Run", "percussion", "run-stop", "Sheet: the EG sweeps the VCO down for a tom; the steps tune a fill down the kit.",
-     dict(vco_pulse=True, mix=5, vcf_cutoff=6, vcf_resonance=0.5, glide=3, vco_mod_eg=True, vco_mod_amount=8,
-          vcf_mod_amount=9.5, tempo=7.5, lfo_rate=3.5, eg_attack=0.5, eg_decay=6, vc_mix=0.5),
+    ("Tom Run", "percussion", "run-stop", "Sheet: the EG sweeps the VCO down for a tom; the steps tune a fill down the kit. VCO MOD AMOUNT 4.5 and DECAY 5 (ours; the sheet's 8 and 6 swept about five octaves, a laser zap rather than a tom).",
+     dict(vco_pulse=True, mix=5, vcf_cutoff=7.5, vcf_resonance=0.5, glide=3, vco_mod_eg=True, vco_mod_amount=4.5,
+          vcf_mod_amount=9.5, tempo=7.5, lfo_rate=3.5, eg_attack=0.5, eg_decay=5.5, vc_mix=0.5),
      {"in_vcf_cutoff": "out_kb"},
      pattern([st(12), st(12), st(7), st(7), st(3), st(3), C, C], rests=(1, 3, 5))),
     ("Brass Stab", "lead", "lead", "Sheet: the saw into EXT AUDIO beside the pulse, the EG on pulse width, a short low-pass envelope for a brassy attack. Cutoff, filter envelope and decay higher than the sheet's (ours).",
@@ -122,7 +122,7 @@ PROGRAMS = [
 
 
 # VOLUME per program, levelled to the bank's median (tools/render_presets.py, +-3 LU).
-LEVEL = {"Bouncing Octaves": 9.44, "Noise Burst": 9.71, "Tin Snare": 9.69, "Step Bass": 9.0, "High-Pass Ring": 7.36, "Chip Hits": 9.49, "Tom Run": 8.31, "Brass Stab": 10.0, "Thump Kick": 9.14, "Acid Steps": 10.0, "Slow Sweep": 8.11, "Glide Lead": 7.97}
+LEVEL = {"Bouncing Octaves": 9.44, "Noise Burst": 9.71, "Tin Snare": 9.69, "Step Bass": 9.0, "High-Pass Ring": 7.36, "Chip Hits": 9.49, "Tom Run": 9.0, "Brass Stab": 10.0, "Thump Kick": 9.14, "Acid Steps": 10.0, "Slow Sweep": 8.11, "Glide Lead": 7.97}
 
 
 def main():

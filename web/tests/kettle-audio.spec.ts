@@ -247,7 +247,9 @@ test("MIDI out: a channel change ends the note on its own channel; hits while st
   const on3 = m.filter((x) => x[0] === 0x92).length;
   const off3 = m.filter((x) => x[0] === 0x82).length;
   expect(off3).toBe(on3); // every channel 3 note ended on channel 3
-  expect(m.filter((x) => x[0] === 0x84)).toEqual([]); // no stray note-off on channel 5
+  // No stray note-off on channel 5: only ends of notes started there (a slow browser may
+  // play a step on channel 5 before the stop).
+  expect(m.filter((x) => x[0] === 0x84).length).toBe(m.filter((x) => x[0] === 0x94).length);
   // Stopped: TRIGGER and play-mode notes (MIDI in included: no echo loop) send nothing.
   const n = m.length;
   await page.locator('[data-control="trigger"]').click();

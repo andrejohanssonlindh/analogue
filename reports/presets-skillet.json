@@ -80,12 +80,12 @@
       "name": "Tom Run",
       "category": "percussion",
       "demo": "run-stop",
-      "sha256": "c00b9b43c640e4ba",
-      "peak": 0.112,
-      "rms": 0.02235,
+      "sha256": "e9f51a206743ef1a",
+      "peak": 0.1458,
+      "rms": 0.0272,
       "non_finite": 0,
-      "lufs": -29.49,
-      "lu_from_median": 0.01
+      "lufs": -30.01,
+      "lu_from_median": -0.51
     },
     {
       "file": "factory/08-brass-stab.json",

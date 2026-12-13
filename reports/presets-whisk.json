@@ -8,24 +8,24 @@
       "name": "First Steps",
       "category": "sequence",
       "demo": "pattern",
-      "sha256": "e544f440db14c5ed",
-      "peak": 0.3879,
-      "rms": 0.04422,
+      "sha256": "035c2524713419d1",
+      "peak": 0.1173,
+      "rms": 0.03941,
       "non_finite": 0,
-      "lufs": -28.0,
-      "lu_from_median": 0.0
+      "lufs": -27.99,
+      "lu_from_median": 0.01
     },
     {
       "file": "factory/02-hedge-maze.json",
       "name": "Hedge Maze",
       "category": "sequence",
       "demo": "pattern",
-      "sha256": "cb932b985bac67a2",
-      "peak": 0.1832,
-      "rms": 0.04043,
+      "sha256": "dd6734a3543feeb3",
+      "peak": 0.2261,
+      "rms": 0.03977,
       "non_finite": 0,
-      "lufs": -28.43,
-      "lu_from_median": -0.43
+      "lufs": -28.0,
+      "lu_from_median": 0.0
     },
     {
       "file": "factory/03-bristle-kit.json",
@@ -44,12 +44,12 @@
       "name": "Satellite Chatter",
       "category": "sequence",
       "demo": "pattern",
-      "sha256": "4ae0a92160744c75",
-      "peak": 0.4211,
-      "rms": 0.01662,
+      "sha256": "abf3afbe8648baaa",
+      "peak": 0.4269,
+      "rms": 0.0503,
       "non_finite": 0,
-      "lufs": -29.02,
-      "lu_from_median": -1.02
+      "lufs": -28.81,
+      "lu_from_median": -0.81
     },
     {
       "file": "factory/05-slow-coil.json",
@@ -80,33 +80,33 @@
       "name": "Far Field",
       "category": "sequence",
       "demo": "pattern",
-      "sha256": "77239dbd16dc0bb7",
-      "peak": 0.2653,
-      "rms": 0.04081,
+      "sha256": "fdba540987ccf62a",
+      "peak": 0.2164,
+      "rms": 0.03828,
       "non_finite": 0,
-      "lufs": -28.01,
-      "lu_from_median": -0.01
+      "lufs": -28.0,
+      "lu_from_median": 0.0
     },
     {
       "file": "factory/08-tom-kit.json",
       "name": "Tom Kit",
       "category": "percussion",
       "demo": "pattern",
-      "sha256": "9b8408173750c327",
-      "peak": 0.473,
-      "rms": 0.05014,
+      "sha256": "39ee707491731718",
+      "peak": 0.4735,
+      "rms": 0.05019,
       "non_finite": 0,
-      "lufs": -28.01,
-      "lu_from_median": -0.01
+      "lufs": -28.0,
+      "lu_from_median": 0.0
     },
     {
       "file": "factory/09-clockwork-finches.json",
       "name": "Clockwork Finches",
       "category": "effects",
       "demo": "pattern",
-      "sha256": "7c12c0f1ef267dcc",
-      "peak": 0.3038,
-      "rms": 0.02242,
+      "sha256": "e6ea28bfd9aa6f8c",
+      "peak": 0.2863,
+      "rms": 0.0269,
       "non_finite": 0,
       "lufs": -28.0,
       "lu_from_median": 0.0
@@ -116,9 +116,9 @@
       "name": "Kick Shadow",
       "category": "percussion",
       "demo": "pattern",
-      "sha256": "5b4c7e6331d44f13",
-      "peak": 0.3001,
-      "rms": 0.03572,
+      "sha256": "5de147c9381d91fb",
+      "peak": 0.3384,
+      "rms": 0.0376,
       "non_finite": 0,
       "lufs": -28.0,
       "lu_from_median": 0.0
@@ -128,9 +128,9 @@
       "name": "Light Feet",
       "category": "sequence",
       "demo": "pattern",
-      "sha256": "708aa3471205ec69",
-      "peak": 0.194,
-      "rms": 0.03928,
+      "sha256": "3be756ded0193f15",
+      "peak": 0.175,
+      "rms": 0.03933,
       "non_finite": 0,
       "lufs": -28.0,
       "lu_from_median": 0.0
@@ -140,12 +140,12 @@
       "name": "Tar Seep",
       "category": "sequence",
       "demo": "pattern-long",
-      "sha256": "b6a633fac8339b35",
-      "peak": 0.1419,
-      "rms": 0.04233,
+      "sha256": "b3684414aeb62a03",
+      "peak": 0.0997,
+      "rms": 0.04053,
       "non_finite": 0,
-      "lufs": -27.99,
-      "lu_from_median": 0.01
+      "lufs": -27.98,
+      "lu_from_median": 0.02
     }
   ]
 }

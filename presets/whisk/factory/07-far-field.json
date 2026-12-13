@@ -26,7 +26,7 @@
     "resonance": 0.0,
     "filter_mode": 4.0,
     "blend": 5.0,
-    "volume": 6.68,
+    "volume": 5.34,
     "umix1_level": 0.0,
     "tempo": 7.5,
     "corrupt_1": 3.5,
@@ -35,7 +35,7 @@
     "seq2_cv_range": 8.0,
     "eg_trig_mix": 5.5,
     "eg1_decay": 3.5,
-    "eg2_decay": 3.5
+    "eg2_decay": 4.5
   },
   "cables": {
     "in_vcw": "out_mixer",

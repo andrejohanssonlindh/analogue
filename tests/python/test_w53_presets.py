@@ -6,6 +6,9 @@ written by tools/whisk_bank.py.
   sequencer states, the percussion kit among them, and a slow evolving drone.
 - Each program carries its sequencer state: the bits the sheet draws, the QTZ mode its
   notes name.
+- Playable (D-144): in the melodic categories, a sequence that plays a VCO's pitch spans
+  CV RANGE ≤ 4 (~2.5 octaves, not the full 10), and the decays are long enough to be heard
+  as notes; the renders' pitches stay mostly within a few octaves.
 - Rendered by tools/render_presets.py (reports/presets-whisk.json, current with the
   files): no non-finite samples, no clipping (peak < 0.9), every program within ±3 LU of
   the bank's median.
@@ -57,11 +60,8 @@ def test_every_program_has_a_sequencer_state():
     for e in INDEX:
         seq = load(e)["data"]["sequencer"]
         assert len(seq) == 41
-        # Some sheets start with empty rows: CORRUPT and the BIT FLIP cables write them
-        # as the sequence runs (the report's rms check shows each one sounds).
-        if not (bits(seq, 0) or bits(seq, 1)):
-            p = load(e)["params"]
-            assert max(p["corrupt_1"], p["corrupt_2"]) >= 9, e["name"]
+        # Every row starts with bits (D-144): a demo does not wait for CORRUPT to write them.
+        assert bits(seq, 0) and bits(seq, 1), e["name"]
         assert all(abs(v) <= 5 for v in seq[2 * STEPS:4 * STEPS]), e["name"]
     by = {e["name"]: load(e) for e in INDEX}
     # The first sheet: SEQ1 bits 3, 4, 5, 7 and SEQ2 bits 2, 3, 4, 5, 7, Minor 7th (#13).
@@ -82,3 +82,17 @@ def test_report_is_current_no_clipping_loudness_within_3_lu():
         assert r["rms"] > 1e-3, r
         assert r["peak"] < 0.9, r
         assert abs(r["lu_from_median"]) <= 3.0, r
+
+
+def test_melodic_programs_are_playable():
+    # D-144: the user's first listening heard 30 Hz thumps and 3 kHz chirps where the
+    # sheets mean melodies (CV RANGE near full, decays near 2).
+    for e in INDEX:
+        if e["category"] not in ("sequence", "drone"):
+            continue
+        p = load(e)["params"]
+        for n, amt in ((1, "vco_seq1_amt"), (2, "mod_vco_seq2_amt")):
+            if p[amt] >= 5:
+                assert p[f"seq{n}_cv_range"] <= 4.0, (e["name"], n)
+        assert p["eg1_decay"] >= 3.5 and p["eg2_decay"] >= 4.5, e["name"]
+

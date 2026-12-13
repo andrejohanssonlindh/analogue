@@ -30,7 +30,7 @@
       "name": "Satellite Chatter",
       "category": "sequence",
       "demo": "pattern",
-      "notes": "Two voices answering each other in the Handpan tuning: the ring modulator feeds the utility mixer, EG1 flips SEQ1's bits and EG2 moves BLEND. Bring U MIX 1 LVL up for the second timbre; EG1 DECAY adds a chorus-like smear.",
+      "notes": "Two voices answering each other in the Handpan tuning: the ring modulator feeds the utility mixer, EG1 flips SEQ1's bits and EG2 moves BLEND. U MIX 1 LVL opens the sine path (the sheet starts it at 0 and sweeps it up; it starts halfway here); EG1 DECAY adds a chorus-like smear.",
       "level_note": "VOLUME set to level the bank (ours)"
     },
     {

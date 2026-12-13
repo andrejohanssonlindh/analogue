@@ -54,7 +54,7 @@
       "name": "Tom Run",
       "category": "percussion",
       "demo": "run-stop",
-      "notes": "Sheet: the EG sweeps the VCO down for a tom; the steps tune a fill down the kit.",
+      "notes": "Sheet: the EG sweeps the VCO down for a tom; the steps tune a fill down the kit. VCO MOD AMOUNT 4.5 and DECAY 5 (ours; the sheet's 8 and 6 swept about five octaves, a laser zap rather than a tom).",
       "level_note": "VOLUME set to level the bank (ours)"
     },
     {

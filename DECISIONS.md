@@ -149,6 +149,7 @@ and golden-file regenerations need an entry here first.
 - D-141 Whisk factory bank: the manual's twelve patch sheets read off their drawings, under our own names (W5.3, 2026-12-13)
 - D-142 Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13)
 - D-143 Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13)
+- D-144 Factory banks voiced for playing after the first listening: Whisk's pitch ranges and decays, Skillet's Tom Run (W5.4a, S5.5a, 2026-12-13)
 
 ---
 
@@ -2635,4 +2636,9 @@ Choice and reason: external cables: the rack stays the one owner, the bay shows 
 Options considered: a cable into TRIGGER replaces the normalled sum of EG TRIG MIX and the button (the signal-flow drawing [WM p.58] shows the sum on the jack's switch contact, as the other normals); it adds to them (an OR, as RESET IN is drawn with a summing node on the same page).
 Evidence: WM p.58 draws TRIGGER IN as a normal; WM p.45 says a gate patched there triggers both envelopes, and says nothing about the sequencers' triggers; the patch sheet on WM p.50 patches EG2 → TRIGGER, which with a replacing normal never starts (EG2 is decay-only and needs a trigger to rise) and is silent (EG2 also opens both VCAs). A web search found no owner's report either way.
 Choice and reason: keep the drawing, the one explicit statement of the circuit; the sheet is an indirect hint and could rely on something else. UNVERIFIED as SPEC §5 row 46; Violet Eddy keeps the sheet's other four cables and leaves this one out (D-141). If a source settles it as an OR, the change is one line in the trigger line plus the cable back in tools/whisk_bank.py.
+
+## D-144 Factory banks voiced for playing after the first listening (W5.4a, S5.5a, 2026-12-13)
+Options considered: keep the sheet readings (D-141) as drawn; change the models' laws (CV RANGE, EG and VCO MOD depth); voice the programs.
+Evidence: the user heard Whisk's bank as unmelodic (drums and very high chirps) and Skillet's Tom Run as "a laser show". Whisk renders: notes spanning 30 Hz–3.5 kHz at ~40 ms, from CV RANGE near full (the manual's full 10 octaves [WM p.14]) and decays near 2; Satellite Chatter silent 91 % of the time (U MIX 1 LVL at 0 shuts its VCW VCA; rows empty). Tom Run: a ~4.8-octave EG sweep. With CV RANGE 3–4 and decays 4.5, First Steps plays 144–531 Hz.
+Choice and reason: voice the programs. The models follow their manuals (CV RANGE's 10 octaves and the 9-o'clock octave are stated; Skillet's VCO MOD depth is UNVERIFIED but one program is no evidence against it). The sheets are starting points [WM p.48], and the manual's own melodic tutorial uses CV RANGE at 9 to 12 o'clock. tools/whisk_bank.py playable(): in the sequence and drone programs, a sequence playing a VCO's pitch keeps CV RANGE ≤ 4 (~2.5 octaves), EG1/EG2 DECAY ≥ 3.5/4.5; rows the sheet leaves empty start with three seeded bits; Satellite Chatter starts U MIX 1 LVL at 5 along its sheet's sweep. Percussion and effects programs keep their sheet values. Tom Run: VCO MOD AMOUNT 4.5, DECAY 5.5, CUTOFF 7 (about an octave per hit).
 

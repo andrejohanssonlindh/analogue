@@ -43,7 +43,18 @@ export class Synth<S = unknown> {
   onMeter?: (m: MeterReport) => void;
   /** Latest indicator values (kit::Instrument::INDICATORS order), when the engine has any. */
   indicators: readonly number[] = [];
-  onIndicators?: (values: readonly number[]) => void;
+  private indicatorHandler?: (values: readonly number[]) => void;
+  /** Called with each indicator report. A handler attached after the engine reported
+   * gets the latest values at once: the engine reports only as they change, so a report
+   * that came before the handler (while the page was still awaiting start-up) would be
+   * lost (seen in WebKit). */
+  get onIndicators(): ((values: readonly number[]) => void) | undefined {
+    return this.indicatorHandler;
+  }
+  set onIndicators(f: ((values: readonly number[]) => void) | undefined) {
+    this.indicatorHandler = f;
+    if (f && this.indicators.length) f(this.indicators);
+  }
 
   private constructor(
     readonly node: AudioWorkletNode,
