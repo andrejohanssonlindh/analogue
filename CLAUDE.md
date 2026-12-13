@@ -3,6 +3,7 @@
 Project: analog instruments in the browser, built from a shared kit.
 - Instruments: **Fivefold** (a Prophet-5 rev3 emulation; `PLAN.md`, `SPEC.md`).
   The next instrument is planned in `docs/instruments/kettle/PLAN.md`.
+- The desk (the rack's successor, with pedals after the user's FXboard, reading copy in `refs/fxboard/`): `docs/desk/PLAN.md`.
 - Shared parts and the new-instrument recipe: `docs/kit/README.md`.
 - Work queue: `TASKS.md`.
 

@@ -1,0 +1,203 @@
+# Desk — plan
+
+The rack becomes a **desk**: one open surface you pan and zoom around. Instruments and
+effect pedals sit anywhere on it, and cables carry control voltages and audio between
+them. The desk replaces the 2 × 2 rack at `/rack/` (as `/desk/`, with `/rack/` sending you
+there).
+
+The desk and the pedals are our own design. They take their ideas from the user's own
+project **FXboard** (a reading copy is in `refs/fxboard/`, gitignored; the original in
+`D:\claude\fxboard` is left as it is). FXboard runs its audio in a native Rust engine
+with device inputs (ASIO, loopback). That part stays in FXboard. The desk takes these ideas:
+- the board you move around;
+- the cables with send levels;
+- the pedals;
+- the scenes.
+
+User request (2026-12-13): "rack becomes desk … a space we can move around and use to
+have synths etc on … lift the idea of the pedals and the desk in to this area aswell."
+
+All tasks here are **feature tasks** (CLAUDE.md): they are proven by tests, with a
+DECISIONS entry where there is a real choice. Nothing here emulates hardware, so there is
+no SPEC work. The pedals are not copies of any product: their names (SIEVE, CHORUS, REVERB,
+DELAY, BITCRUSH, FRAY, TAPE, TANGLE, SPOOL) are FXboard's own.
+
+## 1. Goal and what "done" means
+
+- **The desk surface** (`/desk/`):
+  - **Moving around:** drag the empty desk to pan; the wheel or a pinch zooms; −, +, 100 % and Fit buttons.
+  - **Placing items:** items are placed freely and dragged by a grip; the desk grows as items go further out.
+  - **Adding items:** an Add menu puts the new item in the middle of the view.
+  - **Saving:** every position, panel, program, cable and setting persists across reloads.
+  - **Migration:** a saved rack opens as a desk with its four slots placed 2 × 2, cables and settings kept.
+- **Items:**
+  - the four rack instruments (Kettle, Skillet, Colander, Whisk), each with its panel, patch bay, programs, theme and MIDI channel as in the rack;
+  - Fivefold, as an audio source (it has no patch bay);
+  - the pedals (below);
+  - one OUTPUT.
+- **Cables:**
+  - **CV cables** between patch bays, as now (block rate, D-085), drawn as sagging cables across the desk;
+  - **audio cables** from any audio out to any audio in. Each has a send level from 0 to 200 % (a tag on the cable to drag; tap or double-click unplugs it);
+  - an audio input sums everything patched into it;
+  - an instrument with no audio cable plays straight to OUTPUT, so a migrated rack sounds as before;
+  - a cable that would close an audio loop is refused, with a message.
+- **Audio runs in one worklet**:
+  - engines render in patch order each block, so a chain of pedals adds no latency;
+  - audio passes as full 128-sample stereo buffers, not stepped.
+- **Pedals:**
+  - SIEVE (resonant filter), CHORUS, REVERB, DELAY and BITCRUSH, plus its RAW mode;
+  - FRAY (chance glitch delay) and TAPE (recorder; takes are saved in the browser and download as WAV);
+  - TANGLE (chance capture looper) and SPOOL (MIDI stretch sampler), on a sample library kept in the browser;
+  - each pedal has a bypass footswitch with a lamp, and is drawn from its own `controls.json` like every instrument.
+- **Transport:** the desk has a tempo (internal BPM, or MIDI clock from the desk's MIDI input). Clocked pedals follow it; FRAY, DELAY, TAPE and TANGLE have a SYNC switch.
+- **Scenes:**
+  - named snapshots of the whole desk: save, save as, load, clear, delete;
+  - load and clear first keep "previous desk (auto)";
+  - export and import as a file.
+- **Engineering:** the same bar as the instruments:
+  - no allocation in `process()`;
+  - every random draw seeded;
+  - a WASM real-time-factor budget for a full desk (4 instruments + 5 pedals);
+  - Playwright tests in Chromium and WebKit;
+  - a verifier PASS per phase.
+
+**Not in scope (stays in FXboard):** the native engine, ASIO/WASAPI devices, loopback, and
+multi-channel interfaces. A browser **INPUT** item (mic or line in through `getUserMedia`)
+is an optional last phase.
+
+## 2. What FXboard does (read 2026-12-13, refs/fxboard)
+
+- **Board** (`ui/src/main.ts`):
+  - **Geometry:** a surface scaled by a CSS transform, with zoom between 0.2 and 1.5, kept in board units. The surface size is max(6000, furthest item + 2000) × max(4000, furthest + 1500).
+  - **Moving around:** the wheel zooms about the pointer (over a knob it turns the knob); dragging the empty board pans; Fit frames every box; a box dragged by its body comes to the front.
+  - **Cables:** SVG cubic paths with a sag that grows with distance, three strokes each (shadow, outline, colour) and a colour chosen per cable.
+  - **Send tags:** a tag at each cable's midpoint sets 0–200 % by vertical drag (Shift for fine) and unplugs on double-click.
+- **Boxes** (`engine/src/kinds.rs`, `ui/src/pedals.ts`):
+  - **Descriptions:** each kind lists params (key, name, range, curve, UI hint `big` / `knob` / `small` / `toggle` / `select` / `stepper`, options, unit) and actions.
+  - **Drawing:** the UI draws a generic face from this list, and has custom faces for INPUT, TANGLE, SPOOL, TAPE and FRAY.
+  - **Chassis:** screws, a name plate with a tagline, a close button, a **?** guide, and jacks (in on the left, out on the right).
+  - **Bypass:** a footswitch with a red lamp.
+- **DSP** (`engine/src/nodes/*.rs`):
+  - **Interface:** a `Node` has `process(ctx, [in L, in R], [out L, out R])`, `set_param`, `trigger`, `status`, and blobs for sample buffers handed over off the audio thread.
+  - **Context:** `Ctx` carries the sample rate, the frame count, the transport (tempo, beat position, running) and this block's MIDI.
+  - **Constraints:** nodes are std-only Rust and do not allocate in `process()`, which fits our WASM engines.
+  - **Size:** about 3,700 lines of DSP in all: DELAY 257, REVERB 263, CHORUS 175, filter 72, BITCRUSH 198, FRAY 797, TAPE 229, TANGLE 1085, SPOOL 525.
+- **Tests:** `cargo test --release` covers:
+  - TANGLE: determinism, a seamless loop at WEAVE 0, envelopes;
+  - FRAY: silence at CHANCE 0, echo times, replay, bounded output;
+  - SPOOL: pitch against length, freeze;
+  - TAPE: bar-synced takes;
+  - CHORUS, REVERB (decay time), DELAY (times, ping-pong, bounded output) and BITCRUSH.
+  
+  These tests come along with the DSP and become our acceptance tests.
+- **Scenes** (`engine/src/control/scenes.rs`): a JSON snapshot per name. Load and clear save "previous board (auto)" first. Samples stay in the shared library, so deleting a scene never deletes a sample.
+- **Guide** (`ui/src/guide.ts`): a **?** step-through per box. It highlights a control, says what to try, and shows a live reading. It is worth having later; it is not in this plan's acceptance.
+
+## 3. Architecture (reuse first)
+
+| Need | Kit part today | New work |
+|---|---|---|
+| Several engines in one worklet | `kit-rack` processor and `EngineHost` (R2b), one WASM instance per engine, one output per engine | the **desk host**: engines render in topological order of the audio cables; per-cable gain; stereo buffers summed into each audio input; OUTPUT mixes to one stereo worklet output (DK0.2) |
+| Audio inputs and stereo out in an engine | `Instrument::process(&mut self, out: &mut [f32])`, mono | optional `AUDIO_IN` (0 or 2 channels) and `AUDIO_OUT` (1 or 2) in the trait; ABI 10 `inst_audio_in_ptr`, `inst_audio_out_channels`; instruments unchanged (DK0.1) |
+| Desk transport | each instrument has its own clock; Whisk, Skillet and Kettle read MIDI clock | **new** kit transport block: BPM, beat position, running, set by the host each block from the desk tempo or MIDI clock (`kit::midiclock`); `Instrument::transport(&Transport)` optional (DK0.3) |
+| Pedal DSP | — | **new** `crates/pedals`: each FXboard node ported as a kit `Instrument` with audio in, its tests with it; `spec/pedals/<id>/controls.json` per pedal (DK3–DK5) |
+| Pedal WASM | one WASM crate per instrument | **one** `pedals-wasm` with every kind, the kind chosen at init (`inst_select(kind)`, ABI 10): one download for all pedals. DK0.1 decides this, with a fallback of one crate per kind if the shared module grows past the size budget |
+| Pedal faces | `kit/ui/panel.ts` (looks `arc`, `scale`), push buttons, levers | a `pedal` look: enclosure colour, name plate, footswitch with lamp, big-knob row; generic layout from controls.json (DK3.1) |
+| Free surface, pan/zoom | rack grid (`rack/main.ts`, D-075) | **new** `web/src/desk/`: surface, items, Fit, saved positions, migration from `rack.slots.v1` (DK1) |
+| CV cables across the desk | `rack/cables.ts` `RackCables`, kit `PatchBayView.onForeignDrop`, external cable lists (R6, D-142) | drawn from jack to jack wherever the items are; the bays' external lists unchanged (DK1.3) |
+| Audio cables and send tags | — | **new** desk audio jacks (an instrument's main out; pedal in/out; OUTPUT in), cable tags with send level, loop refusal (DK2) |
+| Samples and takes | programs in localStorage | **new** kit sample library in IndexedDB (32-bit float stereo, an id per sample, metadata); WAV export; blobs handed to engines through the data-block ABI (`set_data`) off the audio thread (DK4.3, DK5.1) |
+| Scenes | programs per instrument (`ProgramStore`) | desk scenes in IndexedDB: the desk JSON plus references to samples (DK2.4) |
+
+Kit code stays instrument-neutral (CLAUDE.md): the desk host knows engines, jacks and
+cables, not instrument or pedal names. Pedal kinds live in `crates/pedals` and
+`spec/pedals/`.
+
+## 4. Phases
+
+Each phase ends with a verifier sign-off in feature mode and, where you need to hear or try
+something, a [HUMAN] check prepared with instructions. The task lines below go into
+TASKS.md as written.
+
+### DK0 — Kit: audio between engines, transport
+```
+## Desk — Phase DK0: kit (feature; docs/desk/PLAN.md §4)
+- [ ] DK0.0 Review the Desk plan (docs/desk/PLAN.md): scope, pedal list and order, what stays in FXboard [HUMAN] — user's go-ahead
+- [ ] DK0.1 (feature, kit) Audio in and stereo out for engines, ABI 10: optional `AUDIO_IN` (0/2) and `AUDIO_OUT` (1/2) on kit::Instrument, `inst_audio_in_ptr`, `inst_audio_out_channels`, and `inst_select(kind)` for a module with several kinds; processor.ts and the native render CLI accept a stereo input file (`--audio-in <wav>`); DECISIONS entry on one pedals WASM vs one per kind (deps: DK0.0) — Rust test: a pass-through test engine returns its input sample for sample; every instrument's renders bit-identical (parity green); allocation guard covers the new path
+- [ ] DK0.2 (feature, kit) The desk host: engines in topological order of audio cables, per-cable gain, inputs summed, cycles refused (setCables returns the refusal), OUTPUT mix to one stereo worklet output; an engine with no audio cable goes to OUTPUT; CV cables as before (deps: DK0.1) — Playwright (audio, chromium + webkit): a test engine chain A → B → OUTPUT adds no block of delay (impulse lands on the same sample); gain 0.5 measured −6.02 dB ±0.05; a loop is refused and the old cables stay; the existing rack-audio tests pass on the new host
+- [ ] DK0.3 (feature, kit) Desk transport: BPM 20–300 or MIDI clock (24 ppq, Start/Stop/Continue, Song Position) from the desk's MIDI input, beat position and running state to every engine each block through an optional `Instrument::transport` (deps: DK0.1) — Rust tests: beat position after N samples at 120 BPM exact to 1 sample; MIDI clock stream gives the expected beats; Start resets to beat 0
+- [ ] DK0.4 Phase DK0 verifier sign-off, feature mode (deps: DK0.1, DK0.2, DK0.3) — verifier PASS logged
+```
+
+### DK1 — The desk surface
+```
+## Desk — Phase DK1: surface
+- [ ] DK1.1 /desk/ page: pan (drag empty desk, two-finger drag), zoom (wheel about the pointer, pinch, − / + / 100 % / Fit), the surface grows with its items; zoom and view kept; the lander lists the Desk; /rack/ redirects (deps: DK0.4) — Playwright: wheel zoom keeps the point under the pointer within 1 px; Fit frames every item; pinch on WebKit touch; reload keeps view; axe clean
+- [ ] DK1.2 Desk items: Add menu (instruments, pedals, OUTPUT) at the view centre, drag by a grip, bring to front, remove (confirm), positions saved (desk.v1); migration from rack.slots.v1 + rack.midi.v1 + rack.theme.v1 + rack cables into a 2 × 2 layout (deps: DK1.1) — Playwright: add, move, reload, remove; a saved rack (fixture) opens as four items with their programs, MIDI channels, themes and cables
+- [ ] DK1.3 CV cables across the desk: RackCables over free positions, sagging paths redrawn as items move or the view zooms, the R6 external lists unchanged; the floating keyboard aims at an item (deps: DK1.2) — the rack-cables and rack-midi specs pass on the desk; a cable follows a dragged item (end points within 1 px of the jacks)
+- [ ] DK1.4 Fivefold as a desk item: its panel and programs, audio out only (no bay), on the desk host (deps: DK1.2, DK0.2) — Fivefold's page tests unchanged; on the desk it sounds from MIDI and the keyboard
+- [ ] DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (deps: DK1.3, DK1.4) — user's notes in PROGRESS
+- [ ] DK1.6 Phase DK1 verifier sign-off, feature mode (deps: DK1.1, DK1.2, DK1.3, DK1.4) — verifier PASS logged
+```
+
+### DK2 — Audio cables, OUTPUT, scenes
+```
+## Desk — Phase DK2: audio cables, OUTPUT, scenes
+- [ ] DK2.1 Audio jacks on desk items: each instrument's main out, OUTPUT's in; audio cables drawn apart from CV cables (thicker, own colours), fan-out and summing; a refused loop shows why (deps: DK1.6) — Playwright: patch, unpatch, reload; a loop attempt is refused with a message; keyboard path to patch (focus jack, Enter, focus jack, Enter)
+- [ ] DK2.2 Send tags: 0–200 % by vertical drag (Shift fine), arrow keys, double-click or tap-and-confirm to unplug; saved (deps: DK2.1) — Playwright: drag sets the level the host gets (debug read); measured level change in an offline render matches ±0.1 dB
+- [ ] DK2.3 OUTPUT item: LEVEL, stereo meters, a soft limiter on the sum (no clipping above 0 dBFS); only one per desk (deps: DK2.1) — Playwright: meters move; worst case (4 instruments at full) peaks ≤ 1.0
+- [ ] DK2.4 Scenes: save, save as, load, clear, delete, previous desk (auto), export/import as a file, kept in IndexedDB (deps: DK2.1) — Playwright: round trip of a desk with cables and programs; load then load "previous desk (auto)" restores the first; a bad file is refused
+- [ ] DK2.5 Phase DK2 verifier sign-off, feature mode (deps: DK2.2, DK2.3, DK2.4) — verifier PASS logged
+```
+
+### DK3 — First pedals
+```
+## Desk — Phase DK3: first pedals
+- [ ] DK3.1 crates/pedals and the pedal look: a pedal is a kit Instrument with AUDIO_IN 2 / AUDIO_OUT 2 and a bypass control; spec/pedals/<id>/controls.json with gen_patch; pedals-wasm; the `pedal` panel look (enclosure colour, plate, big-knob row, footswitch and lamp); a desk item kind for pedals (deps: DK2.5) — a pass-through test pedal on the desk passes audio bit-exact with bypass on and off; controls lint passes
+- [ ] DK3.2 SIEVE and BITCRUSH (with RAW mode) ported with their FXboard tests (deps: DK3.1) — FXboard's filter and bitcrush tests pass in crates/pedals; SIEVE LP −3 dB within 10 % of CUTOFF; allocation guard green
+- [ ] DK3.3 CHORUS and REVERB ported with their tests (deps: DK3.1) — CHORUS dry at MIX 0, echo window 12–21 ms, WIDTH 0 gives identical sides; REVERB RT60 within 10 % of DECAY at 0.5, 2.5 and 10 s; bounded at full settings
+- [ ] DK3.4 DELAY ported, its CLOCK sync on the desk transport (deps: DK3.1, DK0.3) — FXboard's delay tests (free and clocked times, ping-pong, bounded at full feedback) pass; time follows a tempo change
+- [ ] DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (deps: DK3.2, DK3.3, DK3.4) — WASM real-time factor ≥ 3 for the whole desk in web-cpu
+- [ ] DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (deps: DK3.5) — user's notes in PROGRESS
+- [ ] DK3.7 Phase DK3 verifier sign-off, feature mode (deps: DK3.2, DK3.3, DK3.4, DK3.5) — verifier PASS logged
+```
+
+### DK4 — Clocked pedals: FRAY, TAPE
+```
+## Desk — Phase DK4: FRAY and TAPE
+- [ ] DK4.1 FRAY ported (chance, time/div/sync, smear, glitch, repeat with dice/undo, rate/depth/shape/mod, dissolve, filter, mix modes), its seed a control, its lamps as indicators; its custom face (deps: DK3.7) — FXboard's FRAY tests pass (silent at CHANCE 0, echo times, replayed moments with REPEAT, reverse, bounded at full feedback); same seed and events → identical render
+- [ ] DK4.2 Kit sample library: IndexedDB store of float stereo samples with metadata, WAV export/import, a SAMPLES list; samples reach an engine through set_data off the audio thread (deps: DK3.7) — Playwright: store, list, export (WAV header checked), import; a 4 s sample reaches a test engine intact
+- [ ] DK4.3 TAPE: REC free or on the bar (SYNC), BARS open/1–16, takes into the library, download as WAV (deps: DK4.2, DK0.3) — FXboard's TAPE tests pass; Playwright: a 1-bar take at 120 BPM is 2.000 s ±1 sample long
+- [ ] DK4.4 Phase DK4 verifier sign-off, feature mode (deps: DK4.1, DK4.3) — verifier PASS logged
+```
+
+### DK5 — Samplers: TANGLE, SPOOL
+```
+## Desk — Phase DK5: TANGLE and SPOOL
+- [ ] DK5.1 TANGLE ported: capture, three slots, WEAVE patterns with history (back, forward, recall a line), RHYTHM/TEXTURE, SCALE/RANDOM, FREE/CLOCK, samples from the library; its custom face with the history display (deps: DK4.4) — FXboard's TANGLE tests pass (seamless at WEAVE 0, every cycle repeats exactly, envelopes leave saved patterns alone); history kept in the desk state and scenes
+- [ ] DK5.2 SPOOL ported: HELD/LIVE, SPEED, GRAIN, ATTACK, RELEASE, START, MIDI channel and ROOT, 8 voices, one-octave strip; notes from the desk's MIDI routing and the computer keyboard (deps: DK4.4) — FXboard's SPOOL tests pass (pitch does not change length, freeze at SPEED 0, channel filter, live mode)
+- [ ] DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (deps: DK5.1, DK5.2) — user's notes in PROGRESS
+- [ ] DK5.4 Phase DK5 verifier sign-off, feature mode (deps: DK5.1, DK5.2) — verifier PASS logged
+```
+
+### DK6 — Optional: browser INPUT
+```
+## Desk — Phase DK6: browser input (optional)
+- [ ] DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (deps: DK2.5) — Playwright with a fake media stream: the input reaches a pedal; permission refusal shows a message
+```
+
+## 5. Risks and decisions to expect
+
+- **One worklet for everything.**
+  - All engines share one audio thread. A heavy desk can drop out where separate worklets would not.
+  - DK3.5 measures this. If the budget fails, the fallback is a second host for pedals, at the cost of one block of latency across hosts.
+- **Topological order and CV feedback.**
+  - Audio loops are refused (FXboard does the same).
+  - CV cables keep the block-rate model (D-085), so CV loops stay allowed, as now.
+  - An audio cable whose source is computed later in the order (impossible without a loop) is a test case.
+- **Pedal look against the instruments' look.** Pedals are not panels from an original. Their look is ours: closer to FXboard's enclosures than to the scale look. DK3.1 gets a short DECISIONS entry.
+- **WASM size.** One pedals module carries every kind, TANGLE's 1,085 lines included. Measure it at DK3.1 and split it if it passes the budget.
+- **Storage.** Samples and takes go in IndexedDB, which the browser can evict under storage pressure. Ask for persistent storage (`navigator.storage.persist`), and offer export of samples and scenes.
+- **Phones.** A free desk with full instrument panels is a desktop tool. On phones it needs pinch and pan, and a "focus an item" mode that fills the screen with one item. DK1.1 covers pinch; the focus mode is a follow-up if DK1.5 asks for it.
+- **The rack goes away.** `/rack/` redirects and its saved state migrates (DK1.2). The rack's tests move to the desk.
+- **FXboard keeps evolving.** The copy in `refs/fxboard/` is a snapshot from 2026-12-13. Ports cite FXboard file names. If FXboard changes later, a re-copy and a diff can show what to bring over.

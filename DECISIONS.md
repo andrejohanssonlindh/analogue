@@ -151,6 +151,7 @@ and golden-file regenerations need an entry here first.
 - D-143 Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13)
 - D-144 Factory banks voiced for playing after the first listening: Whisk's pitch ranges and decays, Skillet's Tom Run (W5.4a, S5.5a, 2026-12-13)
 - D-145 Mouse latches for button combinations: Alt-click holds for the next press, right-click until released (J15, 2026-12-13)
+- D-146 The rack becomes a desk, with pedals from FXboard; audio between engines in one worklet in patch order (desk plan, 2026-12-13)
 
 ---
 
@@ -2648,3 +2649,7 @@ Options considered: Shift-click to hold (the user's first idea); Alt-click or ri
 Evidence: on Skillet, Shift is already SHIFT (Shift-click on a step is SHIFT + step), so Shift-click cannot also hold; a long press would block hardware gestures that hold a button (holding RESET).
 Choice and reason: the user's design. Alt-click (Option-click) holds a momentary button until the next button press ends, then lets go: one combination with two clicks. Right-click holds it until it is clicked or right-clicked again, for several presses under one held button. Esc lets every latch go. Kit-wide in panel.ts `momentary()`, so every instrument gets it; a dashed ring marks the Alt latch, a solid ring the right-click latch. Touch screens keep two fingers and `touch_latch`.
 
+## D-146 The rack becomes a desk, with pedals from FXboard (desk plan, 2026-12-13)
+Options considered: keep the 2 × 2 rack and add pedals to it; a free desk with FXboard's board model; pedals as separate worklets joined by Web Audio nodes, or as engines inside the one rack worklet.
+Evidence: the user's request (2026-12-13); FXboard (refs/fxboard) runs its boxes in patch order on one audio thread with per-cable send levels; Web Audio cycles and separate worklets add at least a 128-sample block per hop, and CV between engines already runs inside one worklet (D-085).
+Choice and reason: a free pan/zoom desk replaces the rack (its state migrates); pedals are kit engines with audio in, rendered in topological order inside the one host worklet, so chains add no latency; audio loops are refused, CV keeps its block-rate model. FXboard's native engine and device inputs stay in FXboard. Plan and tasks: docs/desk/PLAN.md, phases DK0–DK6.

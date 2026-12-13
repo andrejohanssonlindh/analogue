@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 145 design decisions recorded with alternatives and evidence (section 4).
+- 146 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -241,6 +241,7 @@ measured evidence and the reason for the choice.
 | D-143 | Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13) |
 | D-144 | Factory banks voiced for playing after the first listening (W5.4a, S5.5a, 2026-12-13) |
 | D-145 | Mouse latches for button combinations (J15, 2026-12-13) |
+| D-146 | The rack becomes a desk, with pedals from FXboard (desk plan, 2026-12-13) |
 
 ## 5. Open items
 
@@ -256,6 +257,38 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
+- DK0.0 Review the Desk plan (docs/desk/PLAN.md): scope, pedal list and order, what stays in FXboard [HUMAN] (waiting for the user)
+- DK0.1 (feature, kit) Audio in and stereo out for engines, ABI 10: optional `AUDIO_IN` (0/2) and `AUDIO_OUT` (1/2) on kit::Instrument, `inst_audio_in_ptr`, `inst_audio_out_channels`, and `inst_select(kind)` for a module with several kinds; processor.ts and the native render CLI accept a stereo input file (`--audio-in <wav>`); DECISIONS entry on one pedals WASM vs one per kind (open)
+- DK0.2 (feature, kit) The desk host: engines in topological order of audio cables, per-cable gain, inputs summed, cycles refused (setCables returns the refusal), OUTPUT mix to one stereo worklet output; an engine with no audio cable goes to OUTPUT; CV cables as before (open)
+- DK0.3 (feature, kit) Desk transport: BPM 20–300 or MIDI clock (24 ppq, Start/Stop/Continue, Song Position) from the desk's MIDI input, beat position and running state to every engine each block through an optional `Instrument::transport` (open)
+- DK0.4 Phase DK0 verifier sign-off, feature mode (open)
+- DK1.1 /desk/ page: pan (drag empty desk, two-finger drag), zoom (wheel about the pointer, pinch, − / + / 100 % / Fit), the surface grows with its items; zoom and view kept; the lander lists the Desk; /rack/ redirects (open)
+- DK1.2 Desk items: Add menu (instruments, pedals, OUTPUT) at the view centre, drag by a grip, bring to front, remove (confirm), positions saved (desk.v1); migration from rack.slots.v1 + rack.midi.v1 + rack.theme.v1 + rack cables into a 2 × 2 layout (open)
+- DK1.3 CV cables across the desk: RackCables over free positions, sagging paths redrawn as items move or the view zooms, the R6 external lists unchanged; the floating keyboard aims at an item (open)
+- DK1.4 Fivefold as a desk item: its panel and programs, audio out only (no bay), on the desk host (open)
+- DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
+- DK1.6 Phase DK1 verifier sign-off, feature mode (open)
+- DK2.1 Audio jacks on desk items: each instrument's main out, OUTPUT's in; audio cables drawn apart from CV cables (thicker, own colours), fan-out and summing; a refused loop shows why (open)
+- DK2.2 Send tags: 0–200 % by vertical drag (Shift fine), arrow keys, double-click or tap-and-confirm to unplug; saved (open)
+- DK2.3 OUTPUT item: LEVEL, stereo meters, a soft limiter on the sum (no clipping above 0 dBFS); only one per desk (open)
+- DK2.4 Scenes: save, save as, load, clear, delete, previous desk (auto), export/import as a file, kept in IndexedDB (open)
+- DK2.5 Phase DK2 verifier sign-off, feature mode (open)
+- DK3.1 crates/pedals and the pedal look: a pedal is a kit Instrument with AUDIO_IN 2 / AUDIO_OUT 2 and a bypass control; spec/pedals/<id>/controls.json with gen_patch; pedals-wasm; the `pedal` panel look (enclosure colour, plate, big-knob row, footswitch and lamp); a desk item kind for pedals (open)
+- DK3.2 SIEVE and BITCRUSH (with RAW mode) ported with their FXboard tests (open)
+- DK3.3 CHORUS and REVERB ported with their tests (open)
+- DK3.4 DELAY ported, its CLOCK sync on the desk transport (open)
+- DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (open)
+- DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
+- DK3.7 Phase DK3 verifier sign-off, feature mode (open)
+- DK4.1 FRAY ported (chance, time/div/sync, smear, glitch, repeat with dice/undo, rate/depth/shape/mod, dissolve, filter, mix modes), its seed a control, its lamps as indicators; its custom face (open)
+- DK4.2 Kit sample library: IndexedDB store of float stereo samples with metadata, WAV export/import, a SAMPLES list; samples reach an engine through set_data off the audio thread (open)
+- DK4.3 TAPE: REC free or on the bar (SYNC), BARS open/1–16, takes into the library, download as WAV (open)
+- DK4.4 Phase DK4 verifier sign-off, feature mode (open)
+- DK5.1 TANGLE ported: capture, three slots, WEAVE patterns with history (back, forward, recall a line), RHYTHM/TEXTURE, SCALE/RANDOM, FREE/CLOCK, samples from the library; its custom face with the history display (open)
+- DK5.2 SPOOL ported: HELD/LIVE, SPEED, GRAIN, ATTACK, RELEASE, START, MIDI channel and ROOT, 8 voices, one-octave strip; notes from the desk's MIDI routing and the computer keyboard (open)
+- DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
+- DK5.4 Phase DK5 verifier sign-off, feature mode (open)
+- DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (open)
 
 ## 6. Known differences from the hardware
 
