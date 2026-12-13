@@ -252,6 +252,7 @@ const NEAR_TICK: f64 = 1.0 - 1e-6;
 /// The sequencer's transport and clocks.
 pub struct Sequencer {
     fs: f64,
+    rate: f64,
     clock: StepSeq<STEPS>,
     pub playhead: Playhead,
     /// The pattern step sounding (or last sounded), and how many steps have started.
@@ -292,6 +293,7 @@ impl Sequencer {
     pub fn new(sample_rate: f32, seed: u64) -> Self {
         Self {
             fs: f64::from(sample_rate),
+            rate: 0.0,
             clock: StepSeq::new(f64::from(sample_rate)),
             playhead: Playhead::new(seed),
             staged: 0,
@@ -475,6 +477,11 @@ impl Sequencer {
     /// Steps started so far (each `Action::Play`), for tests and step indicators.
     pub fn plays(&self) -> u64 {
         self.plays
+    }
+
+    /// The step clock's rate at the last tick, steps a second (before swing).
+    pub fn rate(&self) -> f64 {
+        self.rate
     }
 
     fn restart_time(&mut self) {
@@ -670,6 +677,7 @@ impl Sequencer {
                 self.follow(self.jack, tps)
             }
         };
+        self.rate = rate;
         self.midi.elapse(1);
         self.jack.elapse(1);
         let mut switched = false;

@@ -21,6 +21,7 @@
 //! - VCA: EG or ON, + VCA CV, × accent, × VOLUME; the output is `OUT_PER_V` full scale
 //!   per volt, AC coupled at `OUT_COUPLING_HZ` and soft-limited.
 
+use crate::assign::Assign;
 use crate::editor::{BLACK_KEYS, Editor, Mode as PanelMode, WHITE_KEYS, octave_note};
 use crate::eg::{Eg, vca_gain, volume_gain};
 use crate::jacks::{self, Gate};
@@ -28,7 +29,7 @@ use crate::map;
 use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
 use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
 use crate::params::{self, Live, Patch, SetResult};
-use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern};
+use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern, division_quarters};
 use crate::seq::{Action, Actions, Sequencer, Source, TempoMode, divider_division, snap_ppqn};
 use crate::vco::{Vco, hz};
 use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
@@ -230,6 +231,11 @@ pub struct Engine {
     midi_led: u32,
     /// The last output sample before the output limiter (full scale), for tests.
     pre_limit: f32,
+    /// The ASSIGN output (S4.2); the ASSIGN setting as last sent, so an unchanged
+    /// settings sheet does not undo a program change (D-104); running last sample.
+    assign: Assign,
+    assign_setting: u8,
+    was_running: bool,
 }
 
 /// MIDI values the ASSIGN output can carry, each as −5..+5 V (S4.2) [SM p.57].
@@ -354,6 +360,9 @@ impl Engine {
             midi_cv: MidiCv::INIT,
             midi_led: 0,
             pre_limit: 0.0,
+            assign: Assign::new(sample_rate, seed),
+            assign_setting: 1,
+            was_running: false,
         };
         e.apply_patch();
         e
@@ -900,6 +909,12 @@ impl Engine {
             Action::Play { step } => {
                 self.editor.chase(step);
                 let s = self.memory.active.steps[step.min(crate::pattern::STEPS - 1)];
+                // ASSIGN counts every step, rests too; only pattern accents (S4.2).
+                let p = &self.memory.active;
+                let pps = f64::from(self.clock_out_ppqn) * division_quarters(p.division);
+                let accented = s.accent && !s.rest && !self.live_mute;
+                self.assign
+                    .play(step, p.len(), pps, self.clock_out_swing, accented);
                 // Live mute: the sequencer moves on silently [SM p.30].
                 self.seq_rest = s.rest || self.live_mute;
                 if self.seq_rest {
@@ -1228,7 +1243,13 @@ impl Engine {
         let lfo_wave = if p.lfo_square { lfo.square } else { lfo.tri };
         let eg = self.eg.step();
         let acc = self.accent.step(self.accent_on && self.gate());
-        let (acc_cut, acc_gain) = Accent::amounts(acc);
+        // Accent Out CV Only: with ASSIGN on Accent the voice's accent is off [SM p.61].
+        let (acc_cut, acc_gain) = if self.accent_cv_only && self.assign_mode == 0 {
+            (0.0, 1.0)
+        } else {
+            Accent::amounts(acc)
+        };
+        let assign = self.assign.value(self.assign_mode, &self.midi_cv, acc);
 
         let vco_src = if p.vco_mod_eg {
             self.input(jacks::IN_VCO_MOD, eg)
@@ -1282,7 +1303,7 @@ impl Engine {
             vc_mix,
             mult,
             mult,
-            0.0,
+            assign,
             eg,
             kb,
             if self.gate() { jacks::GATE_OUT_V } else { 0.0 },
@@ -1301,6 +1322,11 @@ impl Engine {
             self.transport_jacks();
             let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
             let bpm = f64::from(map::TEMPO_BPM.at(knob));
+            let running = self.seq.running();
+            if running && !self.was_running {
+                self.assign.start(); // the clock counts from the first step
+            }
+            self.was_running = running;
             let pending = self.seq.pending();
             let next = pending.map(|l| self.memory.saved(l));
             let switched = self
@@ -1325,6 +1351,14 @@ impl Engine {
                 }
                 *b = self.voice();
             }
+            let p = &self.memory.active;
+            let pps = f64::from(self.clock_out_ppqn) * division_quarters(p.division);
+            self.assign.tick(
+                self.seq.running(),
+                self.seq.rate(),
+                pps,
+                self.clock_out_swing,
+            );
             self.down.downsample(&buf[..os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
             self.pre_limit = (o[0] - self.dc) * OUT_PER_V;
@@ -1485,7 +1519,11 @@ impl kit::Instrument for Engine {
             self.load_timing = c >= 0.5;
         }
         if let Some(c) = ok(9) {
-            self.assign_mode = libm::roundf(c.clamp(0.0, 15.0)) as u8;
+            let a = libm::roundf(c.clamp(0.0, 15.0)) as u8;
+            if a != self.assign_setting {
+                self.assign_setting = a;
+                self.assign_mode = a;
+            }
         }
         if let Some(c) = ok(10) {
             self.clock_out_ppqn = snap_ppqn(c);

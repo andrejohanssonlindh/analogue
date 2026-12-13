@@ -211,3 +211,117 @@ fn data_blocks_carry_the_active_pattern_and_the_memory() {
     let b = &<Engine as Instrument>::DATA[1];
     assert!(m.iter().all(|v| (b.min..=b.max).contains(v)));
 }
+
+/// S2.10: the EG through the engine. `secs` of the EG output jack.
+fn eg_trace(e: &mut Engine, secs: f32) -> Vec<f32> {
+    let mut s = [0.0f32; 1];
+    (0..(secs * 48_000.0) as usize)
+        .map(|_| {
+            e.process(&mut s);
+            e.outputs()[jacks::OUT_EG]
+        })
+        .collect()
+}
+
+fn eg_engine(sustain: bool) -> Engine {
+    let mut e = Engine::new(48_000.0, 1);
+    e.set("eg_sustain", if sustain { 1.0 } else { 0.0 });
+    e.set("eg_attack", 3.0);
+    e.set("eg_decay", 5.0);
+    e
+}
+
+/// The lowest EG value in a trace and whether it climbs back to the peak after it.
+fn dip(x: &[f32]) -> (f32, bool) {
+    let (i, lo) = x.iter().enumerate().fold(
+        (0, f32::MAX),
+        |(bi, b), (i, &v)| if v < b { (i, v) } else { (bi, b) },
+    );
+    let back = x[i..].iter().any(|&v| v > 7.4);
+    (lo, back)
+}
+
+#[test]
+fn sustain_on_is_legato_from_keys_and_the_gate_jack() {
+    // [SM p.17] SPEC §1.6: held at the peak; an overlapping note does not retrigger.
+    let mut e = eg_engine(true);
+    e.note_on(48, 100);
+    let x = eg_trace(&mut e, 1.0);
+    assert!(x[x.len() - 1] > 7.49, "held at the peak");
+    e.note_on(55, 100); // legato
+    let x = eg_trace(&mut e, 0.5);
+    assert!(
+        x.iter().all(|&v| v > 7.49),
+        "no retrigger: min {}",
+        dip(&x).0
+    );
+    // The GATE jack held under a key is legato too (OR, row 22).
+    use kit::Instrument;
+    e.set_jack_external(jacks::IN_GATE, Some(5.0));
+    e.note_off(55);
+    e.note_off(48);
+    let x = eg_trace(&mut e, 0.3);
+    assert!(x.iter().all(|&v| v > 7.49), "the jack holds it");
+    e.note_on(60, 100);
+    let x = eg_trace(&mut e, 0.3);
+    assert!(x.iter().all(|&v| v > 7.49), "a key over the jack: legato");
+}
+
+#[test]
+fn sustain_off_retriggers_every_note_and_jack_edge() {
+    // OFF: attack then decay, every note retriggers (SPEC §1.6; row 16: from the current
+    // level).
+    let mut e = eg_engine(false);
+    e.note_on(48, 100);
+    let x = eg_trace(&mut e, 1.0);
+    let top = x.iter().fold(0.0f32, |m, &v| m.max(v));
+    assert!(top > 7.49, "reaches the peak");
+    assert!(
+        x[x.len() - 1] < 6.0,
+        "then decays while held: {}",
+        x[x.len() - 1]
+    );
+    let before = x[x.len() - 1];
+    e.note_on(55, 100); // legato key: still a retrigger
+    let x = eg_trace(&mut e, 0.5);
+    assert!(x[0] >= before - 0.1, "starts from the current level");
+    assert!(x.iter().any(|&v| v > 7.49), "retriggered");
+    e.note_off(55);
+    e.note_off(48);
+    eg_trace(&mut e, 2.0);
+    // The GATE jack: each rising edge retriggers.
+    use kit::Instrument;
+    for _ in 0..2 {
+        e.set_jack_external(jacks::IN_GATE, Some(5.0));
+        let x = eg_trace(&mut e, 0.5);
+        assert!(x.iter().any(|&v| v > 7.49));
+        assert!(x[x.len() - 1] < 6.0);
+        e.set_jack_external(jacks::IN_GATE, Some(0.0));
+        eg_trace(&mut e, 0.05);
+    }
+}
+
+#[test]
+fn accent_raises_the_rendered_level_by_3_db() {
+    // Row 20: VCA gain × 1.4 (+3 dB) and +1 V of cutoff. With the low-pass open the
+    // cutoff part only lets more of the saw's edge ringing through (the peak rises
+    // 3.4 dB), so the level is measured as RMS: the gain alone.
+    let render_peak = |accent: bool| {
+        let mut e = Engine::new(48_000.0, 1);
+        e.set("vcf_cutoff", 10.0);
+        e.set("vcf_mod_amount", 0.0);
+        e.set("vca_on", 1.0);
+        e.set("volume", 10.0);
+        e.set_accent(accent);
+        e.note_on(48, 100);
+        e.settle(0.2);
+        let x = render(&mut e, 0.3, 48_000.0);
+        (x.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / x.len() as f64).sqrt() as f32
+    };
+    let (plain, acc) = (render_peak(false), render_peak(true));
+    let db = 20.0 * (acc / plain).log10();
+    assert!(
+        (db - 20.0 * 1.4f32.log10()).abs() < 0.2,
+        "accent {db:.2} dB ({plain} → {acc})"
+    );
+}

@@ -162,6 +162,19 @@ fn panel_memory_midi_and_tempo_jack_paths_do_not_allocate() {
             Instrument::set_jack_external(&mut e, jacks::IN_TEMPO, None);
             press(&mut e, &["run_stop"]);
         }
+        // Every ASSIGN source, with clock output swing on and off (S4.2).
+        press(&mut e, &["run_stop"]);
+        for mode in 0..16 {
+            s[9] = mode as f32;
+            s[10] = if mode % 2 == 0 { 4.0 } else { 24.0 };
+            s[11] = (mode % 2) as f32;
+            s[12] = 1.0;
+            Instrument::set_settings(&mut e, &s);
+            for _ in 0..4 {
+                e.process(&mut block);
+            }
+        }
+        press(&mut e, &["run_stop"]);
         e.settle(0.01);
     });
     assert_eq!(
