@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 127 design decisions recorded with alternatives and evidence (section 4).
+- 128 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -223,6 +223,7 @@ measured evidence and the reason for the choice.
 | D-125 | Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13) |
 | D-126 | Whisk engine before the sequencers: notes trigger while stopped, a 20 kHz pitch ceiling, OMNI by default (W2.6, 2026-12-13) |
 | D-127 | Whisk's VCW output bent into the VCA jack's ±5 V (W2.7a, 2026-12-13) |
+| D-128 | Whisk bit sequencer details the manual leaves open: the first clock after RESET, rotate-back, LENGTH, CORRUPT's draws (W3.1, W3.2, 2026-12-13) |
 
 ## 5. Open items
 
@@ -240,9 +241,7 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W0.8 (feature) Verifier W0 follow-ups on the kit seed setting: a changed seed takes effect when audio next starts (re-create the engine on a seed change while running, or the hint and D-123 say "after a reload"); an invalid typed seed keeps the last valid one instead of the default; a test from the stored seed through AudioRuntime into the engine (debug hook); SEED_DEFAULT shared with synth.ts's default; the New seed button outside the textbox's label (open)
-- W2.8 Phase W2 verifier sign-off, hardware mode (open)
-- W3.1 Bit sequencer core (crates/whisk/src/seq.rs): two rows of 8 bits with voltages, play and write heads, LENGTH, BIT SHIFT with rotate-back, BIT FLIP (press, held, jack per D-entry), RESET, ADVANCE disabled while running, seeded voltage streams (model) (open)
-- W3.2 CORRUPT: law per D-entry on the write head, a fixed number of draws per pass (model) (open)
+- W2.8a (model) Verifier W2 follow-ups: the output reads up to 0.87 full scale (8.7 V-equivalent) at BLEND 0 in W2.7's worst case although the VCW stage stops at 5 V: find the cause (decimator overshoot on the folded signal, the 5 Hz coupling after a DC step, or the VCF path's level into the folder), fix or explain it in D-127 and correct D-127's and W2.7a's "0.61"; a worst-case VCW-path assertion; the headroom test's NaN check (f32::max skips NaN) and a pre-limit level check; the pitch ceiling against the oversampled Nyquist at low host rates (8 kHz); the printed EG1 peak's rest pitch in test_w2_render (open)
 - W3.3 Chain mode and offsets: 16-step chain, BIT SHIFT 1 rotates all 16 bits, BIT SHIFT 2 moves the SEQ2 play head, snap; write-head offset +1 and reset; chained length per D-entry (model) (open)
 - W3.4 Quantizer and CV path on kit::quantize: CV RANGE law, the 16 modes, SEQ AMT at QTZ = 1 V/oct, unipolar setting, held CV on off bits (model) (open)
 - W3.5 Clocks and triggers: TEMPO clock on kit::stepseq, CLOCK 1/2 normals, CLOCK and SEQ TRIG outputs, EG TRIG MIX into TRIGGER, EG2 TRIG take-over (model) (open)

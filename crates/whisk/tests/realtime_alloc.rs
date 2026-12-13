@@ -45,3 +45,29 @@ fn realtime_paths_do_not_allocate() {
         assert_eq!(n, 0, "{n} allocations at {fs} Hz");
     }
 }
+
+/// W3.1, W3.2: the sequencer core on every path a clock or a button takes.
+#[test]
+fn the_sequencers_do_not_allocate() {
+    let mut s = whisk::seq::Sequencers::new(3);
+    let (_, n) = count_allocations(|| {
+        s.set_running(true);
+        for r in &mut s.rows {
+            r.set_corrupt(9.0);
+            r.flip_now();
+            r.press_length();
+            r.press_bit_shift();
+            r.rotate_back();
+            r.set_write_offset(1);
+            r.set_flip_held(true);
+            r.set_volts(2, 1.5);
+        }
+        for i in 0..1000 {
+            let _ = s.clock(i % 2);
+        }
+        s.reset();
+        s.set_running(false);
+        s.advance();
+    });
+    assert_eq!(n, 0, "{n} allocations");
+}

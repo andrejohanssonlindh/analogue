@@ -11,4 +11,5 @@ pub mod engine;
 pub mod jacks;
 pub mod map;
 pub mod params;
+pub mod seq;
 pub use engine::{BLOCK_FRAMES, Engine, Order};

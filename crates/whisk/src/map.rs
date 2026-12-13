@@ -80,6 +80,14 @@ pub const LAWS: &[(Law, &[&str])] = &[
     (DECAY_S, &["eg1_decay", "eg2_decay"]),
 ];
 
+/// CORRUPT at knob `k` (0..10): (value-change probability of an on bit, flip
+/// probability), D-117 row 26: 0.05·k, and 0.1·(k − 5) from noon.
+#[inline]
+pub fn corrupt_probabilities(k: f32) -> (f32, f32) {
+    let k = k.clamp(0.0, 10.0);
+    (CORRUPT_P.at(k), (0.1 * (k - 5.0)).max(0.0))
+}
+
 /// NOISE TONE's tilt (−1..1) as dB per octave, linear over each half (D-116 row 8).
 #[inline]
 pub fn tilt_db_per_oct(t: f32) -> f32 {
