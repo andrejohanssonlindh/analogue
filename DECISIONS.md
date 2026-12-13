@@ -118,6 +118,7 @@ and golden-file regenerations need an entry here first.
 - D-110 kit::clockdiv counting and divisor changes (C0.5, 2026-12-13)
 - D-111 Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13)
 - D-112 Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13)
+- D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
 
 ---
 
@@ -2358,7 +2359,8 @@ Choice and reason: the downbeat, since the task's acceptance and Colander's SPEC
 
 ## D-111 Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13)
 Options considered: per row of spec/colander/SPEC.md §5 (1–10, 30, 31), the value below against leaving the row open until a recording exists. No recording or schematic of the original is available (sources.md: CM, CS, CB, CD, CF only), so every row adopts a provisional value that follows the manual's stated ranges and the kit's existing models; each stays UNVERIFIED and is revisited if a measurement appears.
-Evidence and choice, row by row:
+Evidence: nothing measured; each row cites the manual's range or the review it rests on, and the kit model it reuses.
+Choice and reason, row by row:
 - 1 VCO FREQ: linear in octaves, 0.4 oct per panel unit, C4 262 Hz to C8 4186 Hz continuous [CM p.17–18]. A 1 V/oct-style pot is what a four-octave span over one knob implies; the stepped tuning [CB] heard is not modelled (no measure of its step).
 - 2 waveforms: saw and pulse ±5 V, square 50 % at 0 V PWM; the outputs are 10 V p-p [CM p.31].
 - 3 internal PWM: as if SUB 1's ±5 V saw were patched into the PWM jack (1..99 %), since the normal is that saw [CM p.18] and the jack's range is −5..+5 V for 1..99 % [CM p.31].
@@ -2375,23 +2377,29 @@ QUANTIZE, SEQ OCT, EG, ASSIGN and the rhythm SEQ buttons are stored with a progr
 
 ## D-112 Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13)
 Options considered: as D-111, for SPEC §5 rows 11–29; the kit's Kettle models where the circuits are alike, the manual's ranges otherwise.
-Evidence and choice, row by row:
+Evidence: nothing measured; each row cites the manual's range or the review it rests on, and the kit model it reuses.
+Choice and reason, row by row:
 - 11 mixer: linear gain 0..1 per source, tanh limit 9 V on the sum (the Kettle mixer); [CM p.20][CS] describe warm distortion near maximum, clean at moderate levels.
-- 12 CUTOFF: exponential 20 Hz..20 kHz [CM p.22].
+- 12 CUTOFF: exponential 20 Hz..20 kHz [CM p.22]; exponential because the CUTOFF input is 1 V/oct [CM p.33], so equal knob travel is equal octaves.
 - 13 resonance: self-oscillation from 0.7 of the travel (about 2 o'clock [CS]); drive scale 10 V; no bass compensation, since bass drops with resonance [CB].
 - 14 VCF EG AMT: ±8 octaves at the ends (the 8 V EG at 1 V/oct [CM p.34]).
 - 15 envelope curves: RC segments; attack 0 to peak, decay to 10 % (the kit's definition, D-109); exponential tapers over 1 ms..10 s and 5 ms..10 s [CM p.23–24].
 - 16 attack lockout: an edge during the attack is ignored; a gate that ends during the attack decays when the attack ends (dsp::ad_env, D-109) [CM p.23][CS].
 - 17 VCA: linear; gain = VCA EG (0..8 V) + VCA input, clamped 0..8 V = 0..1; VOLUME a linear gain after it [CM p.23][CM p.55].
 - 18 output: VCA jack ±5 V at full [CM p.31]; line out 0.1 full scale per volt, soft limit above 0.9 (the Kettle output stage).
-- 19 TEMPO: exponential 0.333..50 Hz [CM p.24].
+- 19 TEMPO: exponential 0.333..50 Hz [CM p.24]; a 150:1 range on one knob is only usable with equal ratios per turn.
 - 20 RHYTHM inputs: as row 7, 1.6 steps per volt, positive = smaller divisor.
 - 21 phase after RESET or PLAY: every generator fires on the first pulse, which plays step 1 without advancing (kit::clockdiv's downbeat, D-110) [CM p.10].
 - 22 coincident pulses: one advance per base pulse under OR; XOR = exactly one assigned generator fires [CM p.43] (kit::clockdiv Merge).
-- 23 CLOCK and SEQ CLK widths: high for half a base-clock period, at most 10 ms.
+- 23 CLOCK and SEQ CLK widths: high for half a base-clock period, at most 10 ms: a square clock at slow tempos (as a divider output gives), capped so fast clocks at 50 Hz still have a low half and short enough for any trigger input.
 - 24 TRIGGER out: every EG trigger (steps with EG on, TRIGGER button and jack), per the text [CM p.28][CM p.36] over the drawing [CM p.55].
 - 25 input thresholds: rising above 2.5 V, re-armed below 1 V (kit::gate).
 - 26 MIDI START/STOP/CONTINUE: START = RESET + PLAY with the first tick as the downbeat; STOP stops; CONTINUE plays on; ignored with transport off [CM p.43].
 - 27 MIDI notes while stopped: both VCOs, offset from C4, gate the EGs for the note's length; last-note priority; velocity ignored [CM p.41][CM p.23].
 - 28 MIDI transpose while running: the note's offset from C4 added to both VCOs before the quantizer [CF].
 - 29 VCO frequency CC: 8192 adds 0; 0 and 16383 add −2.5 and +2.5 octaves [CM p.41].
+
+## D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
+Options considered: the 64 locations inside every program (as the format did since S3.8: 8 × 1824 values per program, and loading a program overwrote the whole memory), or the memory as the instrument's own state beside the programs, as on the original, where the memory is in the unit and a patch is the panel.
+Evidence: crates/render patch.rs memory_blocks_are_not_part_of_patches, tests/python test_j5 test_memory_blocks_are_not_part_of_patches, skillet memory_panel the_memory_indicator_counts_saves_only; web/tests/skillet-memory.spec.ts (3 tests): a save to bank 2 pattern 5 survives a reload and selects back with the same steps; export/import of the whole memory; four kinds of bad file refused with nothing changed; a program carries only `pattern` (with its timing: division, swing) and loading one sends it to the engine.
+Choice and reason: beside the programs. A data block flagged `memory` (kit schema, Rust DataBlock, TS, Python) is set and read through the same engine interface but is not part of patches; a file with one is refused as an unknown block. The page keeps memory blocks in localStorage, writes them when the engine's `memory` indicator (saves so far) changes, sends them at Start audio, and exports/imports them as `<id>-memory` version 1 from Settings. The active pattern stays a program block, read from the engine twice a second so programs see edits. Skillet's page had not registered its data blocks at all; it does now.

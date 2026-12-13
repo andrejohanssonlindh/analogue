@@ -1440,6 +1440,7 @@ impl kit::Instrument for Engine {
     /// LOCATION, the 8 step lights, the tempo light (S5.1, crate::leds).
     const INDICATORS: &'static [&'static str] = &[
         "gate", "kb_v", "eg_v", "editing", "midi", "step", "running", "location", "steps", "tempo",
+        "memory",
     ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
@@ -1674,6 +1675,8 @@ impl kit::Instrument for Engine {
                 let external = self.seq.source() != Source::Internal;
                 self.led_view().tempo(self.tempo_led > 0, external) as f32
             }
+            // Saves so far, below 2^24 so the f32 is exact.
+            10 => (self.memory.saves() & 0xff_ffff) as f32,
             _ => f32::NAN,
         }
     }

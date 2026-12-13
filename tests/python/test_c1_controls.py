@@ -56,6 +56,15 @@ def test_jacks_have_spec_ranges_and_normals():
     assert normals == {"in_vco1_pwm", "in_vco2_pwm", "in_vco2", "in_clock"}
     assert {id for id, j in JACKS.items() if j.get("gate")} == {"in_play", "in_reset", "in_trigger", "in_clock"}
     assert sum(j["direction"] == "in" for j in DATA["jacks"]) == 17
+    assert sum(j["direction"] == "out" for j in DATA["jacks"]) == 15 and len(DATA["jacks"]) == 32
+    # SPEC §3, every jack's range.
+    bipolar = {"in_vco1", "in_vco1_sub", "in_vco1_pwm", "in_vco2", "in_vco2_sub", "in_vco2_pwm", "in_cutoff",
+               "in_rhythm1", "in_rhythm2", "in_rhythm3", "in_rhythm4", "out_seq1", "out_seq2",
+               "out_vca", "out_vco1", "out_vco1_sub1", "out_vco1_sub2", "out_vco2", "out_vco2_sub1", "out_vco2_sub2"}
+    want = {**{id: [-5, 5] for id in bipolar}, "in_vca": [0, 8], "out_vca_eg": [0, 8], "out_vcf_eg": [0, 8],
+            "in_play": [0, 10], "in_reset": [0, 10], "in_trigger": [0, 10], "in_clock": [0, 10], "out_clock": [0, 10],
+            "out_seq1_clk": [0, 5], "out_seq2_clk": [0, 5], "out_trigger": [0, 5], "in_midi": [0, 5]}
+    assert {id: j["range"] for id, j in JACKS.items()} == want
 
 
 def test_stored_buttons_and_transport():
@@ -80,8 +89,10 @@ def test_every_spec_row_names_its_entry():
     for n, dec in rows:
         assert dec == ("D-112" if 11 <= int(n) <= 29 else "D-111"), n
     decisions = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
-    for dec in ("D-111", "D-112"):
-        assert re.search(rf"(?m)^## {dec} ", decisions)
+    for dec, nums in (("D-111", [*range(1, 11), 30, 31]), ("D-112", range(11, 30))):
+        body = decisions.split(f"\n## {dec} ")[1].split("\n## ")[0]
+        for n in nums:
+            assert re.search(rf"(?m)^- {n} ", body), f"{dec} row {n}"
 
 
 def test_generated_files_are_current_and_colander_is_registered():

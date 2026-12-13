@@ -3,8 +3,9 @@
 Facts for the emulation, each citing spec/colander/sources.md. Page numbers `[CM p.N]` are
 PDF pages of the original's owner's manual (refs/subh/manual.pdf; the printed folio is one
 higher from p.7 on). Unknowns are UNVERIFIED and listed in §5 with the value Colander
-would use; each gets a DECISIONS entry in C1. Panel controls and jacks are in
-spec/colander/controls.json (the single source of truth, in the engine form since C1.1). "The original" is as in docs/instruments/colander/PLAN.md.
+would use, settled by D-111 or D-112. Panel controls and jacks are in
+spec/colander/controls.json (the single source of truth, in the engine form since C1.1).
+"The original" is as in docs/instruments/colander/PLAN.md.
 
 Firmware: the manual is version 1. Colander follows it plus the documented changes of
 firmware 1.1.0 [CF] (marked "1.1.0" below).

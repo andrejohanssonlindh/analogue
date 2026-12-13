@@ -71,6 +71,9 @@ export interface DataBlockDef {
   min: number;
   max: number;
   default: number;
+  /** The instrument's own memory (S5.2): kept by the page (kit/programs/memory.ts), not
+   * part of programs. */
+  memory?: boolean;
 }
 
 /** The original's panel in mm (controls.json `layout`, D-077): controls with `at` are

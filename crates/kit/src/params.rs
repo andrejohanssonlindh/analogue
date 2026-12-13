@@ -13,7 +13,9 @@ pub enum Kind {
 }
 
 /// A named block of numbers saved with a patch (format v3, J5): sequencer memory or
-/// engine state, `len` values in `min..=max`, each `default` in the init patch.
+/// engine state, `len` values in `min..=max`, each `default` in the init patch. A
+/// `memory` block (S5.2) is the instrument's own memory: it is set and read through the
+/// same interface but is not part of patches (the page keeps it across sessions).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DataBlock {
     pub id: &'static str,
@@ -21,6 +23,7 @@ pub struct DataBlock {
     pub min: f32,
     pub max: f32,
     pub default: f32,
+    pub memory: bool,
 }
 
 /// One control's range, default and stored resolution (0 = continuous).

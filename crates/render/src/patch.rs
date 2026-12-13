@@ -82,7 +82,7 @@ impl Format {
             }
         };
         let cables_key = version >= VERSION_CABLES && !self.jacks_in.is_empty();
-        let data_key = version >= VERSION_DATA && !self.data.is_empty();
+        let data_key = version >= VERSION_DATA && self.data.iter().any(|b| !b.memory);
         if let Some(k) = obj.keys().find(|k| {
             !(["format", "version", "name", "params"].contains(&k.as_str())
                 || (cables_key && k.as_str() == "cables")
@@ -160,11 +160,17 @@ impl Format {
         };
         if let Some(k) = m
             .keys()
-            .find(|k| !self.data.iter().any(|b| b.id == k.as_str()))
+            .find(|k| !self.data.iter().any(|b| !b.memory && b.id == k.as_str()))
         {
             return Err(format!("unknown data block {k:?}"));
         }
-        for (b, slot) in self.data.iter().zip(out.iter_mut()) {
+        // Memory blocks (S5.2) are not part of patches: they stay at their defaults.
+        for (b, slot) in self
+            .data
+            .iter()
+            .zip(out.iter_mut())
+            .filter(|(b, _)| !b.memory)
+        {
             let Some(x) = m.get(b.id) else {
                 missing.push(b.id);
                 continue;
@@ -245,11 +251,12 @@ impl Format {
                 .collect();
             d["cables"] = Value::Object(c);
         }
-        if !self.data.is_empty() {
+        if self.data.iter().any(|b| !b.memory) {
             let m: Map<String, Value> = self
                 .data
                 .iter()
                 .zip(data)
+                .filter(|(b, _)| !b.memory)
                 .map(|(b, xs)| (b.id.to_string(), xs.iter().map(|&x| round(x)).collect()))
                 .collect();
             d["data"] = Value::Object(m);
@@ -280,13 +287,14 @@ mod tests {
         jacks_out: &kettle::jacks::OUTPUT_IDS,
         data: &[],
     };
-    const TOY_DATA: [DataBlock; 2] = [
+    const TOY_DATA: [DataBlock; 3] = [
         DataBlock {
             id: "steps",
             len: 4,
             min: -5.0,
             max: 5.0,
             default: 0.0,
+            memory: false,
         },
         DataBlock {
             id: "flags",
@@ -294,6 +302,15 @@ mod tests {
             min: 0.0,
             max: 255.0,
             default: 1.0,
+            memory: false,
+        },
+        DataBlock {
+            id: "bank",
+            len: 3,
+            min: 0.0,
+            max: 9.0,
+            default: 2.0,
+            memory: true,
         },
     ];
     const TOY: Format = Format {
@@ -304,6 +321,20 @@ mod tests {
         jacks_out: &[],
         data: &TOY_DATA,
     };
+
+    #[test]
+    fn memory_blocks_are_not_part_of_patches() {
+        let mut data = TOY.default_data();
+        data[2] = vec![7.0, 7.0, 7.0];
+        let d = TOY.write("x", &TOY.defaults(), &[], &data);
+        assert!(d["data"].get("bank").is_none(), "not written");
+        let l = TOY.read(&d).unwrap();
+        assert_eq!(l.data[2], vec![2.0; 3], "read at its default");
+        assert!(!l.missing.contains(&"bank"));
+        let mut v = d.clone();
+        v["data"]["bank"] = json!([1, 1, 1]);
+        assert!(TOY.read(&v).unwrap_err().contains("unknown data"));
+    }
 
     #[test]
     fn data_blocks_round_trip_and_bad_ones_are_refused() {

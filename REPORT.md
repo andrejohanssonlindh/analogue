@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 112 design decisions recorded with alternatives and evidence (section 4).
+- 113 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -208,6 +208,7 @@ measured evidence and the reason for the choice.
 | D-110 | kit::clockdiv counting and divisor changes (C0.5, 2026-12-13) |
 | D-111 | Colander pitch, subs, PWM, quantizer and tolerances: provisional values (C1.1, C1.2, 2026-12-13) |
 | D-112 | Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13) |
+| D-113 | Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13) |
 
 ## 5. Open items
 
@@ -222,14 +223,11 @@ measured evidence and the reason for the choice.
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
 - S4.6b (feature) Verifier S4 follow-ups: patchbay.rs asserts the 1V/OCT ±5 V span (8 Hz–8 kHz), CUTOFF +5 V (20 kHz), EXT AUDIO unity gain and VCO MOD −5..+8 V; skillet-bay.spec checks the output legends' inverted colours (open)
 - S5.1a (feature, kit) Per-instance instrument definitions: Synth, patch model, program store, settings and panel take their InstrumentDef instead of the page-global `instrument()`, so instruments of different kinds play in one rack; Skillet's rack module becomes playable beside Kettle (open)
-- S5.2 (feature) Pattern memory persistence: the 64 locations kept in localStorage and restored at load, export/import of the whole memory as a file; a program carries the active pattern and its timing (data block); DECISIONS entry (open)
 - S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
 - S5.4 (feature) Factory bank: 12 programs including the nine patch sheets of [SM p.65–67] (re-created from the drawings under our own names) and pattern demos for bass, percussion and the HP resonance patch (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
-- C0.8 Phase C0 verifier sign-off, feature mode (open)
-- C1.4 Phase C1 verifier sign-off, hardware mode (open)
 - C2.1 (model) dsp::saw_vco on dsp::blosc: saw and pulse at ±5 V, PW 1..99 % over −5..+5 V, exact 1 V/oct (open)
 - C2.2 (model) dsp::subdiv: divide-by-N (1..16) of a VCO's phase, phase-locked, band-limited saw and pulse sharing the VCO's PW, new N at the reload (open)
 - C2.3 (model) Oscillator section: WAVE modes (square / PWM-from-SUB-1 / saw on VCO and subs), PWM inputs and normal, sub divisor from knob + SUB input + sequencer step (open)

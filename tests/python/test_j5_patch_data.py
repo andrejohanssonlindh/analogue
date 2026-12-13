@@ -90,9 +90,22 @@ def test_without_data_nothing_changes():
 def test_gen_patch_writes_the_blocks():
     rust = gen_patch.rust_source(CONTROLS, 3, data=DATA)
     assert "pub const PATCH_VERSION: u32 = 3;" in rust
-    assert 'DataBlock { id: "steps", len: 4, min: -5.0, max: 5.0, default: 0.0 }' in rust
+    assert 'DataBlock { id: "steps", len: 4, min: -5.0, max: 5.0, default: 0.0, memory: false }' in rust
     assert "pub const DATA: [DataBlock; 2]" in rust
     web = gen_patch.ts_source({"controls": CONTROLS, "sections": [{"id": "s", "label": "S"}], "data": DATA})
     assert "export const DATA: readonly DataBlockDef[]" in web and '"length": 4' in web
     # No data: no DATA in either.
     assert "DATA" not in gen_patch.rust_source(CONTROLS, 1)
+
+
+def test_memory_blocks_are_not_part_of_patches():
+    """S5.2: a `memory` block is the instrument's own memory: not written, and refused in a file."""
+    mem = {"id": "bank", "label": "Bank", "length": 3, "min": 0, "max": 9, "default": 2, "memory": True}
+    m = pm.PatchModel("test", CONTROLS, None, DATA + [mem])
+    d = m.to_dict(m.from_dict(m.to_dict(m.init_patch())))
+    assert "bank" not in d["data"] and set(d["data"]) == {b["id"] for b in DATA}
+    d["data"]["bank"] = [1, 1, 1]
+    with pytest.raises(pm.PatchError, match="unknown data blocks"):
+        m.from_dict(d)
+    rust = gen_patch.rust_source(CONTROLS, 3, data=DATA + [mem])
+    assert 'DataBlock { id: "bank", len: 3, min: 0.0, max: 9.0, default: 2.0, memory: true }' in rust

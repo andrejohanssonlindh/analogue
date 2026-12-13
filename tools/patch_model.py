@@ -88,7 +88,8 @@ class PatchModel:
         # Jacks that take no cable (`"cable": false`, J8) are not part of patches.
         self.jacks_in = [j["id"] for j in jacks if j["direction"] == "in" and j.get("cable", True)]
         self.jacks_out = [j["id"] for j in jacks if j["direction"] == "out" and j.get("cable", True)]
-        self.blocks = list(data or [])
+        # Memory blocks (S5.2) are the instrument's own memory, not part of patches.
+        self.blocks = [b for b in (data or []) if not b.get("memory")]
         self.version = VERSION_DATA if self.blocks else VERSION_CABLES if self.jacks_in else VERSION
         self.controls = controls
         self.patch_controls = [c for c in controls if c["scope"] == "patch"]

@@ -1,6 +1,8 @@
 // Skillet page (S5.1): the panel with momentary buttons and the engine's lights (step,
 // OCTAVE / LOCATION, tempo, MIDI), audio start and status, the patch bay, programs and the
-// setup pages. Computer keys are the panel's 13 keys and its arrows (D-107): they press
+// setup pages. Pattern memory (S5.2, D-113): the 64 locations are kept in localStorage,
+// stored after each save and sent to the engine at Start audio; Settings exports and
+// imports them as a file. A program carries the active pattern (its `pattern` block). Computer keys are the panel's 13 keys and its arrows (D-107): they press
 // the buttons, so they record and edit steps as the panel does; MIDI notes play as notes.
 
 import { INDICATOR, KEY_BUTTONS, SKILLET } from "./instrument"; // registers the instrument: first
@@ -11,6 +13,8 @@ import { MidiInput } from "../../kit/input/midi";
 import { NoteRouter } from "../../kit/input/notes";
 import { Panel } from "../../kit/ui/panel";
 import { ProgramStore } from "../../kit/programs/store";
+import { defaultData, PatchError, type Data } from "../../kit/programs/patch";
+import { memoryBlocks, memoryText, MemoryStore, parseMemory } from "../../kit/programs/memory";
 import { ProgramsView } from "../../kit/ui/programs";
 import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor } from "../../kit/ui/keymap";
@@ -79,6 +83,12 @@ const runtime = new AudioRuntime<Settings>({
     stepReadout.dataset.step = String(step);
     // The knobs' editing functions (S3.8): their legends follow the engine.
     panel.setFlag("editing", v[INDICATOR.editing] === 1);
+    // A save in the engine (S5.2): keep the banks.
+    const saves = v[INDICATOR.memory];
+    if (saves !== lastSaves) {
+      lastSaves = saves;
+      if (saves > 0) void storeMemory();
+    }
   },
 });
 
@@ -106,6 +116,42 @@ midiStatus.id = "midi-status";
 midiStatus.textContent = "MIDI: not started";
 
 let programs: ProgramsView | undefined;
+
+// Pattern memory and the active pattern (S5.2).
+const memory = new MemoryStore();
+let lastSaves = 0;
+const PATTERN_K = (SKILLET.data ?? []).findIndex((b) => b.id === "pattern");
+/** The active pattern as last read from the engine (or loaded with a program). */
+let active: Data = defaultData();
+const memoryStatus = document.createElement("p");
+memoryStatus.id = "memory-status";
+memoryStatus.setAttribute("role", "status");
+
+async function storeMemory(): Promise<void> {
+  const s = runtime.synth;
+  if (!s) return;
+  const data: Data = {};
+  for (const { block, k } of memoryBlocks()) data[block.id] = await s.getData(k);
+  memory.save(data);
+}
+
+async function sendMemory(data: Data): Promise<void> {
+  const s = runtime.synth;
+  if (!s) return;
+  for (const { block, k } of memoryBlocks()) await s.setData(k, data[block.id]);
+}
+
+/** Follows edits of the active pattern, so programs see it changed and save it. */
+async function pollPattern(): Promise<void> {
+  const s = runtime.synth;
+  if (!s || PATTERN_K < 0) return;
+  const now = await s.getData(PATTERN_K);
+  const was = active.pattern;
+  if (!was || now.length !== was.length || now.some((x, i) => Math.abs(x - was[i]) > 1e-4)) {
+    active = { ...active, pattern: now.map((x) => Math.round(x * 1e4) / 1e4) };
+    programs?.changed();
+  }
+}
 const panel = new Panel({
   onChange: (id, v) => {
     router.control(id, v);
@@ -191,16 +237,18 @@ const bay = new PatchBayView(
 programs = new ProgramsView(
   new ProgramStore(),
   panel,
-  (params, cables) => {
+  (params, cables, data) => {
+    active = data;
     const s = runtime.synth;
     if (!s) return;
     const values = new Float32Array(s.patchCount);
     s.params.slice(0, s.patchCount).forEach((id, i) => (values[i] = Number(params[id])));
     void s.loadPatch(values);
     s.setCables(cables);
+    if (PATTERN_K >= 0 && data.pattern) void s.setData(PATTERN_K, data.pattern);
   },
   bay,
-  { dropdown: true },
+  { dropdown: true, data: { get: () => active, set: (d) => (active = d) } },
 );
 
 start.addEventListener("click", async () => {
@@ -208,6 +256,10 @@ start.addEventListener("click", async () => {
   router.attach(runtime.synth);
   for (const [id, v] of panel.values()) runtime.synth?.set(id, v);
   runtime.synth?.setCables(bay.get());
+  const kept = memory.load();
+  if (kept) await sendMemory(kept);
+  if (PATTERN_K >= 0 && active.pattern) await runtime.synth?.setData(PATTERN_K, active.pattern);
+  window.setInterval(() => void pollPattern(), 500);
   const m = await midi.start();
   midiStatus.textContent = !m.supported
     ? "MIDI: not supported in this browser (use the computer keys or the panel)"
@@ -229,6 +281,49 @@ const keyMapEditor = new KeyMapEditor(loadKeyMap(), (m) => {
   help.textContent = helpText(m);
 });
 settingsSheet.addSection(keyMapEditor.root);
+
+// Pattern memory as a file (S5.2): the 64 locations, export and import.
+const memorySection = document.createElement("section");
+memorySection.className = "memory-section";
+const memoryHeading = document.createElement("h3");
+memoryHeading.textContent = "Pattern memory";
+const exportMemory = document.createElement("button");
+exportMemory.type = "button";
+exportMemory.textContent = "Export memory";
+exportMemory.addEventListener("click", async () => {
+  if (runtime.synth) await storeMemory();
+  const data = memory.load() ?? parseMemory(memoryText({}));
+  const url = URL.createObjectURL(new Blob([memoryText(data)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${SKILLET.id}-memory.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+const importLabel = document.createElement("label");
+importLabel.textContent = "Import memory ";
+const importMemory = document.createElement("input");
+importMemory.type = "file";
+importMemory.id = "memory-import";
+importMemory.accept = ".json,application/json";
+importLabel.append(importMemory);
+importMemory.addEventListener("change", async () => {
+  const f = importMemory.files?.[0];
+  importMemory.value = "";
+  if (!f) return;
+  try {
+    const data = parseMemory(await f.text());
+    memory.save(data);
+    await sendMemory(data);
+    memoryStatus.textContent = `Imported ${f.name}: 64 locations.`;
+  } catch (e) {
+    memoryStatus.textContent = `Refused ${f.name}: ${e instanceof PatchError ? e.message : String(e)}`;
+  }
+});
+memorySection.append(memoryHeading, exportMemory, importLabel, memoryStatus);
+settingsSheet.addSection(memorySection);
 settingsSheet.dialog.addEventListener("close", () => keyMapEditor.stop());
 
 const midiLight = document.createElement("p");

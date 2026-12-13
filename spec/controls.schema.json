@@ -62,6 +62,7 @@
         "min": {"type": "number"},
         "max": {"type": "number"},
         "default": {"type": "number"},
+        "memory": {"type": "boolean", "description": "The instrument's own memory (S5.2): set and read like other blocks, kept by the page across sessions, not part of patches."},
         "notes": {"type": "string"}
       }
     },

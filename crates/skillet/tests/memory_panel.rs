@@ -237,3 +237,22 @@ fn restore_and_initialize_reset_timing_and_a_queued_change_applies_at_stop() {
     render(&mut e, 10);
     assert!(!e.gate());
 }
+
+#[test]
+fn the_memory_indicator_counts_saves_only() {
+    let mut e = Engine::new(FS, 1);
+    let k = Engine::INDICATORS
+        .iter()
+        .position(|&n| n == "memory")
+        .unwrap();
+    assert_eq!(e.indicator(k), 0.0);
+    mark(&mut e, 0.5);
+    hold_save(&mut e, 1.05);
+    combo(&mut e, &["shift", "run_stop"]);
+    assert_eq!(e.indicator(k), 1.0, "a save");
+    hold_save(&mut e, 1.05);
+    press(&mut e, "run_stop");
+    assert_eq!(e.indicator(k), 1.0, "a cancelled save");
+    combo(&mut e, &["pattern_bank", "step_3"]);
+    assert_eq!(e.indicator(k), 1.0, "a select");
+}

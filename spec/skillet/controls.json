@@ -2313,6 +2313,7 @@
     },
     {
       "id": "bank_1",
+      "memory": true,
       "label": "Pattern memory, bank 1 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2321,6 +2322,7 @@
     },
     {
       "id": "bank_2",
+      "memory": true,
       "label": "Pattern memory, bank 2 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2329,6 +2331,7 @@
     },
     {
       "id": "bank_3",
+      "memory": true,
       "label": "Pattern memory, bank 3 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2337,6 +2340,7 @@
     },
     {
       "id": "bank_4",
+      "memory": true,
       "label": "Pattern memory, bank 4 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2345,6 +2349,7 @@
     },
     {
       "id": "bank_5",
+      "memory": true,
       "label": "Pattern memory, bank 5 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2353,6 +2358,7 @@
     },
     {
       "id": "bank_6",
+      "memory": true,
       "label": "Pattern memory, bank 6 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2361,6 +2367,7 @@
     },
     {
       "id": "bank_7",
+      "memory": true,
       "label": "Pattern memory, bank 7 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,
@@ -2369,6 +2376,7 @@
     },
     {
       "id": "bank_8",
+      "memory": true,
       "label": "Pattern memory, bank 8 (8 locations, relative to initialized ones)",
       "length": 1824,
       "min": -16,

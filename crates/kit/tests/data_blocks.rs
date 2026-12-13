@@ -13,6 +13,7 @@ const DATA: [DataBlock; 2] = [
         min: -5.0,
         max: 5.0,
         default: 0.5,
+        memory: false,
     },
     DataBlock {
         id: "flags",
@@ -20,6 +21,7 @@ const DATA: [DataBlock; 2] = [
         min: 0.0,
         max: 255.0,
         default: 1.0,
+        memory: false,
     },
 ];
 

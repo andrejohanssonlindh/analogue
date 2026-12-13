@@ -324,3 +324,6 @@ which HUMAN tasks are waiting. -->
 2026-12-13 C1.2 done: D-111, SPEC §5 rows 1–10, 30, 31 provisional values
 2026-12-13 C1.3 done: D-112, SPEC §5 rows 11–29 provisional values
 2026-12-13 C0.8 verifier FAIL (kit comment named an instrument): fixed; gate-hold option change now decays (7 ad_env tests)
+2026-12-13 C0.8 PASS on re-run (the one blocking finding fixed)
+2026-12-13 C1.4 PASS: Colander control table checked against SPEC §1–§3 and §5; C1.4a follow-ups done
+2026-12-13 S5.2 done: pattern memory beside programs (kit memory blocks, localStorage, memory file); 3 Playwright tests; Skillet's data blocks were not registered on the page (fixed) (D-113)

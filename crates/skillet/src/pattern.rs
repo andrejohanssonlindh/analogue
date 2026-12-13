@@ -249,6 +249,8 @@ pub struct Memory {
     /// The active pattern: a working copy of `location`.
     pub active: Pattern,
     location: u8,
+    /// Saves so far (wrapping): the page stores the banks when it changes (S5.2).
+    saves: u32,
 }
 
 impl Default for Memory {
@@ -263,6 +265,7 @@ impl Memory {
             saved: [Pattern::INIT; LOCATIONS],
             active: Pattern::INIT,
             location: 0,
+            saves: 0,
         }
     }
 
@@ -290,6 +293,12 @@ impl Memory {
     pub fn save(&mut self, loc: usize) {
         self.location = loc.min(LOCATIONS - 1) as u8;
         self.saved[self.location()] = self.active;
+        self.saves = self.saves.wrapping_add(1);
+    }
+
+    /// How many saves so far (wrapping).
+    pub fn saves(&self) -> u32 {
+        self.saves
     }
 
     /// Bank `bank` (0..8) in the data layout (`BANK_LEN` values).

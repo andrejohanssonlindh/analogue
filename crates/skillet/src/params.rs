@@ -13,7 +13,7 @@ pub use kit::params::{ControlInfo, Kind, quantise};
 
 pub use kit::params::DataBlock;
 
-/// Data blocks saved with a patch (controls.json `data`), in file order.
+/// Data blocks (controls.json `data`), in file order; `memory` ones are not in patches.
 pub const DATA: [DataBlock; 9] = [
     DataBlock {
         id: "pattern",
@@ -21,6 +21,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: false,
     },
     DataBlock {
         id: "bank_1",
@@ -28,6 +29,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_2",
@@ -35,6 +37,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_3",
@@ -42,6 +45,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_4",
@@ -49,6 +53,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_5",
@@ -56,6 +61,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_6",
@@ -63,6 +69,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_7",
@@ -70,6 +77,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
     DataBlock {
         id: "bank_8",
@@ -77,6 +85,7 @@ pub const DATA: [DataBlock; 9] = [
         min: -16.0,
         max: 31.0,
         default: 0.0,
+        memory: true,
     },
 ];
 

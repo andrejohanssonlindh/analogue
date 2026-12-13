@@ -3,7 +3,7 @@
 // settings. No factory bank yet (S5.4). Import this module first in every Skillet page.
 
 import { useInstrument } from "../../kit/instrument";
-import { CONTROLS, JACKS, LAYOUT, SECTIONS } from "./controls.generated";
+import { CONTROLS, DATA, JACKS, LAYOUT, SECTIONS } from "./controls.generated";
 import { ENGINE_SETTINGS, type Settings } from "./settings";
 
 export const SKILLET = useInstrument<Settings>({
@@ -12,6 +12,7 @@ export const SKILLET = useInstrument<Settings>({
   controls: CONTROLS,
   sections: SECTIONS,
   jacks: JACKS,
+  data: DATA,
   layout: LAYOUT,
   wasmUrl: () => `${import.meta.env.BASE_URL}wasm/skillet.wasm`,
   settings: ENGINE_SETTINGS,
@@ -30,6 +31,8 @@ export const INDICATOR = {
   location: 7,
   steps: 8,
   tempo: 9,
+  /** Saves so far: the page stores the pattern banks when it changes (S5.2). */
+  memory: 10,
 } as const;
 
 /** The 13 keys from the low C: white keys are the step buttons 1–8, black keys the page

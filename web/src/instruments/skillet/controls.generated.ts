@@ -1481,7 +1481,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_2",
@@ -1489,7 +1490,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_3",
@@ -1497,7 +1499,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_4",
@@ -1505,7 +1508,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_5",
@@ -1513,7 +1517,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_6",
@@ -1521,7 +1526,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_7",
@@ -1529,7 +1535,8 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   },
   {
     "id": "bank_8",
@@ -1537,6 +1544,7 @@ export const DATA: readonly DataBlockDef[] = [
     "length": 1824,
     "min": -16,
     "max": 31,
-    "default": 0
+    "default": 0,
+    "memory": true
   }
 ];

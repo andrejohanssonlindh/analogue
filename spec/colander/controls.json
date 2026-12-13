@@ -2168,7 +2168,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of both VCO 1 subs, 1.6 steps per volt (row 7)"
+      "notes": "integer of both VCO 1 subs, 1.6 steps per volt (row 7) (UNVERIFIED, D-111)"
     },
     {
       "id": "in_vco1_pwm",
@@ -2324,7 +2324,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of both VCO 2 subs (row 7)"
+      "notes": "integer of both VCO 2 subs (row 7) (UNVERIFIED, D-111)"
     },
     {
       "id": "in_vco2_pwm",
@@ -2345,7 +2345,7 @@
         5
       ],
       "unit": "V",
-      "notes": "duty 1..99 % of VCO 2 and its subs, square only; normal per rows 3 and 4"
+      "notes": "duty 1..99 % of VCO 2 and its subs, square only; normal per rows 3 and 4 (row 4 UNVERIFIED, D-111)"
     },
     {
       "id": "out_vca_eg",
@@ -2538,7 +2538,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of rhythm generator 1, 1.6 steps per volt (row 20)"
+      "notes": "integer of rhythm generator 1, 1.6 steps per volt (row 20) (UNVERIFIED, D-112)"
     },
     {
       "id": "in_rhythm2",
@@ -2557,7 +2557,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of rhythm generator 2, 1.6 steps per volt (row 20)"
+      "notes": "integer of rhythm generator 2, 1.6 steps per volt (row 20) (UNVERIFIED, D-112)"
     },
     {
       "id": "in_rhythm3",
@@ -2576,7 +2576,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of rhythm generator 3, 1.6 steps per volt (row 20)"
+      "notes": "integer of rhythm generator 3, 1.6 steps per volt (row 20) (UNVERIFIED, D-112)"
     },
     {
       "id": "in_rhythm4",
@@ -2595,7 +2595,7 @@
         5
       ],
       "unit": "V",
-      "notes": "integer of rhythm generator 4, 1.6 steps per volt (row 20)"
+      "notes": "integer of rhythm generator 4, 1.6 steps per volt (row 20) (UNVERIFIED, D-112)"
     },
     {
       "id": "out_seq1",

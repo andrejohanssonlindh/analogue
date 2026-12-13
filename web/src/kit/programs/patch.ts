@@ -23,7 +23,8 @@ export type Cables = Record<string, string>;
 /** Data blocks: block id -> values (J5). */
 export type Data = Record<string, number[]>;
 
-export const blocks = (): readonly DataBlockDef[] => instrument().data ?? [];
+/** The data blocks of a program; `memory` blocks (S5.2) are the instrument's own, not a program's. */
+export const blocks = (): readonly DataBlockDef[] => (instrument().data ?? []).filter((b) => !b.memory);
 const round = (x: number) => Math.round(x * 10 ** DECIMALS) / 10 ** DECIMALS + 0;
 /** Every block at its default. */
 export const defaultData = (): Data => Object.fromEntries(blocks().map((b) => [b.id, new Array<number>(b.length).fill(round(b.default))]));
@@ -114,12 +115,17 @@ export function fromDict(d: unknown): Patch {
 
 /** Validated data blocks; blocks left out take their defaults (named in `missing`). */
 export function readData(d: unknown, missing: string[] = []): Data {
+  return readBlocks(d, blocks(), missing);
+}
+
+/** `readData` for a given list of blocks (the program's, or the memory's, S5.2). */
+export function readBlocks(d: unknown, list: readonly DataBlockDef[], missing: string[] = []): Data {
   if (typeof d !== "object" || d === null || Array.isArray(d)) throw new PatchError("data must be an object");
   const m = d as Record<string, unknown>;
-  const unknown = Object.keys(m).filter((k) => !blocks().some((b) => b.id === k));
+  const unknown = Object.keys(m).filter((k) => !list.some((b) => b.id === k));
   if (unknown.length) throw new PatchError(`unknown data blocks ${unknown.sort().join(", ")}`);
-  const out = defaultData();
-  for (const b of blocks()) {
+  const out: Data = Object.fromEntries(list.map((b) => [b.id, new Array<number>(b.length).fill(round(b.default))]));
+  for (const b of list) {
     if (!(b.id in m)) {
       missing.push(`data:${b.id}`);
       continue;

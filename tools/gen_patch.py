@@ -92,10 +92,10 @@ def rust_source(controls: list[dict], version: int, source: str = "spec/controls
         # Data blocks saved with a patch (format v3, J5).
         w("pub use kit::params::DataBlock;")
         w("")
-        w("/// Data blocks saved with a patch (controls.json `data`), in file order.")
+        w("/// Data blocks (controls.json `data`), in file order; `memory` ones are not in patches.")
         w(f"pub const DATA: [DataBlock; {len(data)}] = [")
         for b in data:
-            w(f'    DataBlock {{ id: "{b["id"]}", len: {b["length"]}, min: {_f32(b["min"])}, max: {_f32(b["max"])}, default: {_f32(b["default"])} }},')
+            w(f'    DataBlock {{ id: "{b["id"]}", len: {b["length"]}, min: {_f32(b["min"])}, max: {_f32(b["max"])}, default: {_f32(b["default"])}, memory: {str(bool(b.get("memory"))).lower()} }},')
         w("];")
         w("")
     for name, group in (("PATCH_CONTROLS", patch), ("LIVE_CONTROLS", live)):
@@ -246,7 +246,8 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
     controls = [entry(c) for c in data["controls"]]
     jacks = [{k: j[k] for k in ("id", "label", "direction", "normal", "pos", "cable", "gate") if k in j} for j in data.get("jacks", [])]
     layout = {k: data["layout"][k] for k in ("width_mm", "height_mm", "bay_x_mm")} if "layout" in data else None
-    blocks = [{k: b[k] for k in ("id", "label", "length", "min", "max", "default")} for b in data.get("data", [])]
+    blocks = [{k: b[k] for k in ("id", "label", "length", "min", "max", "default", "memory") if k in b}
+              for b in data.get("data", [])]
     types = ", ".join(["ControlDef"] + (["DataBlockDef"] if blocks else []) + (["JackDef"] if jacks else [])
                       + (["PanelLayout"] if layout else []) + ["SectionDef"])
     out = (
