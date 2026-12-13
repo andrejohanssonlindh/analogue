@@ -14,7 +14,17 @@
 //!   [SM p.58]. Once a tick has come, the sequencer stays on MIDI clock; when ticks have
 //!   stopped, RUN/STOP goes back to the internal clock [SM p.58].
 //!
-//! Swing (both time bases): the on-beat takes `0.5 + 0.5 a` of a pair of swing
+//! The TEMPO jack (S3.4, SPEC §3.1) adds two more:
+//! - **Jack pulses** in Single Clock Advance (one pulse a step) and Analog Clock (the
+//!   setup PPQN) modes, followed as MIDI clock is. The first pulse while running moves
+//!   to the next step; ratchets and gate lengths follow a steady clock. Analog Clock
+//!   overrides MIDI clock and returns to the other clocks when its pulses stop; Single
+//!   Clock Advance keeps the internal clock off until RUN/STOP or TEMPO is touched.
+//!   Pre-arm starts a stopped sequencer on the next pulse [SM p.41].
+//! - **Step address**: a changed address plays that step at once (its gate and
+//!   ratchets at TEMPO) and waits; RUN/STOP returns to normal playback [SM p.56].
+//!
+//! Swing (every time base): the on-beat takes `0.5 + 0.5 a` of a pair of swing
 //! intervals (row 26); the interval is a note value of its own.
 //!
 //! The pattern's playhead picks the step when its time comes; the engine gets what to
@@ -106,6 +116,7 @@ struct Bridge<'a> {
     pattern: &'a Pattern,
     playhead: &'a mut Playhead,
     staged: &'a mut usize,
+    plays: &'a mut u64,
     out: &'a mut Actions,
     os: usize,
 }
@@ -130,6 +141,7 @@ impl Host for Bridge<'_> {
         match e {
             Event::Step { at, .. } => {
                 let step = *self.staged;
+                *self.plays += 1;
                 self.out.push(self.j(at), Action::Play { step });
             }
             Event::Sub { at, .. } => self.out.push(self.j(at), Action::Retrigger),
@@ -143,15 +155,67 @@ impl Host for Bridge<'_> {
 pub enum Source {
     Internal,
     Midi,
+    /// Pulses at the TEMPO jack (Single Clock Advance or Analog Clock).
+    Jack,
+    /// The TEMPO jack's step address.
+    Address,
 }
+
+/// The TEMPO jack's mode (setup page 3) [SM p.56].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TempoMode {
+    Cv,
+    SingleClockAdvance,
+    AnalogClock,
+    StepAddress,
+}
+
+impl TempoMode {
+    pub fn from_index(i: f32) -> Self {
+        match libm::roundf(i) as i32 {
+            0 => TempoMode::Cv,
+            2 => TempoMode::AnalogClock,
+            3 => TempoMode::StepAddress,
+            _ => TempoMode::SingleClockAdvance,
+        }
+    }
+
+    pub fn index(self) -> f32 {
+        match self {
+            TempoMode::Cv => 0.0,
+            TempoMode::SingleClockAdvance => 1.0,
+            TempoMode::AnalogClock => 2.0,
+            TempoMode::StepAddress => 3.0,
+        }
+    }
+}
+
+/// Clock input PPQN values (setup page 4) [SM p.60].
+pub const PPQN_VALUES: [u8; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 24, 48];
+
+/// The allowed PPQN nearest to `v`.
+pub fn snap_ppqn(v: f32) -> u8 {
+    let mut best = PPQN_VALUES[0];
+    for &q in &PPQN_VALUES {
+        if (f32::from(q) - v).abs() < (f32::from(best) - v).abs() {
+            best = q;
+        }
+    }
+    best
+}
+
+/// Where a step boundary on a pulse may be reached before the pulse: just short of it,
+/// so a late pulse holds the step back.
+const NEAR_TICK: f64 = 1.0 - 1e-6;
 
 /// The sequencer's transport and clocks.
 pub struct Sequencer {
     fs: f64,
     clock: StepSeq<STEPS>,
     pub playhead: Playhead,
-    /// The pattern step sounding (or last sounded).
+    /// The pattern step sounding (or last sounded), and how many steps have started.
     staged: usize,
+    plays: u64,
     midi: MidiClock,
     pub follow_clock: bool,
     pub follow_start_stop: bool,
@@ -164,6 +228,13 @@ pub struct Sequencer {
     resume_on_tick: bool,
     /// START came: the next tick (the downbeat) plays the first step.
     start_on_tick: bool,
+    /// The TEMPO jack: its mode, clock PPQN, pulse follower and step address.
+    pub tempo_mode: TempoMode,
+    pub ppqn: u8,
+    jack: MidiClock,
+    address: Option<usize>,
+    /// Pre-armed: the next jack pulse starts the sequencer.
+    armed: bool,
 }
 
 impl Sequencer {
@@ -173,6 +244,7 @@ impl Sequencer {
             clock: StepSeq::new(f64::from(sample_rate)),
             playhead: Playhead::new(seed),
             staged: 0,
+            plays: 0,
             midi: MidiClock::new(),
             follow_clock: true,
             follow_start_stop: true,
@@ -181,6 +253,125 @@ impl Sequencer {
             pos: 0.0,
             resume_on_tick: false,
             start_on_tick: false,
+            tempo_mode: TempoMode::SingleClockAdvance,
+            ppqn: 4,
+            jack: MidiClock::new(),
+            address: None,
+            armed: false,
+        }
+    }
+
+    pub fn armed(&self) -> bool {
+        self.armed
+    }
+
+    /// Clock ticks or jack pulses still coming: within half a second, or two periods of
+    /// a slow clock.
+    fn alive(c: &MidiClock, fs: f64) -> bool {
+        let t = (MIDI_TIMEOUT_S * fs).max(2.0 * f64::from(c.tick_period()));
+        c.active(t as u32)
+    }
+
+    fn jack_alive(&self) -> bool {
+        Self::alive(&self.jack, self.fs)
+    }
+
+    /// Jack pulses per step in the clock modes.
+    fn pulses_per_step(&self, p: &Pattern) -> f64 {
+        match self.tempo_mode {
+            TempoMode::AnalogClock => f64::from(self.ppqn) * division_quarters(p.division),
+            _ => 1.0,
+        }
+    }
+
+    /// Ends the sounding step and plays the next one now, with the step time restarted.
+    fn next_now(&mut self, p: &Pattern, out: &mut Actions) {
+        self.playhead.advance(p.len());
+        self.restart_time();
+        self.clock.set_running(false, false);
+        self.clock.set_running(true, false);
+        out.push(0, Action::Off);
+        self.play_current(p, out);
+    }
+
+    /// A rising edge at the TEMPO jack in a clock mode (the engine checks the level and
+    /// the slope).
+    pub fn jack_pulse(&mut self, p: &Pattern, out: &mut Actions) {
+        if !matches!(
+            self.tempo_mode,
+            TempoMode::SingleClockAdvance | TempoMode::AnalogClock
+        ) {
+            return;
+        }
+        let tps = self.pulses_per_step(p);
+        self.jack.tick(tps as f32);
+        if self.armed {
+            self.armed = false;
+            self.source = Source::Jack;
+            self.run(true, p, out);
+            return;
+        }
+        if !self.running() {
+            return;
+        }
+        if self.source != Source::Jack {
+            self.source = Source::Jack;
+            self.next_now(p, out);
+            return;
+        }
+        self.tick_pos += 1.0 / tps;
+    }
+
+    /// The TEMPO jack's level in step-address mode, as a fraction 0..1 of its range: a
+    /// new address plays its step; the first reading only sets the reference.
+    pub fn jack_address(&mut self, frac: f32, p: &Pattern, out: &mut Actions) {
+        let n = p.len();
+        let a = ((frac.clamp(0.0, 1.0) * n as f32) as usize).min(n - 1);
+        match self.address {
+            None => self.address = Some(a),
+            Some(b) if b == a => {}
+            Some(_) => {
+                self.address = Some(a);
+                self.source = Source::Address;
+                self.playhead.go(a);
+                self.restart_time();
+                self.clock.set_running(false, false);
+                self.clock.set_running(true, false);
+                out.push(0, Action::Off);
+                self.play_current(p, out);
+            }
+        }
+    }
+
+    /// The TEMPO jack lost its cable: back to the other clocks.
+    pub fn jack_unplugged(&mut self) {
+        self.address = None;
+        self.armed = false;
+        if matches!(self.source, Source::Jack | Source::Address) {
+            self.source = Source::Internal;
+            self.restart_time();
+        }
+    }
+
+    /// Pre-arm (KB + STEP + RUN/STOP) in the clock modes: a stopped sequencer starts on
+    /// the next pulse [SM p.41]. False in the other modes.
+    pub fn arm(&mut self) -> bool {
+        let clock_mode = matches!(
+            self.tempo_mode,
+            TempoMode::SingleClockAdvance | TempoMode::AnalogClock
+        );
+        if clock_mode && !self.running() {
+            self.armed = true;
+        }
+        clock_mode
+    }
+
+    /// TEMPO turned: in Single Clock Advance, once pulses have stopped, the internal
+    /// clock takes over again [SM p.56].
+    pub fn tempo_turned(&mut self) {
+        if self.source == Source::Jack && !self.jack_alive() {
+            self.source = Source::Internal;
+            self.restart_time();
         }
     }
 
@@ -197,6 +388,11 @@ impl Sequencer {
         self.staged
     }
 
+    /// Steps started so far (each `Action::Play`), for tests and step indicators.
+    pub fn plays(&self) -> u64 {
+        self.plays
+    }
+
     fn restart_time(&mut self) {
         self.tick_pos = 0.0;
         self.pos = 0.0;
@@ -206,17 +402,25 @@ impl Sequencer {
     fn play_current(&mut self, p: &Pattern, out: &mut Actions) {
         self.staged = self.playhead.step().min(p.len() - 1);
         self.clock.set_shape(shape(p, self.staged));
+        self.plays += 1;
         out.push(0, Action::Play { step: self.staged });
     }
 
     /// Starts from the current step (playing it now) or stops (ending the note).
     pub fn run(&mut self, on: bool, p: &Pattern, out: &mut Actions) {
+        self.armed = false;
         if on == self.running() {
             return;
         }
         if on {
-            if self.source == Source::Midi && !self.midi_alive() {
-                self.source = Source::Internal; // ticks have stopped [SM p.58]
+            let stale = match self.source {
+                Source::Midi => !self.midi_alive(), // ticks have stopped [SM p.58]
+                Source::Jack => !self.jack_alive(),
+                Source::Address => true,
+                Source::Internal => false,
+            };
+            if stale {
+                self.source = Source::Internal;
             }
             self.restart_time();
             self.clock.set_running(true, false);
@@ -242,7 +446,22 @@ impl Sequencer {
     }
 
     fn midi_alive(&self) -> bool {
-        self.midi.active((MIDI_TIMEOUT_S * self.fs) as u32)
+        Self::alive(&self.midi, self.fs)
+    }
+
+    /// RUN/STOP: after a step address took over, normal playback again (running);
+    /// otherwise start or stop.
+    pub fn run_stop(&mut self, p: &Pattern, out: &mut Actions) {
+        if self.source == Source::Address {
+            self.source = Source::Internal;
+            self.restart_time();
+            if !self.running() {
+                self.run(true, p, out);
+            }
+            return;
+        }
+        let on = !self.running();
+        self.run(on, p, out);
     }
 
     /// A MIDI real-time byte: clock, START, CONTINUE, STOP.
@@ -255,8 +474,16 @@ impl Sequencer {
         if !follow {
             return;
         }
-        if status == 0xF8 {
+        // MIDI clock overrides the internal clock; a jack clock overrides MIDI clock while
+        // its pulses come, and a step address overrides both [SM p.55][SM p.56].
+        let takes_over = match self.source {
+            Source::Internal => true,
+            Source::Jack => !self.jack_alive(),
+            Source::Midi | Source::Address => false,
+        };
+        if status == 0xF8 && takes_over {
             self.source = Source::Midi;
+            self.restart_time();
         }
         let tps = division_quarters(p.division) * MIDI_PPQN;
         match self.midi.message(status, tps as f32) {
@@ -296,6 +523,9 @@ impl Sequencer {
                 }
             }
             ClockEvent::Step | ClockEvent::StepIn(_) | ClockEvent::None => {
+                if self.source != Source::Midi {
+                    return;
+                }
                 if self.resume_on_tick {
                     self.resume_on_tick = false;
                     self.playhead.advance(p.len());
@@ -312,35 +542,56 @@ impl Sequencer {
     pub fn tick(&mut self, tempo_bpm: f64, p: &Pattern, os: usize, out: &mut Actions) {
         let (share, interval) = swing(p);
         self.clock.set_swing(share, interval);
+        // An analog clock that has stopped gives way to the other clocks [SM p.56].
+        if self.source == Source::Jack
+            && self.tempo_mode == TempoMode::AnalogClock
+            && !self.jack_alive()
+        {
+            self.source = Source::Internal;
+            self.restart_time();
+        }
+        self.clock.set_wait(self.source == Source::Address);
+        let internal = tempo_bpm / 60.0 / division_quarters(p.division);
         let rate = match self.source {
-            Source::Internal => tempo_bpm / 60.0 / division_quarters(p.division),
+            Source::Internal | Source::Address => internal,
             Source::Midi => {
-                // Position from the ticks; between ticks at the measured period, up to
-                // the next tick's place.
                 let tps = division_quarters(p.division) * MIDI_PPQN;
-                let period = f64::from(self.midi.tick_period());
-                let since = f64::from(self.midi.since_tick());
-                let ahead = if period > 0.0 {
-                    (since / period).min(1.0)
-                } else {
-                    0.0
-                };
-                let goal = self.tick_pos + ahead / tps;
-                let dt = (goal - self.pos).clamp(0.0, 1.0);
-                if self.running() {
-                    self.pos += dt;
-                }
-                dt * self.fs
+                self.follow(self.midi, tps)
+            }
+            Source::Jack => {
+                let tps = self.pulses_per_step(p);
+                self.follow(self.jack, tps)
             }
         };
         self.midi.elapse(1);
+        self.jack.elapse(1);
         let mut b = Bridge {
             pattern: p,
             playhead: &mut self.playhead,
             staged: &mut self.staged,
+            plays: &mut self.plays,
             out,
             os: os.max(1),
         };
         self.clock.tick_with(rate, &mut b);
+    }
+
+    /// The step clock's rate (steps per second) to follow a clock of `tps` ticks a step:
+    /// on from the last tick's place at the measured period, up to just short of the
+    /// next tick's.
+    fn follow(&mut self, c: MidiClock, tps: f64) -> f64 {
+        let period = f64::from(c.tick_period());
+        let since = f64::from(c.since_tick());
+        let ahead = if period > 0.0 {
+            (since / period).min(NEAR_TICK)
+        } else {
+            0.0
+        };
+        let goal = self.tick_pos + ahead / tps;
+        let dt = (goal - self.pos).clamp(0.0, 1.0);
+        if self.running() {
+            self.pos += dt;
+        }
+        dt * self.fs
     }
 }

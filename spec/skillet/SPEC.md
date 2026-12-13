@@ -329,6 +329,7 @@ The manual names four normals: EXT. AUDIO ← noise, VCO MOD ← EG, MIX 1 ← 0
    - The input range is divided evenly over the pattern's steps.
    - Crossing a boundary plays the new step.
    - A changing voltage overrides playback. RUN/STOP restores normal playback until the voltage changes again.
+- Details the manual leaves open (thresholds, the 0..+5 V mapping, when a clock has stopped) are UNVERIFIED (§5 row 38).
 
 ### 3.2 ASSIGN sources [SM p.53][SM p.60]
 1. **Accent**: 0..+5 V filtered pulse on accented steps.
@@ -431,3 +432,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 35 | Keyboard octave numbering and power-up octave | octaves 1–8, low C of octave n = (n − 5) V; power-up octave 4 | D-087 |
 | 36 | Ranges of the jacks the manual gives none for (VCO MOD in, MULT) | VCO MOD in −5..+8 V (it carries the EG's 0..+7.5 V when normalled); MULT passes its input unchanged, shown as ±10 V | D-090 |
 | 37 | TEMPO as a divider on an external clock: which knob positions give which straight value; following MIDI clock between ticks | knob 0–10 over the 8 straight values, 2/1 at the left to 1/64 at the right (clockwise is faster, as for TEMPO); between ticks the step clock runs at the measured tick period and waits at the next tick's place; START plays step 1 on the next tick, CONTINUE the next step on the next tick | D-094 |
+| 38 | TEMPO jack details the manual leaves open | falling threshold 2.2 V (rising 3.2 V); the 0..+5 V range spans what ±5 V spans (CV: 2.5 V is the knob's own tempo); an analog clock has stopped after 0.5 s or two periods without a pulse, then the other clocks take over; the first pulse while running moves to the next step, and until the second pulse gives a period the step's gate and ratchets wait for the next pulse; a step address's first level only sets the reference, a new address plays its step (gate and ratchets at TEMPO) and waits; MIDI clock does not take over from a jack clock whose pulses still come | D-095 |

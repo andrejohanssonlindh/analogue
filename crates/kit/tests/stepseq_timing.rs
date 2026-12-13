@@ -258,3 +258,23 @@ fn the_plain_tick_ignores_swing() {
     };
     assert!((first - 4800.0).abs() < 1e-6, "{first}");
 }
+
+#[test]
+fn waiting_plays_the_steps_events_and_holds_at_its_end() {
+    let mut s = StepSeq::<32>::new(FS);
+    s.set_wait(true);
+    let mut r = Rec::new(Shape {
+        ratchet: 2,
+        gate: 0.5,
+        tie: false,
+    });
+    run(&mut s, &mut r, 10.0, 48_000);
+    assert!(r.steps.is_empty() && r.begun.is_empty(), "no next step");
+    assert_eq!(r.subs.len(), 1);
+    assert_eq!(r.offs.len(), 2);
+    // Released, the next step comes at once (the held step is over).
+    s.set_wait(false);
+    r.now = 48_001.0;
+    s.tick_with(10.0, &mut r);
+    assert_eq!(r.steps.len(), 1);
+}

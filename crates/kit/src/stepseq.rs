@@ -199,6 +199,8 @@ pub struct StepSeq<const N: usize> {
     /// The current step's events and the next one due.
     inner: Inner,
     next: usize,
+    /// `tick_with` stops at the end of the current step instead of starting the next.
+    wait: bool,
 }
 
 impl<const N: usize> StepSeq<N> {
@@ -215,7 +217,14 @@ impl<const N: usize> StepSeq<N> {
             half_pos: 0.0,
             inner: Inner::of(Shape::TIED),
             next: 0,
+            wait: false,
         }
+    }
+
+    /// With `wait`, `tick_with` plays the current step's events and then stays at its
+    /// end: no next step until a start (an instrument that picks steps itself).
+    pub fn set_wait(&mut self, wait: bool) {
+        self.wait = wait;
     }
 
     /// Swing for `tick_with`: the on-beat's share of a pair of swing intervals (0..=1,
@@ -345,7 +354,7 @@ impl<const N: usize> StepSeq<N> {
             } else {
                 1.0
             };
-            if due > end + EPS {
+            if due > end + EPS || (self.wait && self.next >= self.inner.n) {
                 break;
             }
             let t = t0 + (due - base).max(0.0) * c;
@@ -372,7 +381,11 @@ impl<const N: usize> StepSeq<N> {
                 q.step(step, t, host);
             }
         }
-        self.phase = end.max(0.0);
+        self.phase = if self.wait {
+            end.clamp(0.0, 1.0)
+        } else {
+            end.max(0.0)
+        };
     }
 
     /// One sample of the internal clock at `rate_hz` steps per second: the step that

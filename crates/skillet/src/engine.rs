@@ -28,7 +28,7 @@ use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
 use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
 use crate::params::{self, Live, Patch, SetResult};
 use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern};
-use crate::seq::{Action, Actions, Sequencer, Source, divider_division};
+use crate::seq::{Action, Actions, Sequencer, Source, TempoMode, divider_division, snap_ppqn};
 use crate::vco::{Vco, hz};
 use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
 use dsp::oversample::{Factor, Oversampler};
@@ -165,6 +165,11 @@ pub struct Engine {
     seq_rest: bool,
     /// False until the first note: it jumps rather than glides from 0 V.
     glide_primed: bool,
+    /// The TEMPO jack (S3.4): its logic state and last level (for the slope rule), and
+    /// the 0..+5 V range option.
+    tempo_in: Gate,
+    tempo_prev: f32,
+    tempo_unipolar: bool,
 }
 
 impl Engine {
@@ -222,6 +227,9 @@ impl Engine {
             seq_gate: false,
             seq_rest: false,
             glide_primed: false,
+            tempo_in: jacks::logic(),
+            tempo_prev: 0.0,
+            tempo_unipolar: false,
         };
         e.apply_patch();
         e
@@ -270,6 +278,7 @@ impl Engine {
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
         let pressed = |old: f32| old < 0.5 && v >= 0.5;
         let run_press = id == "run_stop" && pressed(self.live.run_stop);
+        let tempo_moved = id == "tempo" && v != self.patch.tempo;
         let r = params::set(&mut self.patch, &mut self.live, id, v);
         if r == SetResult::Patch {
             self.apply_patch();
@@ -277,11 +286,17 @@ impl Engine {
         if r == SetResult::Unknown {
             return r;
         }
+        if tempo_moved && self.seq.tempo_mode == TempoMode::SingleClockAdvance {
+            self.seq.tempo_turned();
+        }
         let pat = &mut self.memory.active;
         match id {
             "run_stop" if run_press => {
-                let on = !self.seq.running();
-                self.seq.run(on, &self.memory.active, &mut self.actions);
+                // KB + STEP + RUN/STOP pre-arms in the clock modes [SM p.41].
+                let combo = self.live.kb >= 0.5 && self.live.step >= 0.5;
+                if !(combo && self.seq.arm()) {
+                    self.seq.run_stop(&self.memory.active, &mut self.actions);
+                }
             }
             // Setting the division also resets the swing interval [SM p.22].
             "clock_division" => {
@@ -291,8 +306,14 @@ impl Engine {
             }
             "swing_interval" => pat.swing_interval = self.live.swing_interval as u8,
             "swing_amount" => pat.swing = self.live.swing_amount / 100.0,
-            // On MIDI clock TEMPO is a divider over the straight note values (row 37).
-            "tempo" if self.seq.source() == Source::Midi => {
+            // On an external clock TEMPO is a divider over the straight note values (row
+            // 37).
+            // (Single Clock Advance ignores TEMPO [SM p.56].)
+            "tempo"
+                if self.seq.source() == Source::Midi
+                    || (self.seq.source() == Source::Jack
+                        && self.seq.tempo_mode == TempoMode::AnalogClock) =>
+            {
                 pat.division = divider_division(self.patch.tempo);
                 pat.swing_interval = pat.division;
                 self.live.clock_division = f32::from(pat.division);
@@ -361,9 +382,51 @@ impl Engine {
     /// Removes the cable at `inp`; an unplugged GATE reads 0 V (a high gate falls).
     pub fn disconnect(&mut self, inp: usize) {
         self.bay.disconnect(inp);
-        if inp == jacks::IN_GATE {
-            self.ext_gate_edge(false);
-            self.gate_in = jacks::gate();
+        self.unplugged(inp);
+    }
+
+    /// An input lost its cable (or its external value): it reads 0 V again.
+    fn unplugged(&mut self, inp: usize) {
+        match inp {
+            jacks::IN_GATE => {
+                self.ext_gate_edge(false);
+                self.gate_in = jacks::gate();
+            }
+            jacks::IN_TEMPO => {
+                self.tempo_in = jacks::logic();
+                self.tempo_prev = 0.0;
+                self.seq.jack_unplugged();
+            }
+            _ => {}
+        }
+    }
+
+    /// The TEMPO jack, once per host sample while patched: the tempo CV (as knob
+    /// travel), or pulses and the step address for the sequencer.
+    fn tempo_jack(&mut self) -> f32 {
+        if !self.bay.is_patched(jacks::IN_TEMPO) {
+            return 0.0;
+        }
+        let v = self.input(jacks::IN_TEMPO, 0.0);
+        let slope_v_per_ms = (v - self.tempo_prev) * self.fs / 1000.0;
+        self.tempo_prev = v;
+        let pat = &self.memory.active;
+        match self.seq.tempo_mode {
+            // ±5 V (or 0..5 V) spans the whole knob from its centre [SM p.56].
+            TempoMode::Cv => (jacks::tempo_frac(v, self.tempo_unipolar) - 0.5) * 10.0,
+            TempoMode::SingleClockAdvance | TempoMode::AnalogClock => {
+                if self.tempo_in.edge(v) == Some(true)
+                    && slope_v_per_ms >= jacks::TEMPO_EDGE_V_PER_MS
+                {
+                    self.seq.jack_pulse(pat, &mut self.actions);
+                }
+                0.0
+            }
+            TempoMode::StepAddress => {
+                let f = jacks::tempo_frac(v, self.tempo_unipolar);
+                self.seq.jack_address(f, pat, &mut self.actions);
+                0.0
+            }
         }
     }
 
@@ -555,7 +618,8 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
-            let bpm = f64::from(map::TEMPO_BPM.at(self.patch.tempo));
+            let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
+            let bpm = f64::from(map::TEMPO_BPM.at(knob));
             self.seq
                 .tick(bpm, &self.memory.active, os, &mut self.actions);
             let due = self.actions;
@@ -579,12 +643,17 @@ impl kit::Instrument for Engine {
     const ID: &'static str = "skillet";
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    /// MIDI channel (0 omni), follow MIDI clock and follow MIDI start/stop (setup page 8,
-    /// on/off, default on [SM p.62]).
+    /// MIDI channel (0 omni); follow MIDI clock and follow MIDI start/stop (setup page 8,
+    /// on/off, default on); the TEMPO jack's mode (0 CV, 1 Single Clock Advance (default),
+    /// 2 Analog Clock, 3 Step Address), clock input PPQN (1–14, 24, 48; default 4) and
+    /// 0..+5 V range (default off) [SM p.56][SM p.60–62].
     const SETTINGS: &'static [&'static str] = &[
         "midi_channel",
         "follow_midi_clock",
         "follow_midi_start_stop",
+        "tempo_jack_mode",
+        "clock_in_ppqn",
+        "tempo_jack_unipolar",
     ];
     /// `gate` (0/1), `kb_v` (the KB output) and `eg_v` (the EG output).
     const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v"];
@@ -689,6 +758,19 @@ impl kit::Instrument for Engine {
         if let Some(c) = ok(2) {
             self.seq.follow_start_stop = c >= 0.5;
         }
+        if let Some(c) = ok(3) {
+            let m = TempoMode::from_index(c.clamp(0.0, 3.0));
+            if m != self.seq.tempo_mode {
+                self.seq.jack_unplugged(); // a new mode starts from the other clocks
+                self.seq.tempo_mode = m;
+            }
+        }
+        if let Some(c) = ok(4) {
+            self.seq.ppqn = snap_ppqn(c);
+        }
+        if let Some(c) = ok(5) {
+            self.tempo_unipolar = c >= 0.5;
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
@@ -696,6 +778,9 @@ impl kit::Instrument for Engine {
             0 => self.midi_channel,
             1 => f32::from(u8::from(self.seq.follow_clock)),
             2 => f32::from(u8::from(self.seq.follow_start_stop)),
+            3 => self.seq.tempo_mode.index(),
+            4 => f32::from(self.seq.ppqn),
+            5 => f32::from(u8::from(self.tempo_unipolar)),
             _ => f32::NAN,
         }
     }
@@ -703,13 +788,15 @@ impl kit::Instrument for Engine {
     fn setting_range(k: usize) -> Option<(f32, f32)> {
         match k {
             0 => Some((0.0, 16.0)),
-            1 | 2 => Some((0.0, 1.0)),
+            1 | 2 | 5 => Some((0.0, 1.0)),
+            3 => Some((0.0, 3.0)),
+            4 => Some((1.0, 48.0)),
             _ => None,
         }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k < 3).then_some(1.0)
+        (k < 6).then_some(1.0)
     }
 
     fn midi_realtime(&mut self, status: u8) {
@@ -739,9 +826,8 @@ impl kit::Instrument for Engine {
 
     fn set_jack_external(&mut self, inp: usize, v: Option<f32>) {
         self.bay.set_external(inp, v);
-        if inp == jacks::IN_GATE && v.is_none() && !self.bay.is_patched(inp) {
-            self.ext_gate_edge(false);
-            self.gate_in = jacks::gate();
+        if v.is_none() && !self.bay.is_patched(inp) {
+            self.unplugged(inp);
         }
     }
 

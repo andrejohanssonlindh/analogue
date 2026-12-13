@@ -79,6 +79,21 @@ pub const GATE_HIGH_V: f32 = 2.5;
 pub const GATE_LOW_V: f32 = 1.5;
 /// GATE out, volts [SM p.54].
 pub const GATE_OUT_V: f32 = 5.0;
+/// TEMPO, RUN/STOP, RESET and HOLD: high from about +3.2 V [SM p.57] (row 23); low
+/// below 2.2 V (hysteresis, D-095).
+pub const LOGIC_HIGH_V: f32 = 3.2;
+pub const LOGIC_LOW_V: f32 = 2.2;
+/// A TEMPO edge counts only when it rises faster than 1 V/ms [SM p.56].
+pub const TEMPO_EDGE_V_PER_MS: f32 = 1.0;
+/// The TEMPO jack's range: ±5 V, or 0..+5 V with the setup option [SM p.56].
+pub fn tempo_frac(v: f32, unipolar: bool) -> f32 {
+    if unipolar { v / 5.0 } else { (v + 5.0) / 10.0 }
+}
+
+/// A logic input (TEMPO in its clock modes, RUN/STOP, RESET, HOLD).
+pub fn logic() -> Gate {
+    Gate::new(LOGIC_HIGH_V, LOGIC_LOW_V)
+}
 /// RESONANCE jack: travel per volt (row 11).
 pub const RES_TRAVEL_PER_V: f32 = 0.1;
 

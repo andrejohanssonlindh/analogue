@@ -361,6 +361,11 @@ impl Playhead {
         self.step
     }
 
+    /// Goes to step `step` (step address, a selected step); the order carries on from it.
+    pub fn go(&mut self, step: usize) {
+        self.step = step.min(STEPS - 1);
+    }
+
     /// Back to the first step of the order (RESET) [SM p.29].
     pub fn reset(&mut self, len: usize) {
         self.up = true;

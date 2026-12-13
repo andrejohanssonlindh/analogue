@@ -100,6 +100,7 @@ and golden-file regenerations need an entry here first.
 - D-092 Skillet pattern data: blocks relative to an initialized pattern, memory in eight bank blocks (S3.1, 2026-12-13)
 - D-093 kit::stepseq timing: swing as a time warp, events to a host, zero-length steps not sounded (S3.2, 2026-12-13)
 - D-094 Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13)
+- D-095 Skillet TEMPO jack: thresholds, range, stopped clocks and step address (S3.4, 2026-12-13)
 
 ---
 
@@ -2257,3 +2258,8 @@ Choice and reason: a warp, because the swing interval is independent of the step
 Options considered: the divider over all 24 values or over the 8 straight ones; MIDI clock as step edges at ticks (Kettle, D-066) or as a position the step clock follows.
 Evidence: [SM p.55] "rotate the TEMPO knob to select one of the eight straight note values" on an external clock (dotted and triplet stay on KB/STEP + TEMPO); the direction is not stated. crates/skillet/tests/seq_clock.rs: a scripted 24-ppqn clock puts every step within 1 sample of its tick, or its fraction of a tick, for all 24 divisions.
 Choice and reason: knob 0–10 over the 8 straight values, 2/1 to 1/64, clockwise faster as on the internal clock. MIDI clock moves a position, 1/ticks-per-step per tick, that the step clock follows at the measured tick period and that waits at the next tick's place. Swing, ratchets and gate lengths then work the same on both clocks, and 1/64 (1.5 ticks) lands between ticks. SPEC §5 row 37.
+
+## D-095 Skillet TEMPO jack: thresholds, range, stopped clocks and step address (S3.4, 2026-12-13)
+Options considered: no hysteresis or 1 V of it; for 0..+5 V, the same 1 knob unit per volt (so 0 V slows the tempo) or the ±5 V span stretched over 0..5 V; an analog clock stopped after a fixed time or after a few periods; a step address played on any level or only on a change.
+Evidence: [SM p.56] gives the 3.2 V level [SM p.57], the 1 V/ms rule, the modes and their overrides, but no falling level, no 0..5 V mapping and no timeout. crates/skillet/tests/tempo_jack.rs: CV 20/300 BPM at both ends of both ranges; a step on every SCA edge and none from a 0.25 V/ms ramp; ratchet 2 at half the period; ppqn 4 and 24; analog over MIDI and MIDI after it stops; addresses in 2.5 V bands; pre-arm.
+Choice and reason: falling at 2.2 V. 0..+5 V spans what ±5 V spans, so the range option changes only the scale. A clock has stopped after 0.5 s or two periods, whichever is longer, so a 1 PPQN clock at 20 BPM is not dropped. A first level only sets the reference, because patching a constant must not override playback ("a changing voltage" [SM p.56]). SPEC §5 row 38.

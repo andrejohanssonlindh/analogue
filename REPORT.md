@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 94 design decisions recorded with alternatives and evidence (section 4).
+- 95 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -190,6 +190,7 @@ measured evidence and the reason for the choice.
 | D-092 | Skillet pattern data: blocks relative to an initialized pattern, memory in eight bank blocks (S3.1, 2026-12-13) |
 | D-093 | kit::stepseq timing: swing as a time warp, events to a host, zero-length steps not sounded (S3.2, 2026-12-13) |
 | D-094 | Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13) |
+| D-095 | Skillet TEMPO jack: thresholds, range, stopped clocks and step address (S3.4, 2026-12-13) |
 
 ## 5. Open items
 
@@ -203,7 +204,6 @@ measured evidence and the reason for the choice.
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S2.9 (model) VCF output level: the input-tapped HP reaches 10.7 V at r 0 and 13.9 V at r 10 at the VCF jack (LP ≤ 4.4 V), above SPEC §1.5's "about ±5 V" [SM p.49]; decide (DECISIONS) whether the VCF output stage saturates near the manual's level, which may let D-091's 0.06 FS/V move back toward 0.1, or keeps the level and records the deviation in SPEC; make the headroom tests assert the level before the output limiter (the `p <= 1.0` checks cannot fail) (S2.8 non-blocking 2, 3) (open)
 - S2.10 (model) Engine-level EG tests: SUSTAIN ON legato without retrigger and OFF retrigger through notes and the GATE jack; accent raises a rendered peak by the decided amount (S2.8 non-blocking 4, 5) (open)
-- S3.4 (model) TEMPO jack: CV, Single Clock Advance (1 V/ms slope rule, ratchets follow the clock), Analog Clock at the setup PPQN, Step Address CV; ±5 V or 0..5 V range; priority analog > MIDI > internal; pre-arm (KB + STEP + RUN/STOP) (open)
 - S3.5 (model) Transport and performance: RUN/STOP pause and resume from the next step, RESET, HOLD; RUN/STOP, RESET and HOLD jacks (3.2 V, level semantics, last action wins, a clock on RUN/STOP steps); live accent, mute and ratchet; live transpose from keys and MIDI (reference §5 row 32, effective on key press); delay pattern change and load saved timing (open)
 - S3.6 (model) KB mode: octave buttons (8 octaves, octave n low C = n − 5 V), live play with the sequencer stopped, SHIFT + REC step-write (notes and rests advance, tie by legato, gate length carried from the previous step, accent/rest/glide/ratchet on the blinking step), SHIFT + step select (stopped: the note sounds), pages, SET END, RUN/STOP exits (open)
 - S3.7 (model) STEP mode: step buttons toggle rests, page buttons with LED chasing, SET END + step, KB/STEP rotate, SHIFT + step edit while running or stopped (note from keys, gate, accent, rest, glide, ratchet) (open)
