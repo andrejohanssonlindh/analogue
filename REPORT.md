@@ -229,7 +229,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
-- C2.8 (model) Render-level measurements: sub ratios f/N on renders for N = 1..16 on both VCOs, envelope range ends, the output peak with all six sources at full (open)
 - C2.9 Phase C2 verifier sign-off, hardware mode (open)
 - C3.1 (model) Clock: TEMPO 0.333..50 Hz, CLOCK input edges override it, MIDI clock (6 ticks per pulse, kit::midiclock) overrides both; CLOCK out only while playing (open)
 - C3.2 (model) Rhythm generators: four kit::clockdiv dividers (knob + RHYTHM input), SEQ 1 / SEQ 2 assignment, OR/XOR logic, reset to the downbeat (open)
