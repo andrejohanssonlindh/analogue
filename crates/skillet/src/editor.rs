@@ -109,9 +109,16 @@ impl Editor {
 
     /// Enters a note (`Some(volts)`) or a rest (`None`). Step-write writes the next step
     /// (the first entry step 1); a selected step takes the note, or toggles its rest.
-    /// `held` is true when the previous key is still down (a legato tie). The step
+    /// `held` is true when the previous key is still down (a legato tie); `accent` (MIDI
+    /// velocity ≥ 96, [SM p.57]) sets the step's accent, None leaves it. The step
     /// written, if any.
-    pub fn enter(&mut self, p: &mut Pattern, note_v: Option<f32>, held: bool) -> Option<usize> {
+    pub fn enter(
+        &mut self,
+        p: &mut Pattern,
+        note_v: Option<f32>,
+        held: bool,
+        accent: Option<bool>,
+    ) -> Option<usize> {
         if self.step_write {
             let prev = self.cursor;
             let i = prev.map_or(0, |c| (c + 1) % STEPS);
@@ -123,7 +130,7 @@ impl Editor {
             let step = Step {
                 note_v: note_v.unwrap_or(p.steps[i].note_v),
                 gate,
-                accent: false,
+                accent: accent.unwrap_or(false),
                 rest: note_v.is_none(),
                 glide: false,
                 ratchet: 1,
@@ -142,6 +149,9 @@ impl Editor {
             Some(v) => {
                 s.note_v = v;
                 s.rest = false;
+                if let Some(a) = accent {
+                    s.accent = a;
+                }
             }
             None => s.rest = !s.rest,
         }

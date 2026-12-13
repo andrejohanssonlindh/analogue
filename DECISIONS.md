@@ -105,6 +105,7 @@ and golden-file regenerations need an entry here first.
 - D-097 Skillet KB-mode editing: new steps, black keys, arrows, editing knobs as controls (S3.6, 2026-12-13)
 - D-098 Skillet STEP mode: rotate direction, buttons while a step is edited (S3.7, 2026-12-13)
 - D-099 Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13)
+- D-100 Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13)
 
 ---
 
@@ -2287,3 +2288,8 @@ Choice and reason: KB is the left arrow, so it rotates left. Keys while editing,
 Options considered: (1) SHIFT + RUN/STOP records on press (D-097) or on a release under one second; (2) the shifted knob functions as one widget whose function follows the held buttons (`alt`), or as separate widgets only; chasing the hardware knob's position after SHIFT is released, or not.
 Evidence: [SM p.24] SHIFT + REC records; [SM p.38] the same buttons held "for about a second" save; [SM p.20–21] SHIFT, KB and STEP give TEMPO and GLIDE their second functions, and the hardware knob chases after the release. crates/skillet/tests/memory_panel.rs: held 0.5 s records, 1.05 s opens the save function; destinations by arrows, SHIFT + step and BANK + step; cancel saves nothing; the sequencer keeps running through a save; manual, auto and write-protect modes; restore and initialize. web/tests/knob-alt.spec.ts: SHIFT held shows Swing on the TEMPO knob and sets it, release gives Tempo back unchanged; KB held shows 1/16; the `editing` flag gives the step glide.
 Choice and reason: (1) on release, so a save never stops the sequencer or starts a recording; this revises D-097's "on press". (2) one widget with `alt`, as on the panel; the widget always shows the value of the function it sets, so there is nothing to chase (a browser knob has no physical position to disagree with). The separate widgets stay in the Shift functions section for direct access. KB or STEP held gives the clock division over its whole list of 24, not the eight of one family: the readout names the value. SPEC §5 row 42.
+
+## D-100 Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13)
+Options considered: CC 65 as a glide on/off or ignored; panel keys setting accents like MIDI velocity or not.
+Evidence: [SM p.57] lists CC 65 "Portamento On/Off" without its effect, velocity ≥ 96 sets the edited step's accent, programs 1–64 and 71–86. crates/skillet/tests/midi_in.rs: notes 0/60/120/121 give −5/0/+5/note 109's volts; transpose while running; record and step edit take note and accent (96 on, 95 off); programs 3, 64, 71, 86 and the ones between ignored; a delayed change while running; CC 64 holds and releases; CC 5 glides until GLIDE moves; CC 65 off/on; the ASSIGN values; the LED.
+Choice and reason: CC 65 switches the glide off for everything the glide circuit does, as a portamento switch would. Panel keys carry no velocity, so they leave accents to the ACCENT button; host notes cannot be told from MIDI, so they count as MIDI. SPEC §5 row 43.

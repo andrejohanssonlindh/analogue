@@ -209,7 +209,44 @@ pub struct Engine {
     /// page 6) [SM p.38].
     save_hold: Option<u32>,
     save_mode: SaveMode,
+    /// MIDI (S3.9): CC 64 held and the notes it holds (bit per note); CC 5's glide knob
+    /// position until GLIDE moves; CC 65; the ASSIGN mode from program changes 71–86; the
+    /// values ASSIGN can output; host samples the MIDI LED stays lit [SM p.56–57].
+    sustain: bool,
+    sustained: u128,
+    glide_cc: Option<f32>,
+    portamento: bool,
+    assign_mode: u8,
+    midi_cv: MidiCv,
+    midi_led: u32,
 }
+
+/// MIDI values the ASSIGN output can carry, each as −5..+5 V (S4.2) [SM p.57].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MidiCv {
+    pub velocity: f32,
+    pub pressure: f32,
+    pub bend: f32,
+    /// CC 1, 2, 4 and 7.
+    pub cc: [f32; 4],
+}
+
+impl MidiCv {
+    const INIT: Self = Self {
+        velocity: -5.0,
+        pressure: -5.0,
+        bend: 0.0,
+        cc: [-5.0; 4],
+    };
+
+    /// A 7-bit value as −5..+5 V.
+    fn volts(v: u8) -> f32 {
+        f32::from(v.min(127)) / 127.0 * 10.0 - 5.0
+    }
+}
+
+/// How long the MIDI LED flashes per message, seconds.
+const MIDI_LED_S: f32 = 0.03;
 
 /// Save modes [SM p.38].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -295,6 +332,13 @@ impl Engine {
             arrow_combo: false,
             save_hold: None,
             save_mode: SaveMode::Manual,
+            sustain: false,
+            sustained: 0,
+            glide_cc: None,
+            portamento: true,
+            assign_mode: 0,
+            midi_cv: MidiCv::INIT,
+            midi_led: 0,
         };
         e.apply_patch();
         e
@@ -346,13 +390,22 @@ impl Engine {
     fn apply_patch(&mut self) {
         let p = &self.patch;
         self.eg.set(p.eg_attack, p.eg_decay, p.eg_sustain);
-        self.glide.set(p.glide);
+        // CC 65 off: no glide; CC 5's time until GLIDE moves (row 34, D-100).
+        let glide = match (self.portamento, self.glide_cc) {
+            (false, _) => 0.0,
+            (true, Some(g)) => g,
+            (true, None) => p.glide,
+        };
+        self.glide.set(glide);
         self.targets = Targets::of(p);
     }
 
     /// Sets a control by id.
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
         let before = params::get(&self.patch, &self.live, id).unwrap_or(0.0);
+        if id == "glide" {
+            self.glide_cc = None; // the knob takes over from CC 5 (row 34)
+        }
         let pressed = |old: f32| old < 0.5 && v >= 0.5;
         let run_press = id == "run_stop" && pressed(self.live.run_stop);
         let shift = self.live.shift >= 0.5;
@@ -634,7 +687,8 @@ impl Engine {
             // REST: a rest step (step-write) or a toggle (a selected step) [SM p.26].
             "hold_rest" if !shift && (self.editor.step_write || self.editor.cursor.is_some()) => {
                 if down {
-                    self.editor.enter(&mut self.memory.active, None, false);
+                    self.editor
+                        .enter(&mut self.memory.active, None, false, None);
                 }
                 true
             }
@@ -720,9 +774,9 @@ impl Engine {
         if down {
             let n = octave_note(self.live.octave as u8) + semi;
             self.key_notes[slot] = Some(n);
-            self.note_on(n, 100);
+            self.note_in(n, 100, None);
         } else if let Some(n) = self.key_notes[slot].take() {
-            self.note_off(n);
+            self.note_release(n);
         }
     }
 
@@ -820,6 +874,7 @@ impl Engine {
 
     /// A MIDI real-time byte (clock, START, CONTINUE, STOP) for the sequencer.
     pub fn midi_realtime(&mut self, status: u8) {
+        self.midi_flash();
         self.seq
             .midi_realtime(status, &self.memory.active, &mut self.actions);
     }
@@ -984,17 +1039,34 @@ impl Engine {
         }
     }
 
+    /// A MIDI (or host) note: its velocity is kept for ASSIGN and, in the record and
+    /// step edit functions, ≥ 96 turns the step's accent on, lower off [SM p.57].
     pub fn note_on(&mut self, note: u8, velocity: u8) {
+        self.midi_flash();
         if velocity == 0 {
             return self.note_off(note);
         }
+        self.midi_cv.velocity = MidiCv::volts(velocity);
+        self.note_in(note, velocity, Some(velocity >= 96));
+    }
+
+    pub fn note_off(&mut self, note: u8) {
+        self.midi_flash();
+        self.note_release(note);
+    }
+
+    /// A note from MIDI or the panel's keys (`accent` None: the step's accent stays).
+    fn note_in(&mut self, note: u8, velocity: u8, accent: Option<bool>) {
+        let note = note.min(127);
+        self.sustained &= !(1u128 << note);
         // Recording or a step edited (KB mode): the note goes into the pattern, and is
         // heard while the sequencer is stopped [SM p.24][SM p.31].
         let e = self.editor;
         if e.step_write || e.cursor.is_some() {
             let held = self.notes.held() > 0;
             let v = note_volts(note.min(127));
-            self.editor.enter(&mut self.memory.active, Some(v), held);
+            self.editor
+                .enter(&mut self.memory.active, Some(v), held, accent);
             if self.seq.running() {
                 return;
             }
@@ -1005,13 +1077,34 @@ impl Engine {
             self.transpose_v = note_volts(note.min(127)) - note_volts(TRANSPOSE_REF_NOTE);
             return;
         }
-        let ev = self.notes.press(note.min(127), velocity);
+        let ev = self.notes.press(note, velocity);
         self.play(ev);
     }
 
-    pub fn note_off(&mut self, note: u8) {
+    /// A key let go; with CC 64 held the note stays until the pedal is released.
+    fn note_release(&mut self, note: u8) {
+        let note = note.min(127);
+        if self.sustain {
+            self.sustained |= 1u128 << note;
+            return;
+        }
         let ev = self.notes.release(note);
         self.play(ev);
+    }
+
+    /// The MIDI LED lights for a moment.
+    fn midi_flash(&mut self) {
+        self.midi_led = (MIDI_LED_S * self.fs) as u32;
+    }
+
+    /// The ASSIGN output's mode (0..16; program changes 71–86) [SM p.57].
+    pub fn assign_mode(&self) -> u8 {
+        self.assign_mode
+    }
+
+    /// The MIDI values ASSIGN can output.
+    pub fn midi_cv(&self) -> MidiCv {
+        self.midi_cv
     }
 
     /// The GATE jack crosses its thresholds: OR-ed with the key gate (D-084 row 22).
@@ -1028,12 +1121,46 @@ impl Engine {
     /// MIDI channel messages (the host has filtered the channel): pitch bend, RPN 0 for
     /// its depth, all notes off.
     pub fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        self.midi_flash();
         match status & 0xF0 {
             0xE0 => {
                 let v = (i32::from(d2) << 7 | i32::from(d1)) - 8192;
                 self.bend_v = v as f32 / 8192.0 * f32::from(self.bend_st) / 12.0;
+                self.midi_cv.bend = v as f32 / 8192.0 * 5.0;
             }
+            // Program changes 1–64: the pattern location; 71–86: the ASSIGN mode [SM p.57].
+            0xC0 => match d1 {
+                0..=63 => self.select_pattern(usize::from(d1)),
+                70..=85 => self.assign_mode = d1 - 70,
+                _ => {}
+            },
+            0xD0 => self.midi_cv.pressure = MidiCv::volts(d1),
             0xB0 => match d1 {
+                1 => self.midi_cv.cc[0] = MidiCv::volts(d2),
+                2 => self.midi_cv.cc[1] = MidiCv::volts(d2),
+                4 => self.midi_cv.cc[2] = MidiCv::volts(d2),
+                7 => self.midi_cv.cc[3] = MidiCv::volts(d2),
+                // CC 5: the glide time on the knob's law, until GLIDE moves (row 34).
+                5 => {
+                    self.glide_cc = Some(f32::from(d2.min(127)) / 127.0 * 10.0);
+                    self.apply_patch();
+                }
+                // CC 64: sustain (row 34).
+                64 => {
+                    self.sustain = d2 >= 64;
+                    if !self.sustain {
+                        let held = core::mem::take(&mut self.sustained);
+                        for n in (0..128u8).filter(|&n| held & (1u128 << n) != 0) {
+                            let ev = self.notes.release(n);
+                            self.play(ev);
+                        }
+                    }
+                }
+                // CC 65: portamento on/off (D-100).
+                65 => {
+                    self.portamento = d2 >= 64;
+                    self.apply_patch();
+                }
                 101 => self.rpn.0 = d2,
                 100 => self.rpn.1 = d2,
                 6 if self.rpn == (0, 0) => self.bend_st = d2.min(12),
@@ -1148,6 +1275,7 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         self.save_timer(out.len());
+        self.midi_led = self.midi_led.saturating_sub(out.len() as u32);
         for x in out.iter_mut() {
             self.transport_jacks();
             let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
@@ -1199,8 +1327,9 @@ impl kit::Instrument for Engine {
         "save_mode",
     ];
     /// `gate` (0/1), `kb_v` (the KB output), `eg_v` (the EG output) and `editing` (1 while
-    /// a step is edited: TEMPO and GLIDE set its gate and glide, S3.8).
-    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v", "editing"];
+    /// a step is edited: TEMPO and GLIDE set its gate and glide, S3.8) and `midi` (the MIDI
+    /// LED, S3.9).
+    const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v", "editing", "midi"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -1398,6 +1527,7 @@ impl kit::Instrument for Engine {
             1 => self.outs[jacks::OUT_KB],
             2 => self.eg.level(),
             3 => f32::from(u8::from(self.editor.cursor.is_some())),
+            4 => f32::from(u8::from(self.midi_led > 0)),
             _ => f32::NAN,
         }
     }

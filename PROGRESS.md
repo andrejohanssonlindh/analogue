@@ -304,3 +304,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S3.6 done: KB mode and record; the KB-mode tutorial replayed gives its 8-step pattern (gates 1,T,1,1,1,1,T,4; accent 1, glide 3, rest 5, ratchet 2 on 6) and 6 gate rises per pass (D-097)
 2026-12-13 S3.7 done: STEP mode; the STEP-mode tutorial replayed gives end 8, rests 5/8, G tied on 2, glide 3, accents 1/4/7, ratchet 2 on 6; KB x3 rotates the rests to 2/5 and STEP x3 back (D-098)
 2026-12-13 S3.8 done: pattern/bank select, save (1 s hold; arrows/SHIFT+step/BANK+step; confirm/cancel; running sequencer kept), save modes manual/auto/write protect, restore/initialize; kit knob `alt` second functions: SHIFT held turns TEMPO into Swing and back in Playwright (D-099)
+2026-12-13 S3.9 done: MIDI in per message (notes −5..+5 V, transpose, record/edit with velocity accent 96, PC 1–64 patterns and 71–86 ASSIGN, CC 5/64/65, pressure/CC 1/2/4/7/bend kept, LED 30 ms); Playwright part moved to S5.1 (D-100)
