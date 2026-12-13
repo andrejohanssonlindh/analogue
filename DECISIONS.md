@@ -2483,3 +2483,4 @@ Choice and reason:
 - 37 while running, a note sets the transpose and the release keeps it, so a sequence stays in the last key played; UNVERIFIED.
 - A sub, EG-time CC sets that knob's control (the panel shows it; moving the knob overrides it, as stated [CM pp.41–43]); the VCO frequency CCs are an offset added to the knob, kept outside the patch.
 - Settings: rhythm logic (CC 113 too), note priority (CC 91 too), MIDI transport on/off (SysEx on the original [CM p.43]), with MIDI channel and fine tune.
+- Gates across PLAY (C3.6 verifier): a key held when PLAY starts keeps its gate until released; a key pressed while running only transposes, and still gates nothing after STOP until the next key. Provisional; UNVERIFIED.

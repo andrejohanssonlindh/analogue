@@ -60,6 +60,16 @@ fn realtime_paths_do_not_allocate() {
                 Instrument::midi_realtime(&mut e, 0xF8);
                 e.process(&mut block);
             }
+            // The CC table (it sets controls on the audio thread).
+            for cc in [
+                4u8, 36, 12, 44, 23, 55, 24, 56, 28, 60, 29, 61, 91, 103, 104, 105, 106, 113,
+            ] {
+                Instrument::midi_message(&mut e, 0xB0, cc, 100);
+                e.process(&mut block);
+            }
+            Instrument::midi_realtime(&mut e, 0xFA);
+            Instrument::midi_realtime(&mut e, 0xFC);
+            Instrument::midi_realtime(&mut e, 0xFB);
             Instrument::midi_message(&mut e, 0xB0, 123, 0);
             Instrument::note_off(&mut e, 48);
             for k in 0..<Engine as Instrument>::INDICATORS.len() {

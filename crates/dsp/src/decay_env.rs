@@ -12,6 +12,11 @@
 //! multiplied by `velocity_decay_scale(v)` (D-060). Velocity 0 gives a silent step.
 //! A retrigger starts the attack from the current level (no reset to zero; D-060).
 //!
+//! Options ([`DecayOptions`], W2.5): without velocity scaling the decay time is the set
+//! time at any velocity; with `jump_to_peak` a trigger sets the level to the new peak
+//! at once from any level (with attack 0 the peak is the trigger's first sample). The
+//! defaults are the behaviour above.
+//!
 //! State and coefficients are f64, as in `env`: at 10 s decays the per-sample factor is
 //! within 1e-5 of 1, where f32 steps are too coarse.
 
@@ -26,6 +31,24 @@ pub const VELOCITY_DECAY_MIN: f32 = 0.8;
 #[inline]
 pub fn velocity_decay_scale(v: f32) -> f32 {
     VELOCITY_DECAY_MIN + (1.0 - VELOCITY_DECAY_MIN) * v.clamp(0.0, 1.0)
+}
+
+/// Behaviour switches; `Default` is the percussion envelope described above.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DecayOptions {
+    /// Lower velocities shorten the decay (`velocity_decay_scale`).
+    pub velocity_decay: bool,
+    /// A trigger sets the level to the peak at once, from any level.
+    pub jump_to_peak: bool,
+}
+
+impl Default for DecayOptions {
+    fn default() -> Self {
+        Self {
+            velocity_decay: true,
+            jump_to_peak: false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +78,7 @@ pub struct DecayEnv {
     velocity_scale: f64,
     a_attack: f64,
     a_decay: f64,
+    options: DecayOptions,
 }
 
 impl DecayEnv {
@@ -69,6 +93,7 @@ impl DecayEnv {
             velocity_scale: 1.0,
             a_attack: 0.0,
             a_decay: 0.0,
+            options: DecayOptions::default(),
         };
         e.update();
         e
@@ -78,6 +103,10 @@ impl DecayEnv {
         let r = ATTACK_TARGET / (ATTACK_TARGET - 1.0);
         self.a_attack = rc_factor(self.attack_s, r, self.fs);
         self.a_decay = rc_factor(self.decay_s * self.velocity_scale, 10.0, self.fs);
+    }
+
+    pub fn set_options(&mut self, o: DecayOptions) {
+        self.options = o;
     }
 
     /// Attack time in seconds (0 to peak). Takes effect at once.
@@ -98,8 +127,23 @@ impl DecayEnv {
     pub fn trigger(&mut self, velocity: f32) {
         let v = velocity.clamp(0.0, 1.0);
         self.peak = f64::from(v);
-        self.velocity_scale = f64::from(velocity_decay_scale(v));
+        self.velocity_scale = if self.options.velocity_decay {
+            f64::from(velocity_decay_scale(v))
+        } else {
+            1.0
+        };
         self.update();
+        if self.options.jump_to_peak {
+            // At the peak; the attack stage hands it to the decay on the next sample,
+            // so that sample is exactly the peak.
+            self.level = self.peak;
+            self.stage = if self.peak > 0.0 {
+                Stage::Attack
+            } else {
+                Stage::Idle
+            };
+            return;
+        }
         self.stage = if self.level < self.peak {
             Stage::Attack
         } else {

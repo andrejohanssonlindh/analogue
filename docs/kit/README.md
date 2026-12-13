@@ -56,6 +56,10 @@ the circuit does.
 | `ad_env` | attack-decay envelope with options: attack lockout, gate hold (attack, hold, decay on release) and a held state; peak 1 (C0.4) |
 | `saw_vco` | saw and pulse VCO on `blosc`, both ±5 V; PWM volts −5..+5 → duty 1..99 %; exact 1 V/oct `hz(v, zero_hz)`; phase and reset time exposed for dividers (C2.1) |
 | `subdiv` | divide-by-N (1..16) of a VCO's cycle: counts its resets, phase-locked to the sample fraction, band-limited saw and pulse ±5 V; a new N loads at the reload (C2.2) |
+| `svf2` | 2-pole state-variable filter (TPT): low-pass with DC gain 1 at any Q, band-pass with unity peak, `morph` LP→BP; integrator inputs saturate at 5 V (bounded under audio-rate modulation) (W2.4) |
+| `ringmod`, `softmix`, `tilt` | ring modulator (a·b/ref, soft limit); saturating mixer (audio-taper gain, unity at the centre, soft limit per channel and on the sum); noise with a variable spectral tilt (shelf chain, constant RMS) (W2.2) |
+| `wavefold` | smooth sine folder A·sin(g(x+bias)/A) with exact first-order ADAA (W2.3) |
+| `blend` | linear VCA, crossfade, two-stream trigger mix (W2.5); `decay_env` gained `DecayOptions` (no velocity-decay scaling, jump to peak) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |
 | `softsat` | tanh soft saturation of a sum (mixer into a filter); `soft_limit`, an output stage exact below a knee and bounded by full scale |

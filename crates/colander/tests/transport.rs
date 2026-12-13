@@ -437,20 +437,109 @@ fn eg_modes_gate_the_step_triggers_and_trigger_follows_the_mode() {
 }
 
 #[test]
-fn the_play_input_toggles_play() {
+fn the_play_input_follows_its_gate_and_the_button_still_works() {
+    // [CM p.33]: rising edge = PLAY begins, falling edge = PLAY stops.
     let mut e = engine();
     e.set("tempo", 10.0);
     let play = inp("in_play");
-    for (k, want) in [true, false, true].iter().enumerate() {
-        e.set_jack_external(play, Some(5.0));
-        let _ = run(&mut e, 10);
-        e.set_jack_external(play, Some(0.0));
-        let o = run(&mut e, 2000);
-        assert_eq!(e.transport().playing(), *want, "edge {k}");
-        assert_eq!(
-            Instrument::get(&e, <Engine as Instrument>::index_of("play").unwrap()),
-            f32::from(u8::from(*want))
-        );
-        assert_eq!(!rises(&o, out("out_clock")).is_empty(), *want);
-    }
+    let idx = <Engine as Instrument>::index_of("play").unwrap();
+    e.set_jack_external(play, Some(5.0));
+    let o = run(&mut e, 2000);
+    assert!(e.transport().playing() && Instrument::get(&e, idx) == 1.0);
+    assert!(!rises0(&o, out("out_clock")).is_empty());
+    e.set_jack_external(play, Some(0.0));
+    let o = run(&mut e, 2000);
+    assert!(!e.transport().playing() && Instrument::get(&e, idx) == 0.0);
+    assert!(rises(&o, out("out_clock")).is_empty());
+    // The button between edges: pressing PLAY while the gate is high stops.
+    e.set_jack_external(play, Some(5.0));
+    let _ = run(&mut e, 100);
+    e.set("play", 0.0);
+    let _ = run(&mut e, 2000);
+    assert!(!e.transport().playing(), "the button overrides a high gate");
+    e.set("play", 1.0);
+    let _ = run(&mut e, 100);
+    assert!(e.transport().playing());
+}
+
+#[test]
+fn the_reset_input_rewinds_on_a_trigger_and_holds_while_high() {
+    let mut e = engine();
+    e.set("tempo", 10.0);
+    e.set("rhythm1_seq1", 1.0);
+    e.set("eg", 1.0);
+    e.set("play", 1.0);
+    let rst = inp("in_reset");
+    let _ = run(&mut e, 960 * 2 + 10);
+    assert_eq!(e.transport().step(0), 2);
+    // A trigger: rewind, the next pulse plays step 1.
+    e.set_jack_external(rst, Some(5.0));
+    let _ = run(&mut e, 48);
+    e.set_jack_external(rst, Some(0.0));
+    assert_eq!(e.transport().step(0), 0);
+    let _ = run(&mut e, 960);
+    assert_eq!(e.transport().step(0), 0);
+    let _ = run(&mut e, 960);
+    assert_eq!(e.transport().step(0), 1);
+    // A gate: hold on step 1 with the EGs triggering; NEXT moves on.
+    e.set_jack_external(rst, Some(5.0));
+    let o = run(&mut e, 960 * 4);
+    assert_eq!(e.transport().step(0), 0);
+    assert_eq!(rises(&o, out("out_trigger")).len(), 4);
+    e.set("next", 1.0);
+    e.set("next", 0.0);
+    let _ = run(&mut e, 960 * 2);
+    assert_eq!(e.transport().step(0), 1);
+    e.set_jack_external(rst, Some(0.0));
+    let _ = run(&mut e, 960);
+    assert_eq!(
+        e.transport().step(0),
+        2,
+        "after the release the next pulse moves on"
+    );
+}
+
+#[test]
+fn one_pulse_on_both_sequencers_triggers_the_egs_once() {
+    let mut e = engine();
+    e.set("tempo", 10.0);
+    e.set("rhythm1_seq1", 1.0);
+    e.set("rhythm1_seq2", 1.0);
+    e.set("eg", 1.0);
+    e.set("play", 1.0);
+    let o = run(&mut e, 960 * 4);
+    assert_eq!(rises0(&o, out("out_trigger")), vec![0, 960, 1920, 2880]);
+}
+
+#[test]
+fn a_sequencer_assigned_after_play_starts_on_step_1() {
+    let mut e = engine();
+    e.set("tempo", 10.0);
+    e.set("rhythm1_seq1", 1.0);
+    e.set("play", 1.0);
+    let _ = run(&mut e, 960 * 2 + 10);
+    e.set("rhythm1_seq2", 1.0);
+    let o = run(&mut e, 960);
+    assert_eq!(rises(&o, out("out_seq2_clk")).len(), 1);
+    assert_eq!(e.transport().step(1), 0, "its first advance plays step 1");
+}
+
+#[test]
+fn midi_start_waits_for_its_first_tick_even_with_a_clock_patched() {
+    let mut e = engine();
+    e.set("rhythm1_seq1", 1.0);
+    let clk = inp("in_clock");
+    e.set_jack_external(clk, Some(0.0));
+    let _ = run(&mut e, 10);
+    e.midi_realtime(0xFA);
+    // An edge at the CLOCK input before the first tick does not take the downbeat.
+    e.set_jack_external(clk, Some(5.0));
+    let _ = run(&mut e, 100);
+    e.set_jack_external(clk, Some(0.0));
+    let _ = run(&mut e, 100);
+    assert_eq!(e.transport().step(0), 0);
+    e.midi_realtime(0xF8);
+    let o = run(&mut e, 10);
+    assert_eq!(rises0(&o, out("out_seq1_clk")), vec![0]);
+    assert_eq!(e.transport().step(0), 0, "the downbeat plays step 1");
 }

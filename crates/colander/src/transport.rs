@@ -83,8 +83,12 @@ pub struct Transport {
     midi_due: bool,
     div: ClockDiv<GENERATORS>,
     step: [usize; 2],
-    /// The next advance plays the current step without moving (after a reset).
-    fresh: bool,
+    /// Sequencer i's next advance plays the current step without moving (after a reset).
+    fresh: [bool; 2],
+    /// After MIDI START, MIDI is the source until its first tick (or the timeout).
+    midi_awaited: u32,
+    /// Length of the SEQ CLK pulses fired from now on, samples.
+    clk_len: f32,
     reset_held: bool,
     /// Samples since the last base pulse, and the last interval between two.
     since_pulse: u64,
@@ -106,7 +110,9 @@ impl Transport {
             midi_due: false,
             div: ClockDiv::new(),
             step: [0; 2],
-            fresh: true,
+            fresh: [true; 2],
+            midi_awaited: 0,
+            clk_len: CLOCK_OUT_MAX_S * sample_rate,
             reset_held: false,
             since_pulse: u64::MAX,
             period: 0.0,
@@ -131,7 +137,7 @@ impl Transport {
 
     fn midi_alive(&self) -> bool {
         let t = (MIDI_TIMEOUT_S * self.fs).max(2.0 * f64::from(self.midi.tick_period()));
-        self.midi.since_tick() != u32::MAX && self.midi.active(t as u32)
+        self.midi_awaited > 0 || (self.midi.since_tick() != u32::MAX && self.midi.active(t as u32))
     }
 
     /// The source the next pulse comes from.
@@ -149,7 +155,7 @@ impl Transport {
     fn rewind(&mut self) {
         self.div.reset();
         self.step = [0; 2];
-        self.fresh = true;
+        self.fresh = [true; 2];
     }
 
     /// PLAY on or off. Starting rewinds, and on TEMPO pulses at once.
@@ -167,6 +173,8 @@ impl Transport {
         self.rewind();
         self.phase = 0.0;
         self.playing = true;
+        // Until the first tick (at most the timeout) nothing else takes the downbeat.
+        self.midi_awaited = (MIDI_TIMEOUT_S * self.fs) as u32;
     }
 
     /// MIDI CONTINUE: play on from where it stopped.
@@ -188,7 +196,7 @@ impl Transport {
         for s in &mut self.step {
             *s = (*s + 1) % STEPS;
         }
-        self.fresh = false;
+        self.fresh = [false; 2];
         self.reset_held
     }
 
@@ -196,6 +204,9 @@ impl Transport {
     /// CONTINUE are returned for the engine's transport (C3.5).
     pub fn midi_realtime(&mut self, status: u8) -> ClockEvent {
         let e = self.midi.message(status, MIDI_TICKS_PER_PULSE);
+        if status == 0xF8 {
+            self.midi_awaited = 0;
+        }
         if matches!(
             e,
             ClockEvent::Step | ClockEvent::Downbeat | ClockEvent::StepIn(_)
@@ -208,6 +219,7 @@ impl Transport {
     /// Time passes for MIDI clock tracking (once per block, `n` samples).
     pub fn elapse(&mut self, n: u32) {
         self.midi.elapse(n);
+        self.midi_awaited = self.midi_awaited.saturating_sub(n);
     }
 
     /// Fires the TRIGGER output pulse.
@@ -265,26 +277,26 @@ impl Transport {
         t.base = true;
         self.clock_out.fire();
         t.fired = self.div.pulse();
-        let fresh = core::mem::take(&mut self.fresh);
         for i in 0..2 {
             if c.merge.advances(t.fired, c.assigned[i]) {
+                let fresh = core::mem::take(&mut self.fresh[i]);
                 if !fresh && !self.reset_held {
                     self.step[i] = (self.step[i] + 1) % STEPS;
                 }
                 t.played[i] = true;
+                self.seq_clk[i] = Pulse::new(self.clk_len / self.fs as f32, self.fs as f32);
                 self.seq_clk[i].fire();
             }
         }
         t
     }
 
-    /// Length of the clock pulses from this one on, samples. The previous pulses, half a
-    /// period long at most, have ended.
+    /// Length of the clock pulses from this one on, samples. CLOCK's previous pulse, half
+    /// a period long at most, has ended; a SEQ CLK pulse takes the length when it fires.
     fn set_width(&mut self, samples: f64) {
         let fs = self.fs as f32;
-        let p = Pulse::new(libm::round(samples).max(1.0) as f32 / fs, fs);
-        self.clock_out = p;
-        self.seq_clk = [p, p];
+        self.clk_len = libm::round(samples).max(1.0) as f32;
+        self.clock_out = Pulse::new(self.clk_len / fs, fs);
     }
 
     /// CLOCK out high.

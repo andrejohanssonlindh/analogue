@@ -629,9 +629,11 @@ impl Engine {
     /// One host sample of the transport and its jacks.
     fn control(&mut self) {
         let read = |e: &Self, k: usize| e.bay.read(k, &e.outs, 0.0);
-        if self.play_in.edge(read(self, jack::IN_PLAY)) == Some(true) {
-            self.live.play = !self.live.play;
-            self.transport.set_playing(self.live.play);
+        // PLAY input: a rising edge plays, a falling edge stops [CM p.33]; the button
+        // still sets it either way between edges.
+        if let Some(high) = self.play_in.edge(read(self, jack::IN_PLAY)) {
+            self.live.play = high;
+            self.transport.set_playing(high);
         }
         if self.reset_in.edge(read(self, jack::IN_RESET)).is_some() {
             self.update_reset();

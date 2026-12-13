@@ -12,6 +12,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[rustfmt::skip]
 mod halfband_coefs;
 pub mod ad_env;
+pub mod blend;
 pub mod blep;
 pub mod blosc;
 pub mod decay_env;
@@ -35,13 +36,18 @@ pub mod perf;
 pub mod pink;
 pub mod pitch;
 pub mod pmod;
+pub mod ringmod;
 pub mod rng;
 pub mod saw_vco;
 pub mod smooth;
+pub mod softmix;
 pub mod softsat;
 pub mod subdiv;
+pub mod svf2;
+pub mod tilt;
 pub mod vca;
 pub mod vco;
+pub mod wavefold;
 pub mod wmod;
 
 #[cfg(test)]
