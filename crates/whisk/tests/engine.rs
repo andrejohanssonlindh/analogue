@@ -227,3 +227,44 @@ fn the_folded_path_stays_within_the_jack_range() {
         assert!(v > 4.5 && v <= 5.2, "FOLD {fold}: {v} V");
     }
 }
+
+#[test]
+fn the_pitch_ceiling_stays_below_the_voices_nyquist() {
+    // W2.8a: 20 kHz (D-126), or 0.45 of the oversampled rate where that is lower: at an
+    // 8 kHz host the 4x voice runs at 32 kHz, Nyquist 16 kHz.
+    for (fs, os) in [
+        (8_000.0f32, 4.0f32),
+        (11_025.0, 4.0),
+        (44_100.0, 4.0),
+        (96_000.0, 2.0),
+        (192_000.0, 1.0),
+    ] {
+        let e = Engine::new(fs, 1);
+        let ceiling = e.pitch_ceiling_hz();
+        assert!(ceiling <= 0.45 * fs * os + 0.01, "{fs}: {ceiling}");
+        assert!(
+            ceiling <= whisk::engine::PITCH_CEILING_HZ,
+            "{fs}: {ceiling}"
+        );
+        if fs >= 44_100.0 {
+            assert_eq!(ceiling, whisk::engine::PITCH_CEILING_HZ, "{fs}");
+        }
+    }
+    // The ceiling holds with EG1 pushing the VCO 8 octaves above its top: every sample
+    // finite and the output bounded at 8 kHz.
+    let mut e = Engine::new(8_000.0, 1);
+    for (id, v) in [
+        ("vco_freq", 10.0),
+        ("vco_eg1_amt", 10.0),
+        ("eg1_decay", 10.0),
+        ("volume", 10.0),
+    ] {
+        e.set(id, v);
+    }
+    e.set("trigger", 1.0);
+    let mut x = vec![0.0f32; 4_000];
+    for c in x.chunks_mut(128) {
+        e.process(c);
+    }
+    assert!(x.iter().all(|v| v.is_finite() && v.abs() <= 1.0));
+}

@@ -91,14 +91,16 @@ def test_eg2_decay_ends(render_bin, tmp_path, knob):
     assert abs(got / want - 1) < 0.10, (knob, got, want)
 
 
-def octaves_above_rest(x: np.ndarray, sr: int = 48_000) -> np.ndarray:
-    """Instantaneous pitch in octaves above the pitch of the last 10 %, smoothed over 0.25 ms."""
-    a = hilbert(x)
-    f = np.diff(np.unwrap(np.angle(a))) * sr / (2 * math.pi)
+def inst_freq(x: np.ndarray, sr: int = 48_000) -> np.ndarray:
+    """Instantaneous frequency, Hz, smoothed over 0.25 ms."""
+    f = np.diff(np.unwrap(np.angle(hilbert(x)))) * sr / (2 * math.pi)
     k = 12
-    f = np.convolve(f, np.ones(k) / k, mode="same")
-    rest = np.median(f[-len(f) // 10:])
-    return np.log2(np.maximum(f, 1.0) / rest)
+    return np.convolve(f, np.ones(k) / k, mode="same")
+
+
+def octaves_above_rest(x: np.ndarray, rest: float, sr: int = 48_000) -> np.ndarray:
+    """Instantaneous pitch in octaves above `rest` Hz."""
+    return np.log2(np.maximum(inst_freq(x, sr), 1.0) / rest)
 
 
 @pytest.mark.parametrize("knob", [0.0, 10.0])
@@ -106,11 +108,23 @@ def test_eg1_decay_ends(render_bin, tmp_path, knob):
     want = law("eg1_decay", knob)
     depth = law("vco_eg1_amt", 5.5) * 8.0  # octaves at the 8 V peak
     dur = HIT_S + min(6.0 * want, 4.0) + 0.3
-    x, hit = render(render_bin, tmp_path, {**TONE, "eg1_decay": knob, "vco_eg1_amt": 5.5}, dur)
-    env = np.concatenate([[0.0], octaves_above_rest(x)]) / depth
+    patch = {**TONE, "eg1_decay": knob, "vco_eg1_amt": 5.5}
+    x, hit = render(render_bin, tmp_path, patch, dur)
+    # The rest pitch from the same hit with EG1 AMT at noon, no EG1 (W2.8a): a slow EG1 is still
+    # above rest at the end of the render.
+    still, t0 = render(render_bin, tmp_path, {**patch, "vco_eg1_amt": 5.0}, HIT_S + 0.3)
+    f = inst_freq(still)[int((t0 + 0.05) * 48_000):]
+    rest = float(np.median(f))
+    env = np.concatenate([[0.0], octaves_above_rest(x, rest)]) / depth
     got = decay_time(env, hit, dur)
-    print(f"EG1 knob {knob}: {got:.4f} s (law {want} s), peak {env.max() * depth:.3f} oct")
+    # The peak 0.5..1.5 ms after the hit: the estimator overshoots on the jump itself.
+    i = int(hit * 48_000)
+    peak = float(np.median(env[i + 24:i + 72])) * depth
+    print(f"EG1 knob {knob}: {got:.4f} s (law {want} s), rest {rest:.1f} Hz, peak {peak:.3f} oct")
     assert abs(got / want - 1) < 0.10, (knob, got, want)
+    if knob == 10.0:
+        # The slow decay's peak is the depth the patch sets (a fast one has fallen by 1 ms).
+        assert abs(peak / depth - 1) < 0.02, (peak, depth)
 
 
 def zc_hz(x: np.ndarray, sr: int = 48_000) -> float:

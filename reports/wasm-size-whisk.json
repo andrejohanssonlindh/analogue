@@ -1,5 +1,5 @@
 {
-  "bytes": 115263,
+  "bytes": 115384,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -42,8 +42,8 @@
   "module": "whisk_wasm.wasm",
   "sections": {
     "1": 281,
-    "10": 92980,
-    "11": 13950,
+    "10": 93093,
+    "11": 13958,
     "3": 139,
     "4": 5,
     "5": 3,

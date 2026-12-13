@@ -246,7 +246,6 @@ measured evidence and the reason for the choice.
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
-- W2.8a (model) Verifier W2 follow-ups: the output reads up to 0.87 full scale (8.7 V-equivalent) at BLEND 0 in W2.7's worst case although the VCW stage stops at 5 V: find the cause (decimator overshoot on the folded signal, the 5 Hz coupling after a DC step, or the VCF path's level into the folder), fix or explain it in D-127 and correct D-127's and W2.7a's "0.61"; a worst-case VCW-path assertion; the headroom test's NaN check (f32::max skips NaN) and a pre-limit level check; the pitch ceiling against the oversampled Nyquist at low host rates (8 kHz); the printed EG1 peak's rest pitch in test_w2_render (open)
 - W4.1 crates/whisk/src/jacks.rs: 20 in × 12 out on kit::patchbay with every normal of SPEC §3 (VCW IN / VCF IN following ORDER, EG1 → FOLD/CUTOFF through EG1/CV AMT, EG2 → both VCA CVs, ring → U MIX 1, internal clock → CLOCK 1 → CLOCK 2, TRIGGER line → EG2 TRIG), jack scaling and thresholds per W1.2 (open)
 - W4.2 Patches from the manual's tips: MOD VCO → BIT FLIP 1, EG2 → BIT FLIP 1, SEQ1 TRIG → VCO 1V/OCT, an external CV into a VCA CV, U MIX as a submix into VCW IN [WM pp.24, 50–51] (open)
 - W4.3 Phase W4 verifier sign-off, feature mode (open)

@@ -89,8 +89,12 @@ pub const VCW_LIMIT_V: f32 = 5.0;
 /// Noise level, volts RMS (D-116 row 8).
 pub const NOISE_RMS_V: f32 = 2.5;
 /// The model's pitch ceiling for both oscillators, Hz: an implementation bound (D-126),
-/// far above the knobs' ends, where EG1 can push the pitch 8 octaves up.
+/// far above the knobs' ends, where EG1 can push the pitch 8 octaves up. At host rates
+/// below about 11 kHz the voice's Nyquist is lower: there the ceiling is
+/// `PITCH_CEILING_NYQUIST` of the oversampled rate (W2.8a).
 pub const PITCH_CEILING_HZ: f32 = 20_000.0;
+/// The pitch ceiling's bound as a fraction of the oversampled rate (W2.8a).
+pub const PITCH_CEILING_NYQUIST: f32 = 0.45;
 /// Mixer: channel gains 0..4, each channel soft-limited at 5 V towards 6 V, the sum at
 /// 4.8 V towards 5 V (D-116 row 9).
 pub const MIX: SoftMix = SoftMix::new(4.0, 5.0, 6.0, 4.8, 5.0);
@@ -239,6 +243,10 @@ pub struct Engine {
     pending: bool,
     down: Oversampler,
     dc: f32,
+    /// The last output frame before the output's bend, full scale (tests).
+    pre: f32,
+    /// Both oscillators' pitch ceiling at this rate, Hz.
+    ceiling: f32,
     dc_a: f32,
     bay: Bay,
     outs: [f32; jacks::OUTPUTS],
@@ -320,6 +328,8 @@ impl Engine {
             pending: false,
             down: Oversampler::new(factor),
             dc: 0.0,
+            pre: 0.0,
+            ceiling: PITCH_CEILING_HZ.min(PITCH_CEILING_NYQUIST * fs_os),
             dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
             bay: Bay::new(),
             outs: [0.0; jacks::OUTPUTS],
@@ -353,6 +363,17 @@ impl Engine {
 
     pub fn patch(&self) -> &Patch {
         &self.patch
+    }
+
+    /// The last output frame before the output's bend, full scale: the level the bend
+    /// (knee `OUT_KNEE`) acts on.
+    pub fn pre_limit(&self) -> f32 {
+        self.pre
+    }
+
+    /// Both oscillators' pitch ceiling at this sample rate, Hz.
+    pub fn pitch_ceiling_hz(&self) -> f32 {
+        self.ceiling
     }
 
     /// (EG1, EG2), volts, at the last oversampled sample.
@@ -735,9 +756,9 @@ impl Engine {
         let eg2 = self.eg[1].process() * EG_PEAK_V;
         self.eg_v = (eg1, eg2);
         let [cv1, cv2] = self.seq_cv;
-        let pitch = |log2: f32, amt: f32, seq: f32| {
-            libm::exp2f(log2 + amt * eg1 + seq).min(PITCH_CEILING_HZ)
-        };
+        let ceiling = self.ceiling;
+        let pitch =
+            |log2: f32, amt: f32, seq: f32| libm::exp2f(log2 + amt * eg1 + seq).min(ceiling);
         let tri = self
             .modvco
             .step(pitch(t[MOD_LOG2], t[MOD_EG1], t[MOD_SEQ] * cv2), false);
@@ -791,7 +812,8 @@ impl Engine {
             }
             self.down.downsample(&buf[..os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
-            *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
+            self.pre = (o[0] - self.dc) * OUT_PER_V;
+            *x = soft_limit(self.pre, OUT_KNEE, 1.0);
             self.outs[jacks::OUT_VCA] = o[0];
             self.outs[jacks::OUT_EG1] = self.eg_v.0;
             self.outs[jacks::OUT_EG2] = self.eg_v.1;
