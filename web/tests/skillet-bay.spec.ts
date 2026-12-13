@@ -33,6 +33,20 @@ for (const vp of [
       }
     }
     await expect(page.locator("#patchbay .pb-name.out")).toHaveCount(JACKS.filter((j) => j.direction === "out").length);
+    // Outputs inverted (S4.6b): the legend's colours swapped against an input's, the
+    // background the bay's legend colour and the text the bay's background.
+    const colours = (sel: string) =>
+      page.locator(sel).first().evaluate((el) => {
+        const c = getComputedStyle(el);
+        const bay = getComputedStyle(el.closest(".patchbay")!);
+        return { bg: c.backgroundColor, fg: c.color, bayBg: bay.backgroundColor, bayFg: bay.getPropertyValue("--pb-legend").trim() };
+      });
+    const out = await colours("#patchbay .pb-name.out");
+    const inp = await colours("#patchbay .pb-name:not(.out)");
+    expect(out.fg).toBe(out.bayBg);
+    expect(out.bg).not.toBe(inp.bg);
+    expect(out.fg).not.toBe(inp.fg);
+    expect(inp.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
     const gates = page.locator("#patchbay .pb-name.gate");
     await expect(gates).toHaveText(["GATE", "RUN/STOP", "RESET", "HOLD"].map((t) => new RegExp(t.replace("/", "\\/"), "i")));
     const ring = await gates.first().evaluate((el) => getComputedStyle(el).boxShadow);

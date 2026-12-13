@@ -219,3 +219,28 @@ fn the_transport_setting_off_ignores_start_and_stop() {
     let r = clock_rises(&mut e, 13, 200);
     assert_eq!(r.len(), 2, "{r:?}");
 }
+
+/// C4.2: the MIDI IN light shows MIDI data [CM p.36]: any note, CC or real-time byte
+/// lights it for a moment (30 ms, as Skillet's).
+#[test]
+fn the_midi_light_flashes_on_midi_data() {
+    let k = <Engine as Instrument>::INDICATORS
+        .iter()
+        .position(|&n| n == "midi")
+        .expect("a midi indicator");
+    let lit = |e: &Engine| Instrument::indicator(e, k) == 1.0;
+    let mut e = engine();
+    assert!(!lit(&e), "dark at rest");
+    for poke in [
+        |e: &mut Engine| Instrument::note_on(e, 60, 100),
+        |e: &mut Engine| Instrument::note_off(e, 60),
+        |e: &mut Engine| Instrument::midi_message(e, 0xB0, 7, 64),
+        |e: &mut Engine| Instrument::midi_realtime(e, 0xF8),
+    ] {
+        poke(&mut e);
+        run(&mut e, 48); // 1 ms
+        assert!(lit(&e), "lit after MIDI data");
+        run(&mut e, 1920); // 40 ms more
+        assert!(!lit(&e), "dark again");
+    }
+}

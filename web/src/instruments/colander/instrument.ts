@@ -28,6 +28,7 @@ export const INDICATOR = {
   seq2Step: 4,
   clock: 5,
   playing: 6,
+  midi: 7,
 } as const;
 
 /** Steps per sequencer. */

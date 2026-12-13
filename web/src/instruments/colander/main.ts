@@ -81,6 +81,8 @@ const runtime = new AudioRuntime<Settings>({
     // MIDI start/stop and the PLAY jack move the transport: show it on the PLAY switch.
     const playing = v[INDICATOR.playing] === 1;
     if (panel.get("play") !== playing) panel.set("play", playing);
+    // The MIDI IN socket's light shows MIDI data (C4.2).
+    bay.light("in_midi", v[INDICATOR.midi] === 1);
   },
 });
 const router = new NoteRouter();

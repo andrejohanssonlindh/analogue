@@ -86,6 +86,7 @@ export class ColanderModule implements SlotModule {
       this.lights[1].show(v[INDICATOR.seq2Step]);
       const playing = v[INDICATOR.playing] === 1;
       if (this.panel.get("play") !== playing) this.panel.set("play", playing);
+      this.bay.light("in_midi", v[INDICATOR.midi] === 1);
     };
     this.synth = s;
     this.router.attach(s);

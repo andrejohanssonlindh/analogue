@@ -340,3 +340,92 @@ fn outputs_carry_their_stated_ranges() {
     assert!(e.outputs()[jacks::OUT_EG].abs() < 0.01, "EG back to 0 V");
     assert_eq!(e.outputs()[jacks::OUT_GATE], 0.0);
 }
+
+/// S4.6b: the input spans SPEC §3 states, at their ends.
+#[test]
+fn vco_1v_oct_spans_8_hz_to_8_khz_with_the_internal_signals_at_0_v() {
+    // FREQUENCY at its centre, no key (KB CV 0 V), no VCO mod [SM p.49].
+    let mut e = Engine::new(FS, 1);
+    e.set("vco_frequency", 5.0);
+    e.set("vco_mod_amount", 0.0);
+    let at = |e: &mut Engine, v: f32, secs: f32| {
+        ext(e, jacks::IN_VCO_1V_OCT, v);
+        e.settle(0.1);
+        rate(&trace(e, jacks::OUT_VCO_SAW, secs))
+    };
+    let lo = at(&mut e, -5.0, 2.0);
+    let hi = at(&mut e, 5.0, 0.5);
+    println!("1V/OCT −5 V: {lo:.2} Hz, +5 V: {hi:.0} Hz");
+    assert!((lo / 8.0 - 1.0).abs() < 0.1, "−5 V: {lo} Hz");
+    assert!((hi / 8000.0 - 1.0).abs() < 0.1, "+5 V: {hi} Hz");
+}
+
+#[test]
+fn vcf_cutoff_plus_5_v_from_the_centre_reaches_20_khz() {
+    let mut e = open_voice();
+    e.set("mix", 10.0);
+    e.set("vcf_cutoff", 5.0);
+    e.set("vcf_resonance", 10.0);
+    ext(&mut e, jacks::IN_VCF_CUTOFF, 5.0);
+    e.settle(0.3);
+    let top = rate(&trace(&mut e, jacks::OUT_VCF, 1.0));
+    println!("VCF CUTOFF +5 V: rings at {top:.0} Hz");
+    assert!((top / 20_000.0 - 1.0).abs() < 0.25, "+5 V: {top} Hz");
+}
+
+/// The VCF output's gain for a 100 Hz sine of `amp` V peak at EXT. AUDIO, MIX fully
+/// clockwise, the filter open.
+fn ext_audio_gain(amp: f32) -> f64 {
+    let mut e = open_voice();
+    e.set("mix", 10.0);
+    e.set("vcf_resonance", 0.0);
+    e.settle(0.1);
+    let mut s = [0.0f32; 1];
+    let n = (FS * 0.5) as usize;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n + 4800 {
+        let v = amp * (2.0 * std::f32::consts::PI * 100.0 * i as f32 / FS).sin();
+        ext(&mut e, jacks::IN_EXT_AUDIO, v);
+        e.process(&mut s);
+        if i >= 4800 {
+            out.push(e.outputs()[jacks::OUT_VCF]);
+        }
+    }
+    rms(&out) / (f64::from(amp) / 2f64.sqrt())
+}
+
+#[test]
+fn ext_audio_passes_at_unity_gain() {
+    // Unity gain [SM p.48] at a small level; at the stated 10 V p-p the mixer's modelled
+    // saturation (MIXER_LIMIT_V) rounds the peaks a little.
+    let small = ext_audio_gain(0.5);
+    let full = ext_audio_gain(5.0);
+    println!("EXT. AUDIO → VCF out: gain {small:.3} at 1 V p-p, {full:.3} at 10 V p-p");
+    assert!((small - 1.0).abs() < 0.02, "1 V p-p: gain {small}");
+    assert!((0.9..=1.02).contains(&full), "10 V p-p: gain {full}");
+}
+
+#[test]
+fn vco_mod_input_spans_minus_5_to_plus_8_v_unclipped() {
+    // AMOUNT full: 1 oct/V of the patched source (D-083), and the jack takes −5..+8 V
+    // (D-090) without clipping.
+    let at = |note: u8, v: f32, secs: f32| {
+        let mut e = Engine::new(FS, 1);
+        e.set("vco_mod_eg", 1.0); // the EG / VCO MOD position
+        e.set("vco_mod_amount", 10.0);
+        e.set("vco_mod_pw", 0.0); // destination frequency
+        ext(&mut e, jacks::IN_VCO_MOD, v);
+        e.note_on(note, 100);
+        e.settle(0.1);
+        rate(&trace(&mut e, jacks::OUT_VCO_SAW, secs))
+    };
+    let (m5, m4) = (at(60, -5.0, 2.0), at(60, -4.0, 2.0));
+    let (p8, p7) = (at(24, 8.0, 0.5), at(24, 7.0, 0.5));
+    println!("VCO MOD −5/−4 V at C4: {m5:.2}/{m4:.2} Hz; +8/+7 V at C1: {p8:.0}/{p7:.0} Hz");
+    assert!((m4 / m5 - 2.0).abs() < 0.05, "−5 V: {m5} vs −4 V {m4}");
+    assert!((p8 / p7 - 2.0).abs() < 0.05, "+8 V: {p8} vs +7 V {p7}");
+    assert!(
+        (m5 / (261.63 / 32.0) - 1.0).abs() < 0.05,
+        "−5 V = −5 oct: {m5}"
+    );
+}

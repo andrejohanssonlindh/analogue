@@ -1,5 +1,5 @@
 // C5.1: the Colander page with audio. MIDI start and clock through a fake input move the
-// step lights; a long press on QUANTIZE (Shift+Enter) switches its second function, the
+// step lights; MIDI data lights the MIDI IN socket (C4.2); a long press on QUANTIZE (Shift+Enter) switches its second function, the
 // SEQ outputs unquantized, in the engine (debug hook). Web MIDI is a fake access object
 // (as skillet-page.spec.ts).
 import { expect, test, type Page } from "@playwright/test";
@@ -57,6 +57,21 @@ test("MIDI start and clock move the step lights; stop stops PLAY", async ({ page
   await expect(page.locator(".seq1-lights .kit-led").nth(2)).toHaveClass(/\bon\b|c1/);
   await midi(page, [0xfc]); // stop
   await expect(page.locator('[data-control="play"]')).toHaveAttribute("aria-pressed", "false");
+});
+
+test("MIDI data lights the MIDI IN socket for a moment", async ({ page }) => {
+  await start(page);
+  const socket = page.locator('#patchbay [data-fixed-jack="in_midi"] .pb-light');
+  await expect(socket).not.toHaveClass(/\bon\b/);
+  // A stream of clock ticks keeps it lit; it goes dark after they stop.
+  let seen = false;
+  for (let i = 0; i < 20 && !seen; i++) {
+    await midi(page, [0xf8]);
+    await page.waitForTimeout(10);
+    seen = await socket.evaluate((el) => el.classList.contains("on"));
+  }
+  expect(seen).toBe(true);
+  await expect(socket).not.toHaveClass(/\bon\b/);
 });
 
 test("a long press on QUANTIZE switches the SEQ outputs unquantized", async ({ page }) => {

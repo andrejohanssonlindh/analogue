@@ -68,6 +68,9 @@ pub const FINE_TUNE_CENTS: f32 = 50.0;
 pub const PULSE_V: f32 = 5.0;
 /// VCO frequency CCs: ±2.5 octaves added to the knob [CM p.41].
 pub const CC_FREQ_OCT: f32 = 2.5;
+/// How long the MIDI IN light stays lit after MIDI data, s (as Skillet's, C4.2).
+const MIDI_LED_S: f32 = 0.03;
+
 /// Hold functions (controls.json `hold`): set by id like a control, not stored.
 pub const HOLD_IDS: [&str; 2] = ["seq_out_wide", "seq_out_unquantized"];
 
@@ -266,6 +269,8 @@ pub struct Engine {
     seq_v: [f32; 2],
     seq_out_wide: bool,
     seq_out_unquantized: bool,
+    /// Host samples the MIDI IN light stays lit (C4.2).
+    midi_led: u32,
     /// MIDI: the transport follows START/STOP/CONTINUE; the VCO frequency CCs (14-bit)
     /// and their volts; the EG time CCs.
     midi_transport: bool,
@@ -337,6 +342,7 @@ impl Engine {
             seq_v: [0.0; 2],
             seq_out_wide: false,
             seq_out_unquantized: false,
+            midi_led: 0,
             midi_transport: true,
             cc_freq: [Cc14::new(4), Cc14::new(12)],
             cc_freq_v: [0.0; 2],
@@ -500,6 +506,7 @@ impl Engine {
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
+        self.midi_flash();
         if velocity == 0 {
             return self.note_off(note);
         }
@@ -508,6 +515,7 @@ impl Engine {
     }
 
     pub fn note_off(&mut self, note: u8) {
+        self.midi_flash();
         let ev = self.notes.release(note.min(127));
         self.play(ev);
     }
@@ -533,6 +541,7 @@ impl Engine {
     /// Channel messages (channel nibble ignored: the host filters): the CC table of
     /// SPEC §4, CC 120 and 123 (all sound / notes off).
     pub fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        self.midi_flash();
         if status & 0xF0 != 0xB0 {
             return;
         }
@@ -570,7 +579,13 @@ impl Engine {
     }
 
     /// MIDI real-time bytes: clock ticks drive the transport while they come (C3.1).
+    /// The MIDI IN light lights for a moment on MIDI data [CM p.36].
+    fn midi_flash(&mut self) {
+        self.midi_led = (MIDI_LED_S * self.fs) as u32;
+    }
+
     pub fn midi_realtime(&mut self, status: u8) {
+        self.midi_flash();
         let e = self.transport.midi_realtime(status);
         if !self.midi_transport {
             return;
@@ -670,6 +685,7 @@ impl Engine {
         let mut buf = [0.0f32; 4];
         let mut o = [0.0f32; 1];
         let os = self.os;
+        self.midi_led = self.midi_led.saturating_sub(out.len() as u32);
         for x in out.iter_mut() {
             self.control();
             for b in buf[..os].iter_mut() {
@@ -794,6 +810,7 @@ impl kit::Instrument for Engine {
         "seq2_step",
         "clock",
         "playing",
+        "midi",
     ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
@@ -958,6 +975,7 @@ impl kit::Instrument for Engine {
             4 => self.transport.step(1) as f32,
             5 => f32::from(u8::from(self.transport.clock_out())),
             6 => f32::from(u8::from(self.transport.playing())),
+            7 => f32::from(u8::from(self.midi_led > 0)),
             _ => f32::NAN,
         }
     }
