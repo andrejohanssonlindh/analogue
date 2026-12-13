@@ -176,9 +176,10 @@
           "additionalProperties": false,
           "properties": {
             "unit": {"type": "string"},
-            "curve": {"enum": ["linear", "exp", "stepped"]},
+            "curve": {"enum": ["linear", "exp", "stepped", "squared", "audio"]},
             "at_min": {"type": "number"},
             "at_max": {"type": "number"},
+            "off_at_min": {"type": "boolean"},
             "choices": {"type": "array", "items": {"type": "string"}, "minItems": 2},
             "note": {"type": "string"}
           }

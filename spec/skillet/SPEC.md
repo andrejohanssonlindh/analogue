@@ -411,7 +411,7 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 15 | EG knob tapers | exponential between the nominal ends of [SS]: attack 1.25 ms–3 s, decay 1.25 ms–7 s | D-083 |
 | 16 | EG curves, time definitions, retrigger | RC: attack toward 1.3 × peak, cut at peak (7.5 V); decay toward 0, time to −40 dB; a retrigger starts from the current level | D-083 |
 | 17 | VCA law and control scaling | linear in volts; gain 1 at +7.5 V (EG peak; ON mode is an internal +7.5 V); VCA CV adds 1/7.5 per volt; clamp 0..1.1 | D-083 |
-| 18 | VOLUME taper; output level in full scale | audio taper (−40 dB at 10 % travel); 0.1 full scale per volt at the VCA jack (Kettle's convention), soft limit above 0.9 | D-083 |
+| 18 | VOLUME taper; output level in full scale | audio taper (−40 dB at 10 % travel); 0.06 full scale per volt at the VCA jack (D-091; D-083 had Kettle's 0.1), soft limit above 0.9 | D-083, D-091 |
 | 19 | Glide law and range | RC lag on the KB CV, constant time; knob exponential 1 ms–3 s, 0 = off | D-083 |
 | 20 | Accent amount and shape | +1 V on the cutoff (1 octave) and VCA gain × 1.4 (+3 dB), as a 0..1 pulse over the step's gate through a 2 ms one-pole | D-083 |
 | 21 | VC MIX law; MIX 2 normal | linear DC crossfade; jack 0.1 of the travel per volt; MIX 2 normal exactly +5.0 V | D-084 |

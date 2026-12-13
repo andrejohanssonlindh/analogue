@@ -19,6 +19,7 @@ fn realtime_paths_do_not_allocate() {
             .iter()
             .map(|c| c.max)
             .collect();
+        let mut data = vec![0.0f32; skillet::pattern::BANK_LEN];
         let (_, n) = count_allocations(|| {
             Instrument::note_on(&mut e, 48, 120);
             for i in 0..<Engine as Instrument>::param_count() {
@@ -45,6 +46,14 @@ fn realtime_paths_do_not_allocate() {
                 e.process(&mut block);
             }
             Instrument::note_off(&mut e, 48);
+            // Data blocks (J5): read and write both without allocating.
+            for k in 0..<Engine as Instrument>::DATA.len() {
+                let n = <Engine as Instrument>::data_len(k);
+                let buf = &mut data[..n];
+                Instrument::data(&e, k, buf);
+                buf[0] = 3.0;
+                Instrument::set_data(&mut e, k, buf);
+            }
             Instrument::set_cable(&mut e, 0, Some(6));
             Instrument::set_cable(&mut e, 0, None);
             Instrument::set_jack_external(&mut e, jacks::IN_GATE, Some(5.0));

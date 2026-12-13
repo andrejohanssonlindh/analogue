@@ -37,6 +37,16 @@ def _t(c: dict, k: float) -> float:
     return (k - p["min"]) / (p["max"] - p["min"])
 
 
+def audio_taper(t: float) -> float:
+    """The kit's audio taper (curve "audio"): gain 0 at 0, −40 dB at 10 % of the travel,
+    rising linearly in dB to 0 dB at full; linear from 0 to −40 dB below 10 %."""
+    if t <= 0.0:
+        return 0.0
+    if t < 0.1:
+        return 0.01 * t / 0.1
+    return 10.0 ** (-40.0 * (1.0 - t) / 0.9 / 20.0)
+
+
 def to_value(c: dict, k: float) -> float:
     """Physical value of knob `c` at dial position `k` (no quantisation)."""
     v, t = c["value"], _t(c, k)
@@ -47,6 +57,10 @@ def to_value(c: dict, k: float) -> float:
         return a * (b / a) ** t
     if v["curve"] == "stepped":
         return float(math.floor(a + (b - a) * t + 0.5))
+    if v["curve"] == "squared":
+        return a + (b - a) * t * t
+    if v["curve"] == "audio":
+        return b * audio_taper(t)
     raise ValueError(f"{c['id']}: unknown curve {v['curve']}")
 
 
@@ -109,6 +123,8 @@ def validate(data: dict, sources_md: Path = ROOT / "spec" / "sources.md",
         if panel and not panel["min"] <= panel["default"] <= panel["max"]:
             errors.append(f"{cid}: default {panel['default']} outside panel range")
         v = c.get("value", {})
+        if v.get("curve") == "audio" and v["at_min"] != 0:
+            errors.append(f"{c['id']}: an audio taper starts at 0")
         if v.get("curve") == "exp" and not (v["at_min"] * v["at_max"] > 0):
             errors.append(f"{cid}: exp curve needs non-zero ends of equal sign")
         if "choices" in v and (v.get("curve") != "stepped" or len(v["choices"]) != v["at_max"] - v["at_min"] + 1):

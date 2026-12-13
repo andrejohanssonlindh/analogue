@@ -174,3 +174,40 @@ fn seeded_renders_repeat() {
     assert_eq!(run(5), run(5));
     assert_ne!(run(5), run(6));
 }
+
+#[test]
+fn data_blocks_carry_the_active_pattern_and_the_memory() {
+    use kit::Instrument;
+    use skillet::pattern::{BANK_LEN, PATTERN_LEN, Pattern, Step};
+    let mut e = Engine::new(48_000.0, 1);
+    assert_eq!(<Engine as Instrument>::data_len(0), PATTERN_LEN);
+    assert_eq!(<Engine as Instrument>::DATA.len(), 9);
+    assert_eq!(<Engine as Instrument>::data_len(1), BANK_LEN);
+    let mut d = vec![0.0f32; PATTERN_LEN];
+    Instrument::data(&e, 0, &mut d);
+    assert!(
+        d.iter().all(|v| *v == 0.0),
+        "a new engine holds the initialized pattern"
+    );
+    e.memory_mut().active.write(
+        4,
+        Step {
+            note_v: 2.0,
+            ..Step::INIT
+        },
+    );
+    Instrument::data(&e, 0, &mut d);
+    let mut f = Engine::new(48_000.0, 2);
+    Instrument::set_data(&mut f, 0, &d);
+    assert_eq!(f.memory().active, e.memory().active);
+    // Memory: save to location 12 (bank 2) and carry it across.
+    e.memory_mut().save(12);
+    let mut m = vec![0.0f32; BANK_LEN];
+    Instrument::data(&e, 2, &mut m);
+    Instrument::set_data(&mut f, 2, &m);
+    assert_eq!(f.memory().saved(12), e.memory().saved(12));
+    assert_eq!(f.memory().saved(0), &Pattern::INIT);
+    // A block's values are relative: every value lies in the declared range.
+    let b = &<Engine as Instrument>::DATA[1];
+    assert!(m.iter().all(|v| (b.min..=b.max).contains(v)));
+}

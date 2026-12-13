@@ -293,3 +293,6 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S1.6 PASS (re-run): first pass FAIL on run_stop latching; now a momentary button; D-090 jack ranges; follow-up V3 readout curves
 2026-12-13 S2.6 done: Skillet engine + WASM (107 kB, RTF 22.5), render CLI note+bend, parity exact (2 cases), fuzz 150/0, alloc guard 0; tracking within 5 cents at notes 48/60/72
 2026-12-13 S2.7 done: Skillet render measurements (EG and glide ends within 5 %, LP self-osc 0.98–0.99 × cutoff); output 0.06 FS/V so the self-oscillating HP stays below the knee (D-091)
+2026-12-13 S2.8 PASS: Phase S2 (Skillet voice) signed off, no blocking items; follow-ups S2.9 (VCF output level vs the manual's ±5 V) and S2.10 (engine-level EG and accent tests)
+2026-12-13 S3.1 done: Skillet pattern model and memory, 4 playback orders, data blocks pattern + 8 banks relative to init (D-092)
+2026-12-13 V3 done: squared/audio value curves and off_at_min in kit law, schema, Python and web readouts; Skillet VCO MOD 0.25 oct/V and VOLUME −22.2 dB at centre

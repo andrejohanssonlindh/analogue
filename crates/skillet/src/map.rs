@@ -2,7 +2,7 @@
 //! tests/controls_map.rs checks every law against the JSON and against the voice
 //! modules that apply them (`vco`, `modsrc`, `eg`, `mods`).
 
-pub use kit::law::Law;
+pub use kit::law::{Law, Shape};
 
 const fn law(id: &'static str, at_min: f32, at_max: f32, exp: bool) -> Law {
     Law::new(id, at_min, at_max, exp, 10.0)
@@ -13,9 +13,11 @@ pub const PULSE_WIDTH_PCT: Law = law("vco_pulse_width", 2.0, 98.0, false);
 pub const MIX: Law = law("mix", 0.0, 1.0, false);
 pub const CUTOFF_HZ: Law = law("vcf_cutoff", 20.0, 20_000.0, true);
 pub const RESONANCE: Law = law("vcf_resonance", 0.0, 1.0, false);
-pub const VOLUME: Law = law("volume", 0.0, 1.0, false);
+/// VOLUME: the kit's audio taper, −40 dB at 10 % (row 18).
+pub const VOLUME: Law = law("volume", 0.0, 1.0, false).shaped(Shape::Audio);
 pub const GLIDE_S: Law = law("glide", 0.001, 3.0, true);
-pub const VCO_MOD: Law = law("vco_mod_amount", 0.0, 1.0, false);
+/// VCO MOD AMOUNT: squared taper (row 4).
+pub const VCO_MOD: Law = law("vco_mod_amount", 0.0, 1.0, false).shaped(Shape::Squared);
 pub const VCF_MOD: Law = law("vcf_mod_amount", 0.0, 1.0, false);
 pub const TEMPO_BPM: Law = law("tempo", 20.0, 300.0, true);
 pub const LFO_HZ: Law = law("lfo_rate", 0.1, 350.0, true);

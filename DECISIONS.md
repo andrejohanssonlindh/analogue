@@ -97,6 +97,7 @@ and golden-file regenerations need an entry here first.
 - D-089 Skillet VCO jack span: 1 V/oct from C4 against the manual's rounded 8 Hz–8 kHz (S2.2, 2026-12-13)
 - D-090 Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13)
 - D-091 Skillet output scale: 0.06 full scale per volt, so the self-oscillating HP stays linear (S2.7, 2026-12-13)
+- D-092 Skillet pattern data: blocks relative to an initialized pattern, memory in eight bank blocks (S3.1, 2026-12-13)
 
 ---
 
@@ -2156,7 +2157,7 @@ Evidence (derived numbers):
 - Row 6 (LFO law), checked against [SM p.50]: an exponential knob from 0.1 to 350 Hz has its centre at √(0.1 × 350) = 5.92 Hz; with 1 oct/V at the jack, −5 V and +5 V at the centre give 5.92 / 32 = 0.185 Hz and 5.92 × 32 = 189 Hz. The manual's 0.18–190 Hz for ±5 V at the centre agrees to 3 %, so the law is the exponential one, not linear (a linear knob would centre at 175 Hz).
 - Row 10 (cutoff jack): [SM p.49] spans 10 octaves over 10 V, so 1.0 oct/V; [SS] says it does not track exactly, which is the slop's job, not the law's.
 - Row 12 (HP): the binomial tap mix u − 4y1 + 6y2 − 4y3 + y4 of a 4-pole ladder is (s/(s+ωc))⁴ at k = 0, a 24 dB/oct high-pass; with feedback k the pass-band gain at DC becomes k/(1 + k), the "bass comes back" behaviour [SS] describes. dsp::ladder_bjt's Flat HP (J10) measured −49.2 dB at 250 Hz with resonance 0 and −6.2 dB at 100 Hz with resonance 1 (dsp test flat_hp_has_no_peak_and_resonance_brings_back_the_bass), the shape this row asks for; S2.1 confirms it on the engine.
-- Row 18 (output): 0.1 full scale per volt, as Kettle's D-063: a ±5 V oscillator at VCA gain 1 (the EG's +7.5 V) is 0.5 full scale, 0.7 with the accent's ×1.4, so a full-level note has headroom before the output's soft limit. (Wording corrected at the S1.6 sign-off: it said 0.75, which is the EG voltage × 0.1, not the audio level.)
+- Row 18 (output): 0.1 full scale per volt, as Kettle's D-063: a ±5 V oscillator at VCA gain 1 (the EG's +7.5 V) is 0.5 full scale, 0.7 with the accent's ×1.4, so a full-level note has headroom before the output's soft limit. Superseded for the level by D-091 (0.06 full scale per volt). (Wording corrected at the S1.6 sign-off: it said 0.75, which is the EG voltage × 0.1, not the audio level.)
 Choice and reason, row by row (the provisional values in SPEC §5 are adopted as written):
 1. FREQUENCY ±1.1 oct, linear in volts: "slightly more than ±1 octave" [SM], linear like a pot into the expo converter.
 2. Floor 1 Hz, ceiling 16 kHz, rising ramp: the ceiling is [SS]'s maximum; 1 Hz keeps LFO-rate VCO use; the saw direction is not audible alone and rising is the common core.
@@ -2239,3 +2240,8 @@ Evidence (crates/skillet/examples/filter_levels.rs, crates/skillet/tests/headroo
 - At 0.1 per volt the HP's self-oscillation pushed the output into the limit (0.99–1.00 from resonance 6 up), and random patches reached 1.000.
 - At 0.06, the settled HP self-oscillation peaks at 0.82 or less at every cutoff (test `hp_self_oscillation_stays_below_the_knee`). A ±5 V saw through the open LP is 0.30, or 0.42 with accent. The note's onset, accent on a self-oscillating HP, and random extreme patches still reach the soft limit (the worst of 500 random patches is 1.000).
 Choice and reason: 0.06. The resonant HP is a main sound of this instrument (the manual's patch sheets use it), so it should not run into the limiter on every note. Keeping the accent below the knee as well would cost every patch another 2.3 dB; the soft limit (D-068) handles those peaks.
+
+## D-092 Skillet pattern data: blocks relative to an initialized pattern, memory in eight bank blocks (S3.1, 2026-12-13)
+Options considered: one `memory` block of 64 patterns (14 592 values, over the schema's 4096 per block) or eight `bank_N` blocks of 8 patterns; values stored as they are, or relative to an initialized pattern.
+Evidence: a block's default is one number, and a patch without the block loads that default everywhere (J5). Stored as they are, zeros would give gate 1/8 and 0 V notes, not the initialized −1 V at 50 % [SM p.44]. Relative values make zeros the initialized pattern.
+Choice and reason: `pattern` (the active pattern, 228 values) plus `bank_1` … `bank_8` (1824 each, the original's banks [SM p.19]), every value relative to the initialized pattern's. Init patches and old patches then load an initialized memory, and the per-block cap stays as it is. Data arrays are written on one line in patch files (tools/patch_model.py).

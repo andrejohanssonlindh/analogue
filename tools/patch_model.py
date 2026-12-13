@@ -198,7 +198,17 @@ class PatchModel:
         return self.from_dict(json.loads(text))
 
     def dumps(self, p: Patch) -> str:
-        return json.dumps(self.to_dict(p), indent=2, ensure_ascii=False) + "\n"
+        """The patch as JSON, two-space indented; each data block on one line (a block
+        can hold thousands of values)."""
+        d = self.to_dict(p)
+        blocks = d.get("data", {})
+        d["data"] = {k: f"@@data:{k}@@" for k in blocks} if blocks else d.get("data")
+        if d["data"] is None:
+            del d["data"]
+        s = json.dumps(d, indent=2, ensure_ascii=False)
+        for k, xs in blocks.items():
+            s = s.replace(f'"@@data:{k}@@"', json.dumps(xs, separators=(", ", ": ")))
+        return s + "\n"
 
     def load_file(self, path: Path) -> Patch:
         return self.loads(Path(path).read_text(encoding="utf-8"))

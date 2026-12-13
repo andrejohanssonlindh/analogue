@@ -141,19 +141,9 @@ pub fn vca_gain(on_mode: bool, eg_v: f32, cv: f32) -> f32 {
     (control / EG_PEAK_V).clamp(0.0, VCA_MAX_GAIN)
 }
 
-/// VOLUME (0..10) as a gain: an audio taper, −40 dB at 10 % of the travel, 1 at full,
-/// exactly 0 at 0.
+/// VOLUME (0..10) as a gain: the kit's audio taper (`kit::law::audio_taper`), −40 dB at
+/// 10 % of the travel, 1 at full, exactly 0 at 0.
 #[inline]
 pub fn volume_gain(knob: f32) -> f32 {
-    let t = (knob / 10.0).clamp(0.0, 1.0);
-    if t <= 0.0 {
-        return 0.0;
-    }
-    // 20 log10(g) = −40 dB × (1 − t) / 0.9 above 10 %; linear to 0 below it.
-    let db_at = |t: f32| -40.0 * (1.0 - t) / 0.9;
-    if t >= 0.1 {
-        libm::powf(10.0, db_at(t) / 20.0)
-    } else {
-        0.01 * t / 0.1
-    }
+    kit::law::audio_taper((knob / 10.0).clamp(0.0, 1.0))
 }

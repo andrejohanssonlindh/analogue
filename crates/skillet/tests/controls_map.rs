@@ -44,6 +44,11 @@ fn the_modules_apply_the_json_laws() {
         assert!(close(map::LFO_HZ.at(k), modsrc::lfo_hz(k, 0.0)), "lfo {k}");
         assert!(close(map::ATTACK_S.at(k), eg::attack_s(k)), "attack {k}");
         assert!(close(map::DECAY_S.at(k), eg::decay_s(k)), "decay {k}");
+        assert!(close(map::VOLUME.at(k), eg::volume_gain(k)), "volume {k}");
+        assert!(
+            close(map::VCO_MOD.at(k), mods::vco_mod_depth(k)),
+            "vco mod {k}"
+        );
         if k > 0.0 {
             assert!(
                 close(map::GLIDE_S.at(k), mods::glide_s(k).unwrap()),

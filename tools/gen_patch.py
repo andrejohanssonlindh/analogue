@@ -217,7 +217,7 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
                 e["value"] = {"unit": val.get("unit", "choice"), "curve": "stepped",
                               "at_min": pnl["min"], "at_max": pnl["max"], "choices": val["choices"]}
             elif val:
-                e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max", "choices") if k in val}
+                e["value"] = {k: val[k] for k in ("unit", "curve", "at_min", "at_max", "choices", "off_at_min") if k in val}
         elif c["kind"] == "button" and "button" in c:
             # A button that is a parameter (J6): its range, default and mode.
             lo, hi, d = _range(c)

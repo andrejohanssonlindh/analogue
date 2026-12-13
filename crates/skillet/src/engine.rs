@@ -24,6 +24,7 @@ use crate::map;
 use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
 use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
 use crate::params::{self, Live, Patch, SetResult};
+use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern};
 use crate::vco::{Vco, hz};
 use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
 use dsp::oversample::{Factor, Oversampler};
@@ -151,6 +152,8 @@ pub struct Engine {
     rpn: (u8, u8),
     bay: PatchBay<{ jacks::INPUTS }, { jacks::OUTPUTS }>,
     outs: [f32; jacks::OUTPUTS],
+    /// Pattern memory and the active pattern (S3.1); data blocks `pattern` and `memory`.
+    memory: Memory,
 }
 
 impl Engine {
@@ -202,6 +205,7 @@ impl Engine {
             rpn: (127, 127),
             bay: PatchBay::new(),
             outs: [0.0; jacks::OUTPUTS],
+            memory: Memory::new(),
         };
         e.apply_patch();
         e
@@ -209,6 +213,15 @@ impl Engine {
 
     pub fn patch(&self) -> &Patch {
         &self.patch
+    }
+
+    /// Pattern memory and the active pattern.
+    pub fn memory(&self) -> &Memory {
+        &self.memory
+    }
+
+    pub fn memory_mut(&mut self) -> &mut Memory {
+        &mut self.memory
     }
 
     /// EG level, volts (for tests and measurement taps).
@@ -507,6 +520,31 @@ impl kit::Instrument for Engine {
             params::set(&mut patch, &mut live, c.id, params::quantise(c, v));
         }
         self.set_patch(&patch);
+    }
+
+    const DATA: &'static [kit::params::DataBlock] = &params::DATA;
+
+    /// Block 0 `pattern`: the active pattern; blocks 1..=8 `bank_1` … `bank_8`.
+    fn data(&self, k: usize, out: &mut [f32]) {
+        match k {
+            0 if out.len() >= PATTERN_LEN => self.memory.active.write_data(out),
+            1..=BANKS if out.len() >= BANK_LEN => self.memory.write_bank(k - 1, out),
+            _ => {}
+        }
+    }
+
+    fn set_data(&mut self, k: usize, values: &[f32]) {
+        match k {
+            0 => {
+                if let Some(p) = Pattern::read_data(values) {
+                    self.memory.active = p;
+                }
+            }
+            1..=BANKS => {
+                self.memory.read_bank(k - 1, values);
+            }
+            _ => {}
+        }
     }
 
     fn note_on(&mut self, note: u8, velocity: u8) {

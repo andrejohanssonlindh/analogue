@@ -13,6 +13,8 @@ export interface ValueCurve {
   at_max: number;
   /** Names of the positions of a stepped control, shown as its readout. */
   choices?: readonly string[];
+  /** The knob's lowest position turns the function off (readout "off"). */
+  off_at_min?: boolean;
 }
 
 /** A switch that re-maps a knob: volts = offset_v + knob / max * knob_range_v. */

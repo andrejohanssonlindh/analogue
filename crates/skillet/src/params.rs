@@ -7,9 +7,78 @@
 //! knobs store `levels` codes (D-007); `quantise` snaps a value to its code.
 
 /// Patch format version (`version` in the JSON, tools/patch_model.py).
-pub const PATCH_VERSION: u32 = 2;
+pub const PATCH_VERSION: u32 = 3;
 
 pub use kit::params::{ControlInfo, Kind, quantise};
+
+pub use kit::params::DataBlock;
+
+/// Data blocks saved with a patch (controls.json `data`), in file order.
+pub const DATA: [DataBlock; 9] = [
+    DataBlock {
+        id: "pattern",
+        len: 228,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_1",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_2",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_3",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_4",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_5",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_6",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_7",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+    DataBlock {
+        id: "bank_8",
+        len: 1824,
+        min: -16.0,
+        max: 31.0,
+        default: 0.0,
+    },
+];
 
 /// Programmable controls, in controls.json order.
 pub const PATCH_CONTROLS: [ControlInfo; 23] = [

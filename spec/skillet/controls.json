@@ -367,7 +367,7 @@
       },
       "value": {
         "unit": "gain",
-        "curve": "linear",
+        "curve": "audio",
         "at_min": 0,
         "at_max": 1,
         "note": "audio taper: -40 dB at 10 % of the travel, silent at 0 [SM p.17] (row 18)"
@@ -407,7 +407,8 @@
         "curve": "exp",
         "at_min": 0.001,
         "at_max": 3.0,
-        "note": "RC lag on the KB CV; knob 1 ms-3 s, 0 = off (row 19)"
+        "note": "RC lag on the KB CV; knob 1 ms-3 s, 0 = off (row 19)",
+        "off_at_min": true
       },
       "taper": "exponential",
       "resolution": {
@@ -472,7 +473,7 @@
       },
       "value": {
         "unit": "oct/V",
-        "curve": "linear",
+        "curve": "squared",
         "at_min": 0,
         "at_max": 1,
         "note": "full = 1 oct per volt of the source (to frequency) or +/-50 % duty per 5 V (to pulse width); squared taper (rows 4, 5)"
@@ -2171,6 +2172,80 @@
         "SM p.10"
       ],
       "notes": "gate, at least about +3.2 V [SM p.57]"
+    }
+  ],
+  "data": [
+    {
+      "id": "pattern",
+      "label": "Active pattern (relative to an initialized one)",
+      "length": 228,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_1",
+      "label": "Pattern memory, bank 1 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_2",
+      "label": "Pattern memory, bank 2 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_3",
+      "label": "Pattern memory, bank 3 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_4",
+      "label": "Pattern memory, bank 4 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_5",
+      "label": "Pattern memory, bank 5 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_6",
+      "label": "Pattern memory, bank 6 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_7",
+      "label": "Pattern memory, bank 7 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
+    },
+    {
+      "id": "bank_8",
+      "label": "Pattern memory, bank 8 (8 locations, relative to initialized ones)",
+      "length": 1824,
+      "min": -16,
+      "max": 31,
+      "default": 0
     }
   ]
 }
