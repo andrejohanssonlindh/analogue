@@ -17,8 +17,11 @@
 //! - CLOCK and SEQ TRIG pulses: 5 ms at 5 V, half the clock's period when that is
 //!   shorter (D-117 row 24).
 //!
-//! The panel's sequencer buttons, MIDI (W3.5a, W3.7) and the other jacks (W4) follow;
-//! until then the M VCO SYNC is low and the other inputs read their normals.
+//! - before the clocks: the panel's sequencer buttons and combos (`panel`, W3.5a), CHAIN
+//!   SEQ, the BIT FLIP jacks (high: a flip at each clock) and the RESET jack's edges.
+//!
+//! MIDI (W3.7) and the other jacks (W4) follow; until then the M VCO SYNC is low and the
+//! other inputs read their normals.
 //!
 //! Per oversampled sample:
 //! - EG1 and EG2 (`dsp::decay_env`, zero attack, 0..`EG_PEAK_V`);
@@ -37,9 +40,10 @@
 
 use crate::jacks::{self, Bay};
 use crate::map;
+use crate::panel::{Action, Buttons, Panel};
 use crate::params::{self, Live, Patch, SetResult};
 use crate::qtz;
-use crate::seq::Sequencers;
+use crate::seq::{Sequencers, Snapshot};
 use dsp::blend::{crossfade, vca_linear};
 use dsp::decay_env::{DecayEnv, DecayOptions};
 use dsp::oversample::{Factor, Oversampler};
@@ -90,6 +94,8 @@ const TRIGGER_VELOCITY: f32 = 1.0;
 /// is shorter (D-117 row 24).
 pub const PULSE_V: f32 = 5.0;
 pub const PULSE_S: f32 = 0.005;
+/// BUFFER's long holds (save; clear with RESET), seconds [WM p.17, p.37].
+pub const BUFFER_HOLD_S: f32 = 1.0;
 
 /// ORDER: which path takes the other's output (SPEC §1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -238,6 +244,15 @@ pub struct Engine {
     qtz_mode: usize,
     transpose_v: f32,
     unipolar: bool,
+    panel: Panel,
+    /// BUFFER: the saved pattern and quantizer mode.
+    buffer: Option<(Snapshot, usize)>,
+    /// RESET IN also recalls the buffer (a setting).
+    reset_recalls: bool,
+    /// Index into `map::MIDI_TICKS_PER_STEP`.
+    midi_division: usize,
+    bit_flip_in: [Gate; 2],
+    reset_in: Gate,
 }
 
 impl Engine {
@@ -304,6 +319,12 @@ impl Engine {
             qtz_mode: qtz::DEFAULT_MODE,
             transpose_v: 0.0,
             unipolar: false,
+            panel: Panel::new(libm::roundf(sample_rate * BUFFER_HOLD_S) as u32),
+            buffer: None,
+            reset_recalls: false,
+            midi_division: map::MIDI_DEFAULT_DIVISION,
+            bit_flip_in: [Gate::default(); 2],
+            reset_in: Gate::default(),
         };
         e.apply_patch();
         e
@@ -333,6 +354,11 @@ impl Engine {
 
     pub fn set_qtz_mode(&mut self, mode: usize) {
         self.qtz_mode = mode.min(qtz::MODES.len() - 1);
+    }
+
+    /// MIDI clock ticks per step (BIT SHIFT 2 + BIT FLIP 2 / LENGTH 2).
+    pub fn midi_ticks_per_step(&self) -> u8 {
+        map::MIDI_TICKS_PER_STEP[self.midi_division]
     }
 
     /// Output jack `k`'s value at the last frame, volts.
@@ -398,9 +424,89 @@ impl Engine {
         self.bay.read(inp, &self.outs, 0.0)
     }
 
+    /// One of the panel's actions.
+    fn act(&mut self, a: Action) {
+        let last = qtz::MODES.len() - 1;
+        let s = &mut self.seqs;
+        match a {
+            Action::Length(k) => s.rows[k].press_length(),
+            Action::LengthReset(k) => s.rows[k].reset_length(),
+            Action::BitShift(k) => s.press_bit_shift(k),
+            Action::RotateBack(k) => s.rotate_back(k),
+            Action::Flip(k) => s.flip_now(k),
+            Action::WriteAhead(k) => s.rows[k].set_write_offset(1),
+            Action::WriteBack(k) => s.rows[k].set_write_offset(0),
+            Action::Reset => s.reset(),
+            Action::Advance => s.advance(),
+            Action::QtzUp => self.qtz_mode = (self.qtz_mode + 1).min(last),
+            Action::QtzDown => self.qtz_mode = self.qtz_mode.saturating_sub(1),
+            Action::DivisionUp => {
+                self.midi_division =
+                    (self.midi_division + 1).min(map::MIDI_TICKS_PER_STEP.len() - 1)
+            }
+            Action::DivisionDown => self.midi_division = self.midi_division.saturating_sub(1),
+            Action::Save => self.buffer = Some((self.seqs.snapshot(), self.qtz_mode)),
+            Action::Recall => self.recall(),
+            Action::Clear => {
+                self.seqs.clear();
+                self.qtz_mode = qtz::UNQUANTIZED;
+            }
+        }
+    }
+
+    /// BUFFER recall; the CHAIN SEQ switch follows the recalled status.
+    fn recall(&mut self) {
+        if let Some((snap, mode)) = self.buffer {
+            self.seqs.restore(&snap);
+            self.qtz_mode = mode;
+            self.live.chain_seq = snap.chained;
+        }
+    }
+
+    /// The panel's buttons, CHAIN SEQ, and the BIT FLIP and RESET jacks.
+    #[inline]
+    fn panel(&mut self) {
+        let l = self.live;
+        let on = |v: f32| v >= 0.5;
+        let now = Buttons {
+            length: [on(l.length_1), on(l.length_2)],
+            bit_shift: [on(l.bit_shift_1), on(l.bit_shift_2)],
+            bit_flip: [on(l.bit_flip_1), on(l.bit_flip_2)],
+            reset: on(l.reset),
+            advance: on(l.advance),
+            buffer: on(l.buffer),
+        };
+        let mut panel = self.panel;
+        let held = panel.update(now, |a| self.act(a));
+        self.panel = panel;
+        if l.chain_seq != self.seqs.chained() {
+            self.seqs.set_chain(l.chain_seq);
+        }
+        for k in 0..2 {
+            let inp = jacks::IN_BIT_FLIP[k];
+            let high = self.patched(inp) && {
+                let v = self.read(inp);
+                self.bit_flip_in[k].edge(v);
+                self.bit_flip_in[k].is_high()
+            };
+            self.seqs.rows[k].set_flip_held(held[k]);
+            self.seqs.rows[k].set_flip_jack(high);
+        }
+        if self.patched(jacks::IN_RESET) {
+            let v = self.read(jacks::IN_RESET);
+            if self.reset_in.edge(v) == Some(true) {
+                self.seqs.reset();
+                if self.reset_recalls {
+                    self.recall();
+                }
+            }
+        }
+    }
+
     /// One output frame of the clocks, the sequencers, the trigger line and their jacks.
     #[inline]
     fn control(&mut self) {
+        self.panel();
         let fs = self.fs;
         // RUN: the TEMPO clock runs with it, its first clock at once (D-130).
         let run = self.live.run;
@@ -411,7 +517,10 @@ impl Engine {
             internal = self.tempo.set_running(run, true).is_some();
         }
         let hz = map::TEMPO_HZ.at(self.patch.tempo);
-        internal |= self.tempo.tick(f64::from(hz)).is_some();
+        // The start frame is the first step's time 0: the clock counts from the next.
+        if !internal {
+            internal = self.tempo.tick(f64::from(hz)).is_some();
+        }
         let tempo_period = libm::roundf(fs / hz) as u32;
         // CLOCK 1 ← the internal clock, CLOCK 2 ← the CLOCK 1 jack.
         let mut clocked = [internal, internal];
@@ -580,8 +689,9 @@ impl kit::Instrument for Engine {
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
     /// MIDI channel (0 omni, the default [WM p.47], or 1..16); CV outs unipolar (0 off,
-    /// the default, or 1) [WM p.46]. The MIDI clock and RESET IN settings follow with W3.
-    const SETTINGS: &'static [&'static str] = &["midi_channel", "cv_unipolar"];
+    /// the default, or 1) [WM p.46]; RESET IN also recalls the buffer (0 off, the
+    /// default, or 1) [WM p.46].
+    const SETTINGS: &'static [&'static str] = &["midi_channel", "cv_unipolar", "reset_recall"];
     /// Both EGs' volts.
     const INDICATORS: &'static [&'static str] = &["eg1_v", "eg2_v"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
@@ -650,12 +760,16 @@ impl kit::Instrument for Engine {
         if let Some(u) = values.get(1).copied().filter(|u| u.is_finite()) {
             self.unipolar = u >= 0.5;
         }
+        if let Some(r) = values.get(2).copied().filter(|r| r.is_finite()) {
+            self.reset_recalls = r >= 0.5;
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
         match k {
             0 => self.midi_channel,
             1 => f32::from(u8::from(self.unipolar)),
+            2 => f32::from(u8::from(self.reset_recalls)),
             _ => f32::NAN,
         }
     }
@@ -663,13 +777,13 @@ impl kit::Instrument for Engine {
     fn setting_range(k: usize) -> Option<(f32, f32)> {
         match k {
             0 => Some((0.0, 16.0)),
-            1 => Some((0.0, 1.0)),
+            1 | 2 => Some((0.0, 1.0)),
             _ => None,
         }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k < 2).then_some(1.0)
+        (k < 3).then_some(1.0)
     }
 
     fn jack_out(&self, k: usize) -> f32 {

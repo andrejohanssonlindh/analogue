@@ -58,7 +58,7 @@ fn steps_land_on_the_tempo_grid_at_both_ends() {
         for (k, &i) in r.iter().enumerate() {
             let want = k as f32 * period;
             assert!(
-                (i as f32 - want).abs() <= 1.0,
+                (i as f32 - want).abs() <= 1.0 && (hz != 40.0 || i as f32 == want),
                 "tempo {hz}: clock {k} at {i}, want {want}"
             );
         }

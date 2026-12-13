@@ -253,3 +253,5 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 37 | Internal clock while stopped; RUN's first step | the TEMPO clock and CLOCK out run only with RUN; the first clock comes with RUN | D-130 |
 | 38 | Unipolar setting's scope | the SEQ CV jacks only; the SEQ AMT sums stay bipolar | D-130 |
 | 39 | TRIGGER button with a TRIGGER cable | the button is part of the jack's normal, so a cable replaces it [WM p.58] | D-130 |
+| 40 | BUFFER before the first save; play heads on recall | empty (a recall does nothing); a recall keeps the play heads | D-132 |
+| 41 | What BUFFER + RESET clears | the playing sequence (bits, offsets, mode); the buffer's memory stays | D-132 |

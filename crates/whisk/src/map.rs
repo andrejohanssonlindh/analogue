@@ -88,6 +88,10 @@ pub fn corrupt_probabilities(k: f32) -> (f32, f32) {
     (CORRUPT_P.at(k), (0.1 * (k - 5.0)).max(0.0))
 }
 
+/// MIDI clock ticks per step for divisions 1..16 (D-117 row 35), and the default (6).
+pub const MIDI_TICKS_PER_STEP: [u8; 16] = [96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1];
+pub const MIDI_DEFAULT_DIVISION: usize = 11;
+
 /// CV RANGE at knob `k` (0..10): the stored voltage's gain t^1.5, t = k/10 (D-117 row 30).
 #[inline]
 pub fn cv_range_gain(k: f32) -> f32 {

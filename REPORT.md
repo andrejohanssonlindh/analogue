@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 130 design decisions recorded with alternatives and evidence (section 4).
+- 132 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -226,6 +226,8 @@ measured evidence and the reason for the choice.
 | D-128 | Whisk bit sequencer details the manual leaves open: the first clock after RESET, rotate-back, LENGTH, CORRUPT's draws (W3.1, W3.2, 2026-12-13) |
 | D-129 | Whisk CHAIN SEQ: one sequence of SEQ1's then SEQ2's bits, each head on its own clock, rows resume when unchained (W3.3, 2026-12-13) |
 | D-130 | Whisk clock and trigger line: the TEMPO clock runs with RUN and clocks at once, the unipolar setting maps the CV jacks only, a TRIGGER cable replaces the button (W3.4, W3.5, 2026-12-13) |
+| D-131 | Whisk panel combos: held buttons act on release unless a combo used them; QTZ mode and MIDI division stop at their ends (W3.5a, 2026-12-13) |
+| D-132 | Whisk BUFFER: empty until the first save, recall keeps the play heads, a clear empties the sequence and keeps the buffer (W3.6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -244,8 +246,6 @@ measured evidence and the reason for the choice.
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - W0.8 (feature) Verifier W0 follow-ups on the kit seed setting: a changed seed takes effect when audio next starts (re-create the engine on a seed change while running, or the hint and D-123 say "after a reload"); an invalid typed seed keeps the last valid one instead of the default; a test from the stored seed through AudioRuntime into the engine (debug hook); SEED_DEFAULT shared with synth.ts's default; the New seed button outside the textbox's label (open)
 - W2.8a (model) Verifier W2 follow-ups: the output reads up to 0.87 full scale (8.7 V-equivalent) at BLEND 0 in W2.7's worst case although the VCW stage stops at 5 V: find the cause (decimator overshoot on the folded signal, the 5 Hz coupling after a DC step, or the VCF path's level into the folder), fix or explain it in D-127 and correct D-127's and W2.7a's "0.61"; a worst-case VCW-path assertion; the headroom test's NaN check (f32::max skips NaN) and a pre-limit level check; the pitch ceiling against the oversampled Nyquist at low host rates (8 kHz); the printed EG1 peak's rest pitch in test_w2_render (open)
-- W3.5a Panel sequencer buttons in the engine: LENGTH, BIT SHIFT, BIT FLIP (press and held), RESET, ADVANCE, CHAIN SEQ, and SPEC §2's combos (BIT SHIFT + RESET rotate back, BIT SHIFT + ADVANCE write head +1 and + RESET back, LENGTH + RESET to 8, BIT SHIFT 1 + BIT FLIP 1 / LENGTH 1 QTZ mode up / down, BIT SHIFT 2 + RESET snap); the BIT FLIP and RESET jacks (model) (open)
-- W3.6 BUFFER save/recall/clear and the RESET IN mode (model) (open)
 - W3.7 MIDI: clock with division 1–16 and the 5 s fallback on kit::midiclock, CLOCK jacks override MIDI, Start/Stop/Continue/Song Position 0, Note On transpose and stopped-trigger, channel OMNI/1–16 (model) (open)
 - W3.8 Sequencer state in programs: STATE through W0.3 (bits, voltages, lengths, offsets, rotation, chain, QTZ mode, buffer); indicators for the bit lights (bitmasks) (feature) (open)
 - W3.9 Phase W3 verifier sign-off, hardware mode for W3.1–W3.7 and feature mode for W3.8 (open)

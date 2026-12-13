@@ -294,6 +294,17 @@ impl Row {
     }
 }
 
+/// What BUFFER keeps of the sequencers (D-117 row 34): bits with their voltages, lengths,
+/// write-head offsets and CHAIN SEQ. The quantizer mode is kept by the engine.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Snapshot {
+    pub bits: [u8; 2],
+    pub volts: [[f32; STEPS]; 2],
+    pub lengths: [u8; 2],
+    pub write_offsets: [u8; 2],
+    pub chained: bool,
+}
+
 /// One write's decision, drawn by the sequencer whose head writes.
 #[derive(Clone, Copy, Debug)]
 struct Write {
@@ -331,6 +342,38 @@ impl Sequencers {
 
     pub fn chained(&self) -> bool {
         self.chained
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        let [a, b] = &self.rows;
+        Snapshot {
+            bits: [a.bits, b.bits],
+            volts: [a.volts, b.volts],
+            lengths: [a.length, b.length],
+            write_offsets: [a.write_offset, b.write_offset],
+            chained: self.chained,
+        }
+    }
+
+    /// BUFFER recall: the snapshot's pattern; the play heads stay (wrapped into the
+    /// lengths) and the rotations count from here (D-132).
+    pub fn restore(&mut self, s: &Snapshot) {
+        for (k, r) in self.rows.iter_mut().enumerate() {
+            r.bits = s.bits[k];
+            r.volts = s.volts[k];
+            r.set_length(usize::from(s.lengths[k]));
+            r.set_write_offset(usize::from(s.write_offsets[k]));
+        }
+        self.set_chain(s.chained);
+        self.crot = 0;
+    }
+
+    /// BUFFER + RESET: every bit off and both write offsets 0 (D-117 row 34).
+    pub fn clear(&mut self) {
+        for r in &mut self.rows {
+            r.bits = 0;
+            r.write_offset = 0;
+        }
     }
 
     /// CHAIN SEQ: on, both heads start together at the first chained step.

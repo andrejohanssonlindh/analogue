@@ -25,8 +25,34 @@ fn realtime_paths_do_not_allocate() {
                 Instrument::set(&mut e, i, 7.0);
                 e.process(&mut block);
             }
+            // Every button released again: the panel's release actions.
+            for i in 0..<Engine as Instrument>::param_count() {
+                Instrument::set(&mut e, i, 0.0);
+                e.process(&mut block);
+            }
+            // BUFFER: a 1 s hold saves, a tap recalls, + RESET held clears; RESET IN recalls.
+            let blocks = (fs as usize).div_ceil(BLOCK_FRAMES) + 1;
+            for ids in [&["buffer"][..], &["buffer", "reset"][..]] {
+                for id in ids {
+                    e.set(id, 1.0);
+                }
+                for _ in 0..blocks {
+                    e.process(&mut block);
+                }
+                for id in ids {
+                    e.set(id, 0.0);
+                }
+                e.process(&mut block);
+                e.set("buffer", 1.0);
+                e.process(&mut block);
+                e.set("buffer", 0.0);
+                e.process(&mut block);
+            }
+            Instrument::set_settings(&mut e, &[0.0, 0.0, 1.0]);
+            Instrument::set_jack_external(&mut e, whisk::jacks::IN_RESET, Some(5.0));
+            e.process(&mut block);
             e.load_patch(&patch);
-            Instrument::set_settings(&mut e, &[3.0, 1.0]);
+            Instrument::set_settings(&mut e, &[3.0, 1.0, 1.0]);
             for i in 0..whisk::jacks::INPUTS {
                 Instrument::set_cable(&mut e, i, Some((i * 5) % whisk::jacks::OUTPUTS));
             }
