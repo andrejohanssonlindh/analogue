@@ -86,11 +86,12 @@ def test_every_spec_row_names_its_entry():
     spec = (CO / "SPEC.md").read_text(encoding="utf-8").split("## 5.")[1]
     # The row's own entry first; a later entry may refine it (row 16: D-115).
     rows = re.findall(r"(?m)^\| (\d+) \|.*\| (D-\d{3})(?:, D-\d{3})* \|$", spec)
-    assert [int(n) for n, _ in rows] == list(range(1, 32))
+    assert [int(n) for n, _ in rows] == list(range(1, 38))
     for n, dec in rows:
-        assert dec == ("D-112" if 11 <= int(n) <= 29 else "D-111"), n
+        want = "D-119" if int(n) >= 36 else "D-118" if int(n) >= 32 else "D-112" if 11 <= int(n) <= 29 else "D-111"
+        assert dec == want, n
     decisions = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
-    for dec, nums in (("D-111", [*range(1, 11), 30, 31]), ("D-112", range(11, 30))):
+    for dec, nums in (("D-111", [*range(1, 11), 30, 31]), ("D-112", range(11, 30)), ("D-118", range(32, 36)), ("D-119", range(36, 38))):
         body = decisions.split(f"\n## {dec} ")[1].split("\n## ")[0]
         for n in nums:
             assert re.search(rf"(?m)^- {n} ", body), f"{dec} row {n}"

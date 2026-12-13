@@ -1,12 +1,25 @@
-//! The Colander engine (C2.7): the voice parts wired as SPEC §1 draws them, played from
-//! MIDI notes while the sequencers are stopped (D-112 row 27: both VCOs from C4, the
-//! note's gate on both EGs, last-note priority).
+//! The Colander engine (C2.7, C3): the voice parts wired as SPEC §1 draws them, played
+//! by the sequencers (crate::transport) and from MIDI notes while they are stopped
+//! (D-112 row 27: both VCOs from C4, the note's gate on both EGs, last-note priority).
 //!
 //! The voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as Kettle's, and is
-//! decimated by `dsp::oversample`. Clock, rhythm generators and sequencers (C3) and the
-//! patch bay's signals (C4) follow; until then the step volts and the MIDI transpose
-//! while running are 0 V, and cables are stored (saved with a patch) but every input
-//! reads its normal.
+//! decimated by `dsp::oversample`. The transport runs once per host sample, before the
+//! voice. Its jacks (CLOCK, PLAY, RESET, TRIGGER, RHYTHM 1–4 in; CLOCK, SEQ 1/2, SEQ CLK
+//! 1/2, TRIGGER, the EGs out) work; the voice's jacks follow with C4.1, until then those
+//! inputs read their normals.
+//!
+//! Per host sample (C3):
+//! - the transport's pulses; a played step moves its sequencer's VCO pitch (ASSIGN OSC)
+//!   and sub divisors (ASSIGN SUB 1/2) by the step's volts, and with EG on triggers both
+//!   EGs and the TRIGGER output;
+//! - TRIGGER (button or input): EG on, a rising edge triggers; EG off, a gate while
+//!   high; EG Held, ignored (SPEC §2, 1.1.0);
+//! - SEQ 1/2 out: the step's volts, quantized alone (D-111 row 10), ±5 V span with the
+//!   SEQ OCT hold, unquantized with the QUANTIZE hold.
+//!
+//! MIDI (C3.5, SPEC §4, D-112 rows 26–29, D-119): notes play both VCOs from C4 and gate
+//! the EGs while stopped, and transpose the sequence while running; the CC table; START,
+//! STOP and CONTINUE unless the transport setting is off; clock ticks (crate::transport).
 //!
 //! Per oversampled sample:
 //! - pitch per VCO: VCO FREQ + step + note (quantized together), fine tune, the 10 kHz
@@ -23,11 +36,16 @@ use crate::jacks::{self, Bay};
 use crate::map;
 use crate::osc::{Osc, Wave, sub_div};
 use crate::params::{self, Live, Patch, SetResult};
-use crate::pitch::{Pitch, Quantize, knob_v};
+use crate::pitch::{Pitch, Quantize, SEQ_OCT_SPAN, knob_v, quantize, step_v};
+use crate::transport::{self, Controls, Transport};
 use crate::vcf::{Vcf, cutoff_hz, mix};
 use dsp::oversample::{Factor, Oversampler};
 use dsp::rng::Rng;
 use dsp::softsat::soft_limit;
+use kit::clockdiv::Merge;
+use kit::gate::Gate;
+use kit::midicc::Cc14;
+use kit::midiclock::ClockEvent;
 use kit::mono::{MonoEvent, MonoNotes, Priority};
 
 /// Block size of `settle` and the render tools.
@@ -44,6 +62,27 @@ pub const SMOOTH_S: f32 = 0.002;
 pub const MIDI_ZERO_NOTE: u8 = 60;
 /// Fine tune range, cents (SPEC §1).
 pub const FINE_TUNE_CENTS: f32 = 50.0;
+/// Gate and clock outputs, volts (SPEC §3).
+pub const PULSE_V: f32 = 5.0;
+/// VCO frequency CCs: ±2.5 octaves added to the knob [CM p.41].
+pub const CC_FREQ_OCT: f32 = 2.5;
+/// Hold functions (controls.json `hold`): set by id like a control, not stored.
+pub const HOLD_IDS: [&str; 2] = ["seq_out_wide", "seq_out_unquantized"];
+
+/// Input and output jack indices used here (jacks::INPUT_IDS / OUTPUT_IDS order).
+mod jack {
+    pub const IN_PLAY: usize = 8;
+    pub const IN_RESET: usize = 9;
+    pub const IN_TRIGGER: usize = 10;
+    pub const IN_RHYTHM: [usize; 4] = [11, 12, 13, 14];
+    pub const IN_CLOCK: usize = 16;
+    pub const OUT_VCA_EG: usize = 4;
+    pub const OUT_VCF_EG: usize = 8;
+    pub const OUT_SEQ: [usize; 2] = [9, 11];
+    pub const OUT_SEQ_CLK: [usize; 2] = [10, 12];
+    pub const OUT_CLOCK: usize = 13;
+    pub const OUT_TRIGGER: usize = 14;
+}
 
 /// MIDI note as volts from C4.
 #[inline]
@@ -121,6 +160,15 @@ struct Switches {
     sub_index: [[f32; 2]; 2],
     quantize: Quantize,
     eg: EgMode,
+    /// Sequencer i's step knobs as volts over the SEQ OCT span, and the span.
+    steps_v: [[f32; transport::STEPS]; 2],
+    span_v: f32,
+    /// ASSIGN: [OSC, SUB 1, SUB 2] per sequencer.
+    assign: [[bool; 3]; 2],
+    rhythm_index: [f32; transport::GENERATORS],
+    /// Generators assigned to each sequencer.
+    assigned: [u32; 2],
+    tempo_hz: f32,
 }
 
 impl Switches {
@@ -133,6 +181,37 @@ impl Switches {
             ],
             quantize: Quantize::from_value(p.quantize),
             eg: EgMode::from_value(p.eg),
+            steps_v: [
+                [p.seq1_step1, p.seq1_step2, p.seq1_step3, p.seq1_step4],
+                [p.seq2_step1, p.seq2_step2, p.seq2_step3, p.seq2_step4],
+            ]
+            .map(|r| r.map(|k| step_v(map::STEP_FRACTION.at(k), p.seq_oct))),
+            span_v: SEQ_OCT_SPAN[(libm::roundf(p.seq_oct) as i32).clamp(0, 2) as usize],
+            assign: [
+                [p.seq1_assign_osc, p.seq1_assign_sub1, p.seq1_assign_sub2],
+                [p.seq2_assign_osc, p.seq2_assign_sub1, p.seq2_assign_sub2],
+            ],
+            rhythm_index: [p.rhythm1, p.rhythm2, p.rhythm3, p.rhythm4],
+            assigned: [
+                [
+                    p.rhythm1_seq1,
+                    p.rhythm2_seq1,
+                    p.rhythm3_seq1,
+                    p.rhythm4_seq1,
+                ],
+                [
+                    p.rhythm1_seq2,
+                    p.rhythm2_seq2,
+                    p.rhythm3_seq2,
+                    p.rhythm4_seq2,
+                ],
+            ]
+            .map(|r| {
+                r.iter()
+                    .enumerate()
+                    .fold(0, |m, (k, &on)| m | (u32::from(on) << k))
+            }),
+            tempo_hz: map::TEMPO_HZ.at(p.tempo),
         }
     }
 }
@@ -159,6 +238,29 @@ pub struct Engine {
     note_v: f32,
     key_gate: bool,
     bay: Bay,
+    transport: Transport,
+    merge: Merge,
+    /// Output jacks' volts at the last host sample (inputs read them through the bay).
+    outs: [f32; jacks::OUTPUTS],
+    play_in: Gate,
+    reset_in: Gate,
+    trigger_in: Gate,
+    /// TRIGGER's level (button or input) and the gate it holds with EG off.
+    trigger_high: bool,
+    eg_gate: bool,
+    /// The step each sequencer plays, volts over the SEQ OCT span.
+    seq_v: [f32; 2],
+    seq_out_wide: bool,
+    seq_out_unquantized: bool,
+    /// MIDI: the transport follows START/STOP/CONTINUE; the VCO frequency CCs (14-bit)
+    /// and their volts; the EG time CCs.
+    midi_transport: bool,
+    cc_freq: [Cc14; 2],
+    cc_freq_v: [f32; 2],
+    cc_eg: [Cc14; 4],
+    /// Each VCO's frequency and sub divisors at the last oversampled sample.
+    last_hz: [f32; 2],
+    last_div: [[u32; 2]; 2],
 }
 
 impl Engine {
@@ -200,6 +302,23 @@ impl Engine {
             note_v: 0.0,
             key_gate: false,
             bay: Bay::new(),
+            transport: Transport::new(sample_rate),
+            merge: Merge::Or,
+            outs: [0.0; jacks::OUTPUTS],
+            play_in: Gate::default(),
+            reset_in: Gate::default(),
+            trigger_in: Gate::default(),
+            trigger_high: false,
+            eg_gate: false,
+            seq_v: [0.0; 2],
+            seq_out_wide: false,
+            seq_out_unquantized: false,
+            midi_transport: true,
+            cc_freq: [Cc14::new(4), Cc14::new(12)],
+            cc_freq_v: [0.0; 2],
+            cc_eg: [Cc14::new(23), Cc14::new(24), Cc14::new(28), Cc14::new(29)],
+            last_hz: [0.0; 2],
+            last_div: [[16; 2]; 2],
         };
         e.apply_patch();
         e
@@ -219,6 +338,31 @@ impl Engine {
         self.key_gate
     }
 
+    /// A control's value by id (NaN if unknown).
+    pub fn get_value(&self, id: &str) -> f32 {
+        params::get(&self.patch, &self.live, id).unwrap_or(f32::NAN)
+    }
+
+    /// Each VCO's frequency, Hz, at the last sample.
+    pub fn vco_hz(&self) -> [f32; 2] {
+        self.last_hz
+    }
+
+    /// Each VCO's sub divisors [SUB 1, SUB 2] at the last sample.
+    pub fn sub_divs(&self) -> [[u32; 2]; 2] {
+        self.last_div
+    }
+
+    /// Sequencers and clock.
+    pub fn transport(&self) -> &Transport {
+        &self.transport
+    }
+
+    /// An output jack's volts at the last sample (jacks::OUTPUT_IDS order).
+    pub fn jack_out(&self, k: usize) -> f32 {
+        self.outs.get(k).copied().unwrap_or(0.0)
+    }
+
     /// Everything that follows the patch: targets, switches, envelope times and modes.
     fn apply_patch(&mut self) {
         let p = self.patch;
@@ -231,15 +375,87 @@ impl Engine {
             map::DECAY_S.at(p.vca_decay),
         );
         self.env.set_held(self.sw.eg == EgMode::Held);
+        self.update_gate();
     }
 
-    /// Sets a control by id.
+    /// Sets a control by id, or a hold function (`HOLD_IDS`).
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let on = v >= 0.5;
+        match id {
+            "seq_out_wide" => {
+                self.seq_out_wide = on;
+                return SetResult::Live;
+            }
+            "seq_out_unquantized" => {
+                self.seq_out_unquantized = on;
+                return SetResult::Live;
+            }
+            _ => {}
+        }
+        let was = self.live;
         let r = params::set(&mut self.patch, &mut self.live, id, v);
-        if r == SetResult::Patch {
-            self.apply_patch();
+        match r {
+            SetResult::Patch => self.apply_patch(),
+            SetResult::Live => self.live_changed(was),
+            SetResult::Unknown => {}
         }
         r
+    }
+
+    /// The transport buttons: PLAY, RESET, NEXT, TRIGGER.
+    fn live_changed(&mut self, was: Live) {
+        let l = self.live;
+        if l.play != was.play {
+            self.transport.set_playing(l.play);
+        }
+        if (l.reset >= 0.5) != (was.reset >= 0.5) {
+            self.update_reset();
+        }
+        if l.next >= 0.5 && was.next < 0.5 && self.transport.next_step() {
+            self.step_trigger();
+        }
+        if (l.trigger >= 0.5) != (was.trigger >= 0.5) {
+            self.update_trigger();
+        }
+    }
+
+    fn update_reset(&mut self) {
+        let high = self.live.reset >= 0.5 || self.reset_in.is_high();
+        self.transport.set_reset(high);
+    }
+
+    /// TRIGGER's level from the button and the input: EG on, a rising level triggers;
+    /// EG off, it holds the gate; EG Held, nothing.
+    fn update_trigger(&mut self) {
+        let high = self.live.trigger >= 0.5 || self.trigger_in.is_high();
+        let rose = high && !self.trigger_high;
+        self.trigger_high = high;
+        match self.sw.eg {
+            EgMode::On if rose => {
+                self.env.trigger();
+                self.transport.fire_trigger_out();
+            }
+            EgMode::Off if rose => self.transport.fire_trigger_out(),
+            _ => {}
+        }
+        self.update_gate();
+    }
+
+    /// The EGs' gate: a key, or TRIGGER held with EG off.
+    fn update_gate(&mut self) {
+        let g = self.key_gate || (self.sw.eg == EgMode::Off && self.trigger_high);
+        if g != self.eg_gate {
+            self.eg_gate = g;
+            self.env.gate(g);
+        }
+    }
+
+    /// A sequencer step reaching the EGs: with EG on, both EGs and TRIGGER out.
+    fn step_trigger(&mut self) {
+        if self.sw.eg == EgMode::On {
+            self.env.trigger();
+            self.transport.fire_trigger_out();
+        }
     }
 
     /// Program change: every control at once, without smoothing.
@@ -267,23 +483,78 @@ impl Engine {
             MonoEvent::None => {}
             MonoEvent::Play { note, legato, .. } => {
                 self.note_v = note_volts(note);
-                if !legato {
+                // Running: the note transposes the sequence and gates nothing (1.1.0).
+                if !legato && !self.transport.playing() {
                     self.key_gate = true;
-                    self.env.gate(true);
+                    self.update_gate();
                 }
             }
             MonoEvent::Release => {
                 self.key_gate = false;
-                self.env.gate(false);
+                self.update_gate();
             }
         }
     }
 
-    /// Channel messages: CC 120 and 123 (all sound / notes off).
-    pub fn midi_message(&mut self, status: u8, d1: u8, _d2: u8) {
-        if status == 0xB0 && matches!(d1, 120 | 123) {
-            let ev = self.notes.clear();
-            self.play(ev);
+    /// Channel messages (channel nibble ignored: the host filters): the CC table of
+    /// SPEC §4, CC 120 and 123 (all sound / notes off).
+    pub fn midi_message(&mut self, status: u8, d1: u8, d2: u8) {
+        if status & 0xF0 != 0xB0 {
+            return;
+        }
+        let v = d2 & 0x7F;
+        for i in 0..2 {
+            if let Some(x) = self.cc_freq[i].control(d1, v) {
+                self.cc_freq_v[i] = cc_freq_v(x);
+            }
+        }
+        const EG_IDS: [&str; 4] = ["vcf_attack", "vcf_decay", "vca_attack", "vca_decay"];
+        for (k, id) in EG_IDS.iter().enumerate() {
+            if self.cc_eg[k].control(d1, v).is_some() {
+                let knob = 10.0 * self.cc_eg[k].unit();
+                self.set(id, knob);
+            }
+        }
+        match d1 {
+            103..=106 => {
+                const SUB_IDS: [&str; 4] = [
+                    "vco1_sub1_freq",
+                    "vco1_sub2_freq",
+                    "vco2_sub1_freq",
+                    "vco2_sub2_freq",
+                ];
+                self.set(SUB_IDS[usize::from(d1 - 103)], f32::from(v / 8));
+            }
+            113 => self.merge = if v >= 64 { Merge::Xor } else { Merge::Or },
+            91 => self.notes.set_priority(cc_priority(v)),
+            120 | 123 => {
+                let ev = self.notes.clear();
+                self.play(ev);
+            }
+            _ => {}
+        }
+    }
+
+    /// MIDI real-time bytes: clock ticks drive the transport while they come (C3.1).
+    pub fn midi_realtime(&mut self, status: u8) {
+        let e = self.transport.midi_realtime(status);
+        if !self.midi_transport {
+            return;
+        }
+        match e {
+            ClockEvent::Start => {
+                self.transport.midi_start();
+                self.live.play = true;
+            }
+            ClockEvent::Continue => {
+                self.transport.midi_continue();
+                self.live.play = true;
+            }
+            ClockEvent::Stop => {
+                self.transport.set_playing(false);
+                self.live.play = false;
+            }
+            _ => {}
         }
     }
 
@@ -308,18 +579,22 @@ impl Engine {
         let sw = self.sw;
         let mut src = [0.0f32; 6];
         for i in 0..2 {
+            let a = sw.assign[i];
+            let seq = self.seq_v[i];
             let hz = Pitch {
-                knob_v: t.freq_v[i],
-                step_v: 0.0,
+                knob_v: t.freq_v[i] + self.cc_freq_v[i],
+                step_v: if a[0] { seq } else { 0.0 },
                 transpose_v: self.note_v,
                 fine_cents: self.fine_cents,
                 cv_v: 0.0,
             }
             .hz(sw.quantize);
             let div = [
-                sub_div(sw.sub_index[i][0], 0.0),
-                sub_div(sw.sub_index[i][1], 0.0),
+                sub_div(sw.sub_index[i][0], if a[1] { seq } else { 0.0 }),
+                sub_div(sw.sub_index[i][1], if a[2] { seq } else { 0.0 }),
             ];
+            self.last_hz[i] = hz;
+            self.last_div[i] = div;
             let o = self.osc[i].step(hz, sw.wave[i], None, div);
             src[3 * i] = o.vco;
             src[3 * i + 1] = o.sub1;
@@ -338,14 +613,96 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
+            self.control();
             for b in buf[..os].iter_mut() {
                 *b = self.voice();
             }
             self.down.downsample(&buf[..os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
             *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
+            self.outs[jack::OUT_VCF_EG] = self.eg_v.0;
+            self.outs[jack::OUT_VCA_EG] = self.eg_v.1;
         }
+        self.transport.elapse(out.len() as u32);
     }
+
+    /// One host sample of the transport and its jacks.
+    fn control(&mut self) {
+        let read = |e: &Self, k: usize| e.bay.read(k, &e.outs, 0.0);
+        if self.play_in.edge(read(self, jack::IN_PLAY)) == Some(true) {
+            self.live.play = !self.live.play;
+            self.transport.set_playing(self.live.play);
+        }
+        if self.reset_in.edge(read(self, jack::IN_RESET)).is_some() {
+            self.update_reset();
+        }
+        if self.trigger_in.edge(read(self, jack::IN_TRIGGER)).is_some() {
+            self.update_trigger();
+        }
+        let sw = self.sw;
+        let mut div = [1u8; transport::GENERATORS];
+        for (k, d) in div.iter_mut().enumerate() {
+            let v = read(self, jack::IN_RHYTHM[k]);
+            *d = sub_div(sw.rhythm_index[k], v) as u8;
+        }
+        let clock_in = self
+            .bay
+            .is_patched(jack::IN_CLOCK)
+            .then(|| read(self, jack::IN_CLOCK));
+        let c = Controls {
+            tempo_hz: sw.tempo_hz,
+            div,
+            assigned: sw.assigned,
+            merge: self.merge,
+            clock_in,
+        };
+        let t = self.transport.tick(&c);
+        if t.played[0] || t.played[1] {
+            self.step_trigger();
+        }
+        let span = if self.seq_out_wide { 5.0 } else { sw.span_v };
+        for i in 0..2 {
+            let v = sw.steps_v[i][self.transport.step(i)];
+            self.seq_v[i] = v;
+            let out = v / sw.span_v * span;
+            self.outs[jack::OUT_SEQ[i]] = if self.seq_out_unquantized {
+                out
+            } else {
+                quantize(sw.quantize, out)
+            };
+            self.outs[jack::OUT_SEQ_CLK[i]] = pulse_v(self.transport.seq_clk_out(i));
+        }
+        self.outs[jack::OUT_CLOCK] = pulse_v(self.transport.clock_out());
+        self.outs[jack::OUT_TRIGGER] = pulse_v(self.transport.trigger_out());
+    }
+}
+
+/// A VCO frequency CC's volts: 8192 adds 0, 0 and 16383 add ∓2.5 (D-112 row 29).
+pub fn cc_freq_v(x: u16) -> f32 {
+    let d = f32::from(x) - 8192.0;
+    CC_FREQ_OCT * if d < 0.0 { d / 8192.0 } else { d / 8191.0 }
+}
+
+/// CC 91: low, high or last note priority in three equal bands (D-119).
+pub fn cc_priority(v: u8) -> Priority {
+    match v {
+        0..=42 => Priority::Low,
+        43..=85 => Priority::High,
+        _ => Priority::Last,
+    }
+}
+
+fn priority_index(p: Priority) -> f32 {
+    match p {
+        Priority::Last => 0.0,
+        Priority::Low => 1.0,
+        Priority::High => 2.0,
+    }
+}
+
+#[inline]
+fn pulse_v(high: bool) -> f32 {
+    if high { PULSE_V } else { 0.0 }
 }
 
 impl kit::Instrument for Engine {
@@ -355,9 +712,25 @@ impl kit::Instrument for Engine {
     /// MIDI channel (0 omni, default 1) and fine tune (±50 cents, default 0; kept across
     /// power cycles on the original [CM p.40]). Transport, note priority and rhythm logic
     /// follow with C3.5.
-    const SETTINGS: &'static [&'static str] = &["midi_channel", "fine_tune"];
-    /// Both EGs' volts and the key gate.
-    const INDICATORS: &'static [&'static str] = &["vcf_eg_v", "vca_eg_v", "gate"];
+    /// Rhythm logic (0 OR, default; 1 XOR; MIDI CC 113 sets it too [CM p.43]); note
+    /// priority (0 last, default; 1 low; 2 high; CC 91 [CF]); MIDI transport (1 follow
+    /// START/STOP/CONTINUE, default; 0 ignore [CM p.43]).
+    const SETTINGS: &'static [&'static str] = &[
+        "midi_channel",
+        "fine_tune",
+        "rhythm_logic",
+        "note_priority",
+        "midi_transport",
+    ];
+    /// Both EGs' volts, the key gate, each sequencer's step (0..3), the CLOCK out light.
+    const INDICATORS: &'static [&'static str] = &[
+        "vcf_eg_v",
+        "vca_eg_v",
+        "gate",
+        "seq1_step",
+        "seq2_step",
+        "clock",
+    ];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
     const JACKS_OUT: &'static [&'static str] = &jacks::OUTPUT_IDS;
 
@@ -423,6 +796,14 @@ impl kit::Instrument for Engine {
         Engine::midi_message(self, status, d1, d2);
     }
 
+    fn midi_realtime(&mut self, status: u8) {
+        Engine::midi_realtime(self, status);
+    }
+
+    fn jack_out(&self, k: usize) -> f32 {
+        Engine::jack_out(self, k)
+    }
+
     fn set_settings(&mut self, values: &[f32]) {
         let ok = |k: usize| values.get(k).copied().filter(|c| c.is_finite());
         if let Some(c) = ok(0) {
@@ -431,12 +812,28 @@ impl kit::Instrument for Engine {
         if let Some(c) = ok(1) {
             self.fine_cents = c.clamp(-FINE_TUNE_CENTS, FINE_TUNE_CENTS);
         }
+        if let Some(c) = ok(2) {
+            self.merge = if c >= 0.5 { Merge::Xor } else { Merge::Or };
+        }
+        if let Some(c) = ok(3) {
+            self.notes.set_priority(match libm::roundf(c) as i32 {
+                1 => Priority::Low,
+                2 => Priority::High,
+                _ => Priority::Last,
+            });
+        }
+        if let Some(c) = ok(4) {
+            self.midi_transport = c >= 0.5;
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
         match k {
             0 => self.midi_channel,
             1 => self.fine_cents,
+            2 => f32::from(u8::from(self.merge == Merge::Xor)),
+            3 => priority_index(self.notes.priority()),
+            4 => f32::from(u8::from(self.midi_transport)),
             _ => f32::NAN,
         }
     }
@@ -445,13 +842,15 @@ impl kit::Instrument for Engine {
         match k {
             0 => Some((0.0, 16.0)),
             1 => Some((-FINE_TUNE_CENTS, FINE_TUNE_CENTS)),
+            2 | 4 => Some((0.0, 1.0)),
+            3 => Some((0.0, 2.0)),
             _ => None,
         }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
         match k {
-            0 => Some(1.0),
+            0 | 2 | 3 | 4 => Some(1.0),
             _ => None,
         }
     }
@@ -482,6 +881,9 @@ impl kit::Instrument for Engine {
             0 => self.eg_v.0,
             1 => self.eg_v.1,
             2 => f32::from(u8::from(self.key_gate)),
+            3 => self.transport.step(0) as f32,
+            4 => self.transport.step(1) as f32,
+            5 => f32::from(u8::from(self.transport.clock_out())),
             _ => f32::NAN,
         }
     }

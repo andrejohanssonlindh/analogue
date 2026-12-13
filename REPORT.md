@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 117 design decisions recorded with alternatives and evidence (section 4).
+- 119 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -213,6 +213,8 @@ measured evidence and the reason for the choice.
 | D-115 | Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13) |
 | D-116 | Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13) |
 | D-117 | Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13) |
+| D-118 | Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13) |
+| D-119 | Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13) |
 
 ## 5. Open items
 
@@ -232,11 +234,6 @@ measured evidence and the reason for the choice.
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C2.10 (feature) Colander output above a 100 kHz host rate: the voice runs at 1x there, so the ladder's ultrasonic self-oscillation reaches the output unfiltered (verifier C2 finding 1: peak 0.894 at 100,001 Hz vs 0.352 at 50,001 Hz for the loudest resonant patch); low-pass the output (or run the voice at 2x) above 100 kHz (open)
-- C3.1 (model) Clock: TEMPO 0.333..50 Hz, CLOCK input edges override it, MIDI clock (6 ticks per pulse, kit::midiclock) overrides both; CLOCK out only while playing (open)
-- C3.2 (model) Rhythm generators: four kit::clockdiv dividers (knob + RHYTHM input), SEQ 1 / SEQ 2 assignment, OR/XOR logic, reset to the downbeat (open)
-- C3.3 (model) Sequencers: two StepSeq<4> on the rhythm pulses, STEP knobs through SEQ OCT and QUANTIZE, ASSIGN OSC / SUB 1 / SUB 2, SEQ and SEQ CLK outputs (with the hold modes), step indicators (open)
-- C3.4 (model) Transport and triggers: PLAY button and jack, RESET trigger and gate hold (NEXT while held), NEXT, TRIGGER button by EG mode, EG off/on/Held, the trigger merge into both EGs, TRIGGER out 1 ms (open)
-- C3.5 (feature) MIDI: notes (stopped: both VCOs from C4, gate the EGs, kit::notes priority; running: transpose), the CC table (14-bit VCO frequencies, SUB FREQ bands, EG times, CC 113, CC 91), START/STOP/CONTINUE, channel and transport settings (open)
 - C3.6 Phase C3 verifier sign-off (open)
 - C4.1 (feature) Colander jacks on kit::patchbay (17 in × 15 out): normals (VCO 2 ← VCO 1 input, PWM ← SUB 1 saw in WAVE middle, CLOCK ← internal), the scalings of SPEC §3 and the D-entries, gate inputs through kit::gate, MIDI IN as a no-cable jack (open)
 - C4.1a (feature) Colander audio outputs at the jacks keep their SPEC range: the band-limited ±5 V saw and pulse (dsp::saw_vco, dsp::subdiv) overshoot to ~7.2 V at high pitch and the sub pulse to 9.4 V with the duty flipping between 1 % and 99 % (verifier C2 finding 3); decide clamp or leave with a DECISIONS line (open)

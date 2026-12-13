@@ -185,3 +185,9 @@ reviews give only what §1–§4 cite. Each row names its DECISIONS entry (C1.2:
 | 29 | VCO frequency CC centre | 8192 (MSB 64, LSB 0) adds 0; 0 and 16383 add −2.5 and +2.5 octaves (the stated default 0 read as "no offset") | D-112 |
 | 30 | Analog tolerances | none at slop 0; drift and per-VCO offsets only behind the kit's slop setting, later | D-111 |
 | 31 | STEP knob taper | linear in volts across the SEQ OCT span (centre 0, the ends ±5, ±2 or ±1 V) | D-111 |
+| 32 | First base pulse after PLAY | on TEMPO at once (a start plays step 1 then); on the CLOCK input or MIDI clock, at the next edge or 6th tick | D-118 |
+| 33 | When MIDI clock counts as present | a tick within the last 0.5 s, or two tick periods of a slower clock | D-118 |
+| 34 | RESET held, and NEXT | pulses replay the current step (the EGs keep triggering); NEXT moves both sequencers on and plays the new step; after the release the sequence continues from there | D-118 |
+| 35 | CLOCK and SEQ CLK width with an outside clock | half the last interval between base pulses, at most 10 ms (row 23 with the measured period) | D-118 |
+| 36 | CC 91 note priority values | three equal bands: 0..42 low, 43..85 high, 86..127 last | D-119 |
+| 37 | A running transpose after the key is released | kept until the next note | D-119 |

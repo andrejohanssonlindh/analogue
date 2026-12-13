@@ -52,6 +52,10 @@ impl MonoNotes {
         self.priority = p;
     }
 
+    pub fn priority(&self) -> Priority {
+        self.priority
+    }
+
     /// The sounding note, if any key is held.
     pub fn sounding(&self) -> Option<u8> {
         self.sounding

@@ -123,6 +123,8 @@ and golden-file regenerations need an entry here first.
 - D-115 Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13)
 - D-116 Whisk voice: oscillators, ring, noise, mixer, wavefolder, filter, VCAs, BLEND, envelopes, trigger mix and output: provisional values (W1.1, 2026-12-13)
 - D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
+- D-118 Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13)
+- D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
 
 ---
 
@@ -2463,3 +2465,21 @@ Choice and reason, row by row:
 - 34 BUFFER: saves the voltages with the bits (a reload "instantly" restores the pattern [WM p.17]); BUFFER + RESET clears to mode 1 (Unquantized), all bits off and both write-head offsets 0 [WM p.13, p.37].
 - 35 MIDI clock division: 16 entries of MIDI ticks per step, 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1 (whole notes to 24 steps per beat, straight and dotted/triplet values); default 6 (16ths) [WM p.37, p.47].
 - 36 MIDI Note On: note 60 = no transpose; the semitone offset is added to the scale's root before quantizing, so SEQ CV outs carry it; ignored in mode 1 (Unquantized) [WM p.47][WS].
+
+## D-118 Colander transport: PLAY's first pulse, MIDI clock presence, RESET held with NEXT, clock widths outside (C3.1–C3.4, 2026-12-13)
+Options considered: for SPEC §5 rows 32–35, which the manual leaves open: (32) PLAY waits for the free-running clock's next pulse, or restarts it with a pulse at once; (33) MIDI clock present until STOP, or until ticks stop for a time; (34) while RESET is held, pulses do nothing, or replay the current step; NEXT plays its step or not; (35) a fixed width, or half the measured interval.
+Evidence: crates/colander/tests/transport.rs (14 tests): TEMPO pulses on the grid within 1 sample at 20 and 3000 BPM, the first at PLAY; the CLOCK input's edges and then a 6-tick MIDI pulse take over and the input returns 0.5 s after the ticks stop; RESET held replays step 1 with an EG trigger per pulse and NEXT moves on with a trigger; /2 /3 /5 /7 repeat after exactly 210 pulses.
+Choice and reason, row by row (provisional, UNVERIFIED in SPEC §5):
+- 32 PLAY restarts TEMPO with a pulse at once: at 20 BPM the free-running clock could keep a pressed PLAY silent for up to 3 s. An outside clock or MIDI keeps its own grid, so PLAY waits for its next edge.
+- 33 MIDI clock counts as present while a tick came within 0.5 s, or two tick periods of a slower clock (Skillet's timeout): a lost clock falls back to the CLOCK input or TEMPO without a STOP.
+- 34 RESET held keeps the sequencers where they are and replays the current step on every pulse, so "the rhythm generators keep triggering the EGs" [CM p.28]; NEXT moves both on and plays the new step (it "retriggers the EGs while RESET is held" [CM p.28][CS]); the release changes nothing, the next pulse moves on.
+- 35 the CLOCK and SEQ CLK pulses with an outside clock use the last interval between base pulses in row 23's rule (half a period, at most 10 ms).
+
+## D-119 Colander MIDI: CC 91 bands, a latched running transpose, CCs that move the knobs, the settings (C3.5, 2026-12-13)
+Options considered: CC 91's values (two-value switch, three bands, values 0/1/2); a running transpose that ends with the key or stays; a CC that replaces the knob as a separate override or by setting the knob's control.
+Evidence: crates/colander/tests/midi.rs (7 tests): CC 103..106 give /16 at 0..7 and /1 at 120..127; CC 4/36 and 12/44 add ±2.5 octaves at 0 and 16383; the EG time CCs set the knobs and a knob move overrides them; START plays on the first tick and every 6th tick steps; STOP/CONTINUE/START; the transport setting off ignores them.
+Choice and reason:
+- 36 CC 91: three equal bands in the order the firmware notes name them (low, high, last) [CF]; UNVERIFIED.
+- 37 while running, a note sets the transpose and the release keeps it, so a sequence stays in the last key played; UNVERIFIED.
+- A sub, EG-time CC sets that knob's control (the panel shows it; moving the knob overrides it, as stated [CM pp.41–43]); the VCO frequency CCs are an offset added to the knob, kept outside the patch.
+- Settings: rhythm logic (CC 113 too), note priority (CC 91 too), MIDI transport on/off (SysEx on the original [CM p.43]), with MIDI channel and fine tune.

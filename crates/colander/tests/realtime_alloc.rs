@@ -35,10 +35,38 @@ fn realtime_paths_do_not_allocate() {
             for _ in 0..50 {
                 e.process(&mut block);
             }
+            // C3: the transport with every generator on both sequencers (the max patch),
+            // kit::clockdiv's pulse() on each base pulse, MIDI clock, the buttons and
+            // the hold functions, both rhythm logics.
+            e.set("play", 1.0);
+            for logic in [0.0, 1.0] {
+                Instrument::set_settings(&mut e, &[0.0, 0.0, logic]);
+                for _ in 0..40 {
+                    e.process(&mut block);
+                }
+            }
+            for id in [
+                "reset",
+                "next",
+                "trigger",
+                "seq_out_wide",
+                "seq_out_unquantized",
+            ] {
+                e.set(id, 1.0);
+                e.process(&mut block);
+                e.set(id, 0.0);
+            }
+            for _ in 0..30 {
+                Instrument::midi_realtime(&mut e, 0xF8);
+                e.process(&mut block);
+            }
             Instrument::midi_message(&mut e, 0xB0, 123, 0);
             Instrument::note_off(&mut e, 48);
             for k in 0..<Engine as Instrument>::INDICATORS.len() {
                 let _ = Instrument::indicator(&e, k);
+            }
+            for k in 0..colander::jacks::OUTPUTS {
+                let _ = Instrument::jack_out(&e, k);
             }
             e.process(&mut block);
         });
