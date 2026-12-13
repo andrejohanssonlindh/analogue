@@ -296,3 +296,6 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S2.8 PASS: Phase S2 (Skillet voice) signed off, no blocking items; follow-ups S2.9 (VCF output level vs the manual's ±5 V) and S2.10 (engine-level EG and accent tests)
 2026-12-13 S3.1 done: Skillet pattern model and memory, 4 playback orders, data blocks pattern + 8 banks relative to init (D-092)
 2026-12-13 V3 done: squared/audio value curves and off_at_min in kit law, schema, Python and web readouts; Skillet VCO MOD 0.25 oct/V and VOLUME −22.2 dB at centre
+2026-12-13 J13 done: Skillet is the first engine with MIDI messages and data blocks: bend through a render file, midi_message/data/set_data in its allocation guard; no Skillet jack is cable: false
+2026-12-13 S3.2 done: kit::stepseq swing warp, ratchets, gate-offs and ties via tick_with/Host; manual's 66 % 1/8T example within 1 sample; ±100 % plays one parity
+2026-12-13 S3.3 done: Skillet internal and MIDI clocks; steps within 1 sample at 20/120/300 BPM and on their ticks for all 24 divisions; swing 66 % 7920/4080 samples; TEMPO divider (D-094)

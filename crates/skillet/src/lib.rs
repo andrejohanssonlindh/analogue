@@ -15,6 +15,7 @@ pub mod mods;
 pub mod modsrc;
 pub mod params;
 pub mod pattern;
+pub mod seq;
 pub mod vco;
 
 pub use engine::{BLOCK_FRAMES, Engine, OUT_PER_V};

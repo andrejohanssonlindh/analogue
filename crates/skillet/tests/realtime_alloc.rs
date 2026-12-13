@@ -46,6 +46,14 @@ fn realtime_paths_do_not_allocate() {
                 e.process(&mut block);
             }
             Instrument::note_off(&mut e, 48);
+            // The sequencer: RUN/STOP, MIDI clock and transport, steps with ratchets.
+            e.memory_mut().active.steps[0].ratchet = 4;
+            e.set("run_stop", 1.0);
+            e.set("run_stop", 0.0);
+            for s in [0xFA, 0xF8, 0xF8, 0xFC, 0xFB, 0xF8] {
+                Instrument::midi_realtime(&mut e, s);
+                e.process(&mut block);
+            }
             // Data blocks (J5): read and write both without allocating.
             for k in 0..<Engine as Instrument>::DATA.len() {
                 let n = <Engine as Instrument>::data_len(k);

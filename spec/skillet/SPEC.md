@@ -189,7 +189,7 @@ Signal path: VCO and noise → MIX → VCF → VCA → VOLUME → output [SM p.1
   1. internal;
   2. MIDI clock overrides internal;
   3. an analog clock at TEMPO overrides both.
-- **MIDI clock**: TEMPO becomes a clock divider. When the clock stops, RUN/STOP restarts the internal clock [SM p.58][SS].
+- **MIDI clock**: TEMPO becomes a clock divider. When the clock stops, RUN/STOP restarts the internal clock [SM p.58][SS]. Which knob positions give which value is UNVERIFIED (§5 row 37).
 - **Swing amount**: SHIFT + TEMPO, stored per pattern [SM p.20][SM p.29].
   - The two pages that describe it use two scales:
     - p.20: 50 % at 12 o'clock is no swing; above 50 % the on-beat lengthens and the off-beat shortens.
@@ -430,3 +430,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 34 | CC 64 and CC 5 | CC 64 ≥ 64 holds the gate (sustain pedal); CC 5 sets the glide time on the knob's law until GLIDE moves | D-084 |
 | 35 | Keyboard octave numbering and power-up octave | octaves 1–8, low C of octave n = (n − 5) V; power-up octave 4 | D-087 |
 | 36 | Ranges of the jacks the manual gives none for (VCO MOD in, MULT) | VCO MOD in −5..+8 V (it carries the EG's 0..+7.5 V when normalled); MULT passes its input unchanged, shown as ±10 V | D-090 |
+| 37 | TEMPO as a divider on an external clock: which knob positions give which straight value; following MIDI clock between ticks | knob 0–10 over the 8 straight values, 2/1 at the left to 1/64 at the right (clockwise is faster, as for TEMPO); between ticks the step clock runs at the measured tick period and waits at the next tick's place; START plays step 1 on the next tick, CONTINUE the next step on the next tick | D-094 |

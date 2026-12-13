@@ -3,12 +3,15 @@
 //!
 //! The voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, as Kettle's, and is
 //! decimated by `dsp::oversample`. Jack inputs read the outputs of the previous
-//! oversampled sample (kit::patchbay). The sequencer and its jacks (TEMPO, RUN/STOP,
-//! RESET, HOLD) and ASSIGN are S3/S4: until then those inputs take cables and do
+//! oversampled sample (kit::patchbay). The sequencer (crate::seq) plays the active
+//! pattern on the internal clock or MIDI clock (S3.3); its jacks (TEMPO, RUN/STOP,
+//! RESET, HOLD) and ASSIGN are S3.4/S4: until then those inputs take cables and do
 //! nothing, and ASSIGN is 0 V.
 //!
 //! Signal flow per oversampled sample:
-//! - KB CV = glide(note volts) + pitch bend; the gate is the held key OR the GATE jack.
+//! - KB CV = glide(note volts) + pitch bend; the gate is the held key OR the GATE jack OR
+//!   the sequencer's gate. The first note jumps; a sequencer step glides only with its
+//!   glide flag.
 //! - LFO (rate knob + jack), EG (gate).
 //! - VCO MOD source: the EG (replaced by the VCO MOD jack) or the selected LFO wave; to
 //!   pitch or pulse width. VCF MOD source: the EG or the LFO wave, polarity.
@@ -25,6 +28,7 @@ use crate::mods::{Accent, Glide, vcf_mod, vco_mod};
 use crate::modsrc::{AcCouple, Lfo, MIX2_NORMAL_V, Noise, crossfade, lfo_hz, travel};
 use crate::params::{self, Live, Patch, SetResult};
 use crate::pattern::{BANK_LEN, BANKS, Memory, PATTERN_LEN, Pattern};
+use crate::seq::{Action, Actions, Sequencer, Source, divider_division};
 use crate::vco::{Vco, hz};
 use dsp::ladder_bjt::{HpResonance, LadderBjt, LadderConfig, Mode};
 use dsp::oversample::{Factor, Oversampler};
@@ -154,6 +158,13 @@ pub struct Engine {
     outs: [f32; jacks::OUTPUTS],
     /// Pattern memory and the active pattern (S3.1); data blocks `pattern` and `memory`.
     memory: Memory,
+    /// The sequencer (S3.3), the actions it has due, and its gate.
+    seq: Sequencer,
+    actions: Actions,
+    seq_gate: bool,
+    seq_rest: bool,
+    /// False until the first note: it jumps rather than glides from 0 V.
+    glide_primed: bool,
 }
 
 impl Engine {
@@ -206,6 +217,11 @@ impl Engine {
             bay: PatchBay::new(),
             outs: [0.0; jacks::OUTPUTS],
             memory: Memory::new(),
+            seq: Sequencer::new(sample_rate, seed),
+            actions: Actions::default(),
+            seq_gate: false,
+            seq_rest: false,
+            glide_primed: false,
         };
         e.apply_patch();
         e
@@ -224,14 +240,23 @@ impl Engine {
         &mut self.memory
     }
 
+    /// The sequencer (transport state, playhead, clock source).
+    pub fn sequencer(&self) -> &Sequencer {
+        &self.seq
+    }
+
+    pub fn sequencer_mut(&mut self) -> &mut Sequencer {
+        &mut self.seq
+    }
+
     /// EG level, volts (for tests and measurement taps).
     pub fn eg_level(&self) -> f32 {
         self.eg.level()
     }
 
-    /// True while the gate (key or GATE jack) is high.
+    /// True while the gate (key, GATE jack or sequencer) is high.
     pub fn gate(&self) -> bool {
-        self.key_gate || self.ext_gate
+        self.key_gate || self.ext_gate || self.seq_gate
     }
 
     fn apply_patch(&mut self) {
@@ -243,11 +268,85 @@ impl Engine {
 
     /// Sets a control by id.
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
+        let pressed = |old: f32| old < 0.5 && v >= 0.5;
+        let run_press = id == "run_stop" && pressed(self.live.run_stop);
         let r = params::set(&mut self.patch, &mut self.live, id, v);
         if r == SetResult::Patch {
             self.apply_patch();
         }
+        if r == SetResult::Unknown {
+            return r;
+        }
+        let pat = &mut self.memory.active;
+        match id {
+            "run_stop" if run_press => {
+                let on = !self.seq.running();
+                self.seq.run(on, &self.memory.active, &mut self.actions);
+            }
+            // Setting the division also resets the swing interval [SM p.22].
+            "clock_division" => {
+                pat.division = self.live.clock_division as u8;
+                pat.swing_interval = pat.division;
+                self.live.swing_interval = self.live.clock_division;
+            }
+            "swing_interval" => pat.swing_interval = self.live.swing_interval as u8,
+            "swing_amount" => pat.swing = self.live.swing_amount / 100.0,
+            // On MIDI clock TEMPO is a divider over the straight note values (row 37).
+            "tempo" if self.seq.source() == Source::Midi => {
+                pat.division = divider_division(self.patch.tempo);
+                pat.swing_interval = pat.division;
+                self.live.clock_division = f32::from(pat.division);
+                self.live.swing_interval = self.live.clock_division;
+            }
+            _ => {}
+        }
         r
+    }
+
+    /// A MIDI real-time byte (clock, START, CONTINUE, STOP) for the sequencer.
+    pub fn midi_realtime(&mut self, status: u8) {
+        self.seq
+            .midi_realtime(status, &self.memory.active, &mut self.actions);
+    }
+
+    /// Does what the sequencer has due.
+    fn act(&mut self, a: Action) {
+        match a {
+            Action::Play { step } => {
+                let s = self.memory.active.steps[step.min(crate::pattern::STEPS - 1)];
+                self.seq_rest = s.rest;
+                if s.rest {
+                    self.seq_off(); // a rest ends a tie
+                    return;
+                }
+                self.kb_target = s.note_v;
+                if !s.glide || !self.glide_primed {
+                    self.glide.jump(s.note_v);
+                }
+                self.glide_primed = true;
+                self.accent_on = s.accent;
+                // A tied previous step still holds the gate: legato.
+                let legato = self.seq_gate || self.key_gate || self.ext_gate;
+                self.eg.gate(true, legato);
+                self.seq_gate = true;
+            }
+            Action::Retrigger => {
+                if !self.seq_rest {
+                    self.eg.gate(true, false);
+                    self.seq_gate = true;
+                }
+            }
+            Action::Off => self.seq_off(),
+        }
+    }
+
+    fn seq_off(&mut self) {
+        if self.seq_gate {
+            self.seq_gate = false;
+            if !self.key_gate && !self.ext_gate {
+                self.eg.gate(false, false);
+            }
+        }
     }
 
     pub fn set_patch(&mut self, p: &Patch) {
@@ -291,13 +390,17 @@ impl Engine {
         match ev {
             MonoEvent::Play { note, legato, .. } => {
                 self.kb_target = note_volts(note);
+                if !self.glide_primed {
+                    self.glide.jump(self.kb_target);
+                    self.glide_primed = true;
+                }
                 // A new key while the GATE jack holds the gate high is legato too (OR).
                 self.eg.gate(true, legato || self.ext_gate);
                 self.key_gate = true;
             }
             MonoEvent::Release => {
                 self.key_gate = false;
-                if !self.ext_gate {
+                if !self.ext_gate && !self.seq_gate {
                     self.eg.gate(false, false);
                 }
             }
@@ -324,7 +427,7 @@ impl Engine {
             return;
         }
         self.ext_gate = on;
-        if !self.key_gate {
+        if !self.key_gate && !self.seq_gate {
             self.eg.gate(on, false);
         }
     }
@@ -452,7 +555,17 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
-            for b in buf[..os].iter_mut() {
+            let bpm = f64::from(map::TEMPO_BPM.at(self.patch.tempo));
+            self.seq
+                .tick(bpm, &self.memory.active, os, &mut self.actions);
+            let due = self.actions;
+            self.actions.clear();
+            for (j, b) in buf[..os].iter_mut().enumerate() {
+                for &(at, a) in due.as_slice() {
+                    if at == j {
+                        self.act(a);
+                    }
+                }
                 *b = self.voice();
             }
             self.down.downsample(&buf[..os], &mut o);
@@ -466,7 +579,13 @@ impl kit::Instrument for Engine {
     const ID: &'static str = "skillet";
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    const SETTINGS: &'static [&'static str] = &["midi_channel"];
+    /// MIDI channel (0 omni), follow MIDI clock and follow MIDI start/stop (setup page 8,
+    /// on/off, default on [SM p.62]).
+    const SETTINGS: &'static [&'static str] = &[
+        "midi_channel",
+        "follow_midi_clock",
+        "follow_midi_start_stop",
+    ];
     /// `gate` (0/1), `kb_v` (the KB output) and `eg_v` (the EG output).
     const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
@@ -560,21 +679,41 @@ impl kit::Instrument for Engine {
     }
 
     fn set_settings(&mut self, values: &[f32]) {
-        if let Some(&c) = values.first().filter(|c| c.is_finite()) {
+        let ok = |k: usize| values.get(k).copied().filter(|c| c.is_finite());
+        if let Some(c) = ok(0) {
             self.midi_channel = libm::roundf(c.clamp(0.0, 16.0));
+        }
+        if let Some(c) = ok(1) {
+            self.seq.follow_clock = c >= 0.5;
+        }
+        if let Some(c) = ok(2) {
+            self.seq.follow_start_stop = c >= 0.5;
         }
     }
 
     fn setting(&self, k: usize) -> f32 {
-        if k == 0 { self.midi_channel } else { f32::NAN }
+        match k {
+            0 => self.midi_channel,
+            1 => f32::from(u8::from(self.seq.follow_clock)),
+            2 => f32::from(u8::from(self.seq.follow_start_stop)),
+            _ => f32::NAN,
+        }
     }
 
     fn setting_range(k: usize) -> Option<(f32, f32)> {
-        (k == 0).then_some((0.0, 16.0))
+        match k {
+            0 => Some((0.0, 16.0)),
+            1 | 2 => Some((0.0, 1.0)),
+            _ => None,
+        }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k == 0).then_some(1.0)
+        (k < 3).then_some(1.0)
+    }
+
+    fn midi_realtime(&mut self, status: u8) {
+        Engine::midi_realtime(self, status);
     }
 
     fn latency_s(&self) -> Option<f64> {

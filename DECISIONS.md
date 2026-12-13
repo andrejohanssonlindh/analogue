@@ -98,6 +98,8 @@ and golden-file regenerations need an entry here first.
 - D-090 Skillet jack ranges the manual does not state: VCO MOD in and MULT (S1.6, 2026-12-13)
 - D-091 Skillet output scale: 0.06 full scale per volt, so the self-oscillating HP stays linear (S2.7, 2026-12-13)
 - D-092 Skillet pattern data: blocks relative to an initialized pattern, memory in eight bank blocks (S3.1, 2026-12-13)
+- D-093 kit::stepseq timing: swing as a time warp, events to a host, zero-length steps not sounded (S3.2, 2026-12-13)
+- D-094 Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13)
 
 ---
 
@@ -2245,3 +2247,13 @@ Choice and reason: 0.06. The resonant HP is a main sound of this instrument (the
 Options considered: one `memory` block of 64 patterns (14 592 values, over the schema's 4096 per block) or eight `bank_N` blocks of 8 patterns; values stored as they are, or relative to an initialized pattern.
 Evidence: a block's default is one number, and a patch without the block loads that default everywhere (J5). Stored as they are, zeros would give gate 1/8 and 0 V notes, not the initialized −1 V at 50 % [SM p.44]. Relative values make zeros the initialized pattern.
 Choice and reason: `pattern` (the active pattern, 228 values) plus `bank_1` … `bank_8` (1824 each, the original's banks [SM p.19]), every value relative to the initialized pattern's. Init patches and old patches then load an initialized memory, and the per-block cap stays as it is. Data arrays are written on one line in patch files (tools/patch_model.py).
+
+## D-093 kit::stepseq timing: swing as a time warp, events to a host, zero-length steps not sounded (S3.2, 2026-12-13)
+Options considered: swing as a per-step length table, or as a warp of time over pairs of swing intervals; events returned one per sample, or reported to a host in time order; at ±100 % swing, collapsed steps played at once or not sounded.
+Evidence: crates/kit/tests/stepseq_timing.rs; the manual's 1/8 step with a 1/8T interval at 66 % lands within 1 sample of an independent formula, and gate-offs follow the warp. ±100 % plays only off-beats or on-beats, each 2 steps long.
+Choice and reason: a warp, because the swing interval is independent of the step and a step must finish at the other rate [SM p.21–22]. A host trait (`begin` for the shape, then events), because a gate-off, a sub-hit and the next step can fall in one sample at audio rates. A step whose start and end coincide is begun (the pattern moves on) but not sounded. `tick` stays as it was for Kettle.
+
+## D-094 Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13)
+Options considered: the divider over all 24 values or over the 8 straight ones; MIDI clock as step edges at ticks (Kettle, D-066) or as a position the step clock follows.
+Evidence: [SM p.55] "rotate the TEMPO knob to select one of the eight straight note values" on an external clock (dotted and triplet stay on KB/STEP + TEMPO); the direction is not stated. crates/skillet/tests/seq_clock.rs: a scripted 24-ppqn clock puts every step within 1 sample of its tick, or its fraction of a tick, for all 24 divisions.
+Choice and reason: knob 0–10 over the 8 straight values, 2/1 to 1/64, clockwise faster as on the internal clock. MIDI clock moves a position, 1/ticks-per-step per tick, that the step clock follows at the measured tick period and that waits at the next tick's place. Swing, ratchets and gate lengths then work the same on both clocks, and 1/64 (1.5 ticks) lands between ticks. SPEC §5 row 37.

@@ -1,5 +1,5 @@
 {
-  "bytes": 94655,
+  "bytes": 96505,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -42,15 +42,15 @@
   "module": "kettle_wasm.wasm",
   "sections": {
     "1": 309,
-    "10": 75054,
-    "11": 11814,
-    "3": 126,
+    "10": 76676,
+    "11": 11990,
+    "3": 127,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 639,
     "9": 12,
-    "custom:name": 6410,
+    "custom:name": 6461,
     "custom:producers": 78,
     "custom:target_features": 157
   },
