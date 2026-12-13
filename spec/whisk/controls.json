@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "preview": true,
-  "notes": "Whisk (panel only; no engine yet). Panel facts from the owner's manual (refs/laby/manual.pdf, pages in each control's sources). Defaults are the manual's default/basic settings where it gives them, else ours (noted).",
+  "notes": "Whisk. Panel facts from the owner's manual of the original (WM, refs/laby/manual.pdf; pages in each control's sources). Value laws from spec/whisk/SPEC.md §1-§3 and the §5 provisional values (D-116 voice, D-117 sequencers, clock and MIDI). Defaults read from the manual's initialized panel drawing (p.12) unless noted.",
   "layout": {
     "width_mm": 304.8,
     "height_mm": 128.8,
@@ -70,14 +69,28 @@
         "default": 5
       },
       "sources": [
-        "p.12",
-        "p.25"
+        "WM p.12",
+        "WM p.25"
       ],
       "notes": "Sine VCO frequency, ~20 Hz to ~5 kHz (scale printed 20Hz / 5kHz). Default read by eye from the initialized panel drawing (p.12): 12 o'clock.",
       "at": [
         18.0,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 5000,
+        "note": "20 Hz to 5 kHz, 316 Hz at noon (row 1)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "vco_eg1_amt",
@@ -95,14 +108,28 @@
       "size": "small",
       "bipolar": true,
       "sources": [
-        "p.12",
-        "p.25"
+        "WM p.12",
+        "WM p.25"
       ],
       "notes": "EG1 to VCO frequency; bipolar, positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero).",
       "at": [
         42.1,
         23.8
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "EG1 into the pitch sum, ±8 octaves at full EG1 (row 4)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "vco_seq1_amt",
@@ -119,15 +146,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.14",
-        "p.25"
+        "WM p.12",
+        "WM p.14",
+        "WM p.25"
       ],
       "notes": "SEQ1 CV to VCO frequency; fully clockwise (printed QTZ) follows the quantized SEQ1 sequence. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         59.6,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SEQ1 CV into the pitch sum; exactly 1 (QTZ) at full travel (row 5)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "fm_amt",
@@ -144,15 +185,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.19",
-        "p.26"
+        "WM p.12",
+        "WM p.19",
+        "WM p.26"
       ],
       "notes": "Thru-zero FM depth from MOD VCO to VCO. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         50.9,
         42.7
-      ]
+      ],
+      "value": {
+        "unit": "x carrier",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 5,
+        "note": "thru-zero FM, peak deviation as a multiple of the carrier (row 6)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "mod_vco_freq",
@@ -168,14 +223,28 @@
         "default": 6.5
       },
       "sources": [
-        "p.12",
-        "p.26"
+        "WM p.12",
+        "WM p.26"
       ],
       "notes": "Triangle MOD VCO frequency, low (printed LO) to ~1.3 kHz. Default read by eye from the initialized panel drawing (p.12): about 1 o'clock (approximate).",
       "at": [
         18.0,
         61.8
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.05,
+        "at_max": 1300,
+        "note": "0.05 Hz to 1.3 kHz (row 2)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "mod_vco_eg1_amt",
@@ -193,14 +262,28 @@
       "size": "small",
       "bipolar": true,
       "sources": [
-        "p.12",
-        "p.26"
+        "WM p.12",
+        "WM p.26"
       ],
       "notes": "EG1 to MOD VCO frequency; bipolar, positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero).",
       "at": [
         42.1,
         61.7
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "EG1 into the MOD VCO pitch sum (row 4)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "mod_vco_seq2_amt",
@@ -217,14 +300,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.26"
+        "WM p.12",
+        "WM p.26"
       ],
       "notes": "SEQ2 CV to MOD VCO frequency; fully clockwise (printed QTZ) follows the quantized SEQ2 sequence. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         59.6,
         61.6
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SEQ2 CV into the MOD VCO pitch sum; 1 (QTZ) at full travel (row 5)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "vco_level",
@@ -241,15 +338,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.20",
-        "p.27"
+        "WM p.12",
+        "WM p.20",
+        "WM p.27"
       ],
       "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): 12 o'clock (clean, p.20).",
       "at": [
         77.6,
         18.7
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 4,
+        "note": "0 / 1 / 4 at CCW / noon / CW, square law; each channel and the sum soft-limited (row 9)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "noise_level",
@@ -266,14 +377,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.28"
+        "WM p.12",
+        "WM p.28"
       ],
       "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         91.2,
         30.5
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 4,
+        "note": "0 / 1 / 4 at CCW / noon / CW, square law; each channel and the sum soft-limited (row 9)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "ring_level",
@@ -290,14 +415,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.27"
+        "WM p.12",
+        "WM p.27"
       ],
       "notes": "Ring modulation of VCO and MOD VCO; overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         77.7,
         42.7
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 4,
+        "note": "0 / 1 / 4 at CCW / noon / CW, square law; each channel and the sum soft-limited (row 9)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "noise_tone",
@@ -314,14 +453,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.28"
+        "WM p.12",
+        "WM p.28"
       ],
       "notes": "Noise spectrum, low frequencies to the left, higher to the right. Default read by eye from the initialized panel drawing (p.12): 12 o'clock.",
       "at": [
         91.1,
         54.8
-      ]
+      ],
+      "value": {
+        "unit": "tilt",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "−1 = −6 dB/oct, 0 = white, +1 = +3 dB/oct, linear in dB/oct over each half; 2.5 V RMS (row 8)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116",
+      "bipolar": true
     },
     {
       "id": "mod_vco_level",
@@ -338,14 +492,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.27"
+        "WM p.12",
+        "WM p.27"
       ],
       "notes": "Overdrives above 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         77.7,
         66.9
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 4,
+        "note": "0 / 1 / 4 at CCW / noon / CW, square law; each channel and the sum soft-limited (row 9)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "fold",
@@ -361,14 +529,28 @@
         "default": 0
       },
       "sources": [
-        "p.12",
-        "p.29"
+        "WM p.12",
+        "WM p.29"
       ],
       "notes": "Wavefolding depth, clean fully left to maximum folding fully right. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         114.7,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "fold gain",
+        "curve": "exp",
+        "at_min": 1,
+        "at_max": 32,
+        "note": "g = 32^(fold/10) in y = A·sin(g·(x + bias)/A), A = 12 V (row 10)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "fold_eg1_amt",
@@ -386,15 +568,29 @@
       "size": "small",
       "bipolar": true,
       "sources": [
-        "p.12",
-        "p.21",
-        "p.29"
+        "WM p.12",
+        "WM p.21",
+        "WM p.29"
       ],
       "notes": "EG1 to VCW FOLD, or attenuverter for CV patched to FOLD; bipolar, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero).",
       "at": [
         138.8,
         23.8
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "EG1 (or the FOLD jack) into FOLD, 1 V = 1 knob unit (row 12)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "fold_seq1_amt",
@@ -411,14 +607,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.30"
+        "WM p.12",
+        "WM p.30"
       ],
       "notes": "SEQ1 CV (after SEQ1 CV RANGE and quantizer) to VCW FOLD. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         156.4,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SEQ1 CV into FOLD, 1 V = 1 knob unit (row 12)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "bias",
@@ -435,15 +645,29 @@
       },
       "bipolar": true,
       "sources": [
-        "p.12",
-        "p.21",
-        "p.30"
+        "WM p.12",
+        "WM p.21",
+        "WM p.30"
       ],
       "notes": "DC offset in the wavefolder, negative below and positive above 12 o'clock, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero).",
       "at": [
         180.0,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "V",
+        "curve": "linear",
+        "at_min": -2.5,
+        "at_max": 2.5,
+        "note": "added to the folder input (row 11)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "order",
@@ -463,11 +687,15 @@
       },
       "value": {
         "unit": "choice",
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
         "choices": [
           "VCW→VCF",
           "Parallel",
           "VCF→VCW"
-        ]
+        ],
+        "note": "routes the two paths; sets the VCW IN and VCF IN normals"
       },
       "lever": {
         "labels": [
@@ -478,16 +706,18 @@
         "top": "min"
       },
       "sources": [
-        "p.10",
-        "p.12",
-        "p.22",
-        "p.33"
+        "WM p.10",
+        "WM p.12",
+        "WM p.22",
+        "WM p.33"
       ],
       "notes": "Routes the two paths: VCW into VCF, both from the mixer, or VCF into VCW (p.33). The switch sits on the line between the wavefolder and filter frames; its ORDER legend is inside the wavefolder frame. Default Parallel (p.12 drawing, p.22).",
       "at": [
         147.4,
         42.7
-      ]
+      ],
+      "taper": "stepped",
+      "unverified": false
     },
     {
       "id": "cutoff",
@@ -503,14 +733,28 @@
         "default": 10
       },
       "sources": [
-        "p.12",
-        "p.31"
+        "WM p.12",
+        "WM p.31"
       ],
       "notes": "Cutoff ~20 Hz to ~20 kHz (scale printed 20Hz / 20kHz). Default read by eye from the initialized panel drawing (p.12): fully clockwise.",
       "at": [
         114.7,
         61.8
-      ]
+      ],
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 20000,
+        "note": "20 Hz to 20 kHz; CV 1 V/oct (row 13)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "cutoff_eg1_amt",
@@ -528,14 +772,28 @@
       "size": "small",
       "bipolar": true,
       "sources": [
-        "p.12",
-        "p.31"
+        "WM p.12",
+        "WM p.31"
       ],
       "notes": "EG1 to VCF CUTOFF, or attenuverter for CV patched to CUTOFF; bipolar, printed (-)/(+). Default read by eye from the initialized panel drawing (p.12): 12 o'clock (zero).",
       "at": [
         138.8,
         61.7
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": -1,
+        "at_max": 1,
+        "note": "EG1 (or the CUTOFF jack) into the cutoff, ±8 octaves of EG1 (row 13)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "cutoff_seq2_amt",
@@ -552,14 +810,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.31"
+        "WM p.12",
+        "WM p.31"
       ],
       "notes": "SEQ2 CV (after SEQ2 CV RANGE and quantizer) to VCF CUTOFF. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         156.4,
         61.7
-      ]
+      ],
+      "value": {
+        "unit": "V/V",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SEQ2 CV into the cutoff, 1 V/oct (rows 5, 13)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "resonance",
@@ -575,14 +847,28 @@
         "default": 0
       },
       "sources": [
-        "p.12",
-        "p.31"
+        "WM p.12",
+        "WM p.31"
       ],
       "notes": "No resonance to near self-oscillation. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         180.0,
         61.9
-      ]
+      ],
+      "value": {
+        "unit": "Q",
+        "curve": "exp",
+        "at_min": 0.5,
+        "at_max": 12,
+        "note": "state-variable Q; rings, never self-oscillates (row 14)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "filter_mode",
@@ -598,14 +884,28 @@
         "default": 0
       },
       "sources": [
-        "p.12",
-        "p.31"
+        "WM p.12",
+        "WM p.31"
       ],
       "notes": "Continuous morph from lowpass (printed LP, left) to bandpass (printed BP, right). Default read by eye from the initialized panel drawing (p.12): fully counterclockwise (LP).",
       "at": [
         207.6,
         61.9
-      ]
+      ],
+      "value": {
+        "unit": "BP fraction",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "linear crossfade LP → BP, BP at unity peak (row 15)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "blend",
@@ -621,14 +921,28 @@
         "default": 5
       },
       "sources": [
-        "p.12",
-        "p.32"
+        "WM p.12",
+        "WM p.32"
       ],
       "notes": "Crossfader between the VCW path (left, printed VCW) and the VCF path (right, printed VCF). Default read by eye from the initialized panel drawing (p.12): 12 o'clock.",
       "at": [
         207.5,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "VCF fraction",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "linear crossfade VCW → VCF; the jack adds 0.1 per volt (row 17)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "volume",
@@ -644,14 +958,28 @@
         "default": 7.5
       },
       "sources": [
-        "p.12",
-        "p.32"
+        "WM p.12",
+        "WM p.32"
       ],
       "notes": "Level at the 1/4 inch output and the VCA jack. Default read by eye from the initialized panel drawing (p.12): 3 o'clock (approximate).",
       "at": [
         235.1,
         23.7
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "after the paths, to the output stage and the VCA jack (row 21)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "umix1_level",
@@ -667,14 +995,28 @@
         "default": 0
       },
       "sources": [
-        "p.12",
-        "p.32"
+        "WM p.12",
+        "WM p.32"
       ],
       "notes": "Level of utility mixer channel 1 (input normalled to the ring modulator); channel 2 is fixed at unity. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         235.1,
         61.9
-      ]
+      ],
+      "value": {
+        "unit": "gain",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "U MIX 1; U MIX 2 is fixed at unity (row 18)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "trigger",
@@ -685,14 +1027,19 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.34"
+        "WM p.12",
+        "WM p.34"
       ],
       "notes": "Manually triggers EG1 and EG2.",
       "at": [
         18.0,
         89.6
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "run",
@@ -704,14 +1051,16 @@
       "programmable": false,
       "default_on": false,
       "sources": [
-        "p.12",
-        "p.34"
+        "WM p.12",
+        "WM p.34"
       ],
       "notes": "Starts and stops SEQ1 and SEQ2 (no reset on start); LED beside the button. Push button on the original; on = running.",
       "at": [
         18.0,
         110.7
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "tempo",
@@ -727,14 +1076,28 @@
         "default": 7.5
       },
       "sources": [
-        "p.12",
-        "p.35"
+        "WM p.12",
+        "WM p.35"
       ],
       "notes": "Internal clock tempo for both sequencers; the manual gives no range. Default read by eye from the initialized panel drawing (p.12): about 2:30 (approximate).",
       "at": [
         39.0,
         100.2
-      ]
+      ],
+      "value": {
+        "unit": "steps/s",
+        "curve": "exp",
+        "at_min": 0.5,
+        "at_max": 40,
+        "note": "30 to 2400 steps/min (row 23)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-117"
     },
     {
       "id": "buffer",
@@ -745,16 +1108,21 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.17",
-        "p.35",
-        "p.37"
+        "WM p.12",
+        "WM p.17",
+        "WM p.35",
+        "WM p.37"
       ],
       "notes": "Printed (HOLD TO SAVE). Hold 1 s to save the sequencer state; short press reloads it; hold with RESET 1 s clears the sequences.",
       "at": [
         59.1,
         89.6
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "length_1",
@@ -765,15 +1133,20 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.15",
-        "p.35"
+        "WM p.12",
+        "WM p.15",
+        "WM p.35"
       ],
       "notes": "SEQ1 (top row): length minus one step, 1 wraps to 8. With BIT SHIFT 1: quantizer scale down (printed QTZ SCALE arrow, p.37).",
       "at": [
         71.1,
         89.6
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "bit_shift_1",
@@ -784,16 +1157,21 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.15",
-        "p.35",
-        "p.37"
+        "WM p.12",
+        "WM p.15",
+        "WM p.35",
+        "WM p.37"
       ],
       "notes": "SEQ1: rotate bits one step right. Shift key for the button combos (p.37).",
       "at": [
         83.1,
         89.6
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "bit_flip_1",
@@ -804,15 +1182,20 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.13",
-        "p.35"
+        "WM p.12",
+        "WM p.13",
+        "WM p.35"
       ],
       "notes": "SEQ1: flip the bit at the write head; a bit flipped on gets a new random voltage. With BIT SHIFT 1: quantizer scale up.",
       "at": [
         95.2,
         89.6
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "reset",
@@ -823,14 +1206,19 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.36"
+        "WM p.12",
+        "WM p.36"
       ],
       "notes": "Resets the SEQ1 and SEQ2 play heads to bit 1, keeping the write-head offset.",
       "at": [
         59.1,
         100.2
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "chain_seq",
@@ -842,15 +1230,17 @@
       "programmable": false,
       "default_on": false,
       "sources": [
-        "p.12",
-        "p.18",
-        "p.35"
+        "WM p.12",
+        "WM p.18",
+        "WM p.35"
       ],
       "notes": "Chains SEQ1 and SEQ2 into one sequence of up to 16 steps; LED beside the button. Default off is ours.",
       "at": [
         71.1,
         100.2
-      ]
+      ],
+      "taper": "switch",
+      "unverified": false
     },
     {
       "id": "advance",
@@ -861,14 +1251,19 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.36"
+        "WM p.12",
+        "WM p.36"
       ],
       "notes": "Moves play and write heads of both sequencers one bit ahead; disabled while running.",
       "at": [
         59.1,
         110.7
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "length_2",
@@ -879,14 +1274,19 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.35"
+        "WM p.12",
+        "WM p.35"
       ],
       "notes": "SEQ2 (bottom row): length minus one step, 1 wraps to 8.",
       "at": [
         71.1,
         110.7
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "bit_shift_2",
@@ -897,15 +1297,20 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.35",
-        "p.37"
+        "WM p.12",
+        "WM p.35",
+        "WM p.37"
       ],
       "notes": "SEQ2: rotate bits one step right; in chained mode moves the SEQ2 play head (p.35).",
       "at": [
         83.1,
         110.7
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "bit_flip_2",
@@ -916,14 +1321,19 @@
       "scope": "performance",
       "programmable": false,
       "sources": [
-        "p.12",
-        "p.35"
+        "WM p.12",
+        "WM p.35"
       ],
       "notes": "SEQ2: flip the bit at the write head.",
       "at": [
         95.2,
         110.7
-      ]
+      ],
+      "button": {
+        "mode": "momentary"
+      },
+      "taper": "momentary",
+      "unverified": false
     },
     {
       "id": "corrupt_1",
@@ -940,15 +1350,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.16",
-        "p.36"
+        "WM p.12",
+        "WM p.16",
+        "WM p.36"
       ],
       "notes": "SEQ1 mutation: below 12 o'clock re-randomizes stored voltages, above it also flips bits (~50% at max, p.16). Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         109.8,
         89.5
-      ]
+      ],
+      "value": {
+        "unit": "p",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 0.5,
+        "note": "value-change probability 0.05 per knob unit; above noon bit-flip probability 0.1·(k − 5) as well (row 26)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-117"
     },
     {
       "id": "seq1_cv_range",
@@ -965,15 +1389,29 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.14",
-        "p.36"
+        "WM p.12",
+        "WM p.14",
+        "WM p.36"
       ],
       "notes": "Attenuates SEQ1's -5 V..+5 V values before the quantizer. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise (p.14).",
       "at": [
         179.9,
         89.5
-      ]
+      ],
+      "value": {
+        "unit": "t",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "knob fraction t; the CV gain is t^1.5 (≈0.09 at 9 o'clock, 1 at CW) (row 30)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-117"
     },
     {
       "id": "corrupt_2",
@@ -990,14 +1428,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.36"
+        "WM p.12",
+        "WM p.36"
       ],
       "notes": "SEQ2 mutation, as CORRUPT 1. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         109.8,
         110.5
-      ]
+      ],
+      "value": {
+        "unit": "p",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 0.5,
+        "note": "as CORRUPT 1 (row 26)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-117"
     },
     {
       "id": "seq2_cv_range",
@@ -1014,14 +1466,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.36"
+        "WM p.12",
+        "WM p.36"
       ],
       "notes": "Attenuates SEQ2's -5 V..+5 V values before the quantizer. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         179.9,
         110.5
-      ]
+      ],
+      "value": {
+        "unit": "t",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "as SEQ1 CV RANGE (row 30)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-117"
     },
     {
       "id": "eg_trig_mix",
@@ -1037,15 +1503,29 @@
         "default": 0
       },
       "sources": [
-        "p.12",
-        "p.18",
-        "p.34"
+        "WM p.12",
+        "WM p.18",
+        "WM p.34"
       ],
       "notes": "Balance of SEQ1 (left, printed SEQ1) and SEQ2 (right, printed SEQ2) triggers into EG1 and EG2; equal at 12 o'clock. Default read by eye from the initialized panel drawing (p.12): fully counterclockwise.",
       "at": [
         207.6,
         100.2
-      ]
+      ],
+      "value": {
+        "unit": "m",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SEQ1 trigger velocity 1 − m, SEQ2 m; coincident triggers add, limited to 1 (row 20)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "eg1_decay",
@@ -1062,14 +1542,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.34"
+        "WM p.12",
+        "WM p.34"
       ],
       "notes": "Decay-only envelope, ~10 ms to over 5 s. Default read by eye from the initialized panel drawing (p.12): 9 o'clock.",
       "at": [
         235.2,
         89.6
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.01,
+        "at_max": 6,
+        "note": "decay, peak to 10 %; zero attack (row 19)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     },
     {
       "id": "eg2_decay",
@@ -1086,14 +1580,28 @@
       },
       "size": "small",
       "sources": [
-        "p.12",
-        "p.34"
+        "WM p.12",
+        "WM p.34"
       ],
       "notes": "Decay-only envelope for the VCW and VCF VCAs, ~10 ms to over 5 s. Default read by eye from the initialized panel drawing (p.12): 9 o'clock.",
       "at": [
         235.2,
         110.6
-      ]
+      ],
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.01,
+        "at_max": 6,
+        "note": "decay, peak to 10 %; zero attack (row 19)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "analog pot, continuous"
+      },
+      "unverified": true,
+      "decision": "D-116"
     }
   ],
   "jacks": [
@@ -1106,9 +1614,15 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.39"
-      ]
+        "WM p.12",
+        "WM p.39"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "VCO pitch, 1 V/oct, sums with FREQUENCY"
     },
     {
       "id": "in_mvco_sync",
@@ -1119,9 +1633,15 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.39"
-      ]
+        "WM p.12",
+        "WM p.39"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "holds the MOD VCO triangle at 0 V while high (≥ 2.5 V; row 3)"
     },
     {
       "id": "in_mvco_1voct",
@@ -1132,9 +1652,15 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.40"
-      ]
+        "WM p.12",
+        "WM p.40"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "MOD VCO pitch, 1 V/oct, sums with FREQUENCY"
     },
     {
       "id": "out_vca",
@@ -1145,9 +1671,16 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.40"
-      ]
+        "WM p.12",
+        "WM p.32",
+        "WM p.40"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "the audio output at Eurorack level, after VOLUME"
     },
     {
       "id": "in_blend",
@@ -1158,9 +1691,15 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.40"
-      ]
+        "WM p.12",
+        "WM p.40"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "sums with BLEND, 0.1 of the travel per volt (row 17)"
     },
     {
       "id": "out_mvco",
@@ -1171,9 +1710,15 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.40"
-      ]
+        "WM p.12",
+        "WM p.40"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "MOD VCO triangle"
     },
     {
       "id": "out_noise",
@@ -1184,9 +1729,15 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.40"
-      ]
+        "WM p.12",
+        "WM p.40"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "variable-tone noise"
     },
     {
       "id": "out_mixer",
@@ -1197,9 +1748,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.41"
-      ]
+        "WM p.12",
+        "WM p.41"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "mixer output"
     },
     {
       "id": "in_vcw",
@@ -1210,9 +1767,18 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.41"
-      ]
+        "WM p.12",
+        "WM p.33",
+        "WM p.41",
+        "WM p.59"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "normal": "MIXER (ORDER Parallel or VCW→VCF); the VCF output (ORDER VCF→VCW)",
+      "notes": "wavefolder audio input"
     },
     {
       "id": "in_fold",
@@ -1223,10 +1789,16 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.41"
+        "WM p.12",
+        "WM p.41"
       ],
-      "normal": "EG1"
+      "normal": "EG1",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "fold CV through EG1/CV AMT, sums with FOLD; positive folds more"
     },
     {
       "id": "in_vcw_vca",
@@ -1237,10 +1809,16 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.41"
+        "WM p.12",
+        "WM p.41"
       ],
-      "normal": "EG2"
+      "normal": "EG2",
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "VCW path VCA level, 8 V = unity"
     },
     {
       "id": "out_eg1",
@@ -1251,9 +1829,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.41"
-      ]
+        "WM p.12",
+        "WM p.41"
+      ],
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "envelope 1"
     },
     {
       "id": "in_vcf",
@@ -1264,9 +1848,18 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.42"
-      ]
+        "WM p.12",
+        "WM p.33",
+        "WM p.42",
+        "WM p.59"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "normal": "MIXER (ORDER Parallel or VCF→VCW); the VCW output (ORDER VCW→VCF)",
+      "notes": "filter audio input"
     },
     {
       "id": "in_cutoff",
@@ -1277,10 +1870,16 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.42"
+        "WM p.12",
+        "WM p.42"
       ],
-      "normal": "EG1"
+      "normal": "EG1",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "cutoff CV through EG1/CV AMT, sums with CUTOFF; positive raises"
     },
     {
       "id": "in_vcf_vca",
@@ -1291,10 +1890,16 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.42"
+        "WM p.12",
+        "WM p.42"
       ],
-      "normal": "EG2"
+      "normal": "EG2",
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "VCF path VCA level, 8 V = unity"
     },
     {
       "id": "out_eg2",
@@ -1305,9 +1910,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.42"
-      ]
+        "WM p.12",
+        "WM p.42"
+      ],
+      "range": [
+        0,
+        8
+      ],
+      "unit": "V",
+      "notes": "envelope 2"
     },
     {
       "id": "in_umix1",
@@ -1318,10 +1929,16 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.42"
+        "WM p.12",
+        "WM p.42"
       ],
-      "normal": "ring modulator"
+      "normal": "the ring modulator",
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "utility mixer channel 1, DC-coupled, level U MIX 1 LVL"
     },
     {
       "id": "in_umix2",
@@ -1332,9 +1949,15 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.43"
-      ]
+        "WM p.12",
+        "WM p.43"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "utility mixer channel 2, DC-coupled, unity gain"
     },
     {
       "id": "out_umix",
@@ -1345,9 +1968,15 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.43"
-      ]
+        "WM p.12",
+        "WM p.43"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "U MIX 1 × level + U MIX 2"
     },
     {
       "id": "in_eg2_trig",
@@ -1358,9 +1987,18 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.43"
-      ]
+        "WM p.12",
+        "WM p.43",
+        "WM p.45",
+        "WM p.58"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "normal": "the TRIGGER line",
+      "notes": "a rising edge triggers EG2; patched, TRIGGER no longer reaches EG2"
     },
     {
       "id": "in_clock1",
@@ -1371,10 +2009,16 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.43"
+        "WM p.12",
+        "WM p.43"
       ],
-      "normal": "internal clock (TEMPO), or MIDI clock when present"
+      "normal": "the internal clock (TEMPO), or MIDI clock while it comes",
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "SEQ1 clock"
     },
     {
       "id": "in_bit_flip1",
@@ -1385,9 +2029,15 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.43"
-      ]
+        "WM p.12",
+        "WM p.43"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "flips the SEQ1 bit at the write head, one flip per clock while high (row 28)"
     },
     {
       "id": "out_seq1_cv",
@@ -1398,9 +2048,16 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.44"
-      ]
+        "WM p.12",
+        "WM p.44",
+        "WM p.46"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "SEQ1 play-head value after CV RANGE and the quantizer (0..+5 V with the unipolar setting)"
     },
     {
       "id": "out_seq1_trig",
@@ -1411,9 +2068,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.44"
-      ]
+        "WM p.12",
+        "WM p.44"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "a trigger when the SEQ1 play head reaches an on bit"
     },
     {
       "id": "in_clock2",
@@ -1424,10 +2087,16 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.44"
+        "WM p.12",
+        "WM p.44"
       ],
-      "normal": "CLOCK 1 input"
+      "normal": "the CLOCK 1 jack",
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "SEQ2 clock"
     },
     {
       "id": "in_bit_flip2",
@@ -1438,9 +2107,15 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.44"
-      ]
+        "WM p.12",
+        "WM p.44"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "flips the SEQ2 bit at the write head, one flip per clock while high (row 28)"
     },
     {
       "id": "out_seq2_cv",
@@ -1451,9 +2126,16 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.44"
-      ]
+        "WM p.12",
+        "WM p.44",
+        "WM p.46"
+      ],
+      "range": [
+        -5,
+        5
+      ],
+      "unit": "V",
+      "notes": "SEQ2 play-head value after CV RANGE and the quantizer (0..+5 V with the unipolar setting)"
     },
     {
       "id": "out_seq2_trig",
@@ -1464,9 +2146,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.45"
-      ]
+        "WM p.12",
+        "WM p.45"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "a trigger when the SEQ2 play head reaches an on bit"
     },
     {
       "id": "in_midi",
@@ -1478,9 +2166,15 @@
         1
       ],
       "sources": [
-        "p.12",
-        "p.45"
-      ]
+        "WM p.12",
+        "WM p.45"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "MIDI data: clock, Note On, Start/Stop/Continue, Song Position 0; takes no cable here"
     },
     {
       "id": "in_trigger",
@@ -1491,9 +2185,17 @@
         2
       ],
       "sources": [
-        "p.12",
-        "p.45"
-      ]
+        "WM p.12",
+        "WM p.45",
+        "WM p.58"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "normal": "the TRIGGER button and the EG TRIG MIX of the sequencer triggers",
+      "notes": "a rising edge triggers EG1 and EG2 (EG1 only while EG2 TRIG is patched)"
     },
     {
       "id": "in_reset",
@@ -1504,9 +2206,17 @@
         3
       ],
       "sources": [
-        "p.12",
-        "p.45"
-      ]
+        "WM p.12",
+        "WM p.45",
+        "WM p.46",
+        "WM p.58"
+      ],
+      "range": [
+        0,
+        10
+      ],
+      "unit": "V",
+      "notes": "a rising edge resets the play heads to bit 1 (a global option also recalls the buffer); sums with the RESET button"
     },
     {
       "id": "out_clock",
@@ -1517,9 +2227,15 @@
         4
       ],
       "sources": [
-        "p.12",
-        "p.45"
-      ]
+        "WM p.12",
+        "WM p.45"
+      ],
+      "range": [
+        0,
+        5
+      ],
+      "unit": "V",
+      "notes": "the internal clock, or the MIDI clock while it comes"
     }
   ]
 }

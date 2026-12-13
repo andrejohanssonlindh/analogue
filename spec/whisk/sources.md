@@ -1,7 +1,8 @@
 # Whisk sources
 
 Whisk follows the panel of "the original", a 2024 semi-modular parallel generative
-analog synth. Panel-only preview: spec/whisk/controls.json has no engine values yet.
+analog synth. spec/whisk/controls.json is in the engine form (W1.3): value laws from
+D-116 and D-117, cited by row.
 
 | ID | Item | Pages used | Used for |
 |---|---|---|---|

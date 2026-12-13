@@ -222,7 +222,7 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 6 | Thru-zero FM depth | thru-zero; peak deviation 0..5 × the carrier at full, linear knob | D-116 |
 | 7 | Ring modulator | ideal product (a·b)/5 V, soft limit (knee 4.8 V, limit 5 V) | D-116 |
 | 8 | Noise tone law | tilt from −6 dB/oct (CCW) through white (noon) to +3 dB/oct (CW), 2.5 V RMS | D-116 |
-| 9 | Mixer gain and saturation | per-channel gain 0 / 1 / 4 at CCW / noon / CW (audio taper); soft limit per channel (knee 5 V, limit 6 V) and at the sum (knee 4.8 V, limit 5 V) | D-116 |
+| 9 | Mixer gain and saturation | per-channel gain 0 / 1 / 4 at CCW / noon / CW (square law, 4·(k/10)²); soft limit per channel (knee 5 V, limit 6 V) and at the sum (knee 4.8 V, limit 5 V) | D-116 |
 | 10 | Wavefolder transfer and fold range | sine folder A·sin(g·(x + bias)/A), A = 12 V, gain g = 32^(fold/10), ~4.7 folds of a 5 V input at full; clean at FOLD 0 | D-116 |
 | 11 | BIAS range | ±2.5 V into the folder at the knob ends | D-116 |
 | 12 | Fold CV scale (FOLD jack, EG1/CV AMT, SEQ1 AMT) | 1 V = 1 knob unit; attenuverter ±1 V/V | D-116 |

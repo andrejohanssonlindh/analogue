@@ -62,6 +62,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "Hz",
+      "curve": "exp",
+      "at_min": 20,
+      "at_max": 5000
+    },
     "at": [
       18.0,
       23.7
@@ -77,6 +83,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": -1,
+      "at_max": 1
+    },
     "size": "small",
     "bipolar": true,
     "at": [
@@ -95,6 +107,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       59.6,
@@ -112,6 +130,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "x carrier",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 5
+    },
     "size": "small",
     "at": [
       50.9,
@@ -128,6 +152,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 6.5,
+    "value": {
+      "unit": "Hz",
+      "curve": "exp",
+      "at_min": 0.05,
+      "at_max": 1300
+    },
     "at": [
       18.0,
       61.8
@@ -143,6 +173,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": -1,
+      "at_max": 1
+    },
     "size": "small",
     "bipolar": true,
     "at": [
@@ -161,6 +197,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       59.6,
@@ -178,6 +220,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "gain",
+      "curve": "squared",
+      "at_min": 0,
+      "at_max": 4
+    },
     "size": "small",
     "at": [
       77.6,
@@ -195,6 +243,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "gain",
+      "curve": "squared",
+      "at_min": 0,
+      "at_max": 4
+    },
     "size": "small",
     "at": [
       91.2,
@@ -212,6 +266,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "gain",
+      "curve": "squared",
+      "at_min": 0,
+      "at_max": 4
+    },
     "size": "small",
     "at": [
       77.7,
@@ -229,7 +289,14 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "tilt",
+      "curve": "linear",
+      "at_min": -1,
+      "at_max": 1
+    },
     "size": "small",
+    "bipolar": true,
     "at": [
       91.1,
       54.8
@@ -245,6 +312,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "gain",
+      "curve": "squared",
+      "at_min": 0,
+      "at_max": 4
+    },
     "size": "small",
     "at": [
       77.7,
@@ -262,6 +335,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "fold gain",
+      "curve": "exp",
+      "at_min": 1,
+      "at_max": 32
+    },
     "at": [
       114.7,
       23.7
@@ -277,6 +356,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": -1,
+      "at_max": 1
+    },
     "size": "small",
     "bipolar": true,
     "at": [
@@ -294,6 +379,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       156.4,
@@ -311,6 +402,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "V",
+      "curve": "linear",
+      "at_min": -2.5,
+      "at_max": 2.5
+    },
     "bipolar": true,
     "at": [
       180.0,
@@ -362,6 +459,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 10,
+    "value": {
+      "unit": "Hz",
+      "curve": "exp",
+      "at_min": 20,
+      "at_max": 20000
+    },
     "at": [
       114.7,
       61.8
@@ -377,6 +480,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": -1,
+      "at_max": 1
+    },
     "size": "small",
     "bipolar": true,
     "at": [
@@ -395,6 +504,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "V/V",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       156.4,
@@ -412,6 +527,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "Q",
+      "curve": "exp",
+      "at_min": 0.5,
+      "at_max": 12
+    },
     "at": [
       180.0,
       61.9
@@ -427,6 +548,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "BP fraction",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       207.6,
       61.9
@@ -442,6 +569,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 5,
+    "value": {
+      "unit": "VCF fraction",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       207.5,
       23.7
@@ -457,6 +590,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 7.5,
+    "value": {
+      "unit": "gain",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       235.1,
       23.7
@@ -472,6 +611,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "gain",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       235.1,
       61.9
@@ -485,10 +630,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       18.0,
       89.6
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "run",
@@ -513,6 +664,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 7.5,
+    "value": {
+      "unit": "steps/s",
+      "curve": "exp",
+      "at_min": 0.5,
+      "at_max": 40
+    },
     "at": [
       39.0,
       100.2
@@ -525,10 +682,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       59.1,
       89.6
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "length_1",
@@ -537,10 +700,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       71.1,
       89.6
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "LENGTH"
   },
   {
@@ -550,10 +719,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       83.1,
       89.6
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "BIT SHIFT"
   },
   {
@@ -563,10 +738,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       95.2,
       89.6
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "BIT FLIP"
   },
   {
@@ -576,10 +757,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       59.1,
       100.2
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "chain_seq",
@@ -601,10 +788,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       59.1,
       110.7
-    ]
+    ],
+    "button": {
+      "mode": "momentary"
+    }
   },
   {
     "id": "length_2",
@@ -613,10 +806,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       71.1,
       110.7
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "LENGTH"
   },
   {
@@ -626,10 +825,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       83.1,
       110.7
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "BIT SHIFT"
   },
   {
@@ -639,10 +844,16 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "button",
     "scope": "performance",
     "programmable": false,
+    "min": 0,
+    "max": 1,
+    "default": 0,
     "at": [
       95.2,
       110.7
     ],
+    "button": {
+      "mode": "momentary"
+    },
     "legend": "BIT FLIP"
   },
   {
@@ -655,6 +866,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "p",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 0.5
+    },
     "size": "small",
     "at": [
       109.8,
@@ -672,6 +889,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "t",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       179.9,
@@ -688,6 +911,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "p",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 0.5
+    },
     "size": "small",
     "at": [
       109.8,
@@ -705,6 +934,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "t",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "size": "small",
     "at": [
       179.9,
@@ -721,6 +956,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 0,
+    "value": {
+      "unit": "m",
+      "curve": "linear",
+      "at_min": 0,
+      "at_max": 1
+    },
     "at": [
       207.6,
       100.2
@@ -736,6 +977,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 2.5,
+    "value": {
+      "unit": "s",
+      "curve": "exp",
+      "at_min": 0.01,
+      "at_max": 6
+    },
     "size": "small",
     "at": [
       235.2,
@@ -752,6 +999,12 @@ export const CONTROLS: readonly ControlDef[] = [
     "min": 0,
     "max": 10,
     "default": 2.5,
+    "value": {
+      "unit": "s",
+      "curve": "exp",
+      "at_min": 0.01,
+      "at_max": 6
+    },
     "size": "small",
     "at": [
       235.2,
@@ -837,6 +1090,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_vcw",
     "label": "VCW In",
     "direction": "in",
+    "normal": "MIXER (ORDER Parallel or VCW→VCF); the VCF output (ORDER VCF→VCW)",
     "pos": [
       3,
       1
@@ -875,6 +1129,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_vcf",
     "label": "VCF In",
     "direction": "in",
+    "normal": "MIXER (ORDER Parallel or VCF→VCW); the VCW output (ORDER VCW→VCF)",
     "pos": [
       4,
       1
@@ -913,7 +1168,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_umix1",
     "label": "U Mix 1",
     "direction": "in",
-    "normal": "ring modulator",
+    "normal": "the ring modulator",
     "pos": [
       5,
       1
@@ -941,6 +1196,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_eg2_trig",
     "label": "EG2 Trig",
     "direction": "in",
+    "normal": "the TRIGGER line",
     "pos": [
       5,
       4
@@ -950,7 +1206,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_clock1",
     "label": "Clock 1",
     "direction": "in",
-    "normal": "internal clock (TEMPO), or MIDI clock when present",
+    "normal": "the internal clock (TEMPO), or MIDI clock while it comes",
     "pos": [
       6,
       1
@@ -987,7 +1243,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_clock2",
     "label": "Clock 2",
     "direction": "in",
-    "normal": "CLOCK 1 input",
+    "normal": "the CLOCK 1 jack",
     "pos": [
       7,
       1
@@ -1034,6 +1290,7 @@ export const JACKS: readonly JackDef[] = [
     "id": "in_trigger",
     "label": "Trigger",
     "direction": "in",
+    "normal": "the TRIGGER button and the EG TRIG MIX of the sequencer triggers",
     "pos": [
       8,
       2
