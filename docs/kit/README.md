@@ -59,6 +59,7 @@ the circuit does.
 | `svf2` | 2-pole state-variable filter (TPT): low-pass with DC gain 1 at any Q, band-pass with unity peak, `morph` LP→BP; integrator inputs saturate at 5 V (bounded under audio-rate modulation) (W2.4) |
 | `ringmod`, `softmix`, `tilt` | ring modulator (a·b/ref, soft limit); saturating mixer (audio-taper gain, unity at the centre, soft limit per channel and on the sum); noise with a variable spectral tilt (shelf chain, constant RMS) (W2.2) |
 | `wavefold` | smooth sine folder A·sin(g(x+bias)/A) with exact first-order ADAA (W2.3) |
+| `tzfm` | sine VCO with thru-zero linear FM (f64 phase, mean pitch kept at any depth) and a triangle that a gate holds at 0 V, band-limited corners and hold edges (W2.1) |
 | `blend` | linear VCA, crossfade, two-stream trigger mix (W2.5); `decay_env` gained `DecayOptions` (no velocity-decay scaling, jump to peak) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |

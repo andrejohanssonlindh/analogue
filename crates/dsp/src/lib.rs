@@ -45,6 +45,7 @@ pub mod softsat;
 pub mod subdiv;
 pub mod svf2;
 pub mod tilt;
+pub mod tzfm;
 pub mod vca;
 pub mod vco;
 pub mod wavefold;

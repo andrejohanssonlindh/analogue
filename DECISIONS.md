@@ -2445,6 +2445,7 @@ Choice and reason, row by row:
 - 19 envelopes: RC decay (the kit's decay envelope) with zero attack; decay time (peak to 10 %) 10 ms..6 s on an exponential knob [WM p.34][WS]; a trigger jumps to the peak from any level.
 - 20 EG TRIG MIX: linear crossfade, SEQ1 velocity 1−m and SEQ2 velocity m (m = knob/10); coincident triggers add, limited to 1 [WM p.18][WS]; velocity scales the peak only; the TRIGGER button, the TRIGGER and EG2 TRIG jacks and MIDI notes have velocity 1 [WM p.45, p.47].
 - 21 output: 0.1 full scale per volt (the VCA jack's ±5 V reaches ±0.5 before VOLUME's headroom), DC-blocked at 5 Hz, soft limit above 0.9 (the Kettle output stage) [WM p.32, p.40].
+- Implementation (W2.1): the MOD VCO's triangle keeps row 3's 0 V reset with its own polyBLAMP corners and polyBLEP hold edges, not the kit's band-limited core, which resets at a peak. Band-limiting it matters beyond its audio use: the FM index multiplies its aliases. With a direct triangle at 4x a 5 kHz carrier at index 5 shows −54.6 dBFS aliases (−59.0 at 8x), against −119.2 dBFS (1:1) and −128.2 dBFS (2:1) with the corrections. Both oscillators run at 4x.
 
 ## D-117 Whisk sequencers, clock and MIDI: provisional values (W1.2, 2026-12-13)
 Options considered: for each of SPEC §5 rows 22–36, the value drafted in the SPEC, the kit's existing behaviour where it applies (kit::gate thresholds, clock pulses, seeded streams), and the readings of the manual's text that differ.
