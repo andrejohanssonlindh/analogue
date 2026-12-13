@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 142 design decisions recorded with alternatives and evidence (section 4).
+- 143 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -238,6 +238,7 @@ measured evidence and the reason for the choice.
 | D-140 | Whisk sequencer strip: the combos as controls under the panel; MIDI division beside QTZ; no keyboard chords (W5.2, 2026-12-13) |
 | D-141 | Whisk factory bank: the manual's twelve patch sheets read off their drawings, under our own names (W5.3, 2026-12-13) |
 | D-142 | Rack cables in each module's bay: listed there and removed by tapping their input (R6, 2026-12-13) |
+| D-143 | Whisk TRIGGER jack: a cable replaces the trigger mix and button (W5.3a, 2026-12-13) |
 
 ## 5. Open items
 
@@ -253,9 +254,10 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
-- W5.3a (model) TRIGGER jack against the sequencers' triggers: the manual's patch sheet (p.50) patches EG2 → TRIGGER, which in this model (SPEC §2: the trigger sum is normalled to the jack) can never start; settle from a source whether a TRIGGER cable replaces or adds to the sequencer triggers, then restore the cable in Violet Eddy (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- W5.5 Whisk verifier sign-off (open)
+- W5.5a (feature) Verifier W5 follow-ups on the page: the data poll (web/src/instruments/whisk/main.ts and rack/whisk.ts pollData) copies `active` before its awaits, so a program loaded during a poll can be overwritten with the pre-load blocks and marked edited (a Save in that 500 ms window stores the old sequencer state) (open)
+- W5.5b (feature) Browser test that Whisk's settings reach the running engine: CV polarity, RESET IN mode and the seed, as colander-seed.spec does (open)
+- W5.5c (feature) The press latch (D-139) ORs held buttons in on any `set` ≥ 0.5, knobs included, and a double tap inside one block counts once: latch only on button ids, and count presses (open)
 
 ## 6. Known differences from the hardware
 

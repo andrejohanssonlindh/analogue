@@ -76,6 +76,7 @@ outputs. VOLUME sets the level at the audio output and the VCA jack.
   - EG TRIG MIX blends the SEQ1 and SEQ2 trigger streams. Fully counterclockwise, SEQ1 triggers at 100 % velocity and SEQ2 is suppressed; fully clockwise, the reverse. At 12 o'clock both streams have equal velocity.
   - Between the ends, one stream triggers at a higher velocity than the other [WM p.18][WR]. A review reports both at 50 % in the middle, with simultaneous triggers giving a full-height envelope [WS]. The exact law is UNVERIFIED.
   - The TRIGGER button sums with the trigger mix. The result is normalled to the TRIGGER jack, which feeds EG1 and, through the EG2 TRIG normal, EG2 [WM p.58].
+  - Whether a cable into TRIGGER replaces the normalled sum (the drawing) or adds to it (as the p.50 patch sheet's EG2 → TRIGGER needs) is UNVERIFIED (§5 row 46, D-143).
   - A rising edge at TRIGGER triggers both envelopes. If EG2 TRIG is patched, TRIGGER triggers EG1 only [WM p.45]. A rising edge at EG2 TRIG triggers EG2 [WM p.43].
   - How velocity scales an envelope (peak only, or the decay too), and the velocity of a jack trigger, are UNVERIFIED.
 
@@ -259,3 +260,4 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 43 | U MIX 1+2 output saturation | soft limit as the mixer's sum: identity to 4.8 V, bent towards 5 V | D-135 |
 | 44 | Noise source swing | soft limit: identity to 9 V, bent towards 10 V (inside ±12 V rails) | D-137 |
 | 45 | VCF output stage swing | soft limit: identity to 4.8 V, bent towards 5 V (as the VCW stage) | D-138 |
+| 46 | Cable into TRIGGER against the trigger mix and button | replaces them (the jack's normal, as drawn on the signal flow [WM p.58]); a patch sheet [WM p.50] patches EG2 → TRIGGER, which only starts if a cable adds to them | D-143 |
