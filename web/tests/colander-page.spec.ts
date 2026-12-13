@@ -4,6 +4,7 @@
 // are identical, with another seed not (W0.6). Web MIDI is a fake access object
 // (as skillet-page.spec.ts).
 import { expect, test, type Page } from "@playwright/test";
+import { openPrograms } from "./support/programs";
 
 async function start(page: Page) {
   await page.addInitScript(() => {
@@ -60,18 +61,23 @@ test("MIDI start and clock move the step lights; stop stops PLAY", async ({ page
   await expect(page.locator('[data-control="play"]')).toHaveAttribute("aria-pressed", "false");
 });
 
-test("MIDI data lights the MIDI IN socket for a moment", async ({ page }) => {
+test("MIDI data on any channel lights the MIDI IN socket for a moment; computer keys do not", async ({ page }) => {
   await start(page);
   const socket = page.locator('#patchbay [data-fixed-jack="in_midi"] .pb-light');
+  const on = () => socket.evaluate((el) => el.classList.contains("on"));
   await expect(socket).not.toHaveClass(/\bon\b/);
-  // A stream of clock ticks keeps it lit; it goes dark after they stop.
-  let seen = false;
-  for (let i = 0; i < 20 && !seen; i++) {
-    await midi(page, [0xf8]);
+  // A computer key plays a note through the same engine path: no MIDI, no light.
+  let lit = false;
+  await page.keyboard.down("KeyA");
+  for (let i = 0; i < 10 && !lit; i++) {
     await page.waitForTimeout(10);
-    seen = await socket.evaluate((el) => el.classList.contains("on"));
+    lit = await on();
   }
-  expect(seen).toBe(true);
+  await page.keyboard.up("KeyA");
+  expect(lit).toBe(false);
+  // A note on channel 5 (the page listens on 1): MIDI data all the same.
+  await midi(page, [0x94, 60, 100]);
+  expect(await on()).toBe(true);
   await expect(socket).not.toHaveClass(/\bon\b/);
 });
 
@@ -113,4 +119,22 @@ test("two renders with one seed are identical; another seed changes the start ph
   expect(rms).toBeGreaterThan(0.01);
   expect(renders[1]).toEqual(renders[0]);
   expect(renders[2]).not.toEqual(renders[0]);
+});
+
+// C4.1c: a program's cables reach the running engine when it is imported.
+test("an imported program's cables reach the running engine", async ({ page }) => {
+  await start(page);
+  type D = { colanderRuntime: { synth: { debug(): Promise<{ cables: Record<string, string> }> } } };
+  const engineCables = () => page.evaluate(async () => (await (window as unknown as D).colanderRuntime.synth.debug()).cables);
+  await openPrograms(page);
+  const data = {
+    format: "colander-patch",
+    version: 2,
+    name: "Cabled",
+    params: {},
+    cables: { in_vco1_pwm: "out_vcf_eg", in_cutoff: "out_seq1", in_rhythm1: "none" },
+  };
+  await page.locator("#program-import").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.locator("#program-name")).toHaveText("Cabled");
+  await expect.poll(engineCables).toEqual({ in_vco1_pwm: "out_vcf_eg", in_cutoff: "out_seq1", in_rhythm1: "none" });
 });

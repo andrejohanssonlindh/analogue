@@ -506,7 +506,6 @@ impl Engine {
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
-        self.midi_flash();
         if velocity == 0 {
             return self.note_off(note);
         }
@@ -515,7 +514,6 @@ impl Engine {
     }
 
     pub fn note_off(&mut self, note: u8) {
-        self.midi_flash();
         let ev = self.notes.release(note.min(127));
         self.play(ev);
     }
@@ -579,7 +577,8 @@ impl Engine {
     }
 
     /// MIDI real-time bytes: clock ticks drive the transport while they come (C3.1).
-    /// The MIDI IN light lights for a moment on MIDI data [CM p.36].
+    /// The MIDI light lights for a moment on MIDI-only data, CCs and real-time bytes
+    /// [CM p.36] (notes also come from computer keys, D-125).
     fn midi_flash(&mut self) {
         self.midi_led = (MIDI_LED_S * self.fs) as u32;
     }

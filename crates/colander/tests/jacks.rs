@@ -362,3 +362,62 @@ fn vco_inputs_clamp_at_5_v() {
     let up = ratio_oct(e.vco_hz()[1], base[1]);
     assert!((up - 5.0).abs() < 1e-3, "VCF EG → VCO 2: {up} oct");
 }
+
+/// C4.1c: VCO 2's own jacks, asserted directly: its PWM normal is its own SUB 1 saw in
+/// WAVE middle (a 0 V cable gives 50 %), its PWM input spans 1–99 %, and its three
+/// outputs carry the VCO and its subs at their divisors within ±5.2 V.
+#[test]
+fn vco_2_pwm_normal_pwm_input_and_outputs() {
+    let pulse2 = |e: &mut Engine, wave: f32, sub1: f32| {
+        e.set("vco2_wave", wave);
+        e.set("vco2_freq", 0.0);
+        e.set("vco2_sub1_freq", sub1);
+    };
+    let mut e = engine();
+    pulse2(&mut e, 1.0, 0.0); // middle, sub 1 at /16
+    settle(&mut e);
+    let period = (FS / e.vco_hz()[1]).round() as usize;
+    let span = |d: &[f32]| {
+        d.iter()
+            .fold((1.0f32, 0.0f32), |(a, b), &v| (a.min(v), b.max(v)))
+    };
+    let (lo, hi) = span(&duties(&run(&mut e, period * 64, out("out_vco2")), period));
+    assert!(hi - lo > 0.5, "VCO 2's sub saw sweeps its duty: {lo}..{hi}");
+    zero_cable(&mut e, "in_vco2_pwm");
+    let x = run(&mut e, period * 64, out("out_vco2"));
+    let (lo, hi) = span(&duties(&x[period * 4..], period));
+    assert!(lo > 0.45 && hi < 0.55, "a 0 V cable: 50 %: {lo}..{hi}");
+    for (v, want) in [(-5.0f32, 0.01f32), (5.0, 0.99)] {
+        let mut e = engine();
+        pulse2(&mut e, 0.0, 15.0);
+        e.set_jack_external(inp("in_vco2_pwm"), Some(v));
+        settle(&mut e);
+        let x = run(&mut e, period * 16, out("out_vco2"));
+        let d: f32 = duties(&x, period).iter().sum::<f32>() / 16.0;
+        assert!((d - want).abs() < 0.02, "VCO 2 PWM {v} V: {d}");
+    }
+    // Outputs: saw (WAVE down), subs at /3 and /5.
+    let mut e = engine();
+    e.set("vco2_wave", 2.0);
+    e.set("vco2_freq", 0.0);
+    e.set("vco2_sub1_freq", 13.0); // /3
+    e.set("vco2_sub2_freq", 11.0); // /5
+    settle(&mut e);
+    let f = e.vco_hz()[1];
+    let n = 48_000;
+    for (id, div) in [
+        ("out_vco2", 1.0f32),
+        ("out_vco2_sub1", 3.0),
+        ("out_vco2_sub2", 5.0),
+    ] {
+        let x = run(&mut e, n, out(id));
+        let rises = x.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count() as f32;
+        let peak = x.iter().fold(0.0f32, |a, v| a.max(v.abs()));
+        assert!(
+            ((rises / (f / div)) - 1.0).abs() < 0.01,
+            "{id}: {rises} Hz vs {}",
+            f / div
+        );
+        assert!(peak > 4.0 && peak <= 5.2, "{id}: peak {peak} V");
+    }
+}

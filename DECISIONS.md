@@ -130,6 +130,7 @@ and golden-file regenerations need an entry here first.
 - D-122 Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13)
 - D-123 The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13)
 - D-124 Skillet's step view edits the active pattern block directly (S5.3, 2026-12-13)
+- D-125 Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13)
 
 ---
 
@@ -2516,3 +2517,7 @@ Choice and reason: the page's settings, as 1–16 hex digits (default 5eedf1e5, 
 Options considered: drive the panel's step-edit functions from the grid (SHIFT combinations per field: slow, and ratchet/glide need several presses); new engine actions per field; edit the `pattern` data block on the page and send it whole with setData.
 Evidence: skillet-page.spec: selecting G4, accent and ratchet 3 on step 2 gives values 11..17 = [1.583, 0, 1, 0, 0, 2, 1]; an engine-side end and rest show in the grid after the 500 ms poll.
 Choice and reason: the data block, through the page's existing pattern poll: no engine change, one write per edit, and the grid shows exactly what a program saves. An edit marks its step edited (the set-end fill rule). Behind Extended features (the original has no step view); the kit's ExtendedToggle gains a hint text option.
+
+## D-125 Colander's MIDI IN light follows the page's MIDI input, any channel (C4.2a, 2026-12-13)
+Options considered: the engine's flash on every note, CC and real-time byte (computer keys reach the same note path, so typing lit it; only the selected channel arrives); a flag on notes from MIDI; a light driven by the page from the raw MIDI input.
+Choice and reason: the page lights the socket for 60 ms on every incoming message, any channel, through the kit MidiInput's new `onActivity` (the SPEC: "an LED shows MIDI data" [CM p.36]); the engine's `midi` indicator, used by the rack slot, flashes only on CCs and real-time bytes. colander-page.spec: a computer key leaves it dark, a note on channel 5 lights it.

@@ -543,3 +543,28 @@ fn midi_start_waits_for_its_first_tick_even_with_a_clock_patched() {
     assert_eq!(rises0(&o, out("out_seq1_clk")), vec![0]);
     assert_eq!(e.transport().step(0), 0, "the downbeat plays step 1");
 }
+
+/// C4.1c: a plug with nothing at the other end (a dummy plug, 0 V) in CLOCK breaks the
+/// TEMPO normal: the clock stops; unplugged, TEMPO clocks again.
+#[test]
+fn a_dummy_plug_in_clock_stops_the_internal_clock() {
+    let mut e = engine();
+    e.set("tempo", 10.0); // 50 Hz
+    e.set("play", 1.0);
+    let o = run(&mut e, 4800);
+    assert!(rises(&o, out("out_clock")).len() >= 4, "TEMPO clocks");
+    let dummy = <Engine as Instrument>::JACKS_OUT.len();
+    Instrument::set_cable(&mut e, inp("in_clock"), Some(dummy));
+    let _ = run(&mut e, 480);
+    let o = run(&mut e, 9600);
+    assert!(
+        rises(&o, out("out_clock")).is_empty(),
+        "a 0 V plug: no clock"
+    );
+    Instrument::set_cable(&mut e, inp("in_clock"), None);
+    let o = run(&mut e, 4800);
+    assert!(
+        rises(&o, out("out_clock")).len() >= 4,
+        "unplugged: TEMPO again"
+    );
+}

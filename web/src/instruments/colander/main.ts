@@ -84,8 +84,6 @@ const runtime: AudioRuntime<Settings> = new AudioRuntime<Settings>({
     // MIDI start/stop and the PLAY jack move the transport: show it on the PLAY switch.
     const playing = v[INDICATOR.playing] === 1;
     if (panel.get("play") !== playing) panel.set("play", playing);
-    // The MIDI IN socket's light shows MIDI data (C4.2).
-    bay.light("in_midi", v[INDICATOR.midi] === 1);
   },
 });
 const router = new NoteRouter();
@@ -93,6 +91,13 @@ const keyboard = new ComputerKeyboard(router);
 keyboard.setMap(loadKeyMap());
 keyboard.attach();
 const midi = new MidiInput(router);
+// The MIDI IN socket's light shows MIDI data on any channel, for a moment (C4.2a, D-125).
+let midiLightOff = 0;
+midi.onActivity = () => {
+  bay.light("in_midi", true);
+  window.clearTimeout(midiLightOff);
+  midiLightOff = window.setTimeout(() => bay.light("in_midi", false), 60);
+};
 
 runtime.settings = loadSettings<Settings>();
 midi.channel = runtime.settings.midiChannel;

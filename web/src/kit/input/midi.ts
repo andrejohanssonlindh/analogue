@@ -61,6 +61,8 @@ export class MidiInput {
   /** When set, every message goes here instead of to the router (a page that routes
    * by channel to several instruments, R3; it calls handleMidi per destination). */
   onMessage?: (data: Uint8Array) => void;
+  /** Every incoming message, any channel, before it is routed (an activity light). */
+  onActivity?: () => void;
   /** Every input went away (release held notes where onMessage sent them). */
   onUnplug?: () => void;
 
@@ -78,6 +80,7 @@ export class MidiInput {
       for (const input of this.access!.inputs.values()) {
         input.onmidimessage = (e: MIDIMessageEvent) => {
           if (!e.data) return;
+          this.onActivity?.();
           if (this.onMessage) this.onMessage(e.data);
           else if (this.router) handleMidi(this.router, e.data, this.channel);
         };
