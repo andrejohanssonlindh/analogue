@@ -107,6 +107,7 @@ and golden-file regenerations need an entry here first.
 - D-099 Skillet pattern memory from the panel; knob second functions in the browser (S3.8, 2026-12-13)
 - D-100 Skillet MIDI in: CC 65, host notes, ignored programs, ASSIGN values, LED (S3.9, 2026-12-13)
 - D-101 Skillet setup settings: encoding, channel default, PPQN lists (S3.10, 2026-12-13)
+- D-102 Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13)
 
 ---
 
@@ -2299,3 +2300,8 @@ Choice and reason: CC 65 switches the glide off for everything the glide circuit
 Options considered: PPQN as an index 0..15 or as the pulse count with a list check; MIDI channel default omni (as Kettle) or 1.
 Evidence: crates/skillet/tests/settings.rs (names, SPEC §2.5 defaults, round trip of every value, the 16 PPQN values), crates/render/tests/cli.rs skillet_setup_settings_are_strict, web/tests/skillet-settings.spec.ts.
 Choice and reason: 13 settings in the setup pages' order after the earlier eight; PPQN as the pulse count (readable in patches and on the command line) with a kit `setting_ok` hook so render refuses 20 or 15; channel 1 as the manual says, with 0 kept for omni; ASSIGN 0..15 in the page-1 order, so 1 (sequencer clock) is the default.
+
+## D-102 Skillet VCO and LFO square edge ringing above ±5 V at the jacks (S4.1, 2026-12-13)
+Options considered: a linear-phase or no band-limiter on the jack outputs; clipping the jacks at ±5 V; keeping the shared core's minimum-phase BLEP.
+Evidence: crates/skillet/tests/patchbay.rs outputs_carry_their_stated_ranges. The 1–99 % levels are ±5 V within 0.25 V. The peaks are a 7.0–7.2 V saw/pulse undershoot after each reset at notes 36–96, and 6.1 V on the LFO square.
+Choice and reason: keep it. The ringing is the band-limiting of D-015: brief, and its energy sits at the top of the band. A clip would put the aliasing back, and a jack fed into another module's CV input sees the same level a filtered analog edge would give. SPEC §3's "±5 V" is the nominal level.

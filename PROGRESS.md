@@ -306,3 +306,5 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S3.8 done: pattern/bank select, save (1 s hold; arrows/SHIFT+step/BANK+step; confirm/cancel; running sequencer kept), save modes manual/auto/write protect, restore/initialize; kit knob `alt` second functions: SHIFT held turns TEMPO into Swing and back in Playwright (D-099)
 2026-12-13 S3.9 done: MIDI in per message (notes −5..+5 V, transpose, record/edit with velocity accent 96, PC 1–64 patterns and 71–86 ASSIGN, CC 5/64/65, pressure/CC 1/2/4/7/bend kept, LED 30 ms); Playwright part moved to S5.1 (D-100)
 2026-12-13 S3.10 done: 13 setup settings with SPEC §2.5 defaults, every value round-trips, PPQN limited to 1–14/24/48 (render refuses 20), web settings form round trip (D-101)
+2026-12-13 S3.11 PASS: verifier at 0b240fc, no blocking findings; 4 non-blocking → S3.12, 1 → S4.2
+2026-12-13 S4.1 done: bay through the engine, 10 tests: the four normals made and broken, every CV input's span (VCF 632 Hz centre, 1 V/oct, LFO 0.18–190 Hz), GATE thresholds, output levels ±5 V nominal (BLEP ringing to ~7 V, D-102)
