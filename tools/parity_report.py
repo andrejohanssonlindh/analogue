@@ -224,6 +224,24 @@ WHISK_CASES = [
          + [round(-4.0 + 0.55 * i, 3) for i in range(16)] + [1, 2, 0, 1, 1, 7, 2, 0, 3],
          "buffer": [1] + [0, 1, 0, 0, 1, 0, 0, 1] * 2 + [round(3.0 - 0.4 * i, 3) for i in range(16)]
          + [0, 0, 0, 0, 0, -1]}}),
+    # W4.2: the manual's bay tips together: MOD VCO and EG2 write the bits, SEQ1 TRIG bends
+    # the pitch, U MIX (ring plus MOD VCO) feeds the folder, EG1 opens the VCF VCA.
+    ("bay-tips-48k", {**WHISK_BUSY, "tempo": 8.0, "umix1_level": 7.0, "seq1_cv_range": 7.0,
+                      "vco_seq1_amt": 8.0, "eg_trig_mix": 3.0, "blend": 4.0},
+     {"duration_s": 1.5, "events": [{"t": 0.0, "type": "set", "id": "run", "value": 1.0},
+                                    {"t": 0.02, "type": "set", "id": "trigger", "value": 1.0},
+                                    {"t": 0.03, "type": "set", "id": "trigger", "value": 0.0}]},
+     {"rate": 48000, "seed": 46, "settle": 0.1, "cables": {
+         "in_bit_flip1": "out_mvco", "in_bit_flip2": "out_eg2", "in_vco_1voct": "out_seq1_trig",
+         "in_vcw": "out_umix", "in_umix2": "out_mvco", "in_vcf_vca": "out_eg1"}}),
+    # W4.2: feedback and audio-rate cables: the VCA into FOLD, NOISE into SYNC, SEQ2 CV into
+    # CUTOFF, EG2 into BLEND, the MIXER into U MIX 1 and back into VCF IN.
+    ("bay-feedback-96k", {**WHISK_BUSY, "tempo": 7.0, "corrupt_2": 8.0, "seq2_cv_range": 8.0,
+                          "umix1_level": 6.0, "eg_trig_mix": 6.0},
+     {"duration_s": 1.5, "events": [{"t": 0.0, "type": "set", "id": "run", "value": 1.0}]},
+     {"rate": 96000, "seed": 47, "settle": 0.1, "cables": {
+         "in_fold": "out_vca", "in_mvco_sync": "out_noise", "in_cutoff": "out_seq2_cv",
+         "in_blend": "out_eg2", "in_umix1": "out_mixer", "in_vcf": "out_umix"}}),
 ]
 
 

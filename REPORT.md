@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 134 design decisions recorded with alternatives and evidence (section 4).
+- 135 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -230,6 +230,7 @@ measured evidence and the reason for the choice.
 | D-132 | Whisk BUFFER: empty until the first save, recall keeps the play heads, a clear empties the sequence and keeps the buffer (W3.6, 2026-12-13) |
 | D-133 | Whisk MIDI: START also makes MIDI the master clock, any message keeps it 5 s, TEMPO waits meanwhile; notes transpose always and trigger while stopped (W3.7, 2026-12-13) |
 | D-134 | Whisk programs: sequencer and buffer data blocks relative to the power-on state; loading puts the heads on bit 1; bit lights in the kit's bits code (W3.8, 2026-12-13) |
+| D-135 | Whisk patch bay: audio jacks at the voice's oversampled rate, U MIX bent at 5 V, the output ranges the fuzz measures (W4.1, 2026-12-13) |
 
 ## 5. Open items
 
@@ -246,8 +247,7 @@ measured evidence and the reason for the choice.
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
-- W4.1 crates/whisk/src/jacks.rs: 20 in × 12 out on kit::patchbay with every normal of SPEC §3 (VCW IN / VCF IN following ORDER, EG1 → FOLD/CUTOFF through EG1/CV AMT, EG2 → both VCA CVs, ring → U MIX 1, internal clock → CLOCK 1 → CLOCK 2, TRIGGER line → EG2 TRIG), jack scaling and thresholds per W1.2 (open)
-- W4.2 Patches from the manual's tips: MOD VCO → BIT FLIP 1, EG2 → BIT FLIP 1, SEQ1 TRIG → VCO 1V/OCT, an external CV into a VCA CV, U MIX as a submix into VCW IN [WM pp.24, 50–51] (open)
+- W4.1a (model) The VCA jack's level through the VCF path against its stated −5..+5 V (10 Vpp) [WM p.40]: random patches reach ±17.9 V there at high RESONANCE (Q 12, tanh on the integrator inputs at 5 V, D-116 row 14; W2.4 measured the resonant peak above 5 V; D-127, D-135). Decide whether the filter's output or the VCF path is bounded (e.g. the VCW stage's 4.8 → 5 V bend before the VCF VCA, or a lower integrator limit), by its effect on the filter's measured response (W2.4's tests stay green) and on the resonance's sound; update row 14 or a new row and the fuzz bound in tests/jacks.rs (open)
 - W4.3 Phase W4 verifier sign-off, feature mode (open)
 - W5.1 /whisk/ page and rack slot on the live engine: panel from controls.json, bay with the data MIDI jack, bit lights on kit/ui/leds.ts, transport buttons, lander entry, the rack's Whisk slot plays (open)
 - W5.2 Sequencer strip and settings: QTZ mode selector, write-head offset/reset, chain offset/snap, length and rotate reset, Save/Recall/Clear buffer, keyboard combos; settings for MIDI channel, MIDI clock division, CV polarity, RESET IN mode and seed (open)

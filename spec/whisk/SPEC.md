@@ -256,3 +256,4 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 40 | BUFFER before the first save; play heads on recall | empty (a recall does nothing); a recall keeps the play heads | D-132 |
 | 41 | What BUFFER + RESET clears | the playing sequence (bits, offsets, mode); the buffer's memory stays | D-132 |
 | 42 | MIDI START before the first tick; transpose while stopped | START makes MIDI the master at once, the first tick the downbeat; a note's transpose is kept whether running or not | D-133 |
+| 43 | U MIX 1+2 output saturation | soft limit as the mixer's sum: identity to 4.8 V, bent towards 5 V | D-135 |

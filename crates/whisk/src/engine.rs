@@ -86,6 +86,12 @@ pub const FOLD_A_V: f32 = 12.0;
 /// the folded path stays inside the VCA jack's ±5 V [WM p.40] (D-127).
 pub const VCW_KNEE_V: f32 = 4.8;
 pub const VCW_LIMIT_V: f32 = 5.0;
+/// BLEND jack: ±5 V moves the crossfade its full travel each way (row 17).
+pub const BLEND_PER_V: f32 = 0.2;
+/// U MIX 1+2 output: identity to `UMIX_KNEE_V`, then bent toward `UMIX_LIMIT_V`, as the
+/// mixer's sum (D-135).
+pub const UMIX_KNEE_V: f32 = 4.8;
+pub const UMIX_LIMIT_V: f32 = 5.0;
 /// Noise level, volts RMS (D-116 row 8).
 pub const NOISE_RMS_V: f32 = 2.5;
 /// The model's pitch ceiling for both oscillators, Hz: an implementation bound (D-126),
@@ -157,7 +163,8 @@ const VCO_SEQ: usize = 18;
 const MOD_SEQ: usize = 19;
 const FOLD_SEQ: usize = 20;
 const CUTOFF_SEQ: usize = 21;
-const N_SMOOTH: usize = 22;
+const UMIX_LVL: usize = 22;
+const N_SMOOTH: usize = 23;
 
 fn targets(p: &Patch) -> [f32; N_SMOOTH] {
     let mut t = [0.0f32; N_SMOOTH];
@@ -185,6 +192,7 @@ fn targets(p: &Patch) -> [f32; N_SMOOTH] {
     t[MOD_SEQ] = map::SEQ_AMT.at(p.mod_vco_seq2_amt);
     t[FOLD_SEQ] = map::SEQ_AMT.at(p.fold_seq1_amt);
     t[CUTOFF_SEQ] = map::SEQ_AMT.at(p.cutoff_seq2_amt);
+    t[UMIX_LVL] = map::FRACTION.at(p.umix1_level);
     t
 }
 
@@ -256,6 +264,8 @@ pub struct Engine {
     clock_in: [ClockIn; 2],
     trigger_in: Gate,
     eg2_in: Gate,
+    /// M VCO SYNC: the MOD VCO is held while high (row 3, threshold 2.5 V).
+    sync_in: Gate,
     clock_out: Pulse,
     seq_trig: [Pulse; 2],
     /// Each sequencer's held (stored) voltage, and its SEQ CV after CV RANGE and QTZ.
@@ -339,6 +349,7 @@ impl Engine {
             clock_in: [ClockIn::default(); 2],
             trigger_in: Gate::default(),
             eg2_in: Gate::default(),
+            sync_in: Gate::default(),
             clock_out: Pulse::default(),
             seq_trig: [Pulse::default(); 2],
             held: [0.0; 2],
@@ -519,6 +530,12 @@ impl Engine {
     #[inline]
     fn read(&self, inp: usize) -> f32 {
         self.bay.read(inp, &self.outs, 0.0)
+    }
+
+    /// An input with its normal: the normal while unpatched (W4.1).
+    #[inline]
+    fn input(&self, inp: usize, normal: f32) -> f32 {
+        self.bay.read(inp, &self.outs, normal)
     }
 
     /// One of the panel's actions.
@@ -756,14 +773,30 @@ impl Engine {
         let eg2 = self.eg[1].process() * EG_PEAK_V;
         self.eg_v = (eg1, eg2);
         let [cv1, cv2] = self.seq_cv;
+        // The jacks (W4.1): inputs read last sample's outputs (kit::patchbay).
+        let vco_cv = self.read(jacks::IN_VCO_1VOCT);
+        let mvco_cv = self.read(jacks::IN_MVCO_1VOCT);
+        let sync_v = self.read(jacks::IN_MVCO_SYNC);
+        self.sync_in.edge(sync_v);
+        let fold_cv = self.input(jacks::IN_FOLD, eg1);
+        let cutoff_cv = self.input(jacks::IN_CUTOFF, eg1);
+        let vcw_cv = self.input(jacks::IN_VCW_VCA, eg2);
+        let vcf_cv = self.input(jacks::IN_VCF_VCA, eg2);
+        let blend = t[BLEND] + self.read(jacks::IN_BLEND) * BLEND_PER_V;
+        let vcw_in = self.patched_audio(jacks::IN_VCW);
+        let vcf_in = self.patched_audio(jacks::IN_VCF);
+        let umix1 = self.patched_audio(jacks::IN_UMIX[0]);
+        let umix2 = self.read(jacks::IN_UMIX[1]);
+
         let ceiling = self.ceiling;
-        let pitch =
-            |log2: f32, amt: f32, seq: f32| libm::exp2f(log2 + amt * eg1 + seq).min(ceiling);
-        let tri = self
-            .modvco
-            .step(pitch(t[MOD_LOG2], t[MOD_EG1], t[MOD_SEQ] * cv2), false);
+        // log2 Hz plus EG1 through its amount, the SEQ AMT sum and the 1V/OCT jack.
+        let pitch = |log2: f32, amt: f32, cv: f32| libm::exp2f(log2 + amt * eg1 + cv).min(ceiling);
+        let tri = self.modvco.step(
+            pitch(t[MOD_LOG2], t[MOD_EG1], t[MOD_SEQ] * cv2 + mvco_cv),
+            self.sync_in.is_high(),
+        );
         let sine = self.vco.step(
-            pitch(t[VCO_LOG2], t[VCO_EG1], t[VCO_SEQ] * cv1),
+            pitch(t[VCO_LOG2], t[VCO_EG1], t[VCO_SEQ] * cv1 + vco_cv),
             t[FM],
             tri / PEAK_V,
         );
@@ -773,31 +806,58 @@ impl Engine {
             [sine, ring, tri, noise],
             [t[GAIN], t[GAIN + 1], t[GAIN + 2], t[GAIN + 3]],
         );
-        let fold = t[FOLD_KNOB] + t[FOLD_EG1] * eg1 + t[FOLD_SEQ] * cv1;
+        // FOLD and CUTOFF: EG1 is the jacks' normal, through EG1/CV AMT (rows 12, 13).
+        let fold = t[FOLD_KNOB] + t[FOLD_EG1] * fold_cv + t[FOLD_SEQ] * cv1;
         let gain = map::FOLD_GAIN.at(fold.clamp(0.0, 10.0));
         let bias = t[BIAS];
-        let fc = libm::exp2f(t[CUTOFF_LOG2] + t[CUTOFF_EG1] * eg1 + t[CUTOFF_SEQ] * cv2);
+        let fc = libm::exp2f(t[CUTOFF_LOG2] + t[CUTOFF_EG1] * cutoff_cv + t[CUTOFF_SEQ] * cv2);
         let q = libm::exp2f(t[Q_LOG2]);
         let mode = t[MODE];
         let fold = &mut self.fold;
         let mut vcw = |x: f32| soft_limit(fold.process(x, gain, bias), VCW_KNEE_V, VCW_LIMIT_V);
+        // VCW IN and VCF IN: a cable replaces the normal ORDER gives (SPEC §3).
         let (vcw, vcf) = match self.order {
             Order::VcwVcf => {
-                let w = vcw(mixer);
-                (w, self.vcf.process(w, fc, q).morph(mode))
+                let w = vcw(vcw_in.unwrap_or(mixer));
+                (w, self.vcf.process(vcf_in.unwrap_or(w), fc, q).morph(mode))
             }
-            Order::Parallel => (vcw(mixer), self.vcf.process(mixer, fc, q).morph(mode)),
+            Order::Parallel => (
+                vcw(vcw_in.unwrap_or(mixer)),
+                self.vcf.process(vcf_in.unwrap_or(mixer), fc, q).morph(mode),
+            ),
             Order::VcfVcw => {
-                let f = self.vcf.process(mixer, fc, q).morph(mode);
-                (vcw(f), f)
+                let f = self.vcf.process(vcf_in.unwrap_or(mixer), fc, q).morph(mode);
+                (vcw(vcw_in.unwrap_or(f)), f)
             }
         };
+        // Each path's VCA: EG2 is both VCA CV jacks' normal (row 16).
         let blended = crossfade(
-            vca_linear(vcw, eg2, VCA_UNITY_V),
-            vca_linear(vcf, eg2, VCA_UNITY_V),
-            t[BLEND],
+            vca_linear(vcw, vcw_cv, VCA_UNITY_V),
+            vca_linear(vcf, vcf_cv, VCA_UNITY_V),
+            blend,
         );
-        blended * t[VOLUME]
+        let vca = blended * t[VOLUME];
+        // U MIX: channel 1 (normal: the ring modulator) at U MIX 1 LVL plus channel 2 at
+        // unity (row 18), soft-limited as the mixer's sum (D-135).
+        let umix = soft_limit(
+            umix1.unwrap_or(ring) * t[UMIX_LVL] + umix2,
+            UMIX_KNEE_V,
+            UMIX_LIMIT_V,
+        );
+        self.outs[jacks::OUT_VCA] = vca;
+        self.outs[jacks::OUT_MVCO] = tri;
+        self.outs[jacks::OUT_NOISE] = noise;
+        self.outs[jacks::OUT_MIXER] = mixer;
+        self.outs[jacks::OUT_EG1] = eg1;
+        self.outs[jacks::OUT_EG2] = eg2;
+        self.outs[jacks::OUT_UMIX] = umix;
+        vca
+    }
+
+    /// An audio input's cable value, or None while unpatched (its normal is internal).
+    #[inline]
+    fn patched_audio(&self, inp: usize) -> Option<f32> {
+        self.patched(inp).then(|| self.read(inp))
     }
 
     /// Renders `out.len()` mono frames (full scale 1.0).
@@ -814,9 +874,9 @@ impl Engine {
             self.dc += (o[0] - self.dc) * self.dc_a;
             self.pre = (o[0] - self.dc) * OUT_PER_V;
             *x = soft_limit(self.pre, OUT_KNEE, 1.0);
+            // The VCA jack between frames: the decimated output (the rack and meters
+            // read it once per frame); within a frame cables hear the oversampled one.
             self.outs[jacks::OUT_VCA] = o[0];
-            self.outs[jacks::OUT_EG1] = self.eg_v.0;
-            self.outs[jacks::OUT_EG2] = self.eg_v.1;
         }
     }
 }
