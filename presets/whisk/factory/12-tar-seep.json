@@ -1,0 +1,51 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Tar Seep",
+  "params": {
+    "vco_freq": 5.0,
+    "vco_eg1_amt": 5.0,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 2.5,
+    "mod_vco_eg1_amt": 5.0,
+    "mod_vco_seq2_amt": 0.5,
+    "vco_level": 9.5,
+    "noise_level": 0.5,
+    "ring_level": 0.5,
+    "noise_tone": 0.5,
+    "mod_vco_level": 2.5,
+    "fold": 4.5,
+    "fold_eg1_amt": 5.0,
+    "fold_seq1_amt": 9.5,
+    "bias": 5.0,
+    "order": 0.0,
+    "cutoff": 1.5,
+    "cutoff_eg1_amt": 6.5,
+    "cutoff_seq2_amt": 9.5,
+    "resonance": 8.0,
+    "filter_mode": 5.5,
+    "blend": 7.5,
+    "volume": 2.27,
+    "umix1_level": 1.0,
+    "tempo": 8.0,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 9.5,
+    "corrupt_2": 0.5,
+    "seq2_cv_range": 9.5,
+    "eg_trig_mix": 0.0,
+    "eg1_decay": 4.0,
+    "eg2_decay": 6.5
+  },
+  "cables": {
+    "in_vco_1voct": "out_umix",
+    "in_mvco_1voct": "out_noise",
+    "in_blend": "out_seq2_cv",
+    "in_umix1": "out_mvco",
+    "in_bit_flip2": "out_seq1_trig"
+  },
+  "data": {
+    "sequencer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

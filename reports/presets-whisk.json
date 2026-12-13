@@ -1,0 +1,151 @@
+{
+  "sample_rate": 48000,
+  "seed": 1,
+  "median_lufs": -28.0,
+  "presets": [
+    {
+      "file": "factory/01-first-steps.json",
+      "name": "First Steps",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "e544f440db14c5ed",
+      "peak": 0.3879,
+      "rms": 0.04422,
+      "non_finite": 0,
+      "lufs": -28.0,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/02-hedge-maze.json",
+      "name": "Hedge Maze",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "cb932b985bac67a2",
+      "peak": 0.1832,
+      "rms": 0.04043,
+      "non_finite": 0,
+      "lufs": -28.43,
+      "lu_from_median": -0.43
+    },
+    {
+      "file": "factory/03-bristle-kit.json",
+      "name": "Bristle Kit",
+      "category": "percussion",
+      "demo": "pattern",
+      "sha256": "f093ce9e464d8ba4",
+      "peak": 0.4874,
+      "rms": 0.05078,
+      "non_finite": 0,
+      "lufs": -28.09,
+      "lu_from_median": -0.09
+    },
+    {
+      "file": "factory/04-satellite-chatter.json",
+      "name": "Satellite Chatter",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "4ae0a92160744c75",
+      "peak": 0.4211,
+      "rms": 0.01662,
+      "non_finite": 0,
+      "lufs": -29.02,
+      "lu_from_median": -1.02
+    },
+    {
+      "file": "factory/05-slow-coil.json",
+      "name": "Slow Coil",
+      "category": "drone",
+      "demo": "pattern-long",
+      "sha256": "a0fe2aecd1f85c5f",
+      "peak": 0.3967,
+      "rms": 0.03913,
+      "non_finite": 0,
+      "lufs": -28.0,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/06-violet-eddy.json",
+      "name": "Violet Eddy",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "f4806a1c11293c1b",
+      "peak": 0.2017,
+      "rms": 0.03897,
+      "non_finite": 0,
+      "lufs": -27.99,
+      "lu_from_median": 0.01
+    },
+    {
+      "file": "factory/07-far-field.json",
+      "name": "Far Field",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "77239dbd16dc0bb7",
+      "peak": 0.2653,
+      "rms": 0.04081,
+      "non_finite": 0,
+      "lufs": -28.01,
+      "lu_from_median": -0.01
+    },
+    {
+      "file": "factory/08-tom-kit.json",
+      "name": "Tom Kit",
+      "category": "percussion",
+      "demo": "pattern",
+      "sha256": "9b8408173750c327",
+      "peak": 0.473,
+      "rms": 0.05014,
+      "non_finite": 0,
+      "lufs": -28.01,
+      "lu_from_median": -0.01
+    },
+    {
+      "file": "factory/09-clockwork-finches.json",
+      "name": "Clockwork Finches",
+      "category": "effects",
+      "demo": "pattern",
+      "sha256": "7c12c0f1ef267dcc",
+      "peak": 0.3038,
+      "rms": 0.02242,
+      "non_finite": 0,
+      "lufs": -28.0,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/10-kick-shadow.json",
+      "name": "Kick Shadow",
+      "category": "percussion",
+      "demo": "pattern",
+      "sha256": "5b4c7e6331d44f13",
+      "peak": 0.3001,
+      "rms": 0.03572,
+      "non_finite": 0,
+      "lufs": -28.0,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/11-light-feet.json",
+      "name": "Light Feet",
+      "category": "sequence",
+      "demo": "pattern",
+      "sha256": "708aa3471205ec69",
+      "peak": 0.194,
+      "rms": 0.03928,
+      "non_finite": 0,
+      "lufs": -28.0,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/12-tar-seep.json",
+      "name": "Tar Seep",
+      "category": "sequence",
+      "demo": "pattern-long",
+      "sha256": "b6a633fac8339b35",
+      "peak": 0.1419,
+      "rms": 0.04233,
+      "non_finite": 0,
+      "lufs": -27.99,
+      "lu_from_median": 0.01
+    }
+  ]
+}

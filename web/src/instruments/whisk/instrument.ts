@@ -2,11 +2,30 @@
 // wavefolder and a state-variable filter in three ORDERs, two bit sequencers with CORRUPT
 // and a quantizer, a 32-point patch bay). Its definition for the web kit: control table
 // (generated from spec/whisk/controls.json, with the sequencer and buffer data blocks),
-// engine module and settings. Import this module first in every Whisk page.
+// engine module, settings and the factory bank. Import this module first in every Whisk page.
 
-import { useInstrument } from "../../kit/instrument";
+import { useInstrument, type FactoryEntry } from "../../kit/instrument";
 import { CONTROLS, DATA, JACKS, LAYOUT, SECTIONS } from "./controls.generated";
 import { ENGINE_SETTINGS, type Settings } from "./settings";
+
+// The factory bank (W5.3): presets/whisk/index.json and presets/whisk/factory/*.json.
+interface IndexEntry {
+  file: string;
+  name: string;
+  category: string;
+}
+const index = Object.values(
+  import.meta.glob("../../../../presets/whisk/index.json", { eager: true, import: "default" }),
+)[0] as { presets: IndexEntry[] };
+const files = import.meta.glob("../../../../presets/whisk/factory/*.json", { eager: true, import: "default" });
+
+function factory(): FactoryEntry[] {
+  return index.presets.map((e) => {
+    const data = files[`../../../../presets/whisk/${e.file}`];
+    if (!data) throw new Error(`factory preset missing: ${e.file}`);
+    return { ...e, data };
+  });
+}
 
 export const WHISK = useInstrument<Settings>({
   id: "whisk",
@@ -18,6 +37,7 @@ export const WHISK = useInstrument<Settings>({
   data: DATA,
   wasmUrl: () => `${import.meta.env.BASE_URL}wasm/whisk.wasm`,
   settings: ENGINE_SETTINGS,
+  factory,
 });
 
 /** Engine indicators (crates/whisk `INDICATORS` order). */

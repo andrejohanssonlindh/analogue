@@ -1,0 +1,49 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Clockwork Finches",
+  "params": {
+    "vco_freq": 9.0,
+    "vco_eg1_amt": 3.5,
+    "vco_seq1_amt": 2.0,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 5.0,
+    "mod_vco_eg1_amt": 6.0,
+    "mod_vco_seq2_amt": 9.5,
+    "vco_level": 5.0,
+    "noise_level": 0.5,
+    "ring_level": 2.0,
+    "noise_tone": 5.0,
+    "mod_vco_level": 0.5,
+    "fold": 6.0,
+    "fold_eg1_amt": 2.0,
+    "fold_seq1_amt": 0.5,
+    "bias": 5.0,
+    "order": 0.0,
+    "cutoff": 8.0,
+    "cutoff_eg1_amt": 3.5,
+    "cutoff_seq2_amt": 2.0,
+    "resonance": 6.0,
+    "filter_mode": 10.0,
+    "blend": 10.0,
+    "volume": 8.59,
+    "umix1_level": 8.0,
+    "tempo": 5.0,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 5.0,
+    "corrupt_2": 9.5,
+    "seq2_cv_range": 5.0,
+    "eg_trig_mix": 5.0,
+    "eg1_decay": 2.5,
+    "eg2_decay": 5.0
+  },
+  "cables": {
+    "in_vco_1voct": "out_umix",
+    "in_vcw_vca": "out_mixer",
+    "in_clock1": "out_mvco"
+  },
+  "data": {
+    "sequencer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

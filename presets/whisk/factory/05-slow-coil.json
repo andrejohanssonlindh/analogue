@@ -1,0 +1,49 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Slow Coil",
+  "params": {
+    "vco_freq": 7.5,
+    "vco_eg1_amt": 9.5,
+    "vco_seq1_amt": 3.5,
+    "fm_amt": 9.5,
+    "mod_vco_freq": 7.0,
+    "mod_vco_eg1_amt": 9.5,
+    "mod_vco_seq2_amt": 0.5,
+    "vco_level": 9.0,
+    "noise_level": 0.5,
+    "ring_level": 0.5,
+    "noise_tone": 0.5,
+    "mod_vco_level": 9.5,
+    "fold": 4.0,
+    "fold_eg1_amt": 6.5,
+    "fold_seq1_amt": 3.5,
+    "bias": 2.5,
+    "order": 0.0,
+    "cutoff": 3.0,
+    "cutoff_eg1_amt": 9.5,
+    "cutoff_seq2_amt": 9.5,
+    "resonance": 10.0,
+    "filter_mode": 5.0,
+    "blend": 5.0,
+    "volume": 6.83,
+    "umix1_level": 0.0,
+    "tempo": 0.0,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 9.5,
+    "corrupt_2": 5.0,
+    "seq2_cv_range": 5.0,
+    "eg_trig_mix": 6.0,
+    "eg1_decay": 6.5,
+    "eg2_decay": 9.5
+  },
+  "cables": {
+    "in_vco_1voct": "out_eg1",
+    "in_mvco_1voct": "out_mvco",
+    "in_vcw": "out_mixer"
+  },
+  "data": {
+    "sequencer": [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.229, 0.0, 2.4179, 2.9519, 0.0, 4.4245, 0.0, 0.0, 0.0, 2.399, 4.2232, 0.0, -4.7099, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -2.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

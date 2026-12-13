@@ -67,5 +67,6 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
       "state-variable filter in three orders, played by two 8-bit sequencers that CORRUPT " +
       "rewrites as they run, through a quantizer. Follows MIDI clock and notes; a 32-point patch bay.",
     path: "whisk/",
+    links: [{ label: "Listening page", path: "whisk/listen/" }],
   },
 ];

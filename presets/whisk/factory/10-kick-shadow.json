@@ -1,0 +1,49 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Kick Shadow",
+  "params": {
+    "vco_freq": 7.5,
+    "vco_eg1_amt": 6.0,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 6.5,
+    "mod_vco_eg1_amt": 6.0,
+    "mod_vco_seq2_amt": 9.5,
+    "vco_level": 5.0,
+    "noise_level": 0.5,
+    "ring_level": 8.0,
+    "noise_tone": 5.0,
+    "mod_vco_level": 0.5,
+    "fold": 8.0,
+    "fold_eg1_amt": 6.0,
+    "fold_seq1_amt": 0.5,
+    "bias": 8.0,
+    "order": 1.0,
+    "cutoff": 2.0,
+    "cutoff_eg1_amt": 6.0,
+    "cutoff_seq2_amt": 0.0,
+    "resonance": 8.0,
+    "filter_mode": 0.0,
+    "blend": 6.0,
+    "volume": 5.33,
+    "umix1_level": 10.0,
+    "tempo": 8.0,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 5.0,
+    "corrupt_2": 0.5,
+    "seq2_cv_range": 5.0,
+    "eg_trig_mix": 10.0,
+    "eg1_decay": 2.5,
+    "eg2_decay": 2.5
+  },
+  "cables": {
+    "in_vcf": "out_mvco",
+    "in_vcf_vca": "out_eg1",
+    "in_eg2_trig": "out_seq1_trig"
+  },
+  "data": {
+    "sequencer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.714, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

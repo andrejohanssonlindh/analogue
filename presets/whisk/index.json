@@ -1,0 +1,101 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-first-steps.json",
+      "name": "First Steps",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "A first sequence: SEQ1 plays the sine through the quantizer (Minor 7th) and the wavefolder, SEQ2 the filter path, both sides blended evenly. A little FM AMT adds vibrato; MOD VCO FREQUENCY sets its rate.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/02-hedge-maze.json",
+      "name": "Hedge Maze",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "A resonant band-pass line in Major 13th (BLEND turned from the filter side towards the middle, along the sheet's sweep): SEQ1's trigger flips SEQ2's bits as it plays, so the second sequence keeps rewriting itself. MOD VCO FREQUENCY and LVL make it more metallic.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/03-bristle-kit.json",
+      "name": "Bristle Kit",
+      "category": "percussion",
+      "demo": "pattern",
+      "notes": "Brushed percussion: bright noise and the folded triangle through a closed low-pass that EG1 opens, CORRUPT high on both rows so the pattern keeps shifting. Change the row lengths for fills; MOD VCO FREQUENCY low adds harmonics.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/04-satellite-chatter.json",
+      "name": "Satellite Chatter",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "Two voices answering each other in the Handpan tuning: the ring modulator feeds the utility mixer, EG1 flips SEQ1's bits and EG2 moves BLEND. Bring U MIX 1 LVL up for the second timbre; EG1 DECAY adds a chorus-like smear.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/05-slow-coil.json",
+      "name": "Slow Coil",
+      "category": "drone",
+      "demo": "pattern-long",
+      "notes": "A slow evolving drone: TEMPO at its slowest, long decays, deep FM and a self-resonant filter, unquantized. EG1 bends the sine's pitch and the triangle tracks itself; turn VCO FREQUENCY and the EG decays for variations.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/06-violet-eddy.json",
+      "name": "Violet Eddy",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "Hirajoshi Pentatonic swirls: the triangle and the mixer through the utility mixer into the wavefolder, SEQ2's trigger flipping SEQ1's bits. Try U MIX 1 LVL and VCW BIAS for colour. (The sheet also patches EG2 into TRIGGER; in this model that cable replaces the sequencers' triggers and nothing would start, so it is left out: task W5.3a.)",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/07-far-field.json",
+      "name": "Far Field",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "Pentatonic leads over a slow triangle that drives the fold: the mixer into the wavefolder, a low-pass opened by EG1, SEQ2's trigger flipping SEQ1. BLEND balances the two paths; MOD VCO FREQUENCY sets the fold movement.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/08-tom-kit.json",
+      "name": "Tom Kit",
+      "category": "percussion",
+      "demo": "pattern",
+      "notes": "A drum kit: the filter path rings at full resonance as a tuned tom, the clock pulses into FOLD for clicks, SEQ2 tunes the cutoff per step. BLEND mixes the drums; more CORRUPT on SEQ1 varies the pattern.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/09-clockwork-finches.json",
+      "name": "Clockwork Finches",
+      "category": "effects",
+      "demo": "pattern",
+      "notes": "Chirps: the triangle clocks the sequencers at audio-related rates, the utility mixer bends the sine's pitch and the mixer opens the wavefolder's VCA. EG1 DECAY makes the birds more or less artificial.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/10-kick-shadow.json",
+      "name": "Kick Shadow",
+      "category": "percussion",
+      "demo": "pattern",
+      "notes": "A kick under a lead: EG1 DECAY is the kick's length, EG2 DECAY the lead's. The triangle rings the filter path for the kick while the folded sine leads; SEQ1's trigger fires EG2.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/11-light-feet.json",
+      "name": "Light Feet",
+      "category": "sequence",
+      "demo": "pattern",
+      "notes": "Two light voices: the sine and an octave-up triangle, SEQ1 clocking SEQ2, EG2 moving the cutoff. The CV RANGE knobs scale each voice's sequence and BLEND favours one or the other; try other quantizer scales.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/12-tar-seep.json",
+      "name": "Tar Seep",
+      "category": "sequence",
+      "demo": "pattern-long",
+      "notes": "Slow, thick motion with the sequencers chained: the utility mixer bends the pitch, noise wobbles the triangle and SEQ2 sweeps BLEND. U MIX 1 LVL sets the depth of the ooze; BIT SHIFT 2 finds other relationships; more NOISE LVL adds instability.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    }
+  ]
+}

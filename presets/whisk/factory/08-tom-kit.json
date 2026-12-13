@@ -1,0 +1,48 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Tom Kit",
+  "params": {
+    "vco_freq": 5.0,
+    "vco_eg1_amt": 0.5,
+    "vco_seq1_amt": 0.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 7.5,
+    "mod_vco_eg1_amt": 6.5,
+    "mod_vco_seq2_amt": 0.5,
+    "vco_level": 9.5,
+    "noise_level": 0.5,
+    "ring_level": 0.5,
+    "noise_tone": 9.5,
+    "mod_vco_level": 9.5,
+    "fold": 1.0,
+    "fold_eg1_amt": 6.5,
+    "fold_seq1_amt": 0.5,
+    "bias": 0.0,
+    "order": 2.0,
+    "cutoff": 0.0,
+    "cutoff_eg1_amt": 8.0,
+    "cutoff_seq2_amt": 9.5,
+    "resonance": 10.0,
+    "filter_mode": 4.0,
+    "blend": 6.0,
+    "volume": 9.78,
+    "umix1_level": 0.0,
+    "tempo": 7.5,
+    "corrupt_1": 3.5,
+    "seq1_cv_range": 0.5,
+    "corrupt_2": 9.5,
+    "seq2_cv_range": 3.5,
+    "eg_trig_mix": 6.0,
+    "eg1_decay": 6.5,
+    "eg2_decay": 3.5
+  },
+  "cables": {
+    "in_vcw": "out_mvco",
+    "in_fold": "out_clock"
+  },
+  "data": {
+    "sequencer": [1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, -2.7329, 4.623, 0.0, -3.7367, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0482, -4.1481, 0.0, 0.0, -2.5256, 0.0, 4.9913, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

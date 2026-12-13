@@ -1,0 +1,50 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Satellite Chatter",
+  "params": {
+    "vco_freq": 7.5,
+    "vco_eg1_amt": 5.0,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 5.0,
+    "mod_vco_eg1_amt": 5.0,
+    "mod_vco_seq2_amt": 4.0,
+    "vco_level": 9.0,
+    "noise_level": 0.5,
+    "ring_level": 6.5,
+    "noise_tone": 0.5,
+    "mod_vco_level": 6.0,
+    "fold": 5.0,
+    "fold_eg1_amt": 6.5,
+    "fold_seq1_amt": 6.5,
+    "bias": 2.0,
+    "order": 0.0,
+    "cutoff": 2.0,
+    "cutoff_eg1_amt": 9.5,
+    "cutoff_seq2_amt": 9.5,
+    "resonance": 6.0,
+    "filter_mode": 5.0,
+    "blend": 1.5,
+    "volume": 10.0,
+    "umix1_level": 0.0,
+    "tempo": 4.5,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 9.5,
+    "corrupt_2": 9.5,
+    "seq2_cv_range": 5.0,
+    "eg_trig_mix": 8.0,
+    "eg1_decay": 3.5,
+    "eg2_decay": 6.5
+  },
+  "cables": {
+    "in_blend": "out_eg2",
+    "in_vcw_vca": "out_umix",
+    "in_umix1": "out_mvco",
+    "in_bit_flip1": "out_eg1"
+  },
+  "data": {
+    "sequencer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

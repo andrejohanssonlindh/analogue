@@ -1,0 +1,48 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Bristle Kit",
+  "params": {
+    "vco_freq": 5.0,
+    "vco_eg1_amt": 4.5,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 6.5,
+    "mod_vco_eg1_amt": 4.5,
+    "mod_vco_seq2_amt": 5.0,
+    "vco_level": 9.5,
+    "noise_level": 8.0,
+    "ring_level": 0.5,
+    "noise_tone": 9.5,
+    "mod_vco_level": 9.5,
+    "fold": 4.5,
+    "fold_eg1_amt": 4.0,
+    "fold_seq1_amt": 0.5,
+    "bias": 5.0,
+    "order": 1.0,
+    "cutoff": 0.0,
+    "cutoff_eg1_amt": 9.5,
+    "cutoff_seq2_amt": 6.0,
+    "resonance": 0.0,
+    "filter_mode": 0.0,
+    "blend": 5.0,
+    "volume": 10.0,
+    "umix1_level": 0.0,
+    "tempo": 7.5,
+    "corrupt_1": 9.5,
+    "seq1_cv_range": 4.0,
+    "corrupt_2": 9.5,
+    "seq2_cv_range": 8.0,
+    "eg_trig_mix": 4.0,
+    "eg1_decay": 3.5,
+    "eg2_decay": 2.0
+  },
+  "cables": {
+    "in_blend": "out_eg1",
+    "in_vcw": "out_mvco"
+  },
+  "data": {
+    "sequencer": [0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -2.6204, 0.0, 0.4423, -1.3004, 0.0, 1.0392, 1.2572, 0.0, -4.3447, 0.0, 0.0, 0.0, -4.8683, 0.0, 3.3747, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

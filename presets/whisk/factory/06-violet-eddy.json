@@ -1,0 +1,50 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Violet Eddy",
+  "params": {
+    "vco_freq": 5.0,
+    "vco_eg1_amt": 5.0,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 1.0,
+    "mod_vco_eg1_amt": 6.0,
+    "mod_vco_seq2_amt": 8.0,
+    "vco_level": 9.5,
+    "noise_level": 0.5,
+    "ring_level": 0.5,
+    "noise_tone": 0.5,
+    "mod_vco_level": 9.5,
+    "fold": 4.0,
+    "fold_eg1_amt": 5.0,
+    "fold_seq1_amt": 3.5,
+    "bias": 0.0,
+    "order": 2.0,
+    "cutoff": 1.0,
+    "cutoff_eg1_amt": 6.5,
+    "cutoff_seq2_amt": 0.5,
+    "resonance": 4.0,
+    "filter_mode": 6.0,
+    "blend": 5.0,
+    "volume": 5.73,
+    "umix1_level": 5.0,
+    "tempo": 7.0,
+    "corrupt_1": 5.0,
+    "seq1_cv_range": 3.5,
+    "corrupt_2": 6.5,
+    "seq2_cv_range": 0.5,
+    "eg_trig_mix": 5.0,
+    "eg1_decay": 6.5,
+    "eg2_decay": 6.5
+  },
+  "cables": {
+    "in_vcw": "out_umix",
+    "in_umix1": "out_mixer",
+    "in_umix2": "out_mvco",
+    "in_bit_flip1": "out_seq2_trig"
+  },
+  "data": {
+    "sequencer": [1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 2.9334, 3.2195, 0.0, -0.1497, 0.0, 0.0, 0.0, 0.0, -2.3838, 0.0, 0.0, -4.9955, 1.6282, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "sample_rate": 48000,
+  "frames": 240000,
+  "duration_s": 5.0,
+  "peak": 0.473043829202652,
+  "rms": 0.05013998119122187,
+  "dc": 7.210582722323563e-10,
+  "non_finite": 0,
+  "settings": [
+    [
+      "midi_channel",
+      0.0
+    ],
+    [
+      "cv_unipolar",
+      0.0
+    ],
+    [
+      "reset_recall",
+      0.0
+    ]
+  ],
+  "latency_s": 0.000328125
+}

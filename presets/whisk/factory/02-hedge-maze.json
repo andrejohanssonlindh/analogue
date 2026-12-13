@@ -1,0 +1,47 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Hedge Maze",
+  "params": {
+    "vco_freq": 5.0,
+    "vco_eg1_amt": 5.0,
+    "vco_seq1_amt": 9.5,
+    "fm_amt": 0.5,
+    "mod_vco_freq": 3.0,
+    "mod_vco_eg1_amt": 5.0,
+    "mod_vco_seq2_amt": 0.5,
+    "vco_level": 8.0,
+    "noise_level": 3.5,
+    "ring_level": 0.5,
+    "noise_tone": 1.5,
+    "mod_vco_level": 3.5,
+    "fold": 1.5,
+    "fold_eg1_amt": 4.5,
+    "fold_seq1_amt": 0.5,
+    "bias": 7.0,
+    "order": 0.0,
+    "cutoff": 4.0,
+    "cutoff_eg1_amt": 5.0,
+    "cutoff_seq2_amt": 9.5,
+    "resonance": 7.5,
+    "filter_mode": 9.5,
+    "blend": 6.0,
+    "volume": 10.0,
+    "umix1_level": 0.0,
+    "tempo": 6.5,
+    "corrupt_1": 3.5,
+    "seq1_cv_range": 6.5,
+    "corrupt_2": 3.5,
+    "seq2_cv_range": 6.5,
+    "eg_trig_mix": 6.5,
+    "eg1_decay": 4.0,
+    "eg2_decay": 5.0
+  },
+  "cables": {
+    "in_bit_flip2": "out_seq1_trig"
+  },
+  "data": {
+    "sequencer": [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 4.5603, 0.0, 4.4783, -4.4345, 0.0, -4.1513, 0.0, 3.355, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.3597, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "format": "whisk-patch",
+  "version": 3,
+  "name": "Far Field",
+  "params": {
+    "vco_freq": 6.5,
+    "vco_eg1_amt": 5.0,
+    "vco_seq1_amt": 0.5,
+    "fm_amt": 1.0,
+    "mod_vco_freq": 1.0,
+    "mod_vco_eg1_amt": 5.0,
+    "mod_vco_seq2_amt": 3.5,
+    "vco_level": 9.5,
+    "noise_level": 0.5,
+    "ring_level": 0.5,
+    "noise_tone": 9.5,
+    "mod_vco_level": 9.5,
+    "fold": 3.0,
+    "fold_eg1_amt": 2.0,
+    "fold_seq1_amt": 3.5,
+    "bias": 6.0,
+    "order": 0.0,
+    "cutoff": 0.0,
+    "cutoff_eg1_amt": 9.5,
+    "cutoff_seq2_amt": 6.5,
+    "resonance": 0.0,
+    "filter_mode": 4.0,
+    "blend": 5.0,
+    "volume": 6.68,
+    "umix1_level": 0.0,
+    "tempo": 7.5,
+    "corrupt_1": 3.5,
+    "seq1_cv_range": 8.5,
+    "corrupt_2": 9.5,
+    "seq2_cv_range": 8.0,
+    "eg_trig_mix": 5.5,
+    "eg1_decay": 3.5,
+    "eg2_decay": 3.5
+  },
+  "cables": {
+    "in_vcw": "out_mixer",
+    "in_fold": "out_mvco",
+    "in_bit_flip1": "out_seq2_trig"
+  },
+  "data": {
+    "sequencer": [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.7617, -3.4915, 0.0, 0.0, 1.5093, 0.0, -4.2756, 0.3588, 0.0, 0.0, 0.0, 0.0, -1.3431, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+    "buffer": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+}

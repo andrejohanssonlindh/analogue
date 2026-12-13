@@ -222,6 +222,9 @@ const helpText = (m: Parameters<typeof keyHelp>[0]) =>
   `${keyHelp(m)} Keys and MIDI notes trigger the envelopes while stopped and transpose the quantizer while running. ` +
   "Patch cables in the bay; the bit lights show each sequence and its play head.";
 help.textContent = helpText(keyboard.map);
+const listen = document.createElement("p");
+listen.className = "help";
+listen.innerHTML = `Hear every factory program on the <a href="listen/">listening page</a>.`;
 const keyMapEditor = new KeyMapEditor(keyboard.map, (m) => {
   keyboard.setMap(m);
   help.textContent = helpText(m);
@@ -237,7 +240,7 @@ module.className = "module";
 module.append(panel.root, bay.root);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
-statusbar.append(statusLine, cpu, midiStatus, headReadout, help);
+statusbar.append(statusLine, cpu, midiStatus, headReadout, help, listen);
 app.append(topbar, statusbar, settingsSheet.dialog, panel.nav, module);
 
 declare global {

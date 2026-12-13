@@ -425,6 +425,9 @@ body {
   --led-c2: #1d8f7c;
   --led-c3: #1d8f7c;
 }
+.help a {
+  color: #3ec9b0;
+}
 .bit-lights {
   display: contents;
 }
