@@ -1,6 +1,7 @@
 //! The patch bay's jacks, in spec/whisk/controls.json `jacks` order (tests/controls_map.rs
-//! checks the order). W2.6: cables are stored and saved with a patch; the jacks take
-//! effect with W4.1 (until then every input reads its normal).
+//! checks the order). W2.6: cables are stored and saved with a patch. W3.5 reads the
+//! clock and trigger inputs and writes the sequencer and clock outputs; the other jacks
+//! take effect with W4.1 (until then they read their normals or 0 V).
 
 pub const INPUTS: usize = 20;
 pub const OUTPUTS: usize = 12;
@@ -42,6 +43,23 @@ pub const OUTPUT_IDS: [&str; OUTPUTS] = [
     "out_seq2_trig",
     "out_clock",
 ];
+
+pub const IN_EG2_TRIG: usize = 12;
+/// CLOCK 1, CLOCK 2.
+pub const IN_CLOCK: [usize; 2] = [13, 15];
+/// BIT FLIP 1, BIT FLIP 2.
+pub const IN_BIT_FLIP: [usize; 2] = [14, 16];
+pub const IN_TRIGGER: usize = 18;
+pub const IN_RESET: usize = 19;
+
+pub const OUT_VCA: usize = 0;
+pub const OUT_EG1: usize = 4;
+pub const OUT_EG2: usize = 5;
+/// SEQ1 CV, SEQ2 CV.
+pub const OUT_SEQ_CV: [usize; 2] = [7, 9];
+/// SEQ1 TRIG, SEQ2 TRIG.
+pub const OUT_SEQ_TRIG: [usize; 2] = [8, 10];
+pub const OUT_CLOCK: usize = 11;
 
 /// The bay: cables and values driven from outside.
 pub type Bay = kit::patchbay::PatchBay<INPUTS, OUTPUTS>;

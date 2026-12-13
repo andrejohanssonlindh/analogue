@@ -26,7 +26,7 @@ fn realtime_paths_do_not_allocate() {
                 e.process(&mut block);
             }
             e.load_patch(&patch);
-            Instrument::set_settings(&mut e, &[3.0]);
+            Instrument::set_settings(&mut e, &[3.0, 1.0]);
             for i in 0..whisk::jacks::INPUTS {
                 Instrument::set_cable(&mut e, i, Some((i * 5) % whisk::jacks::OUTPUTS));
             }
@@ -65,8 +65,19 @@ fn the_sequencers_do_not_allocate() {
         for i in 0..1000 {
             let _ = s.clock(i % 2);
         }
+        s.set_chain(true);
+        for k in 0..2 {
+            s.press_bit_shift(k);
+            s.flip_now(k);
+            s.rotate_back(k);
+        }
+        for i in 0..1000 {
+            let _ = s.clock(i % 2);
+        }
         s.reset();
         s.set_running(false);
+        s.advance();
+        s.set_chain(false);
         s.advance();
     });
     assert_eq!(n, 0, "{n} allocations");

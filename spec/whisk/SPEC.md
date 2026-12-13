@@ -250,3 +250,6 @@ W1.1) and D-117 (sequencer, clock and MIDI, W1.2).
 | 34 | BUFFER contents and clear state | saves the voltages too; clear sets mode 1 (Unquantized), all bits off, offsets 0 | D-117 |
 | 35 | MIDI clock division table and default | 16 entries of MIDI ticks per step: 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1; default 6 (16ths) | D-117 |
 | 36 | MIDI Note On transpose reference | note 60 = no transpose; semitone shift added to the root before quantizing; SEQ CV outs carry it; ignored in mode 1 | D-117 |
+| 37 | Internal clock while stopped; RUN's first step | the TEMPO clock and CLOCK out run only with RUN; the first clock comes with RUN | D-130 |
+| 38 | Unipolar setting's scope | the SEQ CV jacks only; the SEQ AMT sums stay bipolar | D-130 |
+| 39 | TRIGGER button with a TRIGGER cable | the button is part of the jack's normal, so a cable replaces it [WM p.58] | D-130 |

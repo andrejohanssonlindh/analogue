@@ -19,7 +19,13 @@
 //!   CORRUPT stream (change, flip, the new voltage), whatever the knob, so moving it never
 //!   shifts later draws.
 //!
-//! Chaining (W3.3), the quantizer and CV RANGE (W3.4), the clocks (W3.5)
+//! - CHAIN SEQ (W3.3, D-117 row 33, D-129) joins the rows into one sequence: SEQ1's
+//!   LENGTH bits, then SEQ2's. Each sequencer keeps its own head on its own clock over
+//!   the chained steps, its own BIT FLIP and CORRUPT; the two heads start together.
+//!   BIT SHIFT 1 rotates all chained bits, BIT SHIFT 2 moves SEQ2's head, BIT SHIFT 2 +
+//!   RESET snaps it to SEQ1's. The rows' own heads wait, and resume when unchained.
+//!
+//! The quantizer and CV RANGE (W3.4), the clocks (W3.5)
 //! and the buffer (W3.6) build on this. Fixed-size state only: no allocation.
 
 use dsp::rng::Rng;
@@ -218,20 +224,41 @@ impl Row {
     /// The write at the write head: BIT FLIP (held or jack) or CORRUPT's flip, else
     /// CORRUPT's value change of an on bit; three draws whatever happens.
     fn write(&mut self) {
-        let w = self.write_head();
+        let d = self.draw();
+        self.last_write = self.apply(self.write_head(), d);
+    }
+
+    /// This sequencer's write decision: three draws, whatever the outcome.
+    fn draw(&mut self) -> Write {
         let (u_change, u_flip) = (self.corrupt_rng.next_f32(), self.corrupt_rng.next_f32());
         let v_new = self.corrupt_rng.next_bipolar() * VOLTS;
-        let on = self.bit(w);
-        self.last_write = (on, self.volts[w]);
-        if self.flip_held || self.flip_jack || u_flip < self.p_flip {
-            if on {
-                self.bits &= !(1 << w);
-            } else {
-                self.bits |= 1 << w;
-                self.volts[w] = v_new;
+        Write {
+            flip: self.flip_held || self.flip_jack || u_flip < self.p_flip,
+            change: u_change < self.p_change,
+            v_new,
+        }
+    }
+
+    /// Applies a write decision to bit `i`; returns the bit and voltage before it.
+    fn apply(&mut self, i: usize, w: Write) -> (bool, f32) {
+        let before = (self.bit(i), self.volts[i]);
+        if w.flip {
+            self.put(i, !before.0, w.v_new);
+        } else if before.0 && w.change {
+            self.volts[i] = w.v_new;
+        }
+        before
+    }
+
+    /// Sets bit `i`; turning it on stores `v`.
+    fn put(&mut self, i: usize, on: bool, v: f32) {
+        if on {
+            if !self.bit(i) {
+                self.volts[i] = v;
             }
-        } else if on && u_change < self.p_change {
-            self.volts[w] = v_new;
+            self.bits |= 1 << i;
+        } else {
+            self.bits &= !(1 << i);
         }
     }
 
@@ -267,11 +294,26 @@ impl Row {
     }
 }
 
-/// SEQ1 and SEQ2 with the shared transport.
+/// One write's decision, drawn by the sequencer whose head writes.
+#[derive(Clone, Copy, Debug)]
+struct Write {
+    flip: bool,
+    change: bool,
+    v_new: f32,
+}
+
+/// SEQ1 and SEQ2 with the shared transport and CHAIN SEQ.
 #[derive(Clone, Debug)]
 pub struct Sequencers {
     pub rows: [Row; 2],
     running: bool,
+    chained: bool,
+    /// The heads' positions over the chained steps.
+    cpos: [u8; 2],
+    cfresh: [bool; 2],
+    /// Chained right rotations, and the chained length they count over.
+    crot: u8,
+    crot_len: u8,
 }
 
 impl Sequencers {
@@ -279,6 +321,122 @@ impl Sequencers {
         Self {
             rows: [Row::new(seed, 0), Row::new(seed, 1)],
             running: false,
+            chained: false,
+            cpos: [0; 2],
+            cfresh: [true; 2],
+            crot: 0,
+            crot_len: 0,
+        }
+    }
+
+    pub fn chained(&self) -> bool {
+        self.chained
+    }
+
+    /// CHAIN SEQ: on, both heads start together at the first chained step.
+    pub fn set_chain(&mut self, on: bool) {
+        if on && !self.chained {
+            self.cpos = [0; 2];
+            self.cfresh = [true; 2];
+            self.crot = 0;
+        }
+        self.chained = on;
+    }
+
+    /// SEQ1's LENGTH plus SEQ2's (D-117 row 33).
+    pub fn chain_length(&self) -> usize {
+        self.rows[0].length() + self.rows[1].length()
+    }
+
+    /// Chained step `p` as (row, bit).
+    fn cell(&self, p: usize) -> (usize, usize) {
+        let l1 = self.rows[0].length();
+        if p < l1 { (0, p) } else { (1, p - l1) }
+    }
+
+    /// Sequencer `k`'s play head: a chained step while chained, else its row's bit.
+    pub fn play_head(&self, k: usize) -> usize {
+        let k = k.min(1);
+        if self.chained {
+            usize::from(self.cpos[k]) % self.chain_length()
+        } else {
+            self.rows[k].play_head()
+        }
+    }
+
+    /// Sequencer `k`'s write head (play head plus its write offset).
+    pub fn write_head(&self, k: usize) -> usize {
+        let k = k.min(1);
+        if self.chained {
+            (self.play_head(k) + self.rows[k].write_offset()) % self.chain_length()
+        } else {
+            self.rows[k].write_head()
+        }
+    }
+
+    /// BIT FLIP `k` pressed: flips the bit at its write head at once.
+    pub fn flip_now(&mut self, k: usize) {
+        let k = k.min(1);
+        if !self.chained {
+            return self.rows[k].flip_now();
+        }
+        let (r, i) = self.cell(self.write_head(k));
+        let v = self.rows[k].rng.next_bipolar() * VOLTS;
+        let on = !self.rows[r].bit(i);
+        self.rows[r].put(i, on, v);
+    }
+
+    /// BIT SHIFT `k`: chained, SEQ1's rotates all chained bits and SEQ2's moves SEQ2's
+    /// head one step; else the row's own rotation.
+    pub fn press_bit_shift(&mut self, k: usize) {
+        let k = k.min(1);
+        if !self.chained {
+            return self.rows[k].press_bit_shift();
+        }
+        let l = self.chain_length();
+        if k == 0 {
+            if usize::from(self.crot_len) != l {
+                self.crot = 0;
+                self.crot_len = l as u8;
+            }
+            self.rotate_chain(1);
+            self.crot = ((usize::from(self.crot) + 1) % l) as u8;
+        } else {
+            self.cpos[1] = ((usize::from(self.cpos[1]) + 1) % l) as u8;
+        }
+    }
+
+    /// BIT SHIFT `k` + RESET: chained, SEQ1's rotates the chained bits back and SEQ2's
+    /// snaps SEQ2's head to SEQ1's; else the row's rotate-back.
+    pub fn rotate_back(&mut self, k: usize) {
+        let k = k.min(1);
+        if !self.chained {
+            return self.rows[k].rotate_back();
+        }
+        let l = self.chain_length();
+        if k == 0 {
+            if usize::from(self.crot_len) == l {
+                self.rotate_chain(l - usize::from(self.crot) % l);
+            }
+            self.crot = 0;
+        } else {
+            self.cpos[1] = self.cpos[0];
+            self.cfresh[1] = self.cfresh[0];
+        }
+    }
+
+    fn rotate_chain(&mut self, k: usize) {
+        let l = self.chain_length();
+        let mut cells = [(false, 0.0f32); 2 * STEPS];
+        for (p, c) in cells.iter_mut().enumerate().take(l) {
+            let (r, i) = self.cell(p);
+            *c = (self.rows[r].bit(i), self.rows[r].volts[i]);
+        }
+        for (p, &(on, v)) in cells.iter().enumerate().take(l) {
+            let (r, i) = self.cell((p + k) % l);
+            let row = &mut self.rows[r];
+            row.bits = (row.bits & !(1 << i)) | u8::from(on) << i;
+            row.volts[i] = v;
         }
     }
 
@@ -293,7 +451,31 @@ impl Sequencers {
 
     /// One clock of sequencer `k` (0 or 1).
     pub fn clock(&mut self, k: usize) -> Out {
-        self.rows[k.min(1)].clock()
+        let k = k.min(1);
+        if !self.chained {
+            return self.rows[k].clock();
+        }
+        let l = self.chain_length();
+        let mut p = usize::from(self.cpos[k]) % l;
+        if self.cfresh[k] {
+            self.cfresh[k] = false;
+        } else {
+            p = (p + 1) % l;
+        }
+        self.cpos[k] = p as u8;
+        let (r, i) = self.cell(p);
+        let trig = self.rows[r].bit(i);
+        if trig {
+            self.rows[k].held_cv = self.rows[r].volts[i];
+        }
+        let d = self.rows[k].draw();
+        let (wr, wi) = self.cell(self.write_head(k));
+        let before = self.rows[wr].apply(wi, d);
+        self.rows[k].last_write = before;
+        Out {
+            trig,
+            cv: self.rows[k].held_cv,
+        }
     }
 
     /// RESET: both play heads to bit 1.
@@ -301,11 +483,22 @@ impl Sequencers {
         for r in &mut self.rows {
             r.reset();
         }
+        self.cpos = [0; 2];
+        self.cfresh = [true; 2];
     }
 
     /// ADVANCE: both sequencers' heads one bit ahead; disabled while running [WM p.36].
     pub fn advance(&mut self) {
-        if !self.running {
+        if self.running {
+            return;
+        }
+        if self.chained {
+            let l = self.chain_length();
+            for k in 0..2 {
+                self.cpos[k] = ((usize::from(self.cpos[k]) + 1) % l) as u8;
+                self.cfresh[k] = true;
+            }
+        } else {
             for r in &mut self.rows {
                 r.advance();
             }

@@ -1,12 +1,24 @@
 //! The Whisk engine (W2.6): the voice wired as SPEC §1 draws it, at the values of D-116,
-//! triggered from the TRIGGER button and from MIDI notes while the sequencers are
-//! stopped [WM p.47].
+//! triggered from the TRIGGER line: the TRIGGER button, MIDI notes while the sequencers
+//! are stopped [WM p.47] and the sequencers' triggers through EG TRIG MIX.
 //!
 //! The voice runs at 4x up to 50 kHz, 2x up to 100 kHz and 1x above, and is decimated by
-//! `dsp::oversample` (D-116: both oscillators at 4x at 48 kHz). The sequencers, the
-//! clock and MIDI (W3) and the patch bay's signals (W4) follow; until then the SEQ CVs
-//! are 0 V, the M VCO SYNC is low, and cables are stored (saved with a patch) while every
-//! input reads its normal.
+//! `dsp::oversample` (D-116: both oscillators at 4x at 48 kHz).
+//!
+//! Per output frame (W3.4, W3.5, D-130):
+//! - the TEMPO clock (`kit::stepseq`, only while RUN is on, its first clock with RUN)
+//!   drives CLOCK 1, CLOCK 1 drives CLOCK 2; a patched CLOCK jack replaces its normal;
+//! - each clocked sequencer (`seq::Sequencers`) plays its bit: SEQ TRIG fires on an on
+//!   bit, SEQ CV holds the last on bit's voltage through CV RANGE and the quantizer
+//!   (`qtz`); the CV jacks take the unipolar setting;
+//! - the trigger line: the button, a note, SEQ1 TRIG at 1 − EG TRIG MIX and SEQ2 TRIG at
+//!   EG TRIG MIX, limited to 1, is the TRIGGER jack's normal; it fires EG1, and EG2 while
+//!   EG2 TRIG is unpatched;
+//! - CLOCK and SEQ TRIG pulses: 5 ms at 5 V, half the clock's period when that is
+//!   shorter (D-117 row 24).
+//!
+//! The panel's sequencer buttons, MIDI (W3.5a, W3.7) and the other jacks (W4) follow;
+//! until then the M VCO SYNC is low and the other inputs read their normals.
 //!
 //! Per oversampled sample:
 //! - EG1 and EG2 (`dsp::decay_env`, zero attack, 0..`EG_PEAK_V`);
@@ -17,7 +29,8 @@
 //! - the wavefolder (VCW) at FOLD + EG1 × EG1/CV AMT and BIAS, its output bent into the
 //!   VCA jack's ±5 V (D-127), the state-variable filter
 //!   (VCF) at CUTOFF moved by EG1 × EG1/CV AMT, morphed LP → BP by FILTER MODE, in the
-//!   order the ORDER switch picks;
+//!   order the ORDER switch picks; SEQ1 and SEQ2 CVs through their SEQ AMTs into the VCO
+//!   and MOD VCO pitches and the cutoff (1 V/oct at QTZ) and the fold (1 V per unit);
 //! - a linear VCA per path from EG2, BLEND, VOLUME. The output is `OUT_PER_V` full scale
 //!   per volt at the VCA jack, AC-coupled at `OUT_COUPLING_HZ` and soft-limited above
 //!   `OUT_KNEE` (D-116 row 21).
@@ -25,6 +38,8 @@
 use crate::jacks::{self, Bay};
 use crate::map;
 use crate::params::{self, Live, Patch, SetResult};
+use crate::qtz;
+use crate::seq::Sequencers;
 use dsp::blend::{crossfade, vca_linear};
 use dsp::decay_env::{DecayEnv, DecayOptions};
 use dsp::oversample::{Factor, Oversampler};
@@ -36,6 +51,8 @@ use dsp::svf2::Svf2;
 use dsp::tilt::TiltNoise;
 use dsp::tzfm::{HoldTri, PEAK_V, TzSine};
 use dsp::wavefold::Wavefold;
+use kit::gate::{Gate, Pulse};
+use kit::stepseq::StepSeq;
 
 /// Block size of `settle` and the render tools.
 pub const BLOCK_FRAMES: usize = 128;
@@ -69,6 +86,10 @@ pub const MIX: SoftMix = SoftMix::new(4.0, 5.0, 6.0, 4.8, 5.0);
 pub const RING: RingMod = RingMod::new(5.0, 4.8, 5.0);
 /// TRIGGER button, MIDI notes and the jacks trigger at velocity 1 (D-116 row 20).
 const TRIGGER_VELOCITY: f32 = 1.0;
+/// CLOCK and TRIG outputs: `PULSE_S` at `PULSE_V`, or half the clock's period when that
+/// is shorter (D-117 row 24).
+pub const PULSE_V: f32 = 5.0;
+pub const PULSE_S: f32 = 0.005;
 
 /// ORDER: which path takes the other's output (SPEC §1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,7 +130,12 @@ const Q_LOG2: usize = 14;
 const MODE: usize = 15;
 const BLEND: usize = 16;
 const VOLUME: usize = 17;
-const N_SMOOTH: usize = 18;
+/// SEQ AMTs: VCO ← SEQ1, MOD VCO ← SEQ2, FOLD ← SEQ1, CUTOFF ← SEQ2.
+const VCO_SEQ: usize = 18;
+const MOD_SEQ: usize = 19;
+const FOLD_SEQ: usize = 20;
+const CUTOFF_SEQ: usize = 21;
+const N_SMOOTH: usize = 22;
 
 fn targets(p: &Patch) -> [f32; N_SMOOTH] {
     let mut t = [0.0f32; N_SMOOTH];
@@ -133,7 +159,45 @@ fn targets(p: &Patch) -> [f32; N_SMOOTH] {
     t[MODE] = map::FRACTION.at(p.filter_mode);
     t[BLEND] = map::FRACTION.at(p.blend);
     t[VOLUME] = map::FRACTION.at(p.volume);
+    t[VCO_SEQ] = map::SEQ_AMT.at(p.vco_seq1_amt);
+    t[MOD_SEQ] = map::SEQ_AMT.at(p.mod_vco_seq2_amt);
+    t[FOLD_SEQ] = map::SEQ_AMT.at(p.fold_seq1_amt);
+    t[CUTOFF_SEQ] = map::SEQ_AMT.at(p.cutoff_seq2_amt);
     t
+}
+
+/// A pulse output's length for a clock of `period` samples (0 = unknown), seconds.
+fn pulse_len_s(period: u32, fs: f32) -> f32 {
+    if period == 0 {
+        PULSE_S
+    } else {
+        PULSE_S.min(0.5 * period as f32 / fs)
+    }
+}
+
+/// One clock input: its gate, and the samples since and between its edges (0 until two
+/// edges have come).
+#[derive(Clone, Copy, Debug, Default)]
+struct ClockIn {
+    gate: Gate,
+    seen: bool,
+    since: u32,
+    period: u32,
+}
+
+impl ClockIn {
+    /// One sample: counts, and records the period at `edge`.
+    #[inline]
+    fn count(&mut self, edge: bool) {
+        self.since = self.since.saturating_add(1);
+        if edge {
+            if self.seen {
+                self.period = self.since;
+            }
+            self.seen = true;
+            self.since = 0;
+        }
+    }
 }
 
 pub struct Engine {
@@ -159,6 +223,21 @@ pub struct Engine {
     dc: f32,
     dc_a: f32,
     bay: Bay,
+    outs: [f32; jacks::OUTPUTS],
+    seqs: Sequencers,
+    tempo: StepSeq<1>,
+    running: bool,
+    clock_in: [ClockIn; 2],
+    trigger_in: Gate,
+    eg2_in: Gate,
+    clock_out: Pulse,
+    seq_trig: [Pulse; 2],
+    /// Each sequencer's held (stored) voltage, and its SEQ CV after CV RANGE and QTZ.
+    held: [f32; 2],
+    seq_cv: [f32; 2],
+    qtz_mode: usize,
+    transpose_v: f32,
+    unipolar: bool,
 }
 
 impl Engine {
@@ -211,6 +290,20 @@ impl Engine {
             dc: 0.0,
             dc_a: 1.0 - libm::expf(-2.0 * core::f32::consts::PI * OUT_COUPLING_HZ / sample_rate),
             bay: Bay::new(),
+            outs: [0.0; jacks::OUTPUTS],
+            seqs: Sequencers::new(seed),
+            tempo: StepSeq::new(f64::from(sample_rate)),
+            running: false,
+            clock_in: [ClockIn::default(); 2],
+            trigger_in: Gate::default(),
+            eg2_in: Gate::default(),
+            clock_out: Pulse::default(),
+            seq_trig: [Pulse::default(); 2],
+            held: [0.0; 2],
+            seq_cv: [0.0; 2],
+            qtz_mode: qtz::DEFAULT_MODE,
+            transpose_v: 0.0,
+            unipolar: false,
         };
         e.apply_patch();
         e
@@ -225,7 +318,29 @@ impl Engine {
         self.eg_v
     }
 
-    /// Everything that follows the patch: targets, ORDER, noise tilt, decay times.
+    pub fn sequencers(&self) -> &Sequencers {
+        &self.seqs
+    }
+
+    pub fn sequencers_mut(&mut self) -> &mut Sequencers {
+        &mut self.seqs
+    }
+
+    /// The quantizer's mode, 0-based (`qtz::MODES`).
+    pub fn qtz_mode(&self) -> usize {
+        self.qtz_mode
+    }
+
+    pub fn set_qtz_mode(&mut self, mode: usize) {
+        self.qtz_mode = mode.min(qtz::MODES.len() - 1);
+    }
+
+    /// Output jack `k`'s value at the last frame, volts.
+    pub fn jack_out(&self, k: usize) -> f32 {
+        self.outs.get(k).copied().unwrap_or(f32::NAN)
+    }
+
+    /// Everything that follows the patch: targets, ORDER, noise tilt, decay times, CORRUPT.
     fn apply_patch(&mut self) {
         let p = self.patch;
         self.goal = targets(&p);
@@ -234,6 +349,8 @@ impl Engine {
             .set_tilt(map::tilt_db_per_oct(map::NOISE_TILT.at(p.noise_tone)));
         self.eg[0].set_decay(map::DECAY_S.at(p.eg1_decay));
         self.eg[1].set_decay(map::DECAY_S.at(p.eg2_decay));
+        self.seqs.rows[0].set_corrupt(p.corrupt_1);
+        self.seqs.rows[1].set_corrupt(p.corrupt_2);
     }
 
     /// Sets a control by id.
@@ -270,18 +387,117 @@ impl Engine {
         }
     }
 
-    /// The TRIGGER line: a rising edge of the button, or a note (velocity 1).
+    /// An input jack read as patched (a cable or a value from outside).
     #[inline]
-    fn triggers(&mut self) {
-        let button = self.live.trigger >= 0.5;
-        let hit = (button && !self.button) || self.pending;
-        self.button = button;
-        self.pending = false;
-        if hit {
-            for e in &mut self.eg {
-                e.trigger(TRIGGER_VELOCITY);
+    fn patched(&self, inp: usize) -> bool {
+        self.bay.is_patched(inp) || self.bay.external(inp).is_some()
+    }
+
+    #[inline]
+    fn read(&self, inp: usize) -> f32 {
+        self.bay.read(inp, &self.outs, 0.0)
+    }
+
+    /// One output frame of the clocks, the sequencers, the trigger line and their jacks.
+    #[inline]
+    fn control(&mut self) {
+        let fs = self.fs;
+        // RUN: the TEMPO clock runs with it, its first clock at once (D-130).
+        let run = self.live.run;
+        let mut internal = false;
+        if run != self.running {
+            self.running = run;
+            self.seqs.set_running(run);
+            internal = self.tempo.set_running(run, true).is_some();
+        }
+        let hz = map::TEMPO_HZ.at(self.patch.tempo);
+        internal |= self.tempo.tick(f64::from(hz)).is_some();
+        let tempo_period = libm::roundf(fs / hz) as u32;
+        // CLOCK 1 ← the internal clock, CLOCK 2 ← the CLOCK 1 jack.
+        let mut clocked = [internal, internal];
+        let mut periods = [tempo_period; 2];
+        for k in 0..2 {
+            let inp = jacks::IN_CLOCK[k];
+            if self.patched(inp) {
+                let v = self.read(inp);
+                let c = &mut self.clock_in[k];
+                let edge = c.gate.edge(v) == Some(true);
+                c.count(edge);
+                clocked[k] = edge;
+                periods[k] = c.period;
+            } else if k == 1 {
+                clocked[1] = clocked[0];
+                periods[1] = periods[0];
             }
         }
+        // Outputs: pulses fired this frame are high from it on.
+        self.clock_out.tick();
+        for p in &mut self.seq_trig {
+            p.tick();
+        }
+        if internal {
+            self.clock_out = Pulse::new(pulse_len_s(tempo_period, fs), fs);
+            self.clock_out.fire();
+        }
+        let mix = map::FRACTION.at(self.patch.eg_trig_mix).clamp(0.0, 1.0);
+        let mut velocity = 0.0f32;
+        for k in 0..2 {
+            if !(clocked[k] && self.running) {
+                continue;
+            }
+            let o = self.seqs.clock(k);
+            self.held[k] = o.cv;
+            if o.trig {
+                self.seq_trig[k] = Pulse::new(pulse_len_s(periods[k], fs), fs);
+                self.seq_trig[k].fire();
+                velocity += if k == 0 { 1.0 - mix } else { mix };
+            }
+        }
+        // The trigger line: the TRIGGER jack's normal.
+        let button = self.live.trigger >= 0.5;
+        if (button && !self.button) || self.pending {
+            velocity = TRIGGER_VELOCITY;
+        }
+        self.button = button;
+        self.pending = false;
+        let mut line = velocity.min(1.0);
+        if self.patched(jacks::IN_TRIGGER) {
+            let v = self.read(jacks::IN_TRIGGER);
+            line = if self.trigger_in.edge(v) == Some(true) {
+                TRIGGER_VELOCITY
+            } else {
+                0.0
+            };
+        }
+        let eg2 = if self.patched(jacks::IN_EG2_TRIG) {
+            let v = self.read(jacks::IN_EG2_TRIG);
+            if self.eg2_in.edge(v) == Some(true) {
+                TRIGGER_VELOCITY
+            } else {
+                0.0
+            }
+        } else {
+            line
+        };
+        if line > 0.0 {
+            self.eg[0].trigger(line);
+        }
+        if eg2 > 0.0 {
+            self.eg[1].trigger(eg2);
+        }
+        // SEQ CVs.
+        let ranges = [self.patch.seq1_cv_range, self.patch.seq2_cv_range];
+        for k in 0..2 {
+            self.seq_cv[k] = qtz::seq_cv(self.held[k], ranges[k], self.qtz_mode, self.transpose_v);
+            let jack = if self.unipolar {
+                qtz::unipolar(self.seq_cv[k])
+            } else {
+                self.seq_cv[k]
+            };
+            self.outs[jacks::OUT_SEQ_CV[k]] = jack;
+            self.outs[jacks::OUT_SEQ_TRIG[k]] = pulse_v(self.seq_trig[k].is_high());
+        }
+        self.outs[jacks::OUT_CLOCK] = pulse_v(self.clock_out.is_high());
     }
 
     /// One sample of the voice at the oversampled rate, volts at the VCA jack.
@@ -294,20 +510,28 @@ impl Engine {
         let eg1 = self.eg[0].process() * EG_PEAK_V;
         let eg2 = self.eg[1].process() * EG_PEAK_V;
         self.eg_v = (eg1, eg2);
-        let pitch = |log2: f32, amt: f32| libm::exp2f(log2 + amt * eg1).min(PITCH_CEILING_HZ);
-        let tri = self.modvco.step(pitch(t[MOD_LOG2], t[MOD_EG1]), false);
-        let sine = self
-            .vco
-            .step(pitch(t[VCO_LOG2], t[VCO_EG1]), t[FM], tri / PEAK_V);
+        let [cv1, cv2] = self.seq_cv;
+        let pitch = |log2: f32, amt: f32, seq: f32| {
+            libm::exp2f(log2 + amt * eg1 + seq).min(PITCH_CEILING_HZ)
+        };
+        let tri = self
+            .modvco
+            .step(pitch(t[MOD_LOG2], t[MOD_EG1], t[MOD_SEQ] * cv2), false);
+        let sine = self.vco.step(
+            pitch(t[VCO_LOG2], t[VCO_EG1], t[VCO_SEQ] * cv1),
+            t[FM],
+            tri / PEAK_V,
+        );
         let ring = RING.process(sine, tri);
         let noise = self.noise.process();
         let mixer = MIX.mix(
             [sine, ring, tri, noise],
             [t[GAIN], t[GAIN + 1], t[GAIN + 2], t[GAIN + 3]],
         );
-        let gain = map::FOLD_GAIN.at((t[FOLD_KNOB] + t[FOLD_EG1] * eg1).clamp(0.0, 10.0));
+        let fold = t[FOLD_KNOB] + t[FOLD_EG1] * eg1 + t[FOLD_SEQ] * cv1;
+        let gain = map::FOLD_GAIN.at(fold.clamp(0.0, 10.0));
         let bias = t[BIAS];
-        let fc = libm::exp2f(t[CUTOFF_LOG2] + t[CUTOFF_EG1] * eg1);
+        let fc = libm::exp2f(t[CUTOFF_LOG2] + t[CUTOFF_EG1] * eg1 + t[CUTOFF_SEQ] * cv2);
         let q = libm::exp2f(t[Q_LOG2]);
         let mode = t[MODE];
         let fold = &mut self.fold;
@@ -337,13 +561,16 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
-            self.triggers();
+            self.control();
             for b in buf[..os].iter_mut() {
                 *b = self.voice();
             }
             self.down.downsample(&buf[..os], &mut o);
             self.dc += (o[0] - self.dc) * self.dc_a;
             *x = soft_limit((o[0] - self.dc) * OUT_PER_V, OUT_KNEE, 1.0);
+            self.outs[jacks::OUT_VCA] = o[0];
+            self.outs[jacks::OUT_EG1] = self.eg_v.0;
+            self.outs[jacks::OUT_EG2] = self.eg_v.1;
         }
     }
 }
@@ -352,9 +579,9 @@ impl kit::Instrument for Engine {
     const ID: &'static str = "whisk";
     const PATCH: &'static [kit::params::ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    /// MIDI channel (0 omni, the default [WM p.47], or 1..16). The sequencer and clock
-    /// settings follow with W3.
-    const SETTINGS: &'static [&'static str] = &["midi_channel"];
+    /// MIDI channel (0 omni, the default [WM p.47], or 1..16); CV outs unipolar (0 off,
+    /// the default, or 1) [WM p.46]. The MIDI clock and RESET IN settings follow with W3.
+    const SETTINGS: &'static [&'static str] = &["midi_channel", "cv_unipolar"];
     /// Both EGs' volts.
     const INDICATORS: &'static [&'static str] = &["eg1_v", "eg2_v"];
     const JACKS_IN: &'static [&'static str] = &jacks::INPUT_IDS;
@@ -420,21 +647,33 @@ impl kit::Instrument for Engine {
         if let Some(c) = values.first().copied().filter(|c| c.is_finite()) {
             self.midi_channel = libm::roundf(c.clamp(0.0, 16.0));
         }
+        if let Some(u) = values.get(1).copied().filter(|u| u.is_finite()) {
+            self.unipolar = u >= 0.5;
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
         match k {
             0 => self.midi_channel,
+            1 => f32::from(u8::from(self.unipolar)),
             _ => f32::NAN,
         }
     }
 
     fn setting_range(k: usize) -> Option<(f32, f32)> {
-        (k == 0).then_some((0.0, 16.0))
+        match k {
+            0 => Some((0.0, 16.0)),
+            1 => Some((0.0, 1.0)),
+            _ => None,
+        }
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k == 0).then_some(1.0)
+        (k < 2).then_some(1.0)
+    }
+
+    fn jack_out(&self, k: usize) -> f32 {
+        Engine::jack_out(self, k)
     }
 
     fn latency_s(&self) -> Option<f64> {
@@ -469,4 +708,10 @@ impl kit::Instrument for Engine {
     fn process(&mut self, out: &mut [f32]) {
         Engine::process(self, out);
     }
+}
+
+/// A pulse output's level.
+#[inline]
+fn pulse_v(high: bool) -> f32 {
+    if high { PULSE_V } else { 0.0 }
 }

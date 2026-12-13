@@ -88,6 +88,13 @@ pub fn corrupt_probabilities(k: f32) -> (f32, f32) {
     (CORRUPT_P.at(k), (0.1 * (k - 5.0)).max(0.0))
 }
 
+/// CV RANGE at knob `k` (0..10): the stored voltage's gain t^1.5, t = k/10 (D-117 row 30).
+#[inline]
+pub fn cv_range_gain(k: f32) -> f32 {
+    let t = FRACTION.at(k).clamp(0.0, 1.0);
+    t * libm::sqrtf(t)
+}
+
 /// NOISE TONE's tilt (−1..1) as dB per octave, linear over each half (D-116 row 8).
 #[inline]
 pub fn tilt_db_per_oct(t: f32) -> f32 {

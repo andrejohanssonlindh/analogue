@@ -193,6 +193,13 @@ WHISK_CASES = [
     ("trigger-order-48k", dict(WHISK_BUSY), _events_whisk(), {"rate": 48000, "seed": 41, "settle": 0.1}),
     ("trigger-order-96k", {**WHISK_BUSY, "resonance": 9.5, "fm_amt": 8.0}, _events_whisk(),
      {"rate": 96000, "seed": 42, "settle": 0.1, "settings": {"midi_channel": 0.0}}),
+    # W3: the sequencers run on TEMPO; CORRUPT turns bits on, the SEQ CVs move pitch, fold
+    # and cutoff and EG TRIG MIX fires the envelopes.
+    ("seq-corrupt-48k", {**WHISK_BUSY, "tempo": 9.0, "corrupt_1": 9.0, "corrupt_2": 8.0,
+                         "seq1_cv_range": 8.0, "seq2_cv_range": 6.0, "vco_seq1_amt": 10.0,
+                         "cutoff_seq2_amt": 6.0, "fold_seq1_amt": 4.0, "eg_trig_mix": 5.0},
+     {"duration_s": 1.5, "events": [{"t": 0.0, "type": "set", "id": "run", "value": 1.0}]},
+     {"rate": 48000, "seed": 43, "settle": 0.1, "settings": {"cv_unipolar": 1.0}}),
 ]
 
 
