@@ -30,7 +30,7 @@
 //! The pattern's playhead picks the step when its time comes; the engine gets what to
 //! do as [`Action`]s with the oversampled sample to do it at.
 
-use crate::pattern::{Pattern, Playhead, STEPS, TIE, division_quarters};
+use crate::pattern::{Order, Pattern, Playhead, STEPS, TIE, division_quarters};
 use kit::midiclock::{ClockEvent, MidiClock};
 use kit::stepseq::{Event, Host, Shape, StepSeq};
 
@@ -111,12 +111,28 @@ pub fn swing(p: &Pattern) -> (f64, f64) {
     (share, interval)
 }
 
+/// Steps in one pass of a pattern of `len` steps in `order` (a delayed pattern change
+/// waits for it): the pendulum's pass goes up and back.
+pub fn pass_len(order: Order, len: usize) -> usize {
+    match order {
+        Order::Pendulum => (2 * len).saturating_sub(2).max(1),
+        _ => len.max(1),
+    }
+}
+
 /// The engine side of the clock: the playhead picks steps, events become actions.
 struct Bridge<'a> {
     pattern: &'a Pattern,
+    /// A pattern waiting for the end of this one's pass (delayed pattern change).
+    next: Option<&'a Pattern>,
     playhead: &'a mut Playhead,
     staged: &'a mut usize,
     plays: &'a mut u64,
+    pass: &'a mut usize,
+    switched: &'a mut bool,
+    hold: bool,
+    reset_held: bool,
+    live_ratchet: Option<u8>,
     out: &'a mut Actions,
     os: usize,
 }
@@ -132,9 +148,34 @@ impl Bridge<'_> {
 
 impl Host for Bridge<'_> {
     fn begin(&mut self, _clock_step: usize) -> Shape {
-        let i = self.playhead.advance(self.pattern.len());
+        if self.reset_held {
+            // RESET held: the first step repeats [SM p.57].
+            self.playhead.reset(self.pattern.len());
+            *self.pass = 0;
+        } else if !self.hold {
+            *self.pass += 1;
+            let done = *self.pass >= pass_len(self.playhead.order, self.pattern.len());
+            match self.next.filter(|_| done) {
+                Some(n) => {
+                    self.pattern = n;
+                    self.next = None;
+                    *self.switched = true;
+                    self.playhead.reset(n.len());
+                    *self.pass = 0;
+                }
+                None => {
+                    self.playhead.advance(self.pattern.len());
+                }
+            }
+        }
+        // HOLD: the current step repeats [SM p.29][SM p.57].
+        let i = self.playhead.step().min(self.pattern.len() - 1);
         *self.staged = i;
-        shape(self.pattern, i)
+        let mut sh = shape(self.pattern, i);
+        if let Some(r) = self.live_ratchet {
+            sh.ratchet = r.clamp(1, 4);
+        }
+        sh
     }
 
     fn event(&mut self, e: Event) {
@@ -235,6 +276,16 @@ pub struct Sequencer {
     address: Option<usize>,
     /// Pre-armed: the next jack pulse starts the sequencer.
     armed: bool,
+    /// The playhead's step has not played yet (power-up, RESET, a new pattern): a start
+    /// plays it; otherwise a start resumes from the next step [SM p.29].
+    fresh: bool,
+    /// HOLD and RESET held (button or jack), and the live ratchet (SHIFT + GLIDE).
+    pub hold: bool,
+    pub reset_held: bool,
+    pub live_ratchet: Option<u8>,
+    /// Steps into the current pattern's pass, and the location waiting for its end.
+    pass: usize,
+    pending: Option<usize>,
 }
 
 impl Sequencer {
@@ -258,6 +309,38 @@ impl Sequencer {
             jack: MidiClock::new(),
             address: None,
             armed: false,
+            fresh: true,
+            hold: false,
+            reset_held: false,
+            live_ratchet: None,
+            pass: 0,
+            pending: None,
+        }
+    }
+
+    /// A location waiting to take over at the end of the pattern's pass.
+    pub fn pending(&self) -> Option<usize> {
+        self.pending
+    }
+
+    /// Queues location `loc` for the end of the pass (delayed pattern change) [SM p.38].
+    pub fn queue(&mut self, loc: usize) {
+        self.pending = Some(loc);
+    }
+
+    /// A new pattern takes over now: from its first step, playing it at once when
+    /// running [SM p.38].
+    pub fn switch_now(&mut self, p: &Pattern, out: &mut Actions) {
+        self.pending = None;
+        self.playhead.reset(p.len());
+        self.pass = 0;
+        self.fresh = true;
+        if self.running() {
+            self.restart_time();
+            self.clock.set_running(false, false);
+            self.clock.set_running(true, false);
+            out.push(0, Action::Off);
+            self.play_current(p, out);
         }
     }
 
@@ -287,6 +370,7 @@ impl Sequencer {
     /// Ends the sounding step and plays the next one now, with the step time restarted.
     fn next_now(&mut self, p: &Pattern, out: &mut Actions) {
         self.playhead.advance(p.len());
+        self.pass += 1;
         self.restart_time();
         self.clock.set_running(false, false);
         self.clock.set_running(true, false);
@@ -401,12 +485,18 @@ impl Sequencer {
     /// Plays the playhead's current step now (a start), with its shape for the clock.
     fn play_current(&mut self, p: &Pattern, out: &mut Actions) {
         self.staged = self.playhead.step().min(p.len() - 1);
-        self.clock.set_shape(shape(p, self.staged));
+        let mut sh = shape(p, self.staged);
+        if let Some(r) = self.live_ratchet {
+            sh.ratchet = r.clamp(1, 4);
+        }
+        self.clock.set_shape(sh);
         self.plays += 1;
+        self.fresh = false;
         out.push(0, Action::Play { step: self.staged });
     }
 
-    /// Starts from the current step (playing it now) or stops (ending the note).
+    /// Starts (playing the step at once: the playhead's step when fresh, else the next)
+    /// or stops on the step played (ending the note) [SM p.29].
     pub fn run(&mut self, on: bool, p: &Pattern, out: &mut Actions) {
         self.armed = false;
         if on == self.running() {
@@ -424,6 +514,10 @@ impl Sequencer {
             }
             self.restart_time();
             self.clock.set_running(true, false);
+            if !self.fresh {
+                self.playhead.advance(p.len()); // resume from the next step [SM p.29]
+                self.pass += 1;
+            }
             self.play_current(p, out);
         } else {
             self.clock.set_running(false, false);
@@ -433,14 +527,18 @@ impl Sequencer {
         }
     }
 
-    /// Back to the first step of the playback order; a running sequence plays it now.
+    /// Back to the first step of the playback order; a running sequence plays it now, a
+    /// stopped one plays it on the next start [SM p.29].
     pub fn reset(&mut self, p: &Pattern, out: &mut Actions) {
         self.playhead.reset(p.len());
         self.clock.reset();
         self.restart_time();
+        self.pass = 0;
+        self.fresh = true;
         if self.running() {
             self.clock.set_running(false, false);
             self.clock.set_running(true, false);
+            out.push(0, Action::Off);
             self.play_current(p, out);
         }
     }
@@ -490,6 +588,8 @@ impl Sequencer {
             ClockEvent::Start => {
                 self.playhead.reset(p.len());
                 self.clock.reset();
+                self.pass = 0;
+                self.fresh = true;
                 if self.running() {
                     self.clock.set_running(false, false);
                     out.push(0, Action::Off);
@@ -507,8 +607,7 @@ impl Sequencer {
                 if self.follow_clock && self.source == Source::Midi {
                     self.resume_on_tick = true;
                 } else {
-                    self.playhead.advance(p.len());
-                    self.run(true, p, out);
+                    self.run(true, p, out); // resumes on the next step
                 }
             }
             ClockEvent::Stop => {
@@ -528,8 +627,7 @@ impl Sequencer {
                 }
                 if self.resume_on_tick {
                     self.resume_on_tick = false;
-                    self.playhead.advance(p.len());
-                    self.run(true, p, out);
+                    self.run(true, p, out); // resumes on the next step
                 } else if self.running() {
                     self.tick_pos += 1.0 / tps;
                 }
@@ -539,7 +637,16 @@ impl Sequencer {
 
     /// One host sample: the clock moves on and the actions due in this sample go to
     /// `out` (oversampled samples `0..os`). `tempo_bpm` is the internal clock's tempo.
-    pub fn tick(&mut self, tempo_bpm: f64, p: &Pattern, os: usize, out: &mut Actions) {
+    /// `next` is the pending location's pattern (see `queue`); true when it took over
+    /// in this sample (the engine then makes it the active pattern).
+    pub fn tick(
+        &mut self,
+        tempo_bpm: f64,
+        p: &Pattern,
+        next: Option<&Pattern>,
+        os: usize,
+        out: &mut Actions,
+    ) -> bool {
         let (share, interval) = swing(p);
         self.clock.set_swing(share, interval);
         // An analog clock that has stopped gives way to the other clocks [SM p.56].
@@ -565,15 +672,26 @@ impl Sequencer {
         };
         self.midi.elapse(1);
         self.jack.elapse(1);
+        let mut switched = false;
         let mut b = Bridge {
             pattern: p,
+            next: next.filter(|_| self.pending.is_some()),
             playhead: &mut self.playhead,
             staged: &mut self.staged,
             plays: &mut self.plays,
+            pass: &mut self.pass,
+            switched: &mut switched,
+            hold: self.hold,
+            reset_held: self.reset_held,
+            live_ratchet: self.live_ratchet,
             out,
             os: os.max(1),
         };
         self.clock.tick_with(rate, &mut b);
+        if switched {
+            self.pending = None;
+        }
+        switched
     }
 
     /// The step clock's rate (steps per second) to follow a clock of `tps` ticks a step:

@@ -55,6 +55,10 @@ pub const BEND_DEFAULT_ST: u8 = 12;
 /// The ladder's highest cutoff as a fraction of the voice rate.
 const MAX_CUTOFF_FRAC: f32 = 0.45;
 
+/// The note that does not transpose a running pattern: the low C of octave 4, −1 V
+/// (row 32).
+pub const TRANSPOSE_REF_NOTE: u8 = 48;
+
 /// MIDI note to KB volts: 1 V/oct from note 60; 121–127 play as 109–115 (SPEC §4.1).
 #[inline]
 pub fn note_volts(note: u8) -> f32 {
@@ -170,6 +174,22 @@ pub struct Engine {
     tempo_in: Gate,
     tempo_prev: f32,
     tempo_unipolar: bool,
+    /// RUN/STOP, RESET and HOLD jacks (logic levels) and the RESET and HOLD buttons
+    /// (S3.5): RESET and HOLD act while button or jack is high.
+    run_in: Gate,
+    reset_in: Gate,
+    hold_in: Gate,
+    reset_jack: bool,
+    hold_jack: bool,
+    reset_btn: bool,
+    hold_btn: bool,
+    /// Live functions while SHIFT is held (accent, mute) and the live transpose, volts.
+    live_accent: bool,
+    live_mute: bool,
+    transpose_v: f32,
+    /// Setup: delay pattern change and load saved timing (page 8, default on).
+    delay_change: bool,
+    load_timing: bool,
 }
 
 impl Engine {
@@ -230,6 +250,18 @@ impl Engine {
             tempo_in: jacks::logic(),
             tempo_prev: 0.0,
             tempo_unipolar: false,
+            run_in: jacks::logic(),
+            reset_in: jacks::logic(),
+            hold_in: jacks::logic(),
+            reset_jack: false,
+            hold_jack: false,
+            reset_btn: false,
+            hold_btn: false,
+            live_accent: false,
+            live_mute: false,
+            transpose_v: 0.0,
+            delay_change: true,
+            load_timing: true,
         };
         e.apply_patch();
         e
@@ -278,6 +310,7 @@ impl Engine {
     pub fn set(&mut self, id: &str, v: f32) -> SetResult {
         let pressed = |old: f32| old < 0.5 && v >= 0.5;
         let run_press = id == "run_stop" && pressed(self.live.run_stop);
+        let shift = self.live.shift >= 0.5;
         let tempo_moved = id == "tempo" && v != self.patch.tempo;
         let r = params::set(&mut self.patch, &mut self.live, id, v);
         if r == SetResult::Patch {
@@ -304,6 +337,37 @@ impl Engine {
                 pat.swing_interval = pat.division;
                 self.live.swing_interval = self.live.clock_division;
             }
+            // RESET/ACCENT and HOLD/REST [SM p.19]: the transport while held, or with
+            // SHIFT the live accent and mute [SM p.30].
+            "reset_accent" => {
+                let down = v >= 0.5;
+                if down && shift {
+                    self.live_accent = true;
+                } else {
+                    self.live_accent = false;
+                    self.reset_btn = down;
+                    self.transport_levels();
+                }
+            }
+            "hold_rest" => {
+                let down = v >= 0.5;
+                if down && shift {
+                    self.live_mute = true;
+                } else {
+                    self.live_mute = false;
+                    self.hold_btn = down;
+                    self.transport_levels();
+                }
+            }
+            // SHIFT released: the live functions end [SM p.30].
+            "shift" if v < 0.5 => {
+                self.live_accent = false;
+                self.live_mute = false;
+                self.seq.live_ratchet = None;
+            }
+            "live_ratchet" if shift => {
+                self.seq.live_ratchet = Some(libm::roundf(self.live.live_ratchet) as u8);
+            }
             "swing_interval" => pat.swing_interval = self.live.swing_interval as u8,
             "swing_amount" => pat.swing = self.live.swing_amount / 100.0,
             // On an external clock TEMPO is a divider over the straight note values (row
@@ -324,6 +388,84 @@ impl Engine {
         r
     }
 
+    /// RESET and HOLD from their buttons and jacks: RESET's rise returns to the first
+    /// step; while held it repeats, as HOLD repeats the current step [SM p.29][SM p.57].
+    fn transport_levels(&mut self) {
+        let reset = self.reset_btn || self.reset_jack;
+        if reset && !self.seq.reset_held {
+            self.seq.reset(&self.memory.active, &mut self.actions);
+        }
+        self.seq.reset_held = reset;
+        self.seq.hold = self.hold_btn || self.hold_jack;
+    }
+
+    /// The RUN/STOP, RESET and HOLD jacks, once per host sample while patched: RUN/STOP
+    /// runs while high and stops when low (each edge acts as the button does, the last
+    /// action wins) [SM p.57].
+    fn transport_jacks(&mut self) {
+        if self.bay.is_patched(jacks::IN_RUN_STOP) {
+            let v = self.input(jacks::IN_RUN_STOP, 0.0);
+            if let Some(on) = self.run_in.edge(v) {
+                self.seq.run(on, &self.memory.active, &mut self.actions);
+            }
+        }
+        let mut changed = false;
+        if self.bay.is_patched(jacks::IN_RESET) {
+            let v = self.input(jacks::IN_RESET, 0.0);
+            if let Some(on) = self.reset_in.edge(v) {
+                self.reset_jack = on;
+                changed = true;
+            }
+        }
+        if self.bay.is_patched(jacks::IN_HOLD) {
+            let v = self.input(jacks::IN_HOLD, 0.0);
+            if let Some(on) = self.hold_in.edge(v) {
+                self.hold_jack = on;
+                changed = true;
+            }
+        }
+        if changed {
+            self.transport_levels();
+        }
+    }
+
+    /// Selects pattern location `loc`: while running with delay pattern change on, at
+    /// the end of the current pattern's pass, otherwise now [SM p.38].
+    pub fn select_pattern(&mut self, loc: usize) {
+        if self.seq.running() && self.delay_change {
+            self.seq.queue(loc);
+        } else {
+            self.take_pattern(loc);
+            self.seq.switch_now(&self.memory.active, &mut self.actions);
+        }
+    }
+
+    /// Location `loc` becomes the active pattern; without load saved timing the division
+    /// and swing stay as they were [SM p.38][SM p.62].
+    fn take_pattern(&mut self, loc: usize) {
+        let old = self.memory.active;
+        self.memory.select(loc);
+        let p = &mut self.memory.active;
+        if !self.load_timing {
+            p.division = old.division;
+            p.swing = old.swing;
+            p.swing_interval = old.swing_interval;
+        }
+        self.live.clock_division = f32::from(p.division);
+        self.live.swing_interval = f32::from(p.swing_interval);
+        self.live.swing_amount = p.swing * 100.0;
+    }
+
+    /// Live transpose, volts (0 until a key or MIDI note transposes) [SM p.30][SM p.43].
+    pub fn transpose_v(&self) -> f32 {
+        self.transpose_v
+    }
+
+    /// Whether the voice's accent is on (a step's, or the live accent).
+    pub fn accent(&self) -> bool {
+        self.accent_on
+    }
+
     /// A MIDI real-time byte (clock, START, CONTINUE, STOP) for the sequencer.
     pub fn midi_realtime(&mut self, status: u8) {
         self.seq
@@ -335,17 +477,19 @@ impl Engine {
         match a {
             Action::Play { step } => {
                 let s = self.memory.active.steps[step.min(crate::pattern::STEPS - 1)];
-                self.seq_rest = s.rest;
-                if s.rest {
+                // Live mute: the sequencer moves on silently [SM p.30].
+                self.seq_rest = s.rest || self.live_mute;
+                if self.seq_rest {
                     self.seq_off(); // a rest ends a tie
                     return;
                 }
-                self.kb_target = s.note_v;
+                let v = s.note_v + self.transpose_v;
+                self.kb_target = v;
                 if !s.glide || !self.glide_primed {
-                    self.glide.jump(s.note_v);
+                    self.glide.jump(v);
                 }
                 self.glide_primed = true;
-                self.accent_on = s.accent;
+                self.accent_on = s.accent || self.live_accent;
                 // A tied previous step still holds the gate: legato.
                 let legato = self.seq_gate || self.key_gate || self.ext_gate;
                 self.eg.gate(true, legato);
@@ -396,6 +540,22 @@ impl Engine {
                 self.tempo_in = jacks::logic();
                 self.tempo_prev = 0.0;
                 self.seq.jack_unplugged();
+            }
+            // A logic input reads 0 V: a high level falls.
+            jacks::IN_RUN_STOP => {
+                if self.run_in.edge(0.0) == Some(false) {
+                    self.seq.run(false, &self.memory.active, &mut self.actions);
+                }
+            }
+            jacks::IN_RESET => {
+                self.reset_in = jacks::logic();
+                self.reset_jack = false;
+                self.transport_levels();
+            }
+            jacks::IN_HOLD => {
+                self.hold_in = jacks::logic();
+                self.hold_jack = false;
+                self.transport_levels();
             }
             _ => {}
         }
@@ -474,6 +634,12 @@ impl Engine {
     pub fn note_on(&mut self, note: u8, velocity: u8) {
         if velocity == 0 {
             return self.note_off(note);
+        }
+        // While the sequencer runs, a key transposes the pattern from its next step: the
+        // low C of octave 4 (note 48, −1 V) is no transposition (row 32) [SM p.30].
+        if self.seq.running() {
+            self.transpose_v = note_volts(note.min(127)) - note_volts(TRANSPOSE_REF_NOTE);
+            return;
         }
         let ev = self.notes.press(note.min(127), velocity);
         self.play(ev);
@@ -618,10 +784,17 @@ impl Engine {
         let mut o = [0.0f32; 1];
         let os = self.os;
         for x in out.iter_mut() {
+            self.transport_jacks();
             let knob = (self.patch.tempo + self.tempo_jack()).clamp(0.0, 10.0);
             let bpm = f64::from(map::TEMPO_BPM.at(knob));
-            self.seq
-                .tick(bpm, &self.memory.active, os, &mut self.actions);
+            let pending = self.seq.pending();
+            let next = pending.map(|l| self.memory.saved(l));
+            let switched = self
+                .seq
+                .tick(bpm, &self.memory.active, next, os, &mut self.actions);
+            if let (true, Some(l)) = (switched, pending) {
+                self.take_pattern(l);
+            }
             let due = self.actions;
             self.actions.clear();
             for (j, b) in buf[..os].iter_mut().enumerate() {
@@ -646,7 +819,8 @@ impl kit::Instrument for Engine {
     /// MIDI channel (0 omni); follow MIDI clock and follow MIDI start/stop (setup page 8,
     /// on/off, default on); the TEMPO jack's mode (0 CV, 1 Single Clock Advance (default),
     /// 2 Analog Clock, 3 Step Address), clock input PPQN (1–14, 24, 48; default 4) and
-    /// 0..+5 V range (default off) [SM p.56][SM p.60–62].
+    /// 0..+5 V range (default off); delay pattern change and load saved timing (page 8,
+    /// default on) [SM p.56][SM p.60–62].
     const SETTINGS: &'static [&'static str] = &[
         "midi_channel",
         "follow_midi_clock",
@@ -654,6 +828,8 @@ impl kit::Instrument for Engine {
         "tempo_jack_mode",
         "clock_in_ppqn",
         "tempo_jack_unipolar",
+        "delay_pattern_change",
+        "load_saved_timing",
     ];
     /// `gate` (0/1), `kb_v` (the KB output) and `eg_v` (the EG output).
     const INDICATORS: &'static [&'static str] = &["gate", "kb_v", "eg_v"];
@@ -771,6 +947,12 @@ impl kit::Instrument for Engine {
         if let Some(c) = ok(5) {
             self.tempo_unipolar = c >= 0.5;
         }
+        if let Some(c) = ok(6) {
+            self.delay_change = c >= 0.5;
+        }
+        if let Some(c) = ok(7) {
+            self.load_timing = c >= 0.5;
+        }
     }
 
     fn setting(&self, k: usize) -> f32 {
@@ -781,6 +963,8 @@ impl kit::Instrument for Engine {
             3 => self.seq.tempo_mode.index(),
             4 => f32::from(self.seq.ppqn),
             5 => f32::from(u8::from(self.tempo_unipolar)),
+            6 => f32::from(u8::from(self.delay_change)),
+            7 => f32::from(u8::from(self.load_timing)),
             _ => f32::NAN,
         }
     }
@@ -788,7 +972,7 @@ impl kit::Instrument for Engine {
     fn setting_range(k: usize) -> Option<(f32, f32)> {
         match k {
             0 => Some((0.0, 16.0)),
-            1 | 2 | 5 => Some((0.0, 1.0)),
+            1 | 2 | 5 | 6 | 7 => Some((0.0, 1.0)),
             3 => Some((0.0, 3.0)),
             4 => Some((1.0, 48.0)),
             _ => None,
@@ -796,7 +980,7 @@ impl kit::Instrument for Engine {
     }
 
     fn setting_step(k: usize) -> Option<f32> {
-        (k < 6).then_some(1.0)
+        (k < 8).then_some(1.0)
     }
 
     fn midi_realtime(&mut self, status: u8) {

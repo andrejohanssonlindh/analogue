@@ -215,7 +215,7 @@ Signal path: VCO and noise → MIX → VCF → VCA → VOLUME → output [SM p.1
   - SHIFT + REST mutes the output while the sequencer advances;
   - SHIFT + GLIDE sets live ratchets 1–4 on every step.
 - **Live transpose**
-  - With the sequencer running, the octave buttons and the 13 keys transpose the pattern.
+  - With the sequencer running, the octave buttons and the 13 keys transpose the pattern. When it takes effect and how long it lasts are UNVERIFIED (§5 row 39).
   - The default octave is 4 and the reference is low C [SM p.30].
   - It takes effect when a key is pressed [SM p.43].
 - **Playback order**: KB + STEP + step 1/2/3/4 selects FORWARD (default), REVERSE, PENDULUM or RANDOM [SM p.41].
@@ -433,3 +433,4 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 36 | Ranges of the jacks the manual gives none for (VCO MOD in, MULT) | VCO MOD in −5..+8 V (it carries the EG's 0..+7.5 V when normalled); MULT passes its input unchanged, shown as ±10 V | D-090 |
 | 37 | TEMPO as a divider on an external clock: which knob positions give which straight value; following MIDI clock between ticks | knob 0–10 over the 8 straight values, 2/1 at the left to 1/64 at the right (clockwise is faster, as for TEMPO); between ticks the step clock runs at the measured tick period and waits at the next tick's place; START plays step 1 on the next tick, CONTINUE the next step on the next tick | D-094 |
 | 38 | TEMPO jack details the manual leaves open | falling threshold 2.2 V (rising 3.2 V); the 0..+5 V range spans what ±5 V spans (CV: 2.5 V is the knob's own tempo); an analog clock has stopped after 0.5 s or two periods without a pulse, then the other clocks take over; the first pulse while running moves to the next step, and until the second pulse gives a period the step's gate and ratchets wait for the next pulse; a step address's first level only sets the reference, a new address plays its step (gate and ratchets at TEMPO) and waits; MIDI clock does not take over from a jack clock whose pulses still come | D-095 |
+| 39 | Transport details the manual leaves open | a key's transposition applies from the next step (the sounding step keeps its note) and stays after release until another key; RESET while stopped makes the next start play step 1; live mute silences steps as rests do (a tie ends); a delayed pattern change waits for one pass of the playback order (the pendulum's pass goes up and back; random counts the pattern's length); without delay the new pattern starts at its first step at once | D-096 |

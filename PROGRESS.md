@@ -300,3 +300,4 @@ which HUMAN tasks are waiting. -->
 2026-12-13 S3.2 done: kit::stepseq swing warp, ratchets, gate-offs and ties via tick_with/Host; manual's 66 % 1/8T example within 1 sample; ±100 % plays one parity
 2026-12-13 S3.3 done: Skillet internal and MIDI clocks; steps within 1 sample at 20/120/300 BPM and on their ticks for all 24 divisions; swing 66 % 7920/4080 samples; TEMPO divider (D-094)
 2026-12-13 S3.4 done: TEMPO jack modes; CV 20/300 BPM at both range ends, a step per SCA edge (0.25 V/ms ramp ignored), ratchet 2 at half the pulse period, ppqn 4/24, analog > MIDI > internal, step address bands, pre-arm (D-095)
+2026-12-13 S3.5 done: transport (pause/resume next step, RESET repeat, HOLD), jacks at 3.2 V with last action winning and RUN/STOP clocking, live accent/mute/ratchet 3, transpose +1 V from note 60, delayed/immediate pattern change with and without saved timing (D-096)

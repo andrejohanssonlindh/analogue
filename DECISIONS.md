@@ -101,6 +101,7 @@ and golden-file regenerations need an entry here first.
 - D-093 kit::stepseq timing: swing as a time warp, events to a host, zero-length steps not sounded (S3.2, 2026-12-13)
 - D-094 Skillet clock: TEMPO as a divider, and following MIDI clock between ticks (S3.3, 2026-12-13)
 - D-095 Skillet TEMPO jack: thresholds, range, stopped clocks and step address (S3.4, 2026-12-13)
+- D-096 Skillet transport details: transpose timing, RESET while stopped, live mute, pattern change point (S3.5, 2026-12-13)
 
 ---
 
@@ -2263,3 +2264,8 @@ Choice and reason: knob 0–10 over the 8 straight values, 2/1 to 1/64, clockwis
 Options considered: no hysteresis or 1 V of it; for 0..+5 V, the same 1 knob unit per volt (so 0 V slows the tempo) or the ±5 V span stretched over 0..5 V; an analog clock stopped after a fixed time or after a few periods; a step address played on any level or only on a change.
 Evidence: [SM p.56] gives the 3.2 V level [SM p.57], the 1 V/ms rule, the modes and their overrides, but no falling level, no 0..5 V mapping and no timeout. crates/skillet/tests/tempo_jack.rs: CV 20/300 BPM at both ends of both ranges; a step on every SCA edge and none from a 0.25 V/ms ramp; ratchet 2 at half the period; ppqn 4 and 24; analog over MIDI and MIDI after it stops; addresses in 2.5 V bands; pre-arm.
 Choice and reason: falling at 2.2 V. 0..+5 V spans what ±5 V spans, so the range option changes only the scale. A clock has stopped after 0.5 s or two periods, whichever is longer, so a 1 PPQN clock at 20 BPM is not dropped. A first level only sets the reference, because patching a constant must not override playback ("a changing voltage" [SM p.56]). SPEC §5 row 38.
+
+## D-096 Skillet transport details: transpose timing, RESET while stopped, live mute, pattern change point (S3.5, 2026-12-13)
+Options considered: transpose at once (the sounding step jumps) or from the next step; delayed pattern change at the end step or after one pass of the order.
+Evidence: [SM p.43] "the transposition will not take effect until a note is pressed"; [SM p.38] "the current pattern will finish playing". crates/skillet/tests/transport.rs: pause and resume from the next step, RESET repeats step 1 while held, HOLD repeats, jacks from 3.2 V with the last action winning, live functions, transpose +1 V from note 60, delay/now and timing on/off.
+Choice and reason: from the next step, so a key never bends a note mid-step, and kept after release (the manual describes no return). A pass of the playback order, because in reverse, pendulum and random the end step is not where the pattern finishes. SPEC §5 row 39.
