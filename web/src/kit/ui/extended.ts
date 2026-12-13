@@ -15,7 +15,13 @@ export class ExtendedToggle {
   readonly root: HTMLLabelElement;
   private readonly input: HTMLInputElement;
 
-  constructor(initial: boolean, private readonly apply: (on: boolean) => void, private readonly storage: Storage = localStorage) {
+  constructor(
+    initial: boolean,
+    private readonly apply: (on: boolean) => void,
+    private readonly storage: Storage = localStorage,
+    /** What the switch adds, for its hint (default: the arpeggiator pane). */
+    hintText = "Additions that are not on the original instrument: the Arpeggiator pane.",
+  ) {
     this.root = document.createElement("label");
     this.root.className = "settings-check";
     this.input = document.createElement("input");
@@ -24,7 +30,7 @@ export class ExtendedToggle {
     this.input.checked = initial;
     const hint = document.createElement("small");
     hint.id = "settings-hint-extended";
-    hint.textContent = "Additions that are not on the original instrument: the Arpeggiator pane.";
+    hint.textContent = hintText;
     this.input.setAttribute("aria-describedby", hint.id);
     this.root.append(this.input, " Extended features", hint);
     this.input.addEventListener("change", () => {

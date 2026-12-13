@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 123 design decisions recorded with alternatives and evidence (section 4).
+- 124 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -219,6 +219,7 @@ measured evidence and the reason for the choice.
 | D-121 | Instrument definitions per kit component, for a rack of different instruments (S5.1a, 2026-12-13) |
 | D-122 | Colander oscillator jacks soft-limited to ±5.2 V (C4.1a, 2026-12-13) |
 | D-123 | The seed setting: hex in the page's settings, applied when the engine is created (W0.6, 2026-12-13) |
+| D-124 | Skillet's step view edits the active pattern block directly (S5.3, 2026-12-13) |
 
 ## 5. Open items
 
@@ -231,13 +232,11 @@ measured evidence and the reason for the choice.
 - P14.5 User final listening session (waiting for the user)
 - K5.3 Listening session: Kettle programs and filter sweeps/self-oscillation [HUMAN] (waiting for the user)
 - S4.4a (model) HP feedback recipe [SM p.13]: VCF → EXT. AUDIO in HP with RESONANCE 0 should resonate and self-oscillate as MIX rises; the model's loop gain is ≤ 1 (D-106). Decide from listening notes or a new source whether to add an inverting VCF output path with loop gain or a different HP structure, without breaking S2's HP tests (open)
-- S5.3 (feature, extended) Step view: optional 32-step grid (note, gate, accent, rest, glide, ratchet), editable, mirroring the engine's pattern; behind the Extended setting (open)
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
 - C4.1c (feature) Verifier C4 follow-ups, tests only: a 0 V cable on CLOCK in stops the internal clock; VCO 2's PWM normal (its own SUB 1 saw), PWM, SUB and outputs asserted directly; an imported program's cables reach a running engine (Playwright with audio) (open)
 - C4.2a (feature) The MIDI IN light shows MIDI data only: flash from the page's MIDI input (every channel, as the SPEC's "an LED shows MIDI data"), not from engine note_on, which computer keys also reach; one DECISIONS line on what lights it (open)
-- C4.3 Phase C4 verifier sign-off (open)
 - C5.3 Listening session: Colander programs, sub chords in each quantize mode, filter chirp and self-oscillation [HUMAN] (waiting for the user)
 - C5.4 Colander verifier sign-off (open)
 - W0.7 Phase W0 verifier sign-off, feature mode (open)

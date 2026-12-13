@@ -108,3 +108,28 @@ test("program change 3 through MIDI selects pattern 3", async ({ page }) => {
     .poll(async () => (await page.evaluate(async () => window.skilletRuntime.synth!.getData(0)))[0])
     .toBe(marked[2 * per]);
 });
+
+// S5.3: the step view edits the engine's active pattern (the render-relevant data block)
+// and mirrors edits made in the engine.
+test("a grid edit changes the engine's pattern block; the engine's pattern shows in the grid", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("checkbox", { name: "Extended features" }).check();
+  await page.getByRole("button", { name: "Done" }).click();
+  type W = { skilletRuntime: { synth: { getData(k: number): Promise<number[]>; setData(k: number, v: number[]): Promise<void> } } };
+  const block = () => page.evaluate(() => (window as unknown as W).skilletRuntime.synth.getData(0));
+  // Step 2 (values 11..17): note G4 (+7 semitones from 0 V), accent, ratchet 3.
+  await page.getByLabel("Step 2 note", { exact: true }).selectOption("7");
+  await page.getByLabel("Step 2 accent", { exact: true }).check();
+  await page.getByLabel("Step 2 ratchet", { exact: true }).selectOption("3");
+  await expect.poll(async () => (await block()).slice(11, 18).map((x) => Math.round(x * 1000) / 1000)).toEqual([
+    Math.round((7 / 12 + 1) * 1000) / 1000, 0, 1, 0, 0, 2, 1,
+  ]);
+  // The engine's side: the end moved to step 8 and step 5 resting, written there.
+  const b = await block();
+  b[0] = 7;
+  b[4 + 4 * 7 + 3] = 1;
+  await page.evaluate((v) => (window as unknown as W).skilletRuntime.synth.setData(0, v), b);
+  await expect(page.getByLabel("Step 5 rest", { exact: true })).toBeChecked();
+  await expect(page.locator(".step-grid td.past-end")).toHaveCount(24 * 6);
+});

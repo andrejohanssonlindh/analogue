@@ -468,3 +468,74 @@ body {
   align-items: center;
   gap: 4px;
 }
+
+/* The step view (S5.3, Extended): the active pattern's 32 steps, scrolling sideways. */
+.step-view {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--panel-edge, #46425a);
+  border-radius: 6px;
+  background: #1c222a;
+  max-width: 100%;
+}
+.step-view[hidden] {
+  display: none;
+}
+.step-view h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.step-scroll {
+  overflow-x: auto;
+}
+.step-scroll:focus-visible {
+  outline: 2px solid #e88a3c;
+}
+.step-grid {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.step-grid th,
+.step-grid td {
+  padding: 2px;
+  text-align: center;
+  border-left: 1px solid #2c3540;
+}
+.step-grid th[scope="row"] {
+  text-align: left;
+  padding-right: 6px;
+  position: sticky;
+  left: 0;
+  background: #1c222a;
+}
+.step-grid select {
+  font: inherit;
+  background: #0d1014;
+  color: #e8edf2;
+  border: 1px solid #3f4a57;
+  border-radius: 3px;
+}
+.step-grid input[type="checkbox"] {
+  accent-color: #e88a3c;
+  width: 16px;
+  height: 16px;
+}
+.step-grid .current {
+  background: #3a2c1d;
+}
+.step-grid .past-end {
+  background: #12161b;
+  color: #a3adb8;
+}
+.step-grid .past-end select {
+  color: #a3adb8;
+  border-style: dashed;
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .step-grid select,
+  .step-grid input[type="checkbox"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

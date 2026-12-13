@@ -18,6 +18,8 @@ import { memoryBlocks, memoryText, MemoryStore, parseMemory } from "../../kit/pr
 import { ProgramsView } from "../../kit/ui/programs";
 import { PatchBayView } from "../../kit/ui/patchbay";
 import { KeyMapEditor } from "../../kit/ui/keymap";
+import { ExtendedToggle, loadExtended } from "../../kit/ui/extended";
+import { StepGrid } from "./stepgrid";
 import { loadSettings, SettingsSheet } from "../../kit/ui/settings";
 import { SETTINGS_FORM, type Settings } from "./settings";
 import { skilletLights } from "./lights";
@@ -81,6 +83,7 @@ const runtime = new AudioRuntime<Settings>({
     const step = v[INDICATOR.step];
     stepReadout.textContent = step >= 0 ? `Step ${step + 1}` : "Stopped";
     stepReadout.dataset.step = String(step);
+    grid.current(step);
     // The knobs' editing functions (S3.8): their legends follow the engine.
     panel.setFlag("editing", v[INDICATOR.editing] === 1);
     // A save in the engine (S5.2): keep the banks.
@@ -141,6 +144,17 @@ async function sendMemory(data: Data): Promise<void> {
   for (const { block, k } of memoryBlocks()) await s.setData(k, data[block.id]);
 }
 
+// The step view (S5.3, Extended): the active pattern as a grid; an edit goes to the
+// engine at once and marks the program changed.
+const grid = new StepGrid((block) => {
+  active = { ...active, pattern: block };
+  programs?.changed();
+  if (PATTERN_K >= 0) void runtime.synth?.setData(PATTERN_K, block);
+});
+const showGrid = () => grid.show(active.pattern ?? defaultData(SKILLET).pattern ?? []);
+showGrid();
+grid.root.hidden = !loadExtended();
+
 /** Follows edits of the active pattern, so programs see it changed and save it. */
 async function pollPattern(): Promise<void> {
   const s = runtime.synth;
@@ -150,6 +164,7 @@ async function pollPattern(): Promise<void> {
   if (!was || now.length !== was.length || now.some((x, i) => Math.abs(x - was[i]) > 1e-4)) {
     active = { ...active, pattern: now.map((x) => Math.round(x * 1e4) / 1e4) };
     programs?.changed();
+    showGrid();
   }
 }
 const panel = new Panel({
@@ -239,6 +254,7 @@ programs = new ProgramsView(
   panel,
   (params, cables, data) => {
     active = data;
+    showGrid();
     const s = runtime.synth;
     if (!s) return;
     const values = new Float32Array(s.patchCount);
@@ -248,7 +264,16 @@ programs = new ProgramsView(
     if (PATTERN_K >= 0 && data.pattern) void s.setData(PATTERN_K, data.pattern);
   },
   bay,
-  { dropdown: true, data: { get: () => active, set: (d) => (active = d) } },
+  {
+    dropdown: true,
+    data: {
+      get: () => active,
+      set: (d) => {
+        active = d;
+        showGrid();
+      },
+    },
+  },
 );
 
 start.addEventListener("click", async () => {
@@ -281,6 +306,16 @@ const keyMapEditor = new KeyMapEditor(loadKeyMap(), (m) => {
   help.textContent = helpText(m);
 });
 settingsSheet.addSection(keyMapEditor.root);
+settingsSheet.addSection(
+  new ExtendedToggle(
+    loadExtended(),
+    (on) => {
+      grid.root.hidden = !on;
+    },
+    localStorage,
+    "Additions that are not on the original instrument: the step view, a grid of the active pattern's 32 steps.",
+  ).root,
+);
 
 // Pattern memory as a file (S5.2): the 64 locations, export and import.
 const memorySection = document.createElement("section");
@@ -339,7 +374,7 @@ module.append(panel.root, bay.root);
 const statusbar = document.createElement("div");
 statusbar.className = "statusbar";
 statusbar.append(statusLine, cpu, midiStatus, midiLight, stepReadout, help);
-app.append(topbar, statusbar, settingsSheet.dialog, panel.nav, module);
+app.append(topbar, statusbar, settingsSheet.dialog, panel.nav, module, grid.root);
 
 declare global {
   interface Window {
