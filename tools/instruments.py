@@ -7,7 +7,7 @@ INSTRUMENTS; Fivefold predates the layout and keeps its original paths.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,7 +84,7 @@ FIVEFOLD = Instrument(
 INSTRUMENTS: dict[str, Instrument] = {
     i.id: i
     for i in (FIVEFOLD, layout("kettle", "Kettle"), layout("skillet", "Skillet"),
-              replace(layout("colander", "Colander"), engine=False))
+              layout("colander", "Colander"))
 }
 # The instruments that have an engine: WASM builds, renders, fuzzing, parity.
 ENGINES: dict[str, Instrument] = {k: v for k, v in INSTRUMENTS.items() if v.engine}

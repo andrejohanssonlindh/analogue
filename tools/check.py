@@ -227,7 +227,7 @@ def venv_python() -> str:
 # Run after the parallel files, one process, in this order: readers of other tests'
 # report files, then the tests that measure speed (alone, so the machine is quiet).
 LATE = ["test_p4_report.py", "test_p5_oversampling.py", "test_p9_cpu.py", "test_p10_bench_patch.py",
-        "test_k2_wasm_rtf.py", "test_s2_wasm_rtf.py"]
+        "test_k2_wasm_rtf.py", "test_s2_wasm_rtf.py", "test_c2_wasm_rtf.py"]
 PYTEST_TIMES = ROOT / "target" / "check-pytest-times.json"
 
 

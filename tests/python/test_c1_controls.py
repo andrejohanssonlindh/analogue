@@ -98,7 +98,8 @@ def test_every_spec_row_names_its_entry():
 
 def test_generated_files_are_current_and_colander_is_registered():
     inst = instruments.INSTRUMENTS["colander"]
-    assert not inst.engine and "colander" not in instruments.ENGINES and "colander" not in instruments.PREVIEWS
+    # C2.7: the engine exists; the control table stays generated.
+    assert inst.engine and "colander" in instruments.ENGINES and "colander" not in instruments.PREVIEWS
     for path, text in gen_patch.outputs(inst).items():
         assert path.read_text(encoding="utf-8") == text, path
     rs = (ROOT / "crates" / "colander" / "src" / "params.rs").read_text(encoding="utf-8")

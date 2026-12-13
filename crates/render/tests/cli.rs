@@ -682,3 +682,43 @@ fn skillet_setup_settings_are_strict() {
         assert!(e.contains(why) && e.contains(bad), "{bad}: {e}");
     }
 }
+
+/// C2.7: the CLI renders Colander: silence before a note, the held note (VOLUME raised
+/// from the init patch's 0) and its decay after the note-off; fine tune by name.
+#[test]
+fn renders_a_colander_held_note() {
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/colander/init_patch.json"
+    );
+    let ev = r#"{ "duration_s": 2.5, "events": [
+        { "t": 0.0, "type": "set", "id": "volume", "value": 10 },
+        { "t": 0.25, "type": "note_on", "note": 60, "velocity": 100 },
+        { "t": 1.25, "type": "note_off", "note": 60 } ] }"#;
+    let events = write("colander.events.json", ev);
+    let out = scratch("colander.wav");
+    let o = run(&[
+        "--instrument".as_ref(),
+        "colander".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+        "--setting".as_ref(),
+        "fine_tune=-20".as_ref(),
+    ]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let x: Vec<f32> = hound::WavReader::open(&out)
+        .unwrap()
+        .samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    let sr = 48_000usize;
+    let peak = |a: usize, b: usize| x[a..b].iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    assert!(peak(0, sr / 5) < 1e-5, "sound before the note");
+    assert!(peak(sr / 2, sr) > 0.05, "the held note");
+    assert!(peak(sr / 2, sr) < 0.9, "below the output's knee");
+    assert!(peak(23 * sr / 10, 5 * sr / 2) < 1e-3, "no release");
+}

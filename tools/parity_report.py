@@ -141,10 +141,37 @@ SKILLET_CASES = [
 ]
 
 
+def _events_colander() -> dict:
+    ev = [{"t": 0.0, "type": "note_on", "note": 48, "velocity": 100},
+          {"t": 0.25, "type": "note_on", "note": 55, "velocity": 90},
+          {"t": 0.4, "type": "set", "id": "cutoff", "value": 5.5},
+          {"t": 0.5, "type": "note_off", "note": 55},
+          {"t": 0.6, "type": "set", "id": "vco1_sub1_freq", "value": 12.0},
+          {"t": 0.8, "type": "note_off", "note": 48},
+          {"t": 0.9, "type": "set", "id": "eg", "value": 2.0},
+          {"t": 1.2, "type": "set", "id": "eg", "value": 1.0}]
+    return {"duration_s": 1.5, "events": ev}
+
+
+COLANDER_BUSY = {"vco1_wave": 1.0, "vco2_wave": 2.0, "vco1_freq": 2.0, "vco2_freq": 3.7, "vco1_level": 6.0,
+                 "vco2_level": 5.0, "vco1_sub1_level": 5.0, "vco1_sub2_level": 3.0, "vco2_sub1_level": 4.0,
+                 "vco2_sub2_level": 6.0, "vco1_sub1_freq": 13.0, "vco1_sub2_freq": 10.0, "vco2_sub1_freq": 14.0,
+                 "vco2_sub2_freq": 8.0, "cutoff": 6.5, "resonance": 6.0, "vcf_eg_amount": 7.0, "volume": 8.0,
+                 "vcf_attack": 1.0, "vcf_decay": 4.0, "vca_attack": 0.5, "vca_decay": 5.0, "quantize": 3.0}
+
+COLANDER_CASES = [
+    # Notes on both VCOs with all six sources, a sub divisor and cutoff change, Held and back.
+    ("notes-subs-48k", dict(COLANDER_BUSY), _events_colander(), {"rate": 48000, "seed": 31, "settle": 0.1}),
+    ("fine-tune-96k", {**COLANDER_BUSY, "resonance": 8.0, "quantize": 0.0}, _events_colander(),
+     {"rate": 96000, "seed": 32, "settle": 0.1, "settings": {"fine_tune": 23.0}}),
+]
+
+
 # Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands,
 # "settings": {name: value} for any engine setting (render CLI --setting name=value), and
 # "cables": {input jack: output jack} (patch format v2, D-070).
-CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES, "skillet": SKILLET_CASES}
+CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES, "skillet": SKILLET_CASES,
+         "colander": COLANDER_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
 

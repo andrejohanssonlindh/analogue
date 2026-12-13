@@ -10,6 +10,7 @@ description = "Native CLI: patch JSON + event JSON -> WAV + metrics JSON."
 engine = { path = "../engine" }
 kettle = { path = "../kettle" }
 skillet = { path = "../skillet" }
+colander = { path = "../colander" }
 kit = { path = "../kit" }
 hound = "3.5"
 serde = { version = "1", features = ["derive"] }

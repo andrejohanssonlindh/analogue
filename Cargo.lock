@@ -18,6 +18,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "colander-wasm"
+version = "0.1.0"
+dependencies = [
+ "colander",
+ "kit",
+]
+
+[[package]]
 name = "dsp"
 version = "0.1.0"
 dependencies = [
@@ -109,6 +117,7 @@ dependencies = [
 name = "render"
 version = "0.1.0"
 dependencies = [
+ "colander",
  "engine",
  "hound",
  "kettle",
