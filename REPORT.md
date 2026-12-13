@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 114 design decisions recorded with alternatives and evidence (section 4).
+- 115 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -210,6 +210,7 @@ measured evidence and the reason for the choice.
 | D-112 | Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13) |
 | D-113 | Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13) |
 | D-114 | Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13) |
+| D-115 | Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13) |
 
 ## 5. Open items
 
@@ -228,12 +229,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.6 (feature, extended, optional) Web MIDI out of KB/GATE as notes through the kit's NoteOut (the original has no MIDI out [SS]) (open)
 - S5.7 Skillet verifier sign-off (open)
-- C2.1 (model) dsp::saw_vco on dsp::blosc: saw and pulse at ±5 V, PW 1..99 % over −5..+5 V, exact 1 V/oct (open)
-- C2.2 (model) dsp::subdiv: divide-by-N (1..16) of a VCO's phase, phase-locked, band-limited saw and pulse sharing the VCO's PW, new N at the reload (open)
-- C2.3 (model) Oscillator section: WAVE modes (square / PWM-from-SUB-1 / saw on VCO and subs), PWM inputs and normal, sub divisor from knob + SUB input + sequencer step (open)
-- C2.4 (model) Pitch path: VCO FREQ law, kit::quantize with the four scales, SEQ OCT step span, MIDI transpose slot, fine tune, the 10 kHz internal ceiling, CV inputs after it, VCO 1 input normalled to VCO 2 (open)
-- C2.5 (model) Mixer and filter: six linear levels into the saturating sum, ladder LP with Colander's LadderConfig, CUTOFF law and input, VCF EG amount (open)
-- C2.6 (model) Envelopes and VCA: two AD envelopes with attack lockout, gate hold and Held; VCA from EG + VCA input; VOLUME after the VCA to both outputs (open)
 - C2.7 (model) crates/colander engine + kit::Instrument + crates/colander-wasm; register in tools/instruments.py, render CLI, fuzz and parity (open)
 - C2.8 (model) Render-level measurements: sub ratios f/N on renders for N = 1..16 on both VCOs, envelope range ends, the output peak with all six sources at full (open)
 - C2.9 Phase C2 verifier sign-off, hardware mode (open)

@@ -120,6 +120,7 @@ and golden-file regenerations need an entry here first.
 - D-112 Colander mixer, filter, envelopes, VCA, output, clock, rhythm, triggers and MIDI: provisional values (C1.1, C1.3, 2026-12-13)
 - D-113 Pattern memory outside programs: kit `memory` blocks, localStorage, a memory file (S5.2, 2026-12-13)
 - D-114 Skillet factory bank: the manual's patch sheets re-created, levelled by VOLUME (S5.4, 2026-12-13)
+- D-115 Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13)
 
 ---
 
@@ -2409,3 +2410,8 @@ Choice and reason: beside the programs. A data block flagged `memory` (kit schem
 Options considered: the sheets' knob positions exactly (four programs then sit 8–17 LU under the bank's median: their short decays click under the provisional EG law of D-083), or the sheets with the smallest changes that make them sound, each change stated in the program's notes.
 Evidence: reports/presets-skillet.json: median −29.5 LUFS, every program within ±2.4 LU, peaks 0.09–0.35; tests/python/test_s54_presets.py.
 Choice and reason: the sheets, re-read from the drawings to about a quarter of a dial unit, with decays lengthened in four, cutoff or filter envelope raised in two and one tempo taken off the minimum ("ours" in the notes), and VOLUME set per program to level the bank (`level_note`). Every program carries an 8-step pattern of our own, since the sheets show no sequence; the HP feedback sheet is kept although it cannot ring until S4.4a.
+
+## D-115 Colander EGs: a gate rising in a trigger's attack holds the peak (C2.6, 2026-12-13)
+Options considered: with the attack lockout and the gate hold both on, a gate that rises during an attack started by a trigger either (a) is ignored entirely, so the envelope decays from the peak as the trigger alone would, or (b) is ignored as an edge (no restart) while its level still counts, so the envelope holds the peak from the attack's end while the gate stays high.
+Evidence: the manual says only that an EG in its attack does not restart on a new trigger or gate and that a gate holds at maximum while it lasts [CM p.23][CS]; nothing covers the overlap. dsp::ad_env does (b) (the gate's level is stored even when its edge is locked out); tests: ad_env a_gate_rising_in_a_triggers_attack_is_no_edge_but_holds_the_peak, colander tests/env.rs.
+Choice and reason: (b), provisional (SPEC §5 row 16, UNVERIFIED). A gate that is high when the attack ends is a gate in progress, and "holds at maximum while the gate lasts" then applies; (a) would make the result depend on which of two near-simultaneous edges came first. Raised by the C0 verifier.

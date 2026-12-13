@@ -328,3 +328,9 @@ which HUMAN tasks are waiting. -->
 2026-12-13 C1.4 PASS: Colander control table checked against SPEC §1–§3 and §5; C1.4a follow-ups done
 2026-12-13 S5.2 done: pattern memory beside programs (kit memory blocks, localStorage, memory file); 3 Playwright tests; Skillet's data blocks were not registered on the page (fixed) (D-113)
 2026-12-13 S5.4 done: Skillet factory bank 12 programs, median −29.5 LUFS, all within ±2.4 LU, peaks ≤ 0.35; listening page /skillet/listen/ (D-114)
+2026-12-13 C2.1 done: dsp::saw_vco; tracking 0.01 cents C2..C9, duty 0.99 % / 99.01 % at ∓5 V, 4 kHz saw alias −107.6 dB (crates/dsp/tests/saw_vco.rs)
+2026-12-13 C2.2 done: dsp::subdiv (counts VCO resets, reloads N at its own reset); every sub reset on a VCO reset for N 1..16 over 10 s, the change lands at the boundary (4,4,7,7), /1 alias −107.6 dB saw, −116 dB pulse
+2026-12-13 C2.3 done: colander::osc (Wave, sub_div 16 − round(index + 1.6 V)); 5 tests: three waveforms per mode, PWM normal from SUB 1 saw and broken by a cable, ±5 V from centre reaches /1 and /16
+2026-12-13 C2.4 done: colander::pitch (Quantize with ET/JI tables, step spans, ceiling, CV normal) and colander::map with tests/controls_map.rs; knob ends within 1 cent; every scale exact over C4..C8
+2026-12-13 C2.5 done: colander::vcf (mix, cutoff_hz, ladder onset 0.7); slope 23.3 dB/oct; oscillation from 0.72 at 998 Hz for 1 kHz, THD ≤ 0.27 %; CUTOFF input ratio error ≤ 0.22 %; 400 random settings bounded
+2026-12-13 C2.6 done: colander::env (two AdEnv with lockout + gate hold, Held, vca); ends 1.0 ms / 10.0 s attack, 5.0 ms / 10.0 s decay at the engine level (render measurement in C2.8); D-115 settles the verifier's gate-in-attack case

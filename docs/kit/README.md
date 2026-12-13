@@ -54,6 +54,8 @@ the circuit does.
 | `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (HP resonance `Window`, `Flat` or `InputTaps`: the taps against the input before the feedback, S2.1) (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
 | `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
 | `ad_env` | attack-decay envelope with options: attack lockout, gate hold (attack, hold, decay on release) and a held state; peak 1 (C0.4) |
+| `saw_vco` | saw and pulse VCO on `blosc`, both ±5 V; PWM volts −5..+5 → duty 1..99 %; exact 1 V/oct `hz(v, zero_hz)`; phase and reset time exposed for dividers (C2.1) |
+| `subdiv` | divide-by-N (1..16) of a VCO's cycle: counts its resets, phase-locked to the sample fraction, band-limited saw and pulse ±5 V; a new N loads at the reload (C2.2) |
 | `vco` | triangle/square VCO on `blosc`: ±5 V, exact 1 V/oct, linear FM, hard sync |
 | `pink` | white/pink noise source (Kellet filter, rate-independent corners) |
 | `softsat` | tanh soft saturation of a sum (mixer into a filter); `soft_limit`, an output stage exact below a knee and bounded by full scale |

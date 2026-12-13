@@ -84,7 +84,8 @@ def test_stored_buttons_and_transport():
 
 def test_every_spec_row_names_its_entry():
     spec = (CO / "SPEC.md").read_text(encoding="utf-8").split("## 5.")[1]
-    rows = re.findall(r"(?m)^\| (\d+) \|.*\| (D-\d{3}) \|$", spec)
+    # The row's own entry first; a later entry may refine it (row 16: D-115).
+    rows = re.findall(r"(?m)^\| (\d+) \|.*\| (D-\d{3})(?:, D-\d{3})* \|$", spec)
     assert [int(n) for n, _ in rows] == list(range(1, 32))
     for n, dec in rows:
         assert dec == ("D-112" if 11 <= int(n) <= 29 else "D-111"), n

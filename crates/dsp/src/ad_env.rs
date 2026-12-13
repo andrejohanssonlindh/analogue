@@ -367,4 +367,39 @@ mod tests {
         g.gate(false);
         assert_eq!(g.stage(), Stage::Decay);
     }
+
+    #[test]
+    fn a_gate_rising_in_a_triggers_attack_is_no_edge_but_holds_the_peak() {
+        // Lockout and gate hold (verifier C0, D-115): the gate does not restart the
+        // attack, but it is high when the attack ends, so the level holds until it falls.
+        let mut e = env(true, true);
+        e.trigger();
+        let a = run(&mut e, 0.004);
+        e.gate(true);
+        let b = run(&mut e, 0.05);
+        // The attack ran on from where it was: the same curve as an undisturbed one.
+        let mut u = env(true, true);
+        u.trigger();
+        let ua = run(&mut u, 0.004 + 0.05);
+        assert_eq!(a[..], ua[..a.len()]);
+        let peak = to_peak(&b).expect("reaches the peak");
+        assert_eq!(peak, to_peak(&ua[a.len()..]).unwrap(), "no restart");
+        assert!(
+            b[peak..].iter().all(|&v| v == 1.0),
+            "holds while the gate is high"
+        );
+        assert_eq!(e.stage(), Stage::Hold);
+        e.gate(false);
+        assert_eq!(e.stage(), Stage::Decay);
+        // A gate that ends inside the attack: no hold.
+        let mut f = env(true, true);
+        f.trigger();
+        run(&mut f, 0.002);
+        f.gate(true);
+        run(&mut f, 0.002);
+        f.gate(false);
+        let c = run(&mut f, 0.05);
+        let k = to_peak(&c).unwrap();
+        assert!(c[k + 1] < 1.0, "decays at the peak");
+    }
 }

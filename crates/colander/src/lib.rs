@@ -6,4 +6,9 @@
 
 #![no_std]
 
+pub mod env;
+pub mod map;
+pub mod osc;
 pub mod params;
+pub mod pitch;
+pub mod vcf;
