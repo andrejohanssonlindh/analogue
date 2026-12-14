@@ -6,8 +6,8 @@
 //
 // Captures go into the desk's sample library (kind "capture") as the engine makes them;
 // SAMPLES loads one from the library (at the engine's rate, up to 12 s). The sample held
-// is the face's state, kept with the desk and in scenes (D-168): after a reload it comes
-// back from the library.
+// is the face's state, kept with the desk and in scenes (D-168): after a reload, or a
+// restore onto an engine already playing another sound, it comes back from the library.
 import "./spool-face.css";
 import type { Face, FaceHost } from "./index";
 import { hms, resample } from "./face-samples";
@@ -150,6 +150,8 @@ export function spoolFace(host: FaceHost): Face {
   let ind: readonly number[] = [];
   let seen = 0;
   let restored: unknown;
+  /** A state was just restored: the engine takes its sound whatever it holds now. */
+  let forced = false;
   const message = (t: string) => {
     note.textContent = t;
   };
@@ -220,6 +222,18 @@ export function spoolFace(host: FaceHost): Face {
     );
   }
 
+  /** The sound the engine does not have, but the library does: put it back (after a
+   * reload, or a new engine), once per engine; after a restore, whatever it holds. */
+  const sync = () => {
+    const synth = host.synth();
+    if (!synth || restored === synth) return;
+    restored = synth;
+    const holds = Math.round(ind[6] ?? 0) > 0;
+    if (st.sample !== null && (forced || !holds)) void loadIn(st.sample);
+    else if (st.sample === null && forced && holds) host.action("clear");
+    forced = false;
+  };
+
   // ---- Drawing. ----
   const draw = () => {
     const live = num("source") > 0.5;
@@ -249,13 +263,7 @@ export function spoolFace(host: FaceHost): Face {
       if (n < seen) seen = 0; // a new engine counts from 0
       if (n > seen) void keep();
       seen = n;
-      // The sound the engine does not have, but the library does: put it back (after a
-      // reload, or a new engine), once per engine.
-      const synth = host.synth();
-      if (synth && restored !== synth) {
-        restored = synth;
-        if (st.sample !== null && Math.round(v[6] ?? 0) === 0) void loadIn(st.sample);
-      }
+      sync();
       draw();
     },
     state: () => structuredClone(st),
@@ -263,6 +271,9 @@ export function spoolFace(host: FaceHost): Face {
       st = s !== undefined && spoolStateProblem(s) === null ? structuredClone(s as SpoolState) : { sample: null };
       held = "";
       restored = undefined;
+      forced = true;
+      // A running engine posts indicators only when they change: apply it now.
+      sync();
       if (st.sample !== null) {
         const id = st.sample;
         void host

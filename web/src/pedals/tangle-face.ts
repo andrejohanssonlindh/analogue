@@ -317,10 +317,19 @@ export function tangleFace(host: FaceHost): Face {
   }
 
   // ---- Drawing. ----
-  const draw = () => {
+  // The history list is rebuilt (and re-centred on the current line) only when the
+  // history, its position or the slot changes; indicators, many times a second while a
+  // slot plays, redraw only the steps and lamps (a rebuilt row loses a click, a re-centred
+  // list a scroll: verifier DK5, DK5.1a).
+  let shown = "";
+  const drawList = () => {
     const a = active();
     const h = st.hist[a];
     const i = st.idx[a];
+    const last = h[h.length - 1];
+    const key = `${a}:${i}:${h.length}:${last.time}:${last.seed}:${h[i].weave}:${h[i].cap ?? 0}`;
+    if (key === shown) return;
+    shown = key;
     head.textContent = `SLOT ${a + 1}   PATTERN ${String(i + 1).padStart(3, "0")}/${String(h.length).padStart(3, "0")}`;
     list.replaceChildren(
       ...h.map((e, j) => {
@@ -338,6 +347,10 @@ export function tangleFace(host: FaceHost): Face {
     );
     const c = list.children[i] as HTMLElement | undefined;
     if (c) list.scrollTop = c.offsetTop - list.clientHeight / 2 + c.clientHeight / 2;
+  };
+  const draw = () => {
+    drawList();
+    const a = active();
     for (const [k, s] of slotBtns.entries()) {
       const state = Math.round(ind[3 + k] ?? (st.cur[k] ? 1 : 0));
       s.b.setAttribute("aria-pressed", String(k === a));
@@ -409,6 +422,7 @@ export function tangleFace(host: FaceHost): Face {
       for (let k = 0; k < SLOTS; k++) apply(k);
       show();
       restored = undefined;
+      shown = "";
       draw();
     },
     dispose() {

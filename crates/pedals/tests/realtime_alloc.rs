@@ -38,6 +38,16 @@ fn exercise<I: Instrument>(name: &str) {
                 e.note_off(48 + n);
                 e.process_audio([&inp, &inp], [&mut l, &mut r]);
             }
+            // Sample slots (TANGLE, SPOOL; TAPE reads only): a load into each, a read back.
+            for k in 0..I::SAMPLES.len() {
+                if let Some([a, b]) = e.sample_room(k, 4800) {
+                    a.fill(0.25);
+                    b.fill(0.25);
+                    e.sample_loaded(k, 4800, fs);
+                }
+                e.process_audio([&inp, &inp], [&mut l, &mut r]);
+                let _ = e.sample(k);
+            }
             let mut m = [0.0f32; 300];
             e.process(&mut m);
         });

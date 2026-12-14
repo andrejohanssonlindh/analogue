@@ -80,6 +80,28 @@ test("CAPTURE keeps the slot's capture in the library and its history; CLEAR and
   await expect.poll(() => ind(page, 11)).toBe(2 * sr);
   expect(await slotSample(page, 0, 0.25)).toEqual({ frames: 2 * sr, flat: true });
   expect(await library(page)).toHaveLength(1);
+
+  // Verifier DK5 (DK5.1a): while the slot plays (its steps and the input's peak redraw the
+  // face many times a second) the history stays put: a scrolled list keeps its place and
+  // a slow click on a line recalls it.
+  await page.evaluate(() => {
+    const p = (window as unknown as { desk: { slots: { panel: { set(id: string, v: number, n: boolean): void } }[] } }).desk.slots[1].panel;
+    for (let i = 1; i <= 15; i++) p.set("weave", i / 16 + 0.01, true);
+  });
+  const list = panel.getByRole("list", { name: "Pattern history" });
+  await expect(panel.locator(".tangle-head")).toHaveText("SLOT 1   PATTERN 017/017");
+  await expect(panel.getByRole("button", { name: "Slot 1 (playing)" })).toBeVisible();
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(250);
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+  const line = list.getByRole("listitem").nth(2);
+  const box = (await line.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(panel.locator(".tangle-head")).toHaveText("SLOT 1   PATTERN 003/017");
+  await expect(list.getByRole("listitem").nth(2)).toHaveAttribute("aria-current", "true");
 });
 
 test("SAMPLES loads a library sample into a slot at the engine's rate; a reload brings the slots back", async ({ page }) => {

@@ -149,11 +149,24 @@ test("SAMPLES loads a library sample at the engine's rate; a reload brings it ba
   await midi(page, [0x92, 60, 100]);
   await expect.poll(() => ind(page, 0)).toBe(1);
   await midi(page, [0x82, 60, 0]);
+  // A saved state put back onto the running engine (verifier DK5): its sound replaces
+  // what the engine holds, and a state with none clears it.
+  await page.waitForTimeout(2300);
+  await panel.getByRole("button", { name: "Spool Capture" }).click();
+  await expect.poll(() => library(page)).toHaveLength(2);
+  expect((await sound(page, 0.25)).flat).toBe(true);
+  type R = { desk: { slots: { restoreFace(s: unknown): void }[] } };
+  await page.evaluate((id) => (window as unknown as R).desk.slots[1].restoreFace({ sample: id }), m.id);
+  await expect.poll(() => sound(page, 0.5)).toEqual({ frames: sr, flat: true });
+  await page.evaluate(() => (window as unknown as R).desk.slots[1].restoreFace({ sample: null }));
+  await expect.poll(() => ind(page, 6)).toBe(0);
+  await page.evaluate((id) => (window as unknown as R).desk.slots[1].restoreFace({ sample: id }), m.id);
+  await expect.poll(() => ind(page, 6)).toBe(sr);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await page.reload();
   const again = await open(page, true);
   await expect.poll(() => ind(page, 6), { timeout: 10_000 }).toBe(sr);
   expect(await sound(page, 0.5)).toEqual({ frames: sr, flat: true });
   await expect(again.locator(".spool-head")).toHaveText(`#${m.id} half · 1.00 s`);
-  expect(await library(page)).toHaveLength(1);
+  expect(await library(page)).toHaveLength(2);
 });

@@ -492,3 +492,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK4.4 [x] Phase DK4 verifier PASS (fourth run, f6ff339): TAPE stall probe at 120/174/300 BPM, loops, START in play all right; non-blocking: START within 2 ticks of beat 1 (in D-166)
 2026-12-14 DK5.1 [x] TANGLE ported: FXboard's 12 tests (seamless WEAVE 0, cycles repeat < 1e-4, saved patterns bit-exact) + 2; face with the pattern history kept in desk sounds and scenes (D-168); captures to the library, samples back in; 8 face + 2 audio Playwright tests
 2026-12-14 DK5.2 [x] SPOOL ported: FXboard's tests (pitch not length < 3 %, freeze, release < 1e-3, live octave < 15 Hz, capture copy) + 4; notes to pedals from the desk's MIDI channel, the keys and its strip (D-169); 3 face + 2 audio Playwright tests
+2026-12-14 DK5.4 verifier run 1 FAIL: TANGLE's history list rebuilt on every indicator post (a slow click lost, scroll snapped back); fixed in DK5.1a
+2026-12-14 DK5.1a [x] TANGLE's history redrawn only when it changes: slow click recalls, scroll held (was snapped to 205); plus SPOOL playhead test (C2 = C6, SPEED 0.5 halves), sample loads in the alloc guard, SPOOL restore onto a running engine

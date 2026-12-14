@@ -90,6 +90,24 @@ fn notes_change_pitch_not_length() {
     }
 }
 
+/// The length half of FXboard's test name, measured (verifier DK5): a note's pitch does
+/// not move its playhead faster; SPEED does.
+#[test]
+fn a_note_s_pitch_leaves_the_playhead_alone_and_speed_moves_it() {
+    let head = |note: u8, speed: f32| {
+        let mut s = held(220.0);
+        set(&mut s, "speed", speed);
+        run(&mut s, 0.3, |_| 0.0, |s| s.note_on(note, 100));
+        s.indicator(4)
+    };
+    let (low, high) = (head(36, 1.0), head(84, 1.0));
+    // 0.3 s into a 1 s sound at SPEED 1, whatever the note (to a block: 128 / 48000).
+    assert!((low - 0.3).abs() < 0.003, "{low}");
+    assert_eq!(low, high, "the note moved the playhead");
+    let half = head(60, 0.5);
+    assert!((half - 0.15).abs() < 0.003, "{half}");
+}
+
 #[test]
 fn speed_zero_freezes_and_note_off_releases() {
     let mut s = held(220.0);
