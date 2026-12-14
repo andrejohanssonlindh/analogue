@@ -16,7 +16,7 @@ which HUMAN tasks are waiting. -->
   - DK1.5: the desk on a phone and a tablet.
   - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
   - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
-  - DK3.6: listen to the pedals on an instrument (then DK3.7b, the bypass tail).
+  - DK3.6: listen to the pedals: /desk/listen/ (dry against wet), then live on /desk/ (then DK3.7b, the bypass tail).
 
 ## Run summary (2026-12-13, end of run after W5.5: all five instruments built)
 - Done:
@@ -476,3 +476,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.5 [x] re-based by the user to ≥ 2.2x (D-162): full desk 2.57x, fallback 2.98x; plus CI fixes: Skillet pattern poll race (stale answer undid grid edits), memory test waits for restore, WebKit project no longer picks up desk-input.spec
 2026-12-14 DK3.7 [x] verifier PASS (feature mode, base 467e5ad): no blocking findings; desk 2.55x, pedals cargo 28 passed; follow-ups DK3.7a (sample-rate guards), DK3.7b (bypass tail)
 2026-12-14 DK3.7a [x] every pedal refuses rates outside 1 kHz–384 kHz, NaN and infinity (shared rate_ok); pedals 26 lib tests pass
+2026-12-14 DK3.6 prepared: pedal listening page /desk/listen/ (5 pedals, 18 rows, Kettle or Fivefold source, rendered in the browser through the host's INPUT); waiting for the user

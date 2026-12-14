@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Desk pedals · Listening session</title>
+    <style>
+      :root { --accent: #a8683a; }
+      @media (prefers-color-scheme: dark) { :root { --accent: #d39a6a; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pedals: listening session</h1>
+      <p class="lede">
+        Each pedal at its defaults and a few settings, on a source from one of the instruments.
+        <strong>Dry</strong> plays the source, <strong>Wet</strong> the same source through the
+        pedal (rendered here, in this browser, through the desk's engine host; the first play of
+        a row takes a moment). DELAY's synced times follow a desk tempo of 120 BPM.
+      </p>
+      <p class="meta">
+        Renders are 48 kHz, through the desk's output limiter, not normalised: each row shows its
+        peak. To hear the pedals live, open <a href="../">the desk</a>, add an instrument and a
+        pedal from Add, and patch the instrument's audio OUT into the pedal's IN.
+      </p>
+      <div class="live-bar">
+        <label>Source <select id="pl-source"></select></label>
+        <p id="aud-status" role="status">Nothing playing</p>
+      </div>
+      <div id="aud-list"></div>
+    </main>
+    <script type="module" src="/src/desk/listen.ts"></script>
+  </body>
+</html>
