@@ -493,3 +493,98 @@ body {
   opacity: 0.9;
 }
 
+/* U1.1 (temporary): the "To check" dropdown. */
+.desk-todo {
+  position: relative;
+}
+.desk-todo summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid #6a5a2e;
+  border-radius: 6px;
+  background: #2a2414;
+  color: #f3e3b5;
+  cursor: pointer;
+}
+.desk-todo-panel {
+  position: absolute;
+  z-index: 40;
+  margin-top: 4px;
+  width: min(560px, 90vw);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.desk-todo-panel > p {
+  margin: 0 0 8px;
+  color: #b3b1aa;
+}
+.desk-todo-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.desk-todo-panel li {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2e2e2c;
+}
+.desk-todo-panel label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk-todo-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+}
+.desk-todo-panel li:has(input:checked) label span {
+  text-decoration: line-through;
+  color: #8f8d86;
+}
+.desk-todo-how {
+  margin: 4px 0 6px 26px;
+  color: #c9c6bd;
+  line-height: 1.35;
+}
+.desk-todo-how a {
+  color: #8fd3e0;
+}
+.desk-todo-panel textarea {
+  margin-left: 26px;
+  width: calc(100% - 26px);
+  box-sizing: border-box;
+  background: #121211;
+  color: inherit;
+  border: 1px solid #4a4a46;
+  border-radius: 4px;
+  font: inherit;
+}
+.desk-todo-foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+.desk-todo-foot button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #2a2a27;
+  color: inherit;
+  cursor: pointer;
+}
+

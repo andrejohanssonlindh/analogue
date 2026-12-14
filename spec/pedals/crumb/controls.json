@@ -1,0 +1,646 @@
+{
+  "version": 1,
+  "notes": "CRUMB (DK9): a granular looper after the user's own pedal (its owner's manual, source GL). Eleven effects in four groups, each with variations A–D, reshape the recent input with grains, short loops, glitches and delay taps; then pitch modulation, reverb (four modes) and a resonant low-pass; HOLD freezes the last bar into the effect; a phrase looper (DK9.6) records up to 60 s. The manual describes what each effect does in a line; every algorithm here is ours (D-173).",
+  "pedal": {
+    "tagline": "granular looper",
+    "color": "#3d5a6b"
+  },
+  "sections": [
+    {
+      "id": "effect",
+      "label": "Effect"
+    },
+    {
+      "id": "knobs",
+      "label": "Crumb"
+    },
+    {
+      "id": "shift",
+      "label": "Shift"
+    },
+    {
+      "id": "tempo",
+      "label": "Tempo"
+    }
+  ],
+  "controls": [
+    {
+      "id": "effect",
+      "label": "Effect",
+      "label_hw": "EFFECT",
+      "section": "effect",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "choice",
+        "choices": [
+          "Mosaic",
+          "Seq",
+          "Glide",
+          "Haze",
+          "Tunnel",
+          "Strum",
+          "Blocks",
+          "Interrupt",
+          "Arp",
+          "Pattern",
+          "Warp"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 10,
+        "note": "the effect: MICRO LOOP (MOSAIC, SEQ, GLIDE), GRANULES (HAZE, TUNNEL, STRUM), GLITCH (BLOCKS, INTERRUPT, ARP), MULTIDELAY (PATTERN, WARP); chosen on the selector ring of CRUMB's face"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 11,
+        "note": "11 positions"
+      },
+      "sources": [
+        "GL p.4",
+        "GL p.7"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "variation",
+      "label": "Variation",
+      "label_hw": "A–D",
+      "section": "effect",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 3,
+        "default": 0
+      },
+      "value": {
+        "unit": "choice",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 3,
+        "note": "the effect's variation, A to D (the selector's four lights)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "4 positions"
+      },
+      "sources": [
+        "GL p.4",
+        "GL p.7"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "activity",
+      "label": "Activity",
+      "label_hw": "ACTIVITY",
+      "section": "knobs",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "more or less of what the effect does: its density (MOSAIC: how many loopers play)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "label_hw": "REPEATS",
+      "section": "knobs",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "how long the effect goes on (MOSAIC: how many times a loop repeats before it takes in new sound)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.5"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "shape",
+      "label": "Shape",
+      "label_hw": "SHAPE",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the contour of the effect's sounds: anticlockwise sharp attacks that fall away, noon smooth, clockwise slow swells that end sharply"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "filter",
+      "label": "Filter",
+      "label_hw": "FILTER",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1.0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "a resonant low-pass at the end of the effect: fully clockwise it is out of the way; anticlockwise it closes, fully anticlockwise the effect is silent"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6",
+        "GL p.13"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the balance of input and effect (equal power)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "label_hw": "TIME",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.4
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SUBDIV: the effect's subdivision of the beat in 6 steps (¼, ½, 1, 2, 4, 8 times the tempo); TEMPO: the tempo itself, 40 to 240 BPM (SYNC off), the subdivision a quarter note"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.5",
+        "GL p.20"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "space",
+      "label": "Space",
+      "label_hw": "SPACE",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.25
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "how much reverb: fully clockwise the effect is all reverb"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "loop_level",
+      "label": "Loop level",
+      "label_hw": "LOOP LEVEL",
+      "section": "knobs",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.8
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the phrase looper's playback volume (DK9.6)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mod_depth",
+      "label": "Mod depth",
+      "label_hw": "MOD DEPTH",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SHIFT + REPEATS: the pitch modulation's depth, from none through chorus to a detuned wobble"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.5",
+        "GL p.13"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mod_rate",
+      "label": "Mod rate",
+      "label_hw": "MOD RATE",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.3
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SHIFT + SHAPE: the pitch modulation's rate, 0.05 to 8 Hz"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6",
+        "GL p.13"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "resonance",
+      "label": "Resonance",
+      "label_hw": "RESONANCE",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.2
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SHIFT + FILTER: the low-pass's resonance"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "fx_volume",
+      "label": "Effect volume",
+      "label_hw": "VOLUME",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SHIFT + MIX: the effect's level, noon is unity, fully clockwise +6 dB"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "reverb_mode",
+      "label": "Reverb mode",
+      "label_hw": "REVERB",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 3,
+        "default": 0
+      },
+      "value": {
+        "unit": "choice",
+        "choices": [
+          "Bright room",
+          "Dark medium",
+          "Large hall",
+          "Ambient"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 3,
+        "note": "SHIFT + SPACE: one of four reverbs"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "4 positions"
+      },
+      "sources": [
+        "GL p.6",
+        "GL p.13"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "fade_time",
+      "label": "Fade time",
+      "label_hw": "FADE",
+      "section": "shift",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.2
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "SHIFT + LOOP LEVEL: the phrase looper's fade time (DK9.6)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "time_mode",
+      "label": "Tempo mode",
+      "label_hw": "SUBDIV / TEMPO",
+      "section": "tempo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.5"
+      ],
+      "unverified": false,
+      "notes": "off (SUBDIV): TIME picks the subdivision; on (TEMPO): TIME sets the tempo (SELECT tapped on CRUMB's face)"
+    },
+    {
+      "id": "sync",
+      "label": "Sync",
+      "label_hw": "SYNC",
+      "section": "tempo",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "GL p.6",
+        "GL p.21",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the effect follows the desk transport's tempo (and its MIDI clock); off: TAP and TIME in TEMPO mode set CRUMB's own tempo"
+    },
+    {
+      "id": "reverse",
+      "label": "Reverse",
+      "label_hw": "FWD / REV",
+      "section": "effect",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.4"
+      ],
+      "unverified": false,
+      "notes": "the effect plays its sounds backwards (pressing the selector)"
+    },
+    {
+      "id": "hold",
+      "label": "Hold",
+      "label_hw": "HOLD",
+      "section": "effect",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.6",
+        "GL p.13"
+      ],
+      "unverified": false,
+      "notes": "freezes the last bar of the input (0.5 to 4 s) and plays it on through the effect while on; the face makes the HOLD footswitch a toggle or held down",
+      "hidden": true
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "effect",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.6",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact) and CRUMB stops; the red lamp is lit while the pedal is engaged",
+      "footswitch": {
+        "lamp": "when_off"
+      }
+    },
+    {
+      "id": "tap",
+      "label": "Tap",
+      "label_hw": "TAP",
+      "section": "tempo",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.6"
+      ],
+      "unverified": false,
+      "notes": "sets CRUMB's own tempo from the last taps (SYNC off); drawn as the TAP footswitch on CRUMB's face"
+    }
+  ]
+}

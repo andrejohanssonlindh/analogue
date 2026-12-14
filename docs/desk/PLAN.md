@@ -216,6 +216,64 @@ The user's notes (2026-12-14) after using the desk: the view should pan as a who
 - [ ] DK8.8 Phase DK8 verifier sign-off, feature mode (deps: DK8.1–DK8.7)
 ```
 
+### DK9 — CRUMB: a granular looper pedal
+The user asked (2026-12-14) for a pedal after a granular looper they own, with its owner's manual in docs/ (a gitignored PDF, read for this plan). The original is a digital pedal; its manual describes each effect in one line and gives no algorithms. So CRUMB is a feature, not a model: every algorithm is our own, built to do what the manual's line says. Its name and styling are our own. Panel layout may follow the original; the eleven effect names are plain words and stay.
+
+What CRUMB has, after the manual:
+- **11 effects in 4 groups, each with 4 variations A–D (44 in all), chosen on a selector ring:**
+  - MICRO LOOP: MOSAIC, SEQ, GLIDE;
+  - GRANULES: HAZE, TUNNEL, STRUM;
+  - GLITCH: BLOCKS, INTERRUPT, ARP;
+  - MULTIDELAY: PATTERN, WARP.
+- **Eight knobs, each with a second function under SHIFT:**
+  - ACTIVITY (density) and REPEATS (duration; SHIFT: pitch-mod depth);
+  - SHAPE (envelope contour; SHIFT: mod rate) and FILTER (a resonant low-pass after the effect, fully clockwise bypassed, fully anticlockwise kills the effect; SHIFT: resonance);
+  - MIX (dry/wet; SHIFT: effect volume) and TIME (subdivision, or global tempo in TEMPO mode; SHIFT: looper speed);
+  - SPACE (reverb and delay amount; SHIFT: one of 4 reverb modes, bright room, dark medium, large hall, ambient) and LOOP LEVEL (SHIFT: loop fade time).
+- **Buttons:**
+  - SELECT/SHIFT: tap toggles SUBDIV and TEMPO; hold is SHIFT;
+  - FWD/REV on the selector: reverses the effect;
+  - PHRASE LOOPER: on/off; hold for its options;
+  - REVERSE: reverses the loop.
+- **Footswitches:**
+  - TAP (REC/PLAY/DUB with the looper on; hold to undo the overdub);
+  - BYPASS;
+  - HOLD (STOP/ERASE with the looper on; hold to erase).
+- **The HOLD sampler:** it freezes the most recent playing and feeds it on through the effect. It works as a toggle or held down. The looper clears it.
+- **The phrase looper:**
+  - 60 s, stereo; record, play, overdub (unlimited), undo, stop, erase, reverse;
+  - speed ¼–4×, in steps or smoothly; LOOP LEVEL and a fade;
+  - options: pre- or post-effect, quantize to the effect's tempo, looper only, burst, order (rec → play → dub, or rec → dub → play).
+- **Presets:**
+  - 16 user presets keep the settings and the loop; on the desk the loop goes to the sample library and the preset keeps its reference;
+  - the desk's scenes keep CRUMB like any pedal.
+- **MIDI on its item's channel:** the manual's CC map (CC 5–31, 34, 35, 45–48, 93, 102) and program changes 1–60. Its clock is the desk transport, which follows MIDI clock.
+
+Left out, because the desk has no such thing: mono/stereo input and instrument/line level (the desk is stereo, at line level), the expression input, true bypass, MIDI thru and firmware, the selector's scroll style.
+
+Engine (crates/pedals/src/crumb):
+- a stereo history ring of the input, which HOLD stops writing;
+- a pool of grains (start, speed ±, length, envelope, gain, pan, optional filter and bit-crush) read from the history with interpolation;
+- an onset detector;
+- one scheduler per effect, which places grains on the tempo grid, at onsets or at random from a seeded stream;
+- then pitch modulation, the resonant low-pass, the reverb (four tunings of the REVERB pedal's design), effect volume and MIX;
+- the looper before or after all of it.
+Tempo: the desk transport, or TAP (FRAY's SYNC pattern). No allocation in process().
+
+```
+## Desk — Phase DK9: CRUMB, a granular looper
+- [ ] DK9.1 (feature) Core: controls, history, grains, onsets, post chain, tempo, HOLD, FWD/REV, MOSAIC A–D (deps: DK8.9)
+- [ ] DK9.2 (feature) SEQ and GLIDE A–D (deps: DK9.1)
+- [ ] DK9.3 (feature) HAZE, TUNNEL and STRUM A–D (deps: DK9.1)
+- [ ] DK9.4 (feature) BLOCKS, INTERRUPT and ARP A–D (deps: DK9.1)
+- [ ] DK9.5 (feature) PATTERN and WARP A–D (deps: DK9.1)
+- [ ] DK9.6 (feature) The phrase looper (deps: DK9.1)
+- [ ] DK9.7 (feature) CRUMB's face: selector ring, A–D lights, SHIFT, looper controls, footswitches, user presets (deps: DK9.2–DK9.6)
+- [ ] DK9.8 (feature) MIDI: the CC map and program changes on the item's channel (deps: DK9.7)
+- [ ] DK9.9 Try CRUMB on the desk [HUMAN] (deps: DK9.7)
+- [ ] DK9.10 Phase DK9 verifier sign-off, feature mode (deps: DK9.1–DK9.8)
+```
+
 ## 5. Risks and decisions to expect
 
 - **One worklet for everything.**

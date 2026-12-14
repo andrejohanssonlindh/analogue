@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 171 design decisions recorded with alternatives and evidence (section 4).
+- 173 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -268,6 +268,8 @@ measured evidence and the reason for the choice.
 | D-169 | SPOOL: pedals that play notes; FXboard's MIDI CH is the desk item's MIDI channel; ROOT as note choices (DK5.2, 2026-12-14) |
 | D-170 | Multitrack recording: one REEL pedal with channels as audio ports (DK7.1–DK7.3, 2026-12-14) |
 | D-171 | Desk and panel notes: one panel scale on the desk, legends kept in their room (DK8.1–DK8.7, 2026-12-14) |
+| D-172 | The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14) |
+| D-173 | CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14) |
 
 ## 5. Open items
 
@@ -289,6 +291,17 @@ measured evidence and the reason for the choice.
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
+- DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
+- DK9.1 (feature) CRUMB's core: spec/pedals/crumb/controls.json (11 effects × A–D, the 8 knobs and their SHIFT functions, SUBDIV/TEMPO, FWD/REV, HOLD), a stereo history ring, a grain pool (speed ±, envelope, pan, filter, crush), an onset detector, the post chain (pitch mod, resonant low-pass, reverb in 4 modes, effect volume, MIX), tempo from the desk or TAP, HOLD (toggle or momentary), FWD/REV, and MOSAIC A–D (open)
+- DK9.2 (feature) MICRO LOOP: SEQ A–D (shuffled filtered slices; ½/1× bounce with a pad layer at full ACTIVITY; layers with filter sweeps; rhythmic layers with crush and a sub-octave at full ACTIVITY) and GLIDE A–D (½↔1, 2↔½, 1↔2, both ways at once; SHAPE the glide's curve, ACTIVITY its rate) (open)
+- DK9.3 (feature) GRANULES: HAZE A–D (grain density and spread by ACTIVITY; 1×, 1×+2×, 1×+½×), TUNNEL A–D (drones: the length breathing, a sub-octave with filter sweeps, resonant band-passes, onset-driven breathing; REPEATS the decay), STRUM A–D (the last onset repeated, many phasing copies, cascading chains, cascades with 2× grains) (open)
+- DK9.4 (feature) GLITCH: BLOCKS A–D, INTERRUPT A–D (REPEATS how often; at MIX 100 % the dry is muted while it interrupts) and ARP A–D (ACTIVITY the steps; speeds, random filters, crush) (open)
+- DK9.5 (feature) MULTIDELAY: PATTERN A–D (four tap patterns, ACTIVITY the number of taps, A a plain linear delay) and WARP A–D (per-tap envelope filter, resonant band-pass, pitch shift, cross-fade with 2× grains) (open)
+- DK9.6 (feature) The phrase looper: 60 s stereo; REC/PLAY/DUB and STOP/ERASE on the footswitches, hold to undo the overdub or erase; REVERSE; speed ¼–4× (steps under SUBDIV, smooth under TEMPO); LOOP LEVEL and the fade time and shape; pre/post effect, quantize, looper only, burst, the order; the looper clears HOLD (open)
+- DK9.7 (feature) CRUMB's face on the desk: the selector ring of 11 effects (+ USER), A–D lights, FWD/REV, SELECT/SHIFT with the knobs' second functions, PHRASE LOOPER with its option menu and REVERSE, the three footswitches with their looper roles; 16 user presets (settings and loop, the loop in the sample library), kept in the face state (D-168) and scenes; added under Add → Loopers and samplers (open)
+- DK9.8 (feature) CRUMB's MIDI on its item's channel: the manual's CC map and program changes 1–60 (44 effects, 16 user presets) (open)
+- DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
+- DK9.10 Phase DK9 verifier sign-off, feature mode (open)
 
 ## 6. Known differences from the hardware
 

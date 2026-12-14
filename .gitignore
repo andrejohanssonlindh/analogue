@@ -56,3 +56,6 @@ web/public/audition/kettle/
 web/public/audition/skillet/
 web/public/audition/colander/
 web/public/audition/whisk/
+
+# Manuals the user drops in docs/ (never committed, like refs/)
+docs/**/*.pdf

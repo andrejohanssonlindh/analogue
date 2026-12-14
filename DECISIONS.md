@@ -177,6 +177,8 @@ and golden-file regenerations need an entry here first.
 - D-169 SPOOL: pedals that play notes; FXboard's MIDI CH is the desk item's MIDI channel; ROOT as note choices (DK5.2)
 - D-170 Multitrack recording: one REEL pedal with channels as audio ports (DK7.1–DK7.3)
 - D-171 Desk and panel notes: one panel scale on the desk, legends kept in their room (DK8.1–DK8.7, 2026-12-14)
+- D-172 The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14)
+- D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
 
 ---
 
@@ -2810,4 +2812,14 @@ Choice and reason: (c). One engine means one state machine (TAPE's, shared), so 
 Options considered: for the panel scale on the desk, keep the rack's rule (face width from the window's height), a fixed 3.2 px/mm, or the instrument pages' 4.2 px/mm; for legends that collide, smaller fonts, or room measured per control.
 Evidence: at the pane's height the rack rule drew Skillet 406 px wide (1.64 px/mm), and its legends, with their 8–9 px minimum size, spilled up to 13.5 px off the face. At 3.2 px/mm, Skillet, Colander and Whisk still had legends over neighbouring faces (7 cases). At 4.2 px/mm none did, and the desk matches the pages. web/tests/panel-layout.spec.ts DK8.5 checks the desk at 1280 × 720 and 3440 × 1392 and the four pages at 1280 × 800: no legend off its face, over another face or across a frame line; button gaps ≥ max(2 px, 0.6 mm); frames within 0.3 mm of their measured boxes.
 Choice and reason: 4.2 px/mm on the desk (it zooms, so an item no longer changes size with the window), as the pages are drawn. Room is measured per control: a legend's width comes from its row, and a lever's middle legend runs to the next face or frame line, wrapping. Colander's frames are drawn border-box, so their measured boxes are their outlines; the others' drawings have no printed frames. The bay side and the Add groups are saved or derived plainly, with no design choice beyond the user's request.
+
+## D-172 The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14)
+Options considered: a hand-kept list in the page; a JSON written by a script; TASKS.md read through Vite's ?raw import.
+Evidence: web/tests/desk-todo.spec.ts compares the list with the file's open HUMAN-tagged lines.
+Choice and reason: the ?raw import, so the list follows TASKS.md on every build without a second copy; ticks and notes stay in the browser and go back to Claude by "Copy for Claude".
+
+## D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
+Options considered: the original's name; a new name with the original's effect words; new names for everything. Algorithms: guess the original's, or write our own to the manual's one-line descriptions.
+Evidence: the owner's manual (docs/MC_manual_WEB.pdf, gitignored, source GL in spec/pedals/sources.md) names the controls and says what each effect does in a line; it gives no algorithms, and the pedal is digital, so there is no circuit to model.
+Choice and reason: the pedal is CRUMB (kitchen names, like the instruments) and the maker's and product's names appear nowhere; the eleven effect names (MOSAIC, SEQ, GLIDE, HAZE, TUNNEL, STRUM, BLOCKS, INTERRUPT, ARP, PATTERN, WARP) and the knob names are plain words for what they do, so they stay, as the panel layout may follow an original. It is a feature, not a model: every algorithm is ours, tested against what the manual says it does, not against the hardware. Left out, as the desk has no such thing: input mono/stereo and level, the expression input, true bypass, MIDI thru and firmware, the selector's scroll style.
 

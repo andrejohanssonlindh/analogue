@@ -42,6 +42,7 @@ import { COLANDER } from "../instruments/colander/instrument";
 import { WHISK } from "../instruments/whisk/instrument";
 import "../rack/rack.css";
 import "./desk.css";
+import { todoMenu } from "./todo";
 
 ensureIsolation();
 
@@ -536,7 +537,7 @@ const tempo = new TempoBar(
   },
   savedTempo(),
 );
-topbar.append(heading, start, status, midiStatus, tempo.root, add, zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
+topbar.append(heading, start, status, midiStatus, tempo.root, add, todoMenu(), zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
 
 function hooks(slot: number) {
   return {

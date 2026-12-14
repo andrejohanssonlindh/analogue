@@ -542,3 +542,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK8.7 [x] Colander frames as measured (to 0.3 mm; were 2.4 mm wide each); VCO WAVE middle legend within its room; no legend over another face or across a frame line on all four
 2026-12-14 DK8.8 [x] Phase DK8 verifier: run 1 FAIL on DK8.3 socket size (30 vs 28 px); shared --socket-size + test; re-run PASS; CI WebKit 106 passed on the DK8 commit; follow-ups DK8.9
 2026-12-14 DK8.9 [x] header sockets take the item theme's colour; desks saved before DK8.5 spread once (no overlaps, order kept, v: 2 saved, stable over reload); scene/bay, narrow screen and Add-every-kind tests; 122 desk/pedal/panel tests passed
+2026-12-14 U1.1 [x] temporary "To check" dropdown on the desk: the open HUMAN tasks from TASKS.md (11 now, DK8.10 added for the desk notes), tick + note each, Copy for Claude
