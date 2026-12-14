@@ -3,6 +3,21 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-14, end of run after DK6.1: the desk through its first pedals and INPUT)
+- Done:
+  - The desk (/desk/, the rack's successor) phases DK0–DK2 signed off: one engine host for every item, audio cables with send levels, the Output item with LEVEL, meters and a limiter, desk cables, scenes.
+  - DK3.1–DK3.4: the pedal kit and five pedals ported from FXboard with its tests unchanged: SIEVE, BITCRUSH, CHORUS, REVERB, DELAY (its tempo from the desk clock).
+  - DK6.1: the Input item (a mic or line in, Off until chosen, heard only when patched).
+  - check.py green at HEAD.
+- Blocked:
+  - DK3.5, the desk CPU budget: a full desk (4 instruments + 5 pedals) runs 2.56x real time, under the plan's 3x (2.94x on fallback settings). The instruments spend the time, not the pedals. Your choice in BLOCKERS.md: re-base the budget to about 2.5x, or give the four mono instruments a 2x oversampling setting. DK3.7 (DK3 sign-off) and DK4–DK5 wait on it.
+  - S4.4a and S5.7 still wait on S5.5 (Skillet listening).
+- HUMAN tasks waiting (how-tos are in each task line):
+  - DK1.5: the desk on a phone and a tablet.
+  - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
+  - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
+  - DK3.6 (pedal listening) once DK3.5 is decided.
+
 ## Run summary (2026-12-13, end of run after W5.5: all five instruments built)
 - Done:
   - Whisk (the generative dual-sequence synth): phases W0–W5, every phase signed off by the verifier. Page /whisk/ with the sequencer strip, settings and MIDI; 12 factory programs from the manual's patch sheets under our own names (D-141), listening page /whisk/listen/; the rack plays it.
