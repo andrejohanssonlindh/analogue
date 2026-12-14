@@ -3,7 +3,7 @@
 //! The host keeps a [`Clock`] and hands each engine a [`Transport`] at the start of every
 //! block ([`crate::Instrument::transport`]); then it advances the clock by the block.
 //!
-//! - **Internal:** a tempo of 20–300 BPM; the beat runs while the transport runs.
+//! - **Internal:** a tempo of 20–10 000 BPM (D-167); the beat runs while the transport runs.
 //!   START (also [`Clock::start`]) resets to beat 0 and runs, STOP halts, CONTINUE runs
 //!   on from where it stopped.
 //! - **MIDI clock:** 24 ticks per quarter note from the host's MIDI input. START resets

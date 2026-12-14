@@ -484,3 +484,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK4.4 verifier FAIL: DK4.1, DK4.2, DK4.3a pass; DK4.3 TAPE across STOP/START (2 blocking) -> DK4.3b; 4 non-blocking taken into DK4.3b
 2026-12-14 DK4.3b [x] TAPE follows START/STOP: armed take on PLAY's downbeat after a stop in bar 1, STOP ends a synced take; 11 tape tests, mutant fails 4; face ring reads fixed; WebKit download name fix in desk-tape-audio
 2026-12-14 DK4.3c [x] desk/kit tempo 20-10 000 BPM (user's note; D-167); kit, desk-transport and desk-tempo tests
+2026-12-14 user note (towards DK5.3): played Kettle through FRAY on the desk: "Its amazing."
+2026-12-14 DK4.4 re-run FAIL: DK4.3b and DK4.3c pass; TAPE on a transport jump while running (1 blocking) -> DK4.3d
+2026-12-14 DK4.3d [x] TAPE counts bar lines; a jump >2 ticks restarts its bar count (START in play, DAW loop: 4-bar take in a 4-bar loop = 384000 frames); 16 tape tests; 2 mutants caught

@@ -110,7 +110,6 @@ export function tapeFace(host: FaceHost): Face {
       lost = 0;
     }
     const frames = Math.round(ind[6] ?? 0);
-    const done = Math.round(ind[4] ?? 0) >= take;
     if (!cap) {
       // Learn the ring's length first, so even a first read more than a ring behind
       // starts from the right place.
@@ -119,9 +118,10 @@ export function tapeFace(host: FaceHost): Face {
       rate = s.rate;
       if (!cap) return;
     }
+    const done = Math.round(ind[4] ?? 0) >= take;
     // The engine writes on while a read is on its way: frames closer than half a second
-    // to being overwritten count as lost too.
-    const room = cap - Math.floor(cap / 20);
+    // to being overwritten count as lost too. A finished take is no longer written over.
+    const room = done ? cap : cap - Math.floor(cap / 20);
     while (have < frames) {
       if (frames - have > room) {
         const gap = frames - room - have;

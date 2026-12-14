@@ -249,3 +249,89 @@ fn a_free_take_runs_on_through_a_stop() {
     t.trigger(A_REC);
     assert_eq!(take(&t), (1, 20_000, 1));
 }
+
+/// Verifier DK4 re-run (blocking): the transport jumps while it runs (MIDI START during
+/// play, a DAW's loop or song position). Armed in bar 0, START while running: the take
+/// starts on the new downbeat.
+#[test]
+fn start_while_running_is_a_downbeat_for_an_armed_take() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_BARS, 1.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    run(&mut t, &mut tick, &mut t0, 48_000, 120.0, true); // beat 2 of bar 0
+    t.trigger(A_REC);
+    tick = 0.0; // START, still running
+    let at = t0;
+    run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+    assert_eq!(t.indicator(0), 2.0, "recording from the new downbeat");
+    run(&mut t, &mut tick, &mut t0, 100_000, 120.0, true);
+    let ([l, _], _) = t.sample(0).unwrap();
+    assert_eq!(l[0], at as f32);
+    assert_eq!(take(&t), (1, 96_000, 1));
+}
+
+/// A DAW looping 4 bars, TAPE set to 4 bars: the loop's jump back onto bar 1 is the
+/// fourth bar line, so the take is exactly the 4 bars.
+#[test]
+fn a_four_bar_take_in_a_four_bar_loop_ends_at_the_loop() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_BARS, 3.0); // 4 bars
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    for _ in 0..3 {
+        run(&mut t, &mut tick, &mut t0, 4 * 96_000, 120.0, true);
+        tick = 0.0; // the loop
+    }
+    assert_eq!(take(&t), (1, 4 * 96_000, 1), "one 4-bar take, then idle");
+    assert_eq!(t.indicator(0), 0.0);
+}
+
+/// REC during a clocked open take ends it at the next bar line; a START before then is
+/// that bar line.
+#[test]
+fn start_while_running_ends_a_take_waiting_for_its_bar_line() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 4 * 96_000 + 30_000, 120.0, true);
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 3.0);
+    tick = 0.0;
+    run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+    assert_eq!(take(&t), (1, 4 * 96_000 + 30_000, 1));
+}
+
+/// A clock that steps back a little (a MIDI clock estimate past the next tick, then the
+/// tick) does not count a bar line twice.
+#[test]
+fn a_small_step_back_does_not_count_a_bar_line_twice() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_BARS, 2.0); // 2 bars
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 96_000 + 256, 120.0, true); // just past bar line 1
+    tick -= 0.5; // the clock steps back half a tick, behind the line
+    run(&mut t, &mut tick, &mut t0, 2 * 96_000, 120.0, true);
+    let n = take(&t).1 as i64;
+    assert_eq!(take(&t).0, 1);
+    assert!(
+        (n - (2 * 96_000 + 500)).abs() <= 1,
+        "2 bars plus the half tick replayed: {n}"
+    );
+}
+
+/// REC while the transport is stopped ends a synced open take at once (a FREE take
+/// switched to SYNC while stopped).
+#[test]
+fn rec_while_stopped_ends_a_synced_take_at_once() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_SYNC, 0.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    run(&mut t, &mut tick, &mut t0, 1_000, 120.0, false);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 5_000, 120.0, false);
+    t.set_param(P_SYNC, 1.0);
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 0.0);
+    assert_eq!(take(&t), (1, 5_000, 1));
+}

@@ -1,5 +1,5 @@
 // DK4.3a: the desk's transport. PLAY starts the host's clock from bar 1 and STOP stops
-// it; the tempo (20–300 BPM) and the clock source reach the host and are kept over a
+// it; the tempo (20–10 000 BPM) and the clock source reach the host and are kept over a
 // reload and in scenes; MIDI START / STOP from the desk's MIDI input run it too.
 // Audio: Chromium (WebKit in CI).
 import { expect, test, type Page } from "@playwright/test";
