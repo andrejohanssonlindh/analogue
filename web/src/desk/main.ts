@@ -338,6 +338,9 @@ const cables = new RackCables(
 view.onChange = () => {
   showZoom();
   cables.draw();
+  // A bay sizes its drawing from its on-screen box, so a new zoom needs a redraw: else
+  // the cable in the hand of a jack drag is drawn at the old scale.
+  for (const m of filled) m?.bay?.draw();
 };
 
 topbar.append(heading, start, status, midiStatus, add, zoomBar, kbdToggle, deskTheme, cables.list, help);

@@ -144,7 +144,7 @@ test("DK1.3: a desk cable ends on its jacks, within a pixel, after an item moves
     return Math.max(Math.min(d(a, p), d(a, q)), Math.min(d(b, p), d(b, q)));
   };
   const base = await near();
-  expect(base).toBeLessThan(12);
+  expect(base).toBeLessThan(1);
   // Move item 2 by its grip; the cable follows.
   const grip = page.getByRole("button", { name: /^Move Kettle 2/ });
   const g = (await grip.boundingBox())!;
@@ -158,4 +158,32 @@ test("DK1.3: a desk cable ends on its jacks, within a pixel, after an item moves
   await expect.poll(async () => Math.abs((await near()) - base * 0.8)).toBeLessThan(1);
   await page.getByRole("button", { name: "Zoom to 100 %" }).click();
   await expect.poll(async () => Math.abs((await near()) - base)).toBeLessThan(1);
+});
+
+test("DK1.3: after a zoom, the cable in the hand starts on its jack and ends at the pointer", async ({ page }) => {
+  await start(page, ["kettle", "kettle", null, null]);
+  for (const name of ["Zoom out", "Zoom to 100 %", "Zoom in"]) {
+    await page.getByRole("button", { name }).click();
+    const b = (await jack(page, 0, "out_trigger").boundingBox())!;
+    const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const to = { x: from.x + 140, y: from.y + 90 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    const [a, z] = await slot(page, 0)
+      .locator("path.pb-dragging")
+      .evaluate((el) => {
+        const p = el as SVGPathElement;
+        const m = p.getScreenCTM()!;
+        const at = (l: number) => {
+          const q = p.getPointAtLength(l);
+          return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f };
+        };
+        return [at(0), at(p.getTotalLength())];
+      });
+    expect(Math.hypot(a.x - from.x, a.y - from.y), `${name}: start`).toBeLessThan(1);
+    expect(Math.hypot(z.x - to.x, z.y - to.y), `${name}: end`).toBeLessThan(1);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  }
 });

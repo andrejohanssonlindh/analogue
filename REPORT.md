@@ -264,6 +264,7 @@ measured evidence and the reason for the choice.
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
 - DK1.6 Phase DK1 verifier sign-off, feature mode (open)
+- DK1.7 DK1 verifier follow-ups (non-blocking): pinch and two-finger pan that start on an item, not only on the empty desk; a two-finger pan test (moving midpoint); the reload test through the debounced and pagehide saves, not view.save(); the migration test checks a stored program shows in the migrated item's list; per-item settings will need storageKey and the settings sheet to take a def (open)
 - DK2.1 Audio jacks on desk items: each instrument's main out, OUTPUT's in; audio cables drawn apart from CV cables (thicker, own colours), fan-out and summing; a refused loop shows why (open)
 - DK2.2 Send tags: 0–200 % by vertical drag (Shift fine), arrow keys, double-click or tap-and-confirm to unplug; saved (open)
 - DK2.3 OUTPUT item: LEVEL, stereo meters, a soft limiter on the sum (no clipping above 0 dBFS); only one per desk (open)

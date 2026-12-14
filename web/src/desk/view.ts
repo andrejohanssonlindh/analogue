@@ -161,9 +161,10 @@ export class DeskView {
     this.zoomAt(e.clientX, e.clientY, this.state.zoom * Math.exp(-e.deltaY * lines * 0.0015));
   }
 
-  /** The empty desk: the viewport or the surface itself, not an item on it. */
+  /** The empty desk: the viewport or the surface itself, not an item on it (the cable
+   * layer takes no pointer events, so a press on a cable reaches what lies under it). */
   private empty(t: EventTarget | null): boolean {
-    return t === this.viewport || t === this.surface || (t instanceof Element && t.classList.contains("desk-cable-layer"));
+    return t === this.viewport || t === this.surface;
   }
 
   private down(e: PointerEvent): void {
