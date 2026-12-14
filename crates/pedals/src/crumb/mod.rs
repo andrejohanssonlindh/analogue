@@ -2121,21 +2121,38 @@ impl Pedal for Effect {
             }
             let a = self.mix_sm * 0.5 * PI;
             let (dg, wg) = (libm::cosf(a), libm::sinf(a));
-            let d = [self.lp.dry[0][i], self.lp.dry[1][i]];
-            let m = [d[0] * dg + y[0] * wg, d[1] * dg + y[1] * wg];
+            // The input passes untouched; all CRUMB adds (the wet path, a pre-FX loop in
+            // the dry path, a post-FX loop) is soft-limited at 2.0 (DK9.12).
+            let x = [inp[0][i], inp[1][i]];
+            let add = [
+                (self.lp.dry[0][i] - x[0]) * dg + y[0] * wg,
+                (self.lp.dry[1][i] - x[1]) * dg + y[1] * wg,
+            ];
+            let m = [x[0] * dg + soft(add[0]), x[1] * dg + soft(add[1])];
             if on {
                 // Post-FX it records CRUMB's output; otherwise the input.
-                let src = if post { m } else { [inp[0][i], inp[1][i]] };
+                let src = if post { m } else { x };
                 self.loop_take(i, src);
             }
-            let l = if post {
-                [self.lp.out[0][i], self.lp.out[1][i]]
+            if post {
+                o0[i] = x[0] * dg + soft(add[0] + self.lp.out[0][i]);
+                o1[i] = x[1] * dg + soft(add[1] + self.lp.out[1][i]);
             } else {
-                [0.0; 2]
-            };
-            o0[i] = m[0] + l[0];
-            o1[i] = m[1] + l[1];
+                o0[i] = m[0];
+                o1[i] = m[1];
+            }
         }
+    }
+}
+
+/// The level limit on what CRUMB adds: unity up to 1.0, then bending smoothly (the slope
+/// is 1 at 1.0) towards 2.0, which it never passes (DK9.12).
+fn soft(x: f32) -> f32 {
+    let a = x.abs();
+    if a <= 1.0 {
+        x
+    } else {
+        (2.0 - 1.0 / a).copysign(x)
     }
 }
 

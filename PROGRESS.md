@@ -3,6 +3,24 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-14, end of run after DK9.13: CRUMB and the to-check list)
+- Done:
+  - U1.1: a temporary "To check" dropdown in the desk's top bar lists the HUMAN tasks from TASKS.md, with a tick and a note on each and "Copy for Claude" (D-172).
+  - Phase DK9 signed off (verifier PASS after one fix, DK9.10a): CRUMB, a granular looper after the user's pedal under our own name (D-173). It has 11 effects × A–D, a hold sampler, a 60 s phrase looper (overdub, undo, reverse, ¼–4×, fades, pre/post-FX, quantize, burst, D-174) and its own face. The face has a 60-place preset selector, SHIFT's second functions and 16 user presets that keep their loop in the sample library (D-175). MIDI CCs and program changes 1–60 come on its item's channel. A soft limit stops what it adds at 2.0 (D-176). Follow-ups DK9.11–DK9.13 are done too.
+  - check.py green at HEAD; WebKit CI green through DK9.8.
+- Blocked:
+  - S4.4a and S5.7 still wait on S5.5 (Skillet listening).
+  - DK3.7b (the bypass tail of DELAY, REVERB and CHORUS) waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - DK9.9: try CRUMB on the desk (new).
+  - DK8.10: check the desk and panel notes.
+  - DK7.5: record parts on REEL and try the stems in a DAW.
+  - DK5.3: try FRAY, TAPE, TANGLE and SPOOL on the desk.
+  - DK3.6: listen to the pedals, dry against wet.
+  - DK1.5: the desk on a phone and a tablet.
+  - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
+  - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
+
 ## Run summary (2026-12-14, end of run after DK8.9: REEL and the user's desk and panel notes)
 - Done:
   - Phase DK7 signed off: REEL, a multitrack recorder with up to 8 named channels (+ to add), one take on every channel from the same sample, stems to Samples and as one ZIP; its follow-ups (DK7.6: meters before REC, and more).
@@ -554,3 +572,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK9.10 verifier FAIL: 1 blocking (erase during the overdub clearing panics), 4 non-blocking → DK9.10a, DK9.11, DK9.12, DK9.13
 2026-12-14 DK9.10a [x] erase and a loaded loop end the overdub clearing, clamped to the loop; regression test passes (undo/flatten × looper on/off-on, load mid-clear)
 2026-12-14 DK9.13 [x] the manual cited as source GL only
+2026-12-14 DK9.10 [x] phase DK9 signed off: verifier PASS on the re-run of its blocking item
+2026-12-14 DK9.11 [x] SEQ on a click train (periods 237–240 at 1×, 480 at ½×) and PATTERN B–D taps on their grids (±3 frames)
+2026-12-14 DK9.12 [x] soft limit on what CRUMB adds: fuzz peak 5.1 → under 2.6 from a 0.6 input (6 × 20 s, 44.1/48/96 kHz); the resonant low-pass on a fed-back PATTERN was the source, not overdubs (their 16-bit layer clamps at ±2)

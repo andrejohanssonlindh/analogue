@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 175 design decisions recorded with alternatives and evidence (section 4).
+- 176 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -272,6 +272,7 @@ measured evidence and the reason for the choice.
 | D-173 | CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14) |
 | D-174 | CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14) |
 | D-175 | CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14) |
+| D-176 | CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14) |
 
 ## 5. Open items
 
@@ -295,9 +296,6 @@ measured evidence and the reason for the choice.
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
 - DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
-- DK9.10 Phase DK9 verifier sign-off, feature mode (open)
-- DK9.11 (feature) Verifier follow-ups to CRUMB's tests: SEQ's speeds and filters also on a click train, as DK9.2 says; PATTERN B–D's tap positions asserted on their grids (open)
-- DK9.12 (feature) Verifier follow-up: CRUMB's level stays bounded; a seeded random-control fuzz peaked at 5.0 (+14 dBFS) from a 0.6 input through overdub build-up and feedback; a level test, and a soft limit where it builds up (open)
 
 ## 6. Known differences from the hardware
 

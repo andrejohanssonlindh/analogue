@@ -413,16 +413,23 @@ fn seq_a_shuffles_recent_steps_into_new_orders() {
     assert_eq!(got[..8], got[8..], "{got:?}");
 }
 
-/// The spread of the high band's share (above 2 kHz) across steps, on noise.
-fn filter_spread(act: f32) -> f32 {
+/// White noise from a hash of the frame index.
+fn noise(i: usize) -> f32 {
+    let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+    let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+    (x as f32 / u32::MAX as f32 - 0.5) * 0.8
+}
+
+/// A click train: one 0.8 frame every CLICK frames (200 Hz).
+const CLICK: usize = 240;
+fn clicks(i: usize) -> f32 {
+    if i.is_multiple_of(CLICK) { 0.8 } else { 0.0 }
+}
+
+/// The spread of the high band's share across steps, on `input`.
+fn filter_spread(act: f32, input: fn(usize) -> f32) -> f32 {
     let mut s = fx(1.0, 0.0, act);
-    // White noise from a hash of the frame index.
-    let n = |i: usize| {
-        let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
-        let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
-        (x as f32 / u32::MAX as f32 - 0.5) * 0.8
-    };
-    let (l, _) = run(&mut s, 6.0, n);
+    let (l, _) = run(&mut s, 6.0, input);
     let mut shares = vec![];
     for k in 12..24 {
         let x = &l[k * STEP + 2000..(k + 1) * STEP - 2000];
@@ -437,11 +444,59 @@ fn filter_spread(act: f32) -> f32 {
 
 #[test]
 fn seq_a_activity_brings_filter_variations() {
-    let (still, varied) = (filter_spread(0.0), filter_spread(1.0));
+    let (still, varied) = (filter_spread(0.0, noise), filter_spread(1.0, noise));
     assert!(
         still < 0.05 && varied > 0.3,
         "spread {still} at 0, {varied} at 1"
     );
+    // On a click train too (DK9.11).
+    let (still, varied) = (filter_spread(0.0, clicks), filter_spread(1.0, clicks));
+    assert!(
+        still < 0.05 && varied > 0.3,
+        "spread {still} at 0, {varied} at 1"
+    );
+}
+
+/// The period of a click train in `x`, frames: the shortest lag whose normalised
+/// autocorrelation is within 10 % of the best from 100 to 1000 frames.
+fn click_period(x: &[f32]) -> usize {
+    let r: Vec<(usize, f32)> = (100..1000)
+        .map(|lag| {
+            let (a, b) = (&x[..x.len() - lag], &x[lag..]);
+            let ab: f32 = a.iter().zip(b).map(|(p, q)| p * q).sum();
+            let aa: f32 = a.iter().map(|p| p * p).sum();
+            let bb: f32 = b.iter().map(|q| q * q).sum();
+            (lag, ab / libm::sqrtf(aa * bb).max(1e-12))
+        })
+        .collect();
+    let best = r.iter().map(|p| p.1).fold(0.0f32, f32::max);
+    r.iter().find(|p| p.1 >= 0.9 * best).unwrap().0
+}
+
+#[test]
+fn seq_speeds_on_a_click_train() {
+    // DK9.11: every variation at full ACTIVITY plays its slices at 1× (240 frames between
+    // clicks) and B and D also at ½× (480: B's bounce, D's sub-octave), nothing else.
+    for (v, half) in [(0.0, false), (1.0, true), (2.0, false), (3.0, true)] {
+        let mut s = fx(1.0, v, 1.0);
+        let (l, _) = run(&mut s, 8.0, clicks);
+        let mut got = vec![];
+        for k in 12..32 {
+            let x = &l[k * STEP + 1500..(k + 1) * STEP - 1500];
+            if rms(x) < 0.01 {
+                continue;
+            }
+            got.push(click_period(x));
+        }
+        assert!(got.len() >= 8, "{v}: {got:?}");
+        // Within 2 %: C's sweeping filter shifts the clicks' delay as it moves.
+        let near = |p: usize, q: usize| p.abs_diff(q) * 50 <= q;
+        let ok = |p: usize| near(p, CLICK) || (half && near(p, 2 * CLICK));
+        assert!(got.iter().all(|p| ok(*p)), "{v}: {got:?}");
+        if half {
+            assert!(got.iter().any(|p| near(*p, 2 * CLICK)), "{v}: {got:?}");
+        }
+    }
 }
 
 #[test]
@@ -973,6 +1028,38 @@ fn pattern_a_is_a_linear_delay_with_activity_taps() {
 }
 
 #[test]
+fn patterns_b_to_d_put_their_taps_on_their_grids() {
+    // DK9.11: at full ACTIVITY all 8 taps, in steps (D-173).
+    let grids: [[f32; 8]; 3] = [
+        [0.5, 1.5, 2.0, 3.0, 3.5, 4.5, 5.0, 6.0],
+        [1.0, 1.75, 2.25, 2.5, 3.5, 4.25, 4.75, 5.0],
+        [
+            1.0 / 3.0,
+            2.0 / 3.0,
+            1.0,
+            2.0,
+            7.0 / 3.0,
+            8.0 / 3.0,
+            3.0,
+            4.0,
+        ],
+    ];
+    for (v, grid) in grids.iter().enumerate() {
+        let mut s = fx(9.0, (v + 1) as f32, 1.0);
+        set(&mut s, "repeats", 0.0);
+        let t = taps(&mut s, 0.05);
+        let want: Vec<usize> = grid
+            .iter()
+            .map(|g| libm::roundf(g * STEP as f32) as usize)
+            .collect();
+        assert_eq!(t.len(), 8, "{}: {t:?}", v + 1);
+        for (a, b) in t.iter().zip(&want) {
+            assert!(a.abs_diff(*b) <= 3, "{}: {t:?} vs {want:?}", v + 1);
+        }
+    }
+}
+
+#[test]
 fn the_patterns_differ_and_repeats_feed_back() {
     let mut seen = vec![];
     for v in 0..4 {
@@ -1109,15 +1196,17 @@ fn overdubs_add_up_and_undo_returns_to_the_first_phrase() {
     record(&mut s, 1.0, phrase);
     act(&mut s, "rec");
     assert_eq!(s.indicator(ind("loop_state")), 3.0, "overdubbing");
-    run(&mut s, 1.0, sine(440.0));
+    // The overdubs at half level: the sum stays under 1.0, below the level limit.
+    let half = |f: f32| move |i: usize| 0.5 * sine(f)(i);
+    run(&mut s, 1.0, half(440.0));
     act(&mut s, "rec");
-    run(&mut s, 1.0, sine(220.0));
+    run(&mut s, 1.0, half(220.0));
     act(&mut s, "rec");
-    run(&mut s, 1.0, sine(220.0));
+    run(&mut s, 1.0, half(220.0));
     act(&mut s, "rec");
     let (l, _) = run(&mut s, 1.0, |_| 0.0);
     let want: Vec<f32> = (0..48000)
-        .map(|i| phrase(i) + sine(440.0)(i) + sine(220.0)(i))
+        .map(|i| phrase(i) + half(440.0)(i) + half(220.0)(i))
         .collect();
     assert!(close(&l, &want) < 5e-4, "{}", close(&l, &want));
     act(&mut s, "undo");
@@ -1367,4 +1456,85 @@ fn erase_while_the_overdubs_are_still_clearing_is_safe() {
     s.sample_loaded(0, 4800, SR);
     let (l, _) = run(&mut s, 0.2, |_| 0.0);
     assert!(l.iter().all(|v| (v - 0.1).abs() < 1e-6));
+}
+
+/// DK9.12: a seeded fuzz at `rate`: every control at random (but BYPASS) and an action
+/// now and then, every 0.25 s, on a 0.6 input; the output's peak.
+fn fuzz(seed: u64, rate: f32, secs: f32) -> f32 {
+    let mut s = Effect::new(rate, seed).unwrap();
+    let mut r = seed.wrapping_mul(0x9e3779b97f4a7c15) | 1;
+    let mut f = move || {
+        r ^= r << 13;
+        r ^= r >> 7;
+        r ^= r << 17;
+        (r >> 11) as f32 / (1u64 << 53) as f32
+    };
+    let block = (rate / 4.0) as usize;
+    let mut peak = 0.0f32;
+    let (mut a, mut b) = (vec![0.0; 128], vec![0.0; 128]);
+    let mut inp = vec![0.0; 128];
+    let mut t = 0usize;
+    for _ in 0..(secs * 4.0) as usize {
+        for c in super::params::PATCH_CONTROLS.iter() {
+            if c.id == "bypass" || f() < 0.6 {
+                continue;
+            }
+            let v = c.min + (c.max - c.min) * f();
+            let stepped = c.is_switch() || (c.levels > 0 && c.levels as f32 == c.max - c.min + 1.0);
+            set(&mut s, c.id, if stepped { libm::roundf(v) } else { v });
+        }
+        if f() < 0.3 {
+            let ids = super::params::ACTION_IDS;
+            act(
+                &mut s,
+                ids[((f() * ids.len() as f32) as usize).min(ids.len() - 1)],
+            );
+        }
+        let end = t + block;
+        while t < end {
+            let n = (end - t).min(128);
+            for (k, x) in inp[..n].iter_mut().enumerate() {
+                let i = t + k;
+                // A 220 Hz tone, loud then quieter, with a click every 0.3 s.
+                let g = if (i * 8 / rate as usize).is_multiple_of(3) {
+                    1.0
+                } else {
+                    0.4
+                };
+                let click = if i.is_multiple_of((0.3 * rate) as usize) {
+                    0.6
+                } else {
+                    0.0
+                };
+                *x = (0.6 * g * libm::sinf(core::f32::consts::TAU * 220.0 * i as f32 / rate))
+                    .max(-0.6)
+                    + click;
+                *x = x.clamp(-0.6, 0.6);
+            }
+            s.process([&inp[..n], &inp[..n]], [&mut a[..n], &mut b[..n]]);
+            peak = a[..n].iter().chain(&b[..n]).fold(peak, |m, v| {
+                assert!(v.is_finite());
+                m.max(v.abs())
+            });
+            t += n;
+        }
+    }
+    peak
+}
+
+#[test]
+fn the_level_stays_bounded() {
+    // The wet path and the loop are soft-limited at 2.0 (the dry passes untouched), so
+    // from a 0.6 input nothing goes past 0.6 + 2.0, whatever the controls do.
+    for (seed, rate) in [
+        (1, 48000.0),
+        (2, 48000.0),
+        (3, 48000.0),
+        (4, 44100.0),
+        (5, 96000.0),
+        (6, 48000.0),
+    ] {
+        let p = fuzz(seed, rate, 20.0);
+        assert!(p < 2.6, "seed {seed} at {rate}: peak {p}");
+    }
 }

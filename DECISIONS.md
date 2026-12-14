@@ -181,6 +181,7 @@ and golden-file regenerations need an entry here first.
 - D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
 - D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
 - D-175 CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14)
+- D-176 CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14)
 
 ---
 
@@ -2834,4 +2835,9 @@ Choice and reason: 16-bit, 60 s at up to 48 kHz (30 s at 96 kHz); in DK9.7 the f
 Options considered: a menu of effects and a separate preset list; SHIFT only while held (one mouse cannot hold it and turn a knob); user presets as desk scenes; MIDI CCs as a kit control mapping.
 Evidence: web/tests/desk-crumb.spec.ts (selector, SHIFT, footswitches, options, MIDI) and desk-crumb-audio.spec.ts (a preset's loop over a reload, sample-exact).
 Choice and reason: as the manual has it, the selector walks the 44 effect presets and then the 16 user presets, which is also the program change chart (PC 1–60); a ring button picks an effect and, again, its next variation. SELECT held latches SHIFT until the next tap (the computer's Shift key over the pedal is the held form). A user preset is the face's state (D-168) with every control but BYPASS and HOLD and the loop, flattened and kept in the sample library like TANGLE's captures. CCs go to the face (PedalInfo.midi), which knows the looper's state for record/play/overdub; the extracted CC table puts its four-range row ambiguously, so stepped controls (the reverb mode) take equal quarters and Shape stays continuous.
+
+## D-176 CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14)
+Options considered: a limiter on the overdub layer (its 16-bit store already clamps at ±2, and it was not the source); saturating the low-pass's resonance; a soft limit on everything CRUMB adds to the input.
+Evidence: the verifier's seeded fuzz peaked at 5.0 from a 0.6 input; tracing it (seed 3) showed a fed-back PATTERN (wet 1.5) through the low-pass at high resonance and +6 dB of effect volume, with the looper off. crates/pedals/src/crumb/tests.rs the_level_stays_bounded: 6 fuzz runs of 20 s at 44.1/48/96 kHz now peak under 2.6.
+Choice and reason: the wet path, a pre-FX loop and a post-FX loop pass x up to 1.0 and 2 − 1/|x| above (slope 1 at the knee, never past 2.0); the input itself is untouched, so MIX 0 stays bit-exact and the resonance keeps its character below the knee. The overdub test now records at half level, since its stacked layers reached 1.25 (the 5e-4 tolerance is unchanged).
 
