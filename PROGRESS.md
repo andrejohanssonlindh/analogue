@@ -3,6 +3,22 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-14, end of run after DK8.9: REEL and the user's desk and panel notes)
+- Done:
+  - Phase DK7 signed off: REEL, a multitrack recorder with up to 8 named channels (+ to add), one take on every channel from the same sample, stems to Samples and as one ZIP; its follow-ups (DK7.6: meters before REC, and more).
+  - Phase DK8 signed off (verifier PASS after one fix): the user's notes. The desk's grid pans, Shift + wheel zooms finely, the Add menu is grouped, audio jacks look like the bay's sockets, each patch bay can sit left or right, panels on the desk at one scale (Skillet's text no longer spills), button legends clear of their caps, Colander's frames as drawn and its VCO WAVE legend clear. DK8.9: themed header sockets, older desks spread out once.
+  - check.py green at HEAD; WebKit CI green on the DK8 commits.
+- Blocked:
+  - S4.4a and S5.7 still wait on S5.5 (Skillet listening).
+  - DK3.7b (the bypass tail of DELAY, REVERB and CHORUS) waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line):
+  - DK7.5: record parts on REEL and try the stems in a DAW (new).
+  - DK5.3: try FRAY, TAPE, TANGLE and SPOOL on the desk.
+  - DK3.6: listen to the pedals, dry against wet.
+  - DK1.5: the desk on a phone and a tablet.
+  - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
+  - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
+
 ## Run summary (2026-12-14, end of run after DK5.4: all of FXboard's pedals on the desk)
 - Done:
   - Phase DK4 signed off (verifier PASS on its fourth run): the desk transport bar (PLAY / STOP, tempo 20 to 10 000 BPM, MIDI clock), the sample library, FRAY and TAPE (takes on bar lines, through DAW loops and MIDI clock bursts).
