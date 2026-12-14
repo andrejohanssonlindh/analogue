@@ -46,6 +46,8 @@ export interface ControlDef {
   /** A pedal's footswitch (DK3.1): a switch drawn as a stomp button with a lamp, lit
    * while the switch is off (`when_off`, a bypass) or on. */
   footswitch?: { lamp: "when_off" | "when_on" };
+  /** A patch value with no control on the face (DK4.1: a pedal's seed); the page sets it. */
+  hidden?: boolean;
   /** Centre-zero scale. */
   bipolar?: boolean;
   /** Centre on the original's panel, [x, y] in mm from the top left (D-077). */

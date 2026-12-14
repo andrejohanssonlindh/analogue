@@ -235,7 +235,7 @@ def ts_source(data: dict, source: str = "spec/controls.json") -> str:
                 e["effect"] = {k: eff[k] for k in ("target", "offset_v", "knob_range_v") if k in eff}
         # Drawing hints (D-075): toggle lever with its legends, small knob, centre-zero scale;
         # the place on the original's panel (D-077).
-        for k in ("lever", "size", "bipolar", "at", "button", "hold", "alt", "footswitch"):
+        for k in ("lever", "size", "bipolar", "at", "button", "hold", "alt", "footswitch", "hidden"):
             if k in c:
                 e[k] = c[k]
         # The legend drawn on a placed panel: the printed one when it is shorter (D-077).

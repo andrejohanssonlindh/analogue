@@ -15,7 +15,7 @@ import type { Synth } from "../kit/audio/synth";
 import type { ControlDef, SectionDef } from "../kit/instrument";
 import { Panel } from "../kit/ui/panel";
 import type { SlotModule } from "../rack/slot";
-import type { PedalInfo } from "../pedals";
+import type { Face, PedalInfo } from "../pedals";
 
 const OUTPUT_SECTIONS: readonly SectionDef[] = [{ id: "out", label: "Output" }];
 const OUTPUT_CONTROLS: readonly ControlDef[] = [
@@ -413,6 +413,8 @@ export class PedalModule implements SlotModule {
   readonly header: HTMLElement[] = [];
   synth?: Synth;
   private host?: EngineHost;
+  /** The pedal's own face, if it has one (DK4.1). */
+  private readonly face?: Face;
 
   constructor(
     readonly info: PedalInfo,
@@ -421,8 +423,12 @@ export class PedalModule implements SlotModule {
     this.panel = new Panel({
       def: info.def,
       look: "pedal",
-      onChange: (id, v) => this.synth?.set(id, v),
+      onChange: (id, v) => {
+        this.synth?.set(id, v);
+        this.face?.changed(id);
+      },
     });
+    this.face = info.face?.({ panel: this.panel, set: (id, v) => this.panel.set(id, v, true) });
   }
 
   get id(): string {
@@ -434,11 +440,13 @@ export class PedalModule implements SlotModule {
     this.host = host;
     const s = await host.engine(this.slot, { def: this.info.def });
     for (const [id, v] of this.panel.values()) s.set(id, v);
+    if (this.face) s.onIndicators = (v) => this.face?.indicators(v);
     this.synth = s;
   }
 
   dispose(): void {
     if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;
+    this.face?.dispose();
   }
 }

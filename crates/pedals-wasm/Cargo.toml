@@ -18,6 +18,7 @@ bitcrush = []
 chorus = []
 reverb = []
 delay = []
+fray = []
 
 [dependencies]
 kit = { path = "../kit" }

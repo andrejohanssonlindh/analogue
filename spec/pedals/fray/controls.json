@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "notes": "FRAY: a chance-gated glitch delay. The delay is normally shut. At the top of every LFO cycle a roll of the dice decides whether a burst of new sound (the input) or old sound (the delay's own output) gets in. From there: the delay (clocked like a bucket brigade, so GLITCH's half and double clocks give octave jumps), SMEAR (diffusion in the loop), DISSOLVE (a lower sample rate, or a reverse that gets longer and rougher), tremolo or vibrato, FILTER, MIX. The dice run from SEED: with REPEAT they start again every 1, 2 or 4 bars, so the same moments come back. FXboard's fray node (engine/src/nodes/fray.rs, kinds.rs `fray`) ported to the desk (DK4.1).",
+  "pedal": {
+    "tagline": "chance glitch delay",
+    "color": "#6f5f86"
+  },
+  "sections": [
+    {
+      "id": "chance",
+      "label": "Fray"
+    },
+    {
+      "id": "delay",
+      "label": "Glitch delay"
+    },
+    {
+      "id": "mod",
+      "label": "Modulation"
+    },
+    {
+      "id": "tone",
+      "label": "Dissolve · tone · mix"
+    }
+  ],
+  "controls": [
+    {
+      "id": "chance",
+      "label": "Chance",
+      "label_hw": "CHANCE",
+      "section": "chance",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "below noon: the chance, at the top of each LFO cycle, that a burst of new sound (the input) or old sound (the delay's own output) gets in; above noon: the input always gets in and the chance is of old sound coming back"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "label_hw": "TIME",
+      "section": "delay",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.624196
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.05,
+        "at_max": 2,
+        "note": "the quarter of the delay with SYNC off (DIV divides it); FXboard: 0.05 to 2 s, log, 0.5 s by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "smear",
+      "label": "Smear",
+      "label_hw": "SMEAR",
+      "section": "delay",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.2
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "diffusion in the delay loop: repeats blur into reverb, and keep going"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "glitch",
+      "label": "Glitch",
+      "label_hw": "GLITCH",
+      "section": "delay",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "noon: normal clocks; below: fixed half or double speeds for the LFO and the delay clock (octave jumps); above: random jumps of the LFO, the delay clock and DISSOLVE at each moment"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "div",
+      "label": "Div",
+      "label_hw": "DIV",
+      "section": "delay",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 5,
+        "default": 5
+      },
+      "value": {
+        "unit": "delay division",
+        "choices": [
+          "1/16",
+          "1/16.",
+          "1/8",
+          "1/4T",
+          "1/8.",
+          "1/4"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 5,
+        "note": "the delay in beats of the desk transport (SYNC on) or of TIME (SYNC off)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 6,
+        "note": "6-position selector: 1/16, 1/16., 1/8, 1/4T, 1/8., 1/4"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "sync",
+      "label": "Sync",
+      "label_hw": "SYNC",
+      "section": "delay",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: the delay and the LFO follow the desk transport's tempo, and moments start on bar lines (FXboard's CLOCK); off: TIME and RATE (FREE)"
+    },
+    {
+      "id": "repeat",
+      "label": "Repeat",
+      "label_hw": "REPEAT",
+      "section": "delay",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 3,
+        "default": 0
+      },
+      "value": {
+        "unit": "bars",
+        "choices": [
+          "Off",
+          "1 bar",
+          "2 bars",
+          "4 bars"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 3,
+        "note": "the dice start again from the seed every 1, 2 or 4 bars of the running transport, so the same moments come back in the same places; OFF: they keep rolling"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "4-position selector: Off, 1 bar, 2 bars, 4 bars"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "rate",
+      "label": "Rate",
+      "label_hw": "RATE",
+      "section": "mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.546603
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.05,
+        "at_max": 12,
+        "note": "the LFO with SYNC off; FXboard: 0.05 to 12 Hz, log, 1 Hz by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "depth",
+      "label": "Depth",
+      "label_hw": "DEPTH",
+      "section": "mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.3
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "tremolo (or vibrato) depth on the wet sound"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "width",
+      "label": "Width",
+      "label_hw": "WIDTH",
+      "section": "mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the right side's LFO phase away from the left's (half a cycle at full)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "rdiv",
+      "label": "Rate ×",
+      "label_hw": "RATE ×",
+      "section": "mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 6,
+        "default": 3
+      },
+      "value": {
+        "unit": "rate multiplier",
+        "choices": [
+          "÷4",
+          "÷3",
+          "÷2",
+          "×1",
+          "×2",
+          "×3",
+          "×4"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 6,
+        "note": "the LFO's rate as a multiple of the beat (SYNC on) or of RATE"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 7,
+        "note": "7-position selector: ÷4, ÷3, ÷2, ×1, ×2, ×3, ×4"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "vibrato",
+      "label": "Vibrato",
+      "label_hw": "VIBRATO",
+      "section": "mod",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: the LFO bends the wet sound's pitch (VIB); off: its level (TREM)"
+    },
+    {
+      "id": "shape",
+      "label": "Shape",
+      "label_hw": "SHAPE",
+      "section": "mod",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 6,
+        "default": 0
+      },
+      "value": {
+        "unit": "LFO shape",
+        "choices": [
+          "Sine",
+          "Square",
+          "Saw down",
+          "Saw up",
+          "Random sine",
+          "Random step",
+          "Env"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 6,
+        "note": "the LFO's shape; ENV: no dice, the input gets in while it is loud (the threshold falls as CHANCE rises)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 7,
+        "note": "7-position selector: Sine, Square, Saw down, Saw up, Random sine, Random step, Env"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "dissolve",
+      "label": "Dissolve",
+      "label_hw": "DISSOLVE",
+      "section": "tone",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "noon: clean; below: a lower sample rate; above: the wet sound reversed, in windows of the delay that double in four steps, each also rougher"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "filter",
+      "label": "Filter",
+      "label_hw": "FILTER",
+      "section": "tone",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "clockwise always opens up: low-pass 100 Hz to 13 kHz (off at the top), or high-pass 2 kHz down to 20 Hz"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "tone",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry against wet (equal power)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "ftype",
+      "label": "High-pass",
+      "label_hw": "HIGH-PASS",
+      "section": "tone",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: FILTER is a high-pass; off: a low-pass"
+    },
+    {
+      "id": "mixmode",
+      "label": "Mix all",
+      "label_hw": "MIX ALL",
+      "section": "tone",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: MIX first, then DISSOLVE, the wobble and FILTER act on the whole sound (FXboard's ALL); off: only on the wet sound (NORMAL)"
+    },
+    {
+      "id": "seed",
+      "label": "Seed",
+      "label_hw": "SEED",
+      "section": "chance",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 16777215,
+        "default": 1
+      },
+      "value": {
+        "unit": "seed",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 16777215,
+        "note": "the dice's seed: the same seed and the same input give the same moments; DICE rolls a new one, UNDO goes back (kept with the patch, not on the face)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "an integer 0 to 2^24 - 1 (exact in a float)"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "prev",
+      "label": "Seed before DICE",
+      "label_hw": "SEED BEFORE DICE",
+      "section": "chance",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 16777215,
+        "default": 1
+      },
+      "value": {
+        "unit": "seed",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 16777215,
+        "note": "the seed before the last DICE, for UNDO"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "an integer 0 to 2^24 - 1 (exact in a float)"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "chance",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact) and FRAY stops; the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

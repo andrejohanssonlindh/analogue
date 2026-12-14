@@ -154,6 +154,7 @@
         "lever": {"$ref": "#/$defs/lever"},
         "at": {"$ref": "#/$defs/at"},
         "size": {"enum": ["small", "big"], "description": "A small knob on the original's panel (D-075); a big knob in a pedal's top row (DK3.1)."},
+        "hidden": {"type": "boolean", "description": "A patch value with no control on the face (DK4.1: a pedal's seed, set by the face's DICE and UNDO); kept in patches and scenes like any control."},
         "footswitch": {"type": "object", "required": ["lamp"], "additionalProperties": false, "properties": {"lamp": {"enum": ["when_off", "when_on"]}}, "description": "A pedal's footswitch (DK3.1): a switch drawn as a stomp button with a lamp, lit while the switch is off (when_off) or on (when_on)."},
         "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
         "button": {"$ref": "#/$defs/button"},

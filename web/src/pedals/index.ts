@@ -4,9 +4,12 @@
 // no settings, programs or patch bay; the desk patches their audio.
 
 import type { EngineSettings, InstrumentDef } from "../kit/instrument";
+import type { Panel } from "../kit/ui/panel";
 import * as bitcrush from "./bitcrush/controls.generated";
 import * as chorus from "./chorus/controls.generated";
 import * as delay from "./delay/controls.generated";
+import * as fray from "./fray/controls.generated";
+import { frayFace } from "./fray-face";
 import * as reverb from "./reverb/controls.generated";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
@@ -18,12 +21,28 @@ const NO_SETTINGS: EngineSettings<Record<string, never>> = {
   clamp: (s) => s,
 };
 
+/** What a pedal's own face (DK4.1) gets from the desk: its panel, and a way to set a
+ * control as if turned by hand (to the engine, and saved). */
+export interface FaceHost {
+  panel: Panel;
+  set(id: string, v: number | boolean): void;
+}
+/** A pedal's own face: drawn into its panel; told of control changes and the engine's
+ * indicators (kit::Instrument::INDICATORS order). */
+export interface Face {
+  changed(id: string): void;
+  indicators(values: readonly number[]): void;
+  dispose(): void;
+}
+
 export interface PedalInfo {
   id: string;
   name: string;
   /** Only tests add it (the test pedal); the Add menu does not offer it. */
   hidden?: boolean;
   def: InstrumentDef<Record<string, never>>;
+  /** Its own face over the generic pedal look (DK4.1). */
+  face?: (host: FaceHost) => Face;
 }
 
 function pedal(
@@ -31,11 +50,13 @@ function pedal(
   name: string,
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
   hidden = false,
+  face?: PedalInfo["face"],
 ): PedalInfo {
   return {
     id,
     name,
     hidden,
+    face,
     def: {
       id,
       name,
@@ -58,6 +79,8 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("reverb", "Reverb", reverb),
   // DK3.4, from FXboard; its CLOCK follows the desk transport.
   pedal("delay", "Delay", delay),
+  // DK4.1, from FXboard: its own face (lamps, a display, DICE and UNDO).
+  pedal("fray", "Fray", fray, false, frayFace),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

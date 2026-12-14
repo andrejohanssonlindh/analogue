@@ -17,6 +17,7 @@ extern crate alloc;
 pub mod bitcrush;
 pub mod chorus;
 pub mod delay;
+pub mod fray;
 pub mod reverb;
 pub mod sieve;
 pub mod thru;
@@ -249,6 +250,7 @@ mod tests {
         check::<super::chorus::Effect>();
         check::<super::reverb::Effect>();
         check::<super::delay::Effect>();
+        check::<super::fray::Effect>();
     }
 
     /// DK3.1: the test pedal at unity and the bypassed pedal both pass the input bit for bit.

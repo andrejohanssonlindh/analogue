@@ -168,6 +168,7 @@ and golden-file regenerations need an entry here first.
 - D-160 DELAY: FXboard's DSP as is, its tempo from the desk transport each block (120 BPM when none), SYNC and PING-PONG as switches keeping FXboard's keys (DK3.4)
 - D-161 The desk's browser INPUT: the host node's own input, chosen each load (DK6.1)
 - D-162 Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5)
+- D-163 FRAY: its seed a hidden patch control, DICE and UNDO on the face; its ticks from the desk's beat (DK4.1)
 
 ---
 
@@ -2756,4 +2757,9 @@ Sets the plan's desk budget below its 3×, so it needs this entry. The user chos
 Options considered: (a) re-base the budget on what a full desk measures; (b) a 2× oversampling setting with a CPU fallback for Kettle, Skillet, Colander and Whisk (changes their sound at 2×, four model tasks); (c) optimise the instrument engines (open-ended).
 Evidence (web/bench/desk-bench.spec.ts, dev PC, desktop Chromium, best of 3 × 5 s): the four costliest instruments + 5 pedals 2.56× and 2.54× in two runs; on fallback settings 2.94× / 2.93×; every instrument 2.27× / 2.29×; the pedals alone 78× (1.3 % of the load); Fivefold alone 5.2×. Tried first: the plan's desk at defaults, the instruments' fallback settings, and a second host for the pedals (ruled out: 1.3 % of the load, and one render thread either way).
 Choice and reason: (a). cpu.wasm_desk_realtime_factor min = 2.2: about 15 % under the measured 2.55×, as the single-instrument WASM bench has varied by about 12 % between runs here (3.9× and 4.38×); a 2.5× floor would fail on noise. At 2.2× a full desk uses 45 % of the audio thread on the dev PC.
+
+## D-163 FRAY: its seed a hidden patch control, DICE and UNDO on the face; its ticks from the desk's beat (DK4.1, 2026-12-14)
+Options considered: DICE and UNDO as engine actions (the engine would have to send its new seed back to the page to be saved) / as FXboard does them, outside the audio path: SEED and PREV are patch controls (FXboard's hidden params), and the face's DICE and UNDO set them like a turned knob.
+Evidence: crates/pedals/src/fray/tests.rs (FXboard's 6 tests unchanged in substance, plus the same seed and events rendering bit-identically through the engine, and another seed differing); a mutant freezing the transport's ticks fails the REPEAT test; web/tests/desk-fray.spec.ts (DICE, UNDO, kept over a reload).
+Choice and reason: the controls. A new `hidden` flag in the control schema (kit Panel: an entry with no element), so patches, scenes and the reload store keep the seed with no special case. DICE's next seed is a fixed 24-bit hash of the current one (all randomness seeded: a run of DICE is the same every time; FXboard drew a random one). FXboard's ticks (24 a beat, 96 a bar) are the desk transport's beat × 24, advancing while it runs. FXboard's control `mod` is `vibrato` here (`mod` is a Rust keyword in the generated table).
 

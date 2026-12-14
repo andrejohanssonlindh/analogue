@@ -477,3 +477,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.7 [x] verifier PASS (feature mode, base 467e5ad): no blocking findings; desk 2.55x, pedals cargo 28 passed; follow-ups DK3.7a (sample-rate guards), DK3.7b (bypass tail)
 2026-12-14 DK3.7a [x] every pedal refuses rates outside 1 kHz–384 kHz, NaN and infinity (shared rate_ok); pedals 26 lib tests pass
 2026-12-14 DK3.6 prepared: pedal listening page /desk/listen/ (5 pedals, 18 rows, Kettle or Fivefold source, rendered in the browser through the host's INPUT); waiting for the user
+2026-12-14 DK4.1 [x] FRAY ported: 9 Rust tests (FXboard's 6 + determinism, laws, stopped transport), WASM 84 KB; face with lamps, display, DICE/UNDO; desk-fray 5 web tests; desk suites 139 passed

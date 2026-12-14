@@ -1,0 +1,28 @@
+{
+  "format": "fray-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "chance": 0.5,
+    "time": 0.6242,
+    "smear": 0.2,
+    "glitch": 0.5,
+    "div": 5.0,
+    "sync": true,
+    "repeat": 0.0,
+    "rate": 0.5466,
+    "depth": 0.3,
+    "width": 0.0,
+    "rdiv": 3.0,
+    "vibrato": false,
+    "shape": 0.0,
+    "dissolve": 0.5,
+    "filter": 1.0,
+    "mix": 0.5,
+    "ftype": false,
+    "mixmode": false,
+    "seed": 1.0,
+    "prev": 1.0,
+    "bypass": false
+  }
+}

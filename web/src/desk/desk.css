@@ -391,10 +391,11 @@ body {
   display: none;
 }
 
-/* DK3.1 pedals: as wide as their enclosure, painted in its own colour (the rack's panel
-   background and padding are for instruments). */
+/* DK3.1 pedals: as wide as their enclosure (a pedal's own face may ask for more with
+   --pedal-width, DK4.1), painted in its own colour (the rack's panel background and
+   padding are for instruments). */
 .desk-item .slot-body > .panel.look-pedal {
-  width: 280px;
+  width: var(--pedal-width, 280px);
   padding: 22px 18px 18px;
   gap: 8px;
   border-radius: 14px;

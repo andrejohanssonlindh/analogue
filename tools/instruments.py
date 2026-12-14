@@ -108,7 +108,7 @@ def pedal(id: str, name: str, root: Path = ROOT) -> Instrument:
 
 
 # The desk's pedals (DK3-DK5). "thru" is the test pedal (DK3.1); SIEVE and BITCRUSH DK3.2.
-PEDALS: dict[str, Instrument] = {p.id: p for p in (pedal("thru", "Thru"), pedal("sieve", "Sieve"), pedal("bitcrush", "Bitcrush"), pedal("chorus", "Chorus"), pedal("reverb", "Reverb"), pedal("delay", "Delay"))}
+PEDALS: dict[str, Instrument] = {p.id: p for p in (pedal("thru", "Thru"), pedal("sieve", "Sieve"), pedal("bitcrush", "Bitcrush"), pedal("chorus", "Chorus"), pedal("reverb", "Reverb"), pedal("delay", "Delay"), pedal("fray", "Fray"))}
 
 
 @dataclass(frozen=True)

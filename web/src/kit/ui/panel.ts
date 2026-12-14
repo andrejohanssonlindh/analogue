@@ -380,6 +380,14 @@ export class Panel {
   }
 
   private build(c: ControlDef, sectionLabel: string): HTMLElement {
+    if (c.hidden) {
+      // A patch value with no control on the face (DK4.1): set, read and saved like any
+      // other, drawn by nothing.
+      const el = document.createElement("span");
+      el.hidden = true;
+      this.register(c, el, () => {});
+      return el;
+    }
     switch (c.kind) {
       case "knob":
         return c.lever ? this.lever(c, sectionLabel) : this.knob(c, sectionLabel);
