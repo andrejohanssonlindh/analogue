@@ -450,6 +450,43 @@ struct Tap {
     xf: f32,
 }
 
+/// The phrase looper: a minute at up to 48 kHz (half a minute at 96), kept as 16-bit
+/// (D-174) in two layers, the first phrase and every overdub; undo clears the second.
+const LOOP_SEC: f32 = 60.0;
+const LOOP_FRAMES_MAX: usize = 60 * 48_000;
+/// 16-bit with 6 dB of headroom.
+const LOOP_SCALE: f32 = 16384.0;
+/// Frames of the overdub layer cleared per block after an undo.
+const UNDO_CHUNK: usize = 16384;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Loop {
+    Empty,
+    Rec,
+    Play,
+    Dub,
+    Stopped,
+}
+
+struct Looper2 {
+    base: [Vec<i16>; 2],
+    dub: [Vec<i16>; 2],
+    cap: usize,
+    state: Loop,
+    len: usize,
+    rec: usize,
+    pos: f64,
+    /// Fading out to a stop.
+    stopping: bool,
+    fade: f32,
+    dub_on: bool,
+    /// Clearing the overdubs from here (after an undo).
+    zero_at: Option<usize>,
+    out: [Vec<f32>; 2],
+    at: Vec<u32>,
+    dry: [Vec<f32>; 2],
+}
+
 /// GLIDE: its loopers, and the octaves each variation glides between (A ½–1, B 2–½,
 /// C 1–2, D ½–2 both ways at once).
 const GLIDE_LOOPERS: usize = 4;
@@ -532,6 +569,20 @@ pub struct Effect {
     last_tap: Option<u64>,
     taps: [f32; 3],
     ntaps: usize,
+    // The phrase looper's controls and itself.
+    looper_on: bool,
+    loop_speed: f32,
+    loop_reverse: bool,
+    loop_pre: bool,
+    loop_quantize: bool,
+    loop_only: bool,
+    loop_burst: bool,
+    loop_order: bool,
+    loop_shape: usize,
+    loop_level: f32,
+    fade_time: f32,
+    lp: Looper2,
+    fresh: bool,
     // After the effect.
     mod_line: [Vec<f32>; 2],
     mod_mask: usize,
@@ -1317,6 +1368,209 @@ impl Effect {
         (0..n).map(|k| libm::powf(0.8, k as f32)).sum()
     }
 
+    /// The left footswitch with the looper on.
+    fn loop_rec(&mut self) {
+        let lp = &mut self.lp;
+        match lp.state {
+            Loop::Empty => self.loop_start(),
+            Loop::Rec if !self.loop_burst => self.loop_close(),
+            Loop::Rec => {}
+            _ if self.loop_burst => self.loop_start(),
+            Loop::Play => {
+                self.loop_finish_undo();
+                self.lp.state = Loop::Dub;
+            }
+            Loop::Dub => self.lp.state = Loop::Play,
+            Loop::Stopped => {
+                lp.state = Loop::Play;
+                lp.pos = if self.loop_reverse {
+                    lp.len as f64 - 1.0
+                } else {
+                    0.0
+                };
+                lp.stopping = false;
+                lp.fade = if self.loop_shape == 2 || self.fade_time <= 0.0 {
+                    1.0
+                } else {
+                    0.0
+                };
+            }
+        }
+    }
+    /// A new phrase: recording from the start (with QUANTIZE, the effect's beat with it).
+    fn loop_start(&mut self) {
+        let lp = &mut self.lp;
+        lp.state = Loop::Rec;
+        lp.rec = 0;
+        lp.len = 0;
+        lp.stopping = false;
+        lp.zero_at = None;
+        lp.dub_on = true;
+        if self.loop_quantize {
+            self.beat = 0.0;
+        }
+    }
+    /// The phrase closes (QUANTIZE: rounded to the nearest beat) and plays, or overdubs.
+    fn loop_close(&mut self) {
+        let bf = 60.0 / self.bpm() * self.sr;
+        let lp = &mut self.lp;
+        let mut len = lp.rec.max(1);
+        if self.loop_quantize {
+            let beats = libm::roundf(len as f32 / bf).max(1.0);
+            len = ((beats * bf) as usize).min(lp.cap);
+            for i in lp.rec..len {
+                for c in 0..2 {
+                    lp.base[c][i] = 0;
+                    lp.dub[c][i] = 0;
+                }
+            }
+            self.beat = 0.0;
+        }
+        lp.len = len;
+        lp.pos = if self.loop_reverse {
+            len as f64 - 1.0
+        } else {
+            0.0
+        };
+        lp.state = if self.loop_order && !self.loop_burst {
+            Loop::Dub
+        } else {
+            Loop::Play
+        };
+        lp.stopping = false;
+        lp.fade = if self.loop_shape == 2 || self.fade_time <= 0.0 {
+            1.0
+        } else {
+            0.0
+        };
+    }
+    fn loop_stop(&mut self) {
+        match self.lp.state {
+            Loop::Rec => {
+                self.loop_close();
+                self.lp.state = Loop::Stopped;
+            }
+            Loop::Play | Loop::Dub => {
+                self.lp.state = Loop::Play;
+                if self.loop_shape == 1 || self.fade_time <= 0.0 {
+                    self.lp.state = Loop::Stopped;
+                } else {
+                    self.lp.stopping = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    /// An overdub starting while an undo is still clearing: clear the rest now.
+    fn loop_finish_undo(&mut self) {
+        if let Some(from) = self.lp.zero_at.take() {
+            let len = self.lp.len;
+            for c in 0..2 {
+                self.lp.dub[c][from..len].fill(0);
+            }
+            self.lp.dub_on = true;
+        }
+    }
+
+    /// The looper's playback for a block (and where each frame overdubs).
+    fn loop_play(&mut self, n: usize) {
+        let sr = self.sr;
+        let oct = if self.tempo_mode {
+            self.loop_speed
+        } else {
+            libm::roundf(self.loop_speed)
+        };
+        let speed = libm::exp2(oct as f64);
+        let dir = if self.loop_reverse { -1.0 } else { 1.0 };
+        let level = self.loop_level * 1.25;
+        let fade_s = 8.0 * self.fade_time * self.fade_time;
+        let step = if fade_s > 0.0 {
+            1.0 / (fade_s * sr)
+        } else {
+            1.0
+        };
+        let lp = &mut self.lp;
+        // An undo clears the overdubs a slice a block.
+        if let Some(from) = lp.zero_at {
+            let to = (from + UNDO_CHUNK).min(lp.len);
+            for c in 0..2 {
+                lp.dub[c][from..to].fill(0);
+            }
+            if to >= lp.len {
+                lp.zero_at = None;
+                lp.dub_on = true;
+            } else {
+                lp.zero_at = Some(to);
+            }
+        }
+        for i in 0..n {
+            let playing = matches!(lp.state, Loop::Play | Loop::Dub) && lp.len > 0;
+            if !playing {
+                lp.out[0][i] = 0.0;
+                lp.out[1][i] = 0.0;
+                lp.at[i] = lp.rec as u32;
+                continue;
+            }
+            let len = lp.len;
+            let j = libm::floor(lp.pos);
+            let f = (lp.pos - j) as f32;
+            let j = (j as usize).min(len - 1);
+            let k = if j + 1 >= len { 0 } else { j + 1 };
+            let target = if lp.stopping { 0.0 } else { 1.0 };
+            if lp.fade < target {
+                lp.fade = (lp.fade + step).min(1.0);
+            } else if lp.fade > target {
+                lp.fade = (lp.fade - step).max(0.0);
+            }
+            let g = level * lp.fade / LOOP_SCALE;
+            for c in 0..2 {
+                let at = |q: usize| {
+                    lp.base[c][q] as f32 + if lp.dub_on { lp.dub[c][q] as f32 } else { 0.0 }
+                };
+                lp.out[c][i] = (at(j) + (at(k) - at(j)) * f) * g;
+            }
+            lp.at[i] = (libm::round(lp.pos) as usize % len) as u32;
+            lp.pos += dir * speed;
+            if lp.pos >= len as f64 {
+                lp.pos -= len as f64;
+            } else if lp.pos < 0.0 {
+                lp.pos += len as f64;
+            }
+            if lp.stopping && lp.fade <= 0.0 {
+                lp.state = Loop::Stopped;
+                lp.stopping = false;
+            }
+        }
+    }
+
+    /// The looper takes frame `i` of the block: a new phrase's frame, or an overdub.
+    fn loop_take(&mut self, i: usize, x: [f32; 2]) {
+        let lp = &mut self.lp;
+        let q = |v: f32| libm::roundf((v * LOOP_SCALE).clamp(-32767.0, 32767.0)) as i16;
+        match lp.state {
+            Loop::Rec => {
+                for c in 0..2 {
+                    lp.base[c][lp.rec] = q(x[c]);
+                    lp.dub[c][lp.rec] = 0;
+                }
+                lp.rec += 1;
+                if lp.rec >= lp.cap {
+                    self.loop_close();
+                }
+            }
+            Loop::Dub if !lp.stopping => {
+                let p = lp.at[i] as usize;
+                if p < lp.len {
+                    for c in 0..2 {
+                        let v = lp.dub[c][p] as f32 / LOOP_SCALE + x[c];
+                        lp.dub[c][p] = q(v);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn set_reverb(&mut self) {
         let (size, decay, damping) = REVERBS[self.reverb_mode];
         self.reverb.set_size(size);
@@ -1329,8 +1583,16 @@ impl Pedal for Effect {
     const ID: &'static str = "crumb";
     const PATCH: &'static [ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    const ACTIONS: &'static [&'static str] = &["tap"];
-    const INDICATORS: &'static [&'static str] = &["bpm", "beat", "holding", "onsets"];
+    const ACTIONS: &'static [&'static str] = &["tap", "rec", "rec_up", "stop", "undo", "erase"];
+    const INDICATORS: &'static [&'static str] = &[
+        "bpm",
+        "beat",
+        "holding",
+        "onsets",
+        "loop_state",
+        "loop_secs",
+        "loop_pos",
+    ];
 
     fn new(sample_rate: f32, seed: u64) -> Option<Self> {
         if !crate::rate_ok(sample_rate) {
@@ -1393,6 +1655,37 @@ impl Pedal for Effect {
             last_tap: None,
             taps: [0.0; 3],
             ntaps: 0,
+            looper_on: false,
+            loop_speed: 0.0,
+            loop_reverse: false,
+            loop_pre: false,
+            loop_quantize: false,
+            loop_only: false,
+            loop_burst: false,
+            loop_order: false,
+            loop_shape: 0,
+            loop_level: 0.8,
+            fade_time: 0.2,
+            lp: {
+                let cap = ((LOOP_SEC * sample_rate) as usize).min(LOOP_FRAMES_MAX);
+                Looper2 {
+                    base: [vec![0; cap], vec![0; cap]],
+                    dub: [vec![0; cap], vec![0; cap]],
+                    cap,
+                    state: Loop::Empty,
+                    len: 0,
+                    rec: 0,
+                    pos: 0.0,
+                    stopping: false,
+                    fade: 0.0,
+                    dub_on: true,
+                    zero_at: None,
+                    out: [vec![0.0; MAX_FRAMES], vec![0.0; MAX_FRAMES]],
+                    at: vec![0; MAX_FRAMES],
+                    dry: [vec![0.0; MAX_FRAMES], vec![0.0; MAX_FRAMES]],
+                }
+            },
+            fresh: true,
             mod_line: [vec![0.0; mod_n], vec![0.0; mod_n]],
             mod_mask: mod_n - 1,
             mod_w: 0,
@@ -1457,13 +1750,48 @@ impl Pedal for Effect {
             "sync" => self.sync = on,
             "reverse" => self.reverse = on,
             "hold" => self.hold = on,
+            "looper" => self.looper_on = on,
+            "loop_speed" => self.loop_speed = v,
+            "loop_reverse" => self.loop_reverse = on,
+            "loop_pre" => self.loop_pre = on,
+            "loop_quantize" => self.loop_quantize = on,
+            "loop_only" => self.loop_only = on,
+            "loop_burst" => self.loop_burst = on,
+            "loop_order" => self.loop_order = on,
+            "loop_shape" => self.loop_shape = (libm::roundf(v) as usize).min(2),
+            "loop_level" => self.loop_level = v,
+            "fade_time" => self.fade_time = v,
             _ => {}
         }
     }
 
     fn action(&mut self, k: usize) {
-        if k == 0 {
-            self.tap();
+        match k {
+            0 => self.tap(),
+            1 => self.loop_rec(),
+            2 => {
+                if self.loop_burst && self.lp.state == Loop::Rec {
+                    self.loop_close();
+                }
+            }
+            3 => self.loop_stop(),
+            4 => {
+                // Undo: back to the first phrase; the overdubs are cleared over a few blocks.
+                if matches!(self.lp.state, Loop::Play | Loop::Dub | Loop::Stopped) {
+                    if self.lp.state == Loop::Dub {
+                        self.lp.state = Loop::Play;
+                    }
+                    self.lp.dub_on = false;
+                    self.lp.zero_at = Some(0);
+                }
+            }
+            5 => {
+                self.lp.state = Loop::Empty;
+                self.lp.len = 0;
+                self.lp.rec = 0;
+                self.lp.stopping = false;
+            }
+            _ => {}
         }
     }
 
@@ -1478,6 +1806,22 @@ impl Pedal for Effect {
             1 => (self.beat - 4.0 * libm::floor(self.beat / 4.0)) as f32,
             2 => self.hist.hold.is_some() as u8 as f32,
             3 => self.onsets.count as f32,
+            4 => match self.lp.state {
+                Loop::Empty => 0.0,
+                Loop::Rec => 1.0,
+                Loop::Play => 2.0,
+                Loop::Dub => 3.0,
+                Loop::Stopped => 4.0,
+            },
+            5 => {
+                (if self.lp.state == Loop::Rec {
+                    self.lp.rec
+                } else {
+                    self.lp.len
+                }) as f32
+                    / self.sr
+            }
+            6 => (self.lp.pos / self.lp.len.max(1) as f64) as f32,
             _ => f32::NAN,
         }
     }
@@ -1497,8 +1841,9 @@ impl Pedal for Effect {
         let k_duck = 1.0 - libm::expf(-1.0 / (0.003 * sr));
         let seg = (step * 60.0 / bpm as f64 * sr as f64)
             .clamp((SEG_MIN_SEC * sr) as f64, (SEG_MAX_SEC * sr) as f64);
-        // HOLD: the history stops at the last bar (what has been written of it).
-        match (self.hold, self.hist.hold.is_some()) {
+        // HOLD: the history stops at the last bar (what has been written of it). The
+        // looper clears it and keeps it out of use.
+        match (self.hold && !self.looper_on, self.hist.hold.is_some()) {
             (true, false) => {
                 let bar = (4.0 * 60.0 / bpm * sr).clamp(HOLD_MIN_SEC * sr, HOLD_MAX_SEC * sr);
                 let len = (bar as f64).min(self.hist.w as f64);
@@ -1518,8 +1863,20 @@ impl Pedal for Effect {
         let k_down = 1.0 - libm::expf(-1.0 / (0.02 * sr));
         let k_slow = 1.0 - libm::expf(-1.0 / (0.1 * sr));
         let quiet = (0.05 * sr) as u32;
+        // The looper: before the effect (PRE-FX), instead of it (LOOPER ONLY), or after.
+        let on = self.looper_on;
+        let pre = on && self.loop_pre && !self.loop_only;
+        let only = on && self.loop_only;
+        if on {
+            self.loop_play(n);
+        }
         for i in 0..n {
-            let x = [inp[0][i], inp[1][i]];
+            for c in 0..2 {
+                self.lp.dry[c][i] = inp[c][i] + if pre { self.lp.out[c][i] } else { 0.0 };
+            }
+        }
+        for i in 0..n {
+            let x = [self.lp.dry[0][i], self.lp.dry[1][i]];
             let m = 0.5 * (x[0].abs() + x[1].abs());
             let o = &mut self.onsets;
             o.fast += (m - o.fast) * if m > o.fast { k_up } else { k_down };
@@ -1553,11 +1910,19 @@ impl Pedal for Effect {
             };
             self.hist.write(x);
             let b = self.beat + beats_per_frame;
-            if libm::floor(b / step) != libm::floor(self.beat / step) || self.frames == 0 {
-                self.tick(seg);
-            }
+            let ticked = libm::floor(b / step) != libm::floor(self.beat / step) || self.frames == 0;
             self.beat = b;
             self.frames += 1;
+            if only {
+                // The effects rest; the loop is the wet path.
+                self.wet[0][i] = self.lp.out[0][i];
+                self.wet[1][i] = self.lp.out[1][i];
+                self.last_wet = [0.0; 2];
+                continue;
+            }
+            if ticked {
+                self.tick(seg);
+            }
             self.frame(seg);
             let mut acc = [0.0f32; 2];
             let glide = if self.fx == Fx::Glide {
@@ -1580,8 +1945,8 @@ impl Pedal for Effect {
                 Fx::Interrupt => {
                     self.duck_sm += (self.duck - self.duck_sm) * k_duck;
                     let live = 1.0 - self.duck_sm;
-                    acc[0] += inp[0][i] * live;
-                    acc[1] += inp[1][i] * live;
+                    acc[0] += x[0] * live;
+                    acc[1] += x[1] * live;
                 }
                 _ => {}
             }
@@ -1594,6 +1959,9 @@ impl Pedal for Effect {
         let rate = MOD_RATE_MIN * libm::powf(MOD_RATE_MAX / MOD_RATE_MIN, self.mod_rate);
         let dphi = 2.0 * PI * rate / sr;
         let swing = MOD_MS * 1e-3 * sr;
+        if self.fresh {
+            self.depth_sm = self.mod_depth;
+        }
         for i in 0..n {
             self.depth_sm += (self.mod_depth - self.depth_sm) * k10;
             for c in 0..2 {
@@ -1655,6 +2023,12 @@ impl Pedal for Effect {
             } else {
                 1.0 + 2.0 * (v - 0.5)
             };
+        if self.fresh {
+            self.fresh = false;
+            self.mix_sm = self.mix;
+            self.gain_sm = gain;
+        }
+        let post = on && !pre && !only;
         let [o0, o1] = out;
         for i in 0..n {
             self.mix_sm += (self.mix - self.mix_sm) * k10;
@@ -1671,8 +2045,20 @@ impl Pedal for Effect {
             }
             let a = self.mix_sm * 0.5 * PI;
             let (dg, wg) = (libm::cosf(a), libm::sinf(a));
-            o0[i] = inp[0][i] * dg + y[0] * wg;
-            o1[i] = inp[1][i] * dg + y[1] * wg;
+            let d = [self.lp.dry[0][i], self.lp.dry[1][i]];
+            let m = [d[0] * dg + y[0] * wg, d[1] * dg + y[1] * wg];
+            if on {
+                // Post-FX it records CRUMB's output; otherwise the input.
+                let src = if post { m } else { [inp[0][i], inp[1][i]] };
+                self.loop_take(i, src);
+            }
+            let l = if post {
+                [self.lp.out[0][i], self.lp.out[1][i]]
+            } else {
+                [0.0; 2]
+            };
+            o0[i] = m[0] + l[0];
+            o1[i] = m[1] + l[1];
         }
     }
 }

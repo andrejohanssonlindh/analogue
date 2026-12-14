@@ -23,6 +23,15 @@
     "sync": true,
     "reverse": false,
     "hold": false,
+    "looper": false,
+    "loop_speed": 0.0,
+    "loop_reverse": false,
+    "loop_pre": false,
+    "loop_quantize": false,
+    "loop_only": false,
+    "loop_burst": false,
+    "loop_order": false,
+    "loop_shape": 0.0,
     "bypass": false
   }
 }

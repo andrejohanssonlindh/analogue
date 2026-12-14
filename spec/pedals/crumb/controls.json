@@ -21,6 +21,10 @@
     {
       "id": "tempo",
       "label": "Tempo"
+    },
+    {
+      "id": "looper",
+      "label": "Phrase looper"
     }
   ],
   "controls": [
@@ -337,7 +341,7 @@
         "curve": "linear",
         "at_min": 0,
         "at_max": 1,
-        "note": "the phrase looper's playback volume (DK9.6)"
+        "note": "the phrase looper's playback volume: 0.8 is unity, fully clockwise +2 dB"
       },
       "taper": "linear",
       "resolution": {
@@ -526,7 +530,7 @@
         "curve": "linear",
         "at_min": 0,
         "at_max": 1,
-        "note": "SHIFT + LOOP LEVEL: the phrase looper's fade time (DK9.6)"
+        "note": "SHIFT + LOOP LEVEL: the phrase looper's fade, 0 to 8 s (where it applies: LOOPER SHAPE)"
       },
       "taper": "linear",
       "resolution": {
@@ -607,6 +611,189 @@
       "hidden": true
     },
     {
+      "id": "looper",
+      "label": "Phrase looper",
+      "label_hw": "PHRASE LOOPER",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.14"
+      ],
+      "unverified": false,
+      "notes": "the phrase looper on: the footswitches become REC/PLAY/DUB and STOP/ERASE, and HOLD is cleared and out of use"
+    },
+    {
+      "id": "loop_speed",
+      "label": "Loop speed",
+      "label_hw": "LOOP SPEED",
+      "section": "looper",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": -2,
+        "max": 2,
+        "default": 0
+      },
+      "value": {
+        "unit": "octaves",
+        "curve": "linear",
+        "at_min": -2,
+        "at_max": 2,
+        "note": "SHIFT + TIME with the looper on: playback at ¼ to 4 times; in SUBDIV whole octaves (¼, ½, 1, 2, 4), in TEMPO anywhere between"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "GL p.15"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "loop_reverse",
+      "label": "Loop reverse",
+      "label_hw": "REVERSE",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.14"
+      ],
+      "unverified": false,
+      "notes": "the loop plays backwards (switched while recording the first phrase, it plays reversed)"
+    },
+    {
+      "id": "loop_pre",
+      "label": "Pre-FX",
+      "label_hw": "PRE-FX",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.16"
+      ],
+      "unverified": false,
+      "notes": "on: the loop plays into the effect like the input and records the input; off (post-FX): it records CRUMB's output and plays after it",
+      "hidden": true
+    },
+    {
+      "id": "loop_quantize",
+      "label": "Quantize",
+      "label_hw": "QUANTIZE",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.16"
+      ],
+      "unverified": false,
+      "notes": "recording starts the effect's beat with the loop, and closing it rounds its length to the nearest beat",
+      "hidden": true
+    },
+    {
+      "id": "loop_only",
+      "label": "Looper only",
+      "label_hw": "LOOPER ONLY",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.17"
+      ],
+      "unverified": false,
+      "notes": "the effects are muted: the loop plays through pitch modulation, reverb and filter, MIX blends it with the input",
+      "hidden": true
+    },
+    {
+      "id": "loop_burst",
+      "label": "Burst",
+      "label_hw": "BURST",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.17"
+      ],
+      "unverified": false,
+      "notes": "REC records only while held and plays on release; pressing again replaces the phrase; no overdubs",
+      "hidden": true
+    },
+    {
+      "id": "loop_order",
+      "label": "Rec > dub > play",
+      "label_hw": "ORDER",
+      "section": "looper",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "GL p.17"
+      ],
+      "unverified": false,
+      "notes": "off: REC records, then plays, then overdubs; on: closing the loop goes straight into overdubbing",
+      "hidden": true
+    },
+    {
+      "id": "loop_shape",
+      "label": "Fade",
+      "label_hw": "LOOPER SHAPE",
+      "section": "looper",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "hidden": true,
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 0
+      },
+      "value": {
+        "unit": "fade",
+        "choices": [
+          "In and out",
+          "In only",
+          "Out only"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
+        "note": "where FADE (SHIFT + LOOP LEVEL) applies: playback starting, stopping, or both"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 3,
+        "note": "3 positions"
+      },
+      "sources": [
+        "GL p.23"
+      ],
+      "unverified": false
+    },
+    {
       "id": "bypass",
       "label": "Bypass",
       "label_hw": "BYPASS",
@@ -641,6 +828,87 @@
       ],
       "unverified": false,
       "notes": "sets CRUMB's own tempo from the last taps (SYNC off); drawn as the TAP footswitch on CRUMB's face"
+    },
+    {
+      "id": "rec",
+      "label": "Rec / play / dub",
+      "label_hw": "REC/PLAY/DUB",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.14",
+        "GL p.17"
+      ],
+      "unverified": false,
+      "notes": "the left footswitch with the looper on: record, close the loop and play, overdub (the order set by ORDER); in BURST, record while held"
+    },
+    {
+      "id": "rec_up",
+      "label": "Rec released",
+      "label_hw": "REC/PLAY/DUB",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.17"
+      ],
+      "unverified": false,
+      "notes": "the left footswitch let go (BURST: the loop closes and plays)"
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "label_hw": "STOP",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.14"
+      ],
+      "unverified": false,
+      "notes": "the right footswitch with the looper on: playback stops, the loop is kept; REC plays it again from the start"
+    },
+    {
+      "id": "undo",
+      "label": "Undo",
+      "label_hw": "UNDO",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.14"
+      ],
+      "unverified": false,
+      "notes": "holding the left footswitch: the overdubs are cleared, the first phrase kept"
+    },
+    {
+      "id": "erase",
+      "label": "Erase",
+      "label_hw": "ERASE",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.14"
+      ],
+      "unverified": false,
+      "notes": "holding the right footswitch: the loop is erased"
     }
   ]
 }

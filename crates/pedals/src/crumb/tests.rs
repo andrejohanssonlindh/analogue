@@ -1056,3 +1056,240 @@ fn warp_c_shifts_pitch_and_a_follows_the_input_level() {
     };
     assert!(b(0.9) > 1.5 * b(0.05), "loud {} quiet {}", b(0.9), b(0.05));
 }
+
+// ---- DK9.6: the phrase looper ----
+
+fn act(s: &mut Effect, id: &str) {
+    let k = Effect::ACTIONS.iter().position(|a| *a == id).unwrap();
+    s.action(k);
+}
+
+/// A looper, all dry (so post-FX it records exactly the input), no fades.
+fn looper() -> Effect {
+    let mut s = new();
+    set(&mut s, "mix", 0.0);
+    set(&mut s, "fade_time", 0.0);
+    set(&mut s, "looper", 1.0);
+    s
+}
+
+/// A phrase that tells where in it you are: a rising ramp with a 330 Hz ripple.
+fn phrase(i: usize) -> f32 {
+    0.4 * (i as f32 / 48000.0) - 0.2
+        + 0.05 * libm::sinf(core::f32::consts::TAU * 330.0 * i as f32 / SR)
+}
+
+/// Records `secs` of `input` as the phrase and closes it.
+fn record(s: &mut Effect, secs: f32, input: impl Fn(usize) -> f32) {
+    act(s, "rec");
+    run(s, secs, input);
+    act(s, "rec");
+}
+
+fn close(a: &[f32], b: &[f32]) -> f32 {
+    a.iter()
+        .zip(b)
+        .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()))
+}
+
+#[test]
+fn looper_records_and_plays_the_phrase_round() {
+    let mut s = looper();
+    record(&mut s, 1.0, phrase);
+    assert_eq!(s.indicator(ind("loop_state")), 2.0, "playing");
+    let (l, _) = run(&mut s, 2.5, |_| 0.0);
+    let want: Vec<f32> = (0..l.len()).map(|i| phrase(i % 48000)).collect();
+    assert!(close(&l, &want) < 2e-4, "{}", close(&l, &want));
+    assert_eq!(s.indicator(ind("loop_secs")), 1.0);
+}
+
+#[test]
+fn overdubs_add_up_and_undo_returns_to_the_first_phrase() {
+    let mut s = looper();
+    record(&mut s, 1.0, phrase);
+    act(&mut s, "rec");
+    assert_eq!(s.indicator(ind("loop_state")), 3.0, "overdubbing");
+    run(&mut s, 1.0, sine(440.0));
+    act(&mut s, "rec");
+    run(&mut s, 1.0, sine(220.0));
+    act(&mut s, "rec");
+    run(&mut s, 1.0, sine(220.0));
+    act(&mut s, "rec");
+    let (l, _) = run(&mut s, 1.0, |_| 0.0);
+    let want: Vec<f32> = (0..48000)
+        .map(|i| phrase(i) + sine(440.0)(i) + sine(220.0)(i))
+        .collect();
+    assert!(close(&l, &want) < 5e-4, "{}", close(&l, &want));
+    act(&mut s, "undo");
+    let (_, _) = run(&mut s, 1.0, |_| 0.0);
+    let (l, _) = run(&mut s, 1.0, |_| 0.0);
+    let want: Vec<f32> = (0..48000).map(phrase).collect();
+    assert!(close(&l, &want) < 2e-4, "{}", close(&l, &want));
+}
+
+#[test]
+fn stop_keeps_the_loop_rec_plays_it_from_the_start_erase_clears_it() {
+    let mut s = looper();
+    record(&mut s, 1.0, phrase);
+    run(&mut s, 0.3, |_| 0.0);
+    act(&mut s, "stop");
+    let (l, _) = run(&mut s, 0.5, |_| 0.0);
+    assert!(rms(&l[2400..]) == 0.0);
+    act(&mut s, "rec");
+    let (l, _) = run(&mut s, 0.5, |_| 0.0);
+    let want: Vec<f32> = (0..24000).map(phrase).collect();
+    assert!(close(&l, &want) < 2e-4);
+    act(&mut s, "erase");
+    assert_eq!(s.indicator(ind("loop_state")), 0.0);
+    let (l, _) = run(&mut s, 0.5, |_| 0.0);
+    assert!(rms(&l[2400..]) == 0.0);
+}
+
+#[test]
+fn reverse_and_speed() {
+    let mut s = looper();
+    record(&mut s, 1.0, phrase);
+    set(&mut s, "loop_reverse", 1.0);
+    let (l, _) = run(&mut s, 0.5, |_| 0.0);
+    // Backwards: the ramp falls.
+    let falls = l
+        .windows(2400)
+        .step_by(2400)
+        .filter(|w| w[2399] < w[0])
+        .count();
+    assert!(falls >= 9, "{falls}");
+    set(&mut s, "loop_reverse", 0.0);
+    // SUBDIV: whole octaves (0.4 octave rounds to 1x); TEMPO: anywhere.
+    let period = |s: &mut Effect| {
+        act(s, "stop");
+        act(s, "rec");
+        let (l, _) = run(s, 1.2, |_| 0.0);
+        // The ramp's wrap: its biggest fall.
+        let w = l
+            .windows(2)
+            .enumerate()
+            .skip(100)
+            .min_by(|a, b| (a.1[1] - a.1[0]).total_cmp(&(b.1[1] - b.1[0])))
+            .unwrap();
+        w.0 + 1
+    };
+    set(&mut s, "loop_speed", 1.0);
+    let p2 = period(&mut s);
+    assert!(p2.abs_diff(24000) < 10, "2x: {p2}");
+    set(&mut s, "loop_speed", 0.4);
+    let p1 = period(&mut s);
+    assert!(p1.abs_diff(48000) < 10, "0.4 octave in SUBDIV: {p1}");
+    set(&mut s, "time_mode", 1.0);
+    let pf = period(&mut s) as f32;
+    assert!(
+        (pf - 48000.0 / libm::exp2f(0.4)).abs() < 20.0,
+        "TEMPO: {pf}"
+    );
+}
+
+#[test]
+fn quantize_rounds_the_loop_to_the_beat() {
+    let mut s = looper();
+    set(&mut s, "loop_quantize", 1.0);
+    // 120 BPM (SYNC off): 1.1 s is two beats and a fifth.
+    record(&mut s, 1.1, phrase);
+    assert_eq!(s.indicator(ind("loop_secs")), 1.0);
+    assert!(
+        s.indicator(ind("beat")) < 0.01,
+        "the effect's beat starts with the loop"
+    );
+}
+
+#[test]
+fn burst_records_while_held_and_order_can_dub_first() {
+    let mut s = looper();
+    set(&mut s, "loop_burst", 1.0);
+    act(&mut s, "rec");
+    run(&mut s, 0.5, phrase);
+    act(&mut s, "rec_up");
+    assert_eq!(s.indicator(ind("loop_state")), 2.0);
+    assert_eq!(s.indicator(ind("loop_secs")), 0.5);
+    act(&mut s, "rec");
+    assert_eq!(s.indicator(ind("loop_state")), 1.0, "recording anew");
+    run(&mut s, 0.25, phrase);
+    act(&mut s, "rec_up");
+    assert_eq!(s.indicator(ind("loop_secs")), 0.25);
+    let mut s = looper();
+    set(&mut s, "loop_order", 1.0);
+    record(&mut s, 0.5, phrase);
+    assert_eq!(s.indicator(ind("loop_state")), 3.0, "rec > dub");
+    act(&mut s, "rec");
+    assert_eq!(s.indicator(ind("loop_state")), 2.0, "> play");
+}
+
+#[test]
+fn the_looper_clears_hold_and_records_at_most_a_minute() {
+    let mut s = new();
+    set(&mut s, "hold", 1.0);
+    run(&mut s, 0.5, sine(220.0));
+    assert_eq!(s.indicator(ind("holding")), 1.0);
+    set(&mut s, "looper", 1.0);
+    run(&mut s, 0.1, sine(220.0));
+    assert_eq!(s.indicator(ind("holding")), 0.0);
+    // A minute at most (at a low rate, to keep the test quick).
+    let mut s = Effect::new(8000.0, 1).unwrap();
+    set(&mut s, "looper", 1.0);
+    act(&mut s, "rec");
+    let (mut a, mut b) = (vec![0.0; 128], vec![0.0; 128]);
+    let x = vec![0.1f32; 128];
+    for _ in 0..(62 * 8000 / 128) {
+        s.process([&x, &x], [&mut a, &mut b]);
+    }
+    assert_eq!(s.indicator(ind("loop_state")), 2.0, "closed at the limit");
+    assert_eq!(s.indicator(ind("loop_secs")), 60.0);
+}
+
+#[test]
+fn pre_fx_plays_the_loop_into_the_effect_and_looper_only_mutes_the_effects() {
+    let play = |pre: bool, only: bool| {
+        let mut s = mosaic(2.0, 0.0);
+        set(&mut s, "fade_time", 0.0);
+        set(&mut s, "looper", 1.0);
+        set(&mut s, "loop_pre", pre as u8 as f32);
+        set(&mut s, "loop_only", only as u8 as f32);
+        record(&mut s, 1.0, sine(220.0));
+        let (l, _) = run(&mut s, 3.0, |_| 0.0);
+        let x = l[48000..].to_vec();
+        (tone_avg(&x, 220.0), tone_avg(&x, 440.0))
+    };
+    // Post-FX at MIX 100 %: it recorded the effect (2x) and plays that back.
+    let (a, b) = play(false, false);
+    assert!(b > 4.0 * a, "post: {a} {b}");
+    // Pre-FX: it recorded the input, which plays into the effect: 2x again, from the loop.
+    let (a, b) = play(true, false);
+    assert!(b > 4.0 * a && b > 0.05, "pre: {a} {b}");
+    // Looper only: the input as it was, through the wet path.
+    let (a, b) = play(false, true);
+    assert!(a > 4.0 * b && a > 0.1, "only: {a} {b}");
+}
+
+#[test]
+fn fades_follow_the_looper_shape() {
+    let start = |shape: f32| {
+        let mut s = looper();
+        set(&mut s, "fade_time", 0.25);
+        set(&mut s, "loop_shape", shape);
+        record(&mut s, 2.0, sine(220.0));
+        let (l, _) = run(&mut s, 2.0, |_| 0.0);
+        act(&mut s, "stop");
+        let (t, _) = run(&mut s, 1.0, |_| 0.0);
+        (
+            rms(&l[..2400]),
+            rms(&l[48000..52800]),
+            rms(&t[..2400]),
+            rms(&t[40000..]),
+        )
+    };
+    // Fade time 0.25 → 0.5 s.
+    let (first, later, stopping, stopped) = start(0.0);
+    assert!(first < 0.2 * later && stopping > 0.5 * later && stopped == 0.0);
+    let (first, later, _, _) = start(2.0);
+    assert!(first > 0.8 * later, "out only: starts at once");
+    let (_, later, stopping, _) = start(1.0);
+    assert!(stopping < 0.1 * later, "in only: stops at once");
+}

@@ -19,6 +19,10 @@ export const SECTIONS: readonly SectionDef[] = [
   {
     "id": "tempo",
     "label": "Tempo"
+  },
+  {
+    "id": "looper",
+    "label": "Phrase looper"
   }
 ];
 
@@ -363,6 +367,115 @@ export const CONTROLS: readonly ControlDef[] = [
     "hidden": true
   },
   {
+    "id": "looper",
+    "label": "Phrase looper",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false
+  },
+  {
+    "id": "loop_speed",
+    "label": "Loop speed",
+    "section": "looper",
+    "kind": "knob",
+    "scope": "patch",
+    "programmable": true,
+    "min": -2,
+    "max": 2,
+    "default": 0,
+    "value": {
+      "unit": "octaves",
+      "curve": "linear",
+      "at_min": -2,
+      "at_max": 2
+    }
+  },
+  {
+    "id": "loop_reverse",
+    "label": "Loop reverse",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false
+  },
+  {
+    "id": "loop_pre",
+    "label": "Pre-FX",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false,
+    "hidden": true
+  },
+  {
+    "id": "loop_quantize",
+    "label": "Quantize",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false,
+    "hidden": true
+  },
+  {
+    "id": "loop_only",
+    "label": "Looper only",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false,
+    "hidden": true
+  },
+  {
+    "id": "loop_burst",
+    "label": "Burst",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false,
+    "hidden": true
+  },
+  {
+    "id": "loop_order",
+    "label": "Rec > dub > play",
+    "section": "looper",
+    "kind": "switch",
+    "scope": "patch",
+    "programmable": true,
+    "default": false,
+    "hidden": true
+  },
+  {
+    "id": "loop_shape",
+    "label": "Fade",
+    "section": "looper",
+    "kind": "knob",
+    "scope": "patch",
+    "programmable": true,
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "levels": 3,
+    "value": {
+      "unit": "fade",
+      "curve": "stepped",
+      "at_min": 0,
+      "at_max": 2,
+      "choices": [
+        "In and out",
+        "In only",
+        "Out only"
+      ]
+    },
+    "hidden": true
+  },
+  {
     "id": "bypass",
     "label": "Bypass",
     "section": "effect",
@@ -378,6 +491,51 @@ export const CONTROLS: readonly ControlDef[] = [
     "id": "tap",
     "label": "Tap",
     "section": "tempo",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
+  },
+  {
+    "id": "rec",
+    "label": "Rec / play / dub",
+    "section": "looper",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
+  },
+  {
+    "id": "rec_up",
+    "label": "Rec released",
+    "section": "looper",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
+  },
+  {
+    "id": "stop",
+    "label": "Stop",
+    "section": "looper",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
+  },
+  {
+    "id": "undo",
+    "label": "Undo",
+    "section": "looper",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
+  },
+  {
+    "id": "erase",
+    "label": "Erase",
+    "section": "looper",
     "kind": "button",
     "scope": "action",
     "programmable": false,

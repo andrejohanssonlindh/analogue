@@ -179,6 +179,7 @@ and golden-file regenerations need an entry here first.
 - D-171 Desk and panel notes: one panel scale on the desk, legends kept in their room (DK8.1–DK8.7, 2026-12-14)
 - D-172 The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14)
 - D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
+- D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
 
 ---
 
@@ -2822,4 +2823,9 @@ Choice and reason: the ?raw import, so the list follows TASKS.md on every build 
 Options considered: the original's name; a new name with the original's effect words; new names for everything. Algorithms: guess the original's, or write our own to the manual's one-line descriptions.
 Evidence: the owner's manual (docs/MC_manual_WEB.pdf, gitignored, source GL in spec/pedals/sources.md) names the controls and says what each effect does in a line; it gives no algorithms, and the pedal is digital, so there is no circuit to model.
 Choice and reason: the pedal is CRUMB (kitchen names, like the instruments) and the maker's and product's names appear nowhere; the eleven effect names (MOSAIC, SEQ, GLIDE, HAZE, TUNNEL, STRUM, BLOCKS, INTERRUPT, ARP, PATTERN, WARP) and the knob names are plain words for what they do, so they stay, as the panel layout may follow an original. It is a feature, not a model: every algorithm is ours, tested against what the manual says it does, not against the hardware. Left out, as the desk has no such thing: input mono/stereo and level, the expression input, true bypass, MIDI thru and firmware, the selector's scroll style.
+
+## D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
+Options considered: f32 layers (46 MB at 48 kHz for the phrase and the overdub layer), 16-bit layers (23 MB), a minute at any rate (184 MB of 16-bit at 384 kHz).
+Evidence: crates/pedals/src/crumb/tests.rs plays a phrase back within 2e-4 and two overdubs within 5e-4 of the input (16-bit with 6 dB of headroom); the memory is allocated once, when the pedal is made.
+Choice and reason: 16-bit, 60 s at up to 48 kHz (30 s at 96 kHz); undo returns to the first phrase as the manual says, so every overdub shares one layer, cleared a slice a block after an undo so no block does the whole loop.
 

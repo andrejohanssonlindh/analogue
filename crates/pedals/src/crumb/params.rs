@@ -12,7 +12,7 @@ pub const PATCH_VERSION: u32 = 1;
 pub use kit::params::{ControlInfo, Kind, quantise};
 
 /// Programmable controls, in controls.json order.
-pub const PATCH_CONTROLS: [ControlInfo; 21] = [
+pub const PATCH_CONTROLS: [ControlInfo; 30] = [
     ControlInfo {
         id: "effect",
         kind: Kind::Knob,
@@ -174,6 +174,78 @@ pub const PATCH_CONTROLS: [ControlInfo; 21] = [
         levels: 0,
     },
     ControlInfo {
+        id: "looper",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_speed",
+        kind: Kind::Knob,
+        min: -2.0,
+        max: 2.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_reverse",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_pre",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_quantize",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_only",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_burst",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_order",
+        kind: Kind::Switch,
+        min: 0.0,
+        max: 1.0,
+        default: 0.0,
+        levels: 0,
+    },
+    ControlInfo {
+        id: "loop_shape",
+        kind: Kind::Knob,
+        min: 0.0,
+        max: 2.0,
+        default: 0.0,
+        levels: 3,
+    },
+    ControlInfo {
         id: "bypass",
         kind: Kind::Switch,
         min: 0.0,
@@ -187,7 +259,7 @@ pub const PATCH_CONTROLS: [ControlInfo; 21] = [
 pub const LIVE_CONTROLS: [ControlInfo; 0] = [];
 
 /// Action ids (buttons), handled by the engine.
-pub const ACTION_IDS: [&str; 1] = ["tap"];
+pub const ACTION_IDS: [&str; 6] = ["tap", "rec", "rec_up", "stop", "undo", "erase"];
 
 /// Programmable (stored) controls. Defaults are controls.json's (the init patch).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -232,6 +304,24 @@ pub struct Patch {
     pub reverse: bool,
     /// Hold.
     pub hold: bool,
+    /// Phrase looper.
+    pub looper: bool,
+    /// Loop speed.
+    pub loop_speed: f32,
+    /// Loop reverse.
+    pub loop_reverse: bool,
+    /// Pre-FX.
+    pub loop_pre: bool,
+    /// Quantize.
+    pub loop_quantize: bool,
+    /// Looper only.
+    pub loop_only: bool,
+    /// Burst.
+    pub loop_burst: bool,
+    /// Rec > dub > play.
+    pub loop_order: bool,
+    /// Fade.
+    pub loop_shape: f32,
     /// Bypass.
     pub bypass: bool,
 }
@@ -259,6 +349,15 @@ impl Default for Patch {
             sync: true,
             reverse: false,
             hold: false,
+            looper: false,
+            loop_speed: 0.0,
+            loop_reverse: false,
+            loop_pre: false,
+            loop_quantize: false,
+            loop_only: false,
+            loop_burst: false,
+            loop_order: false,
+            loop_shape: 0.0,
             bypass: false,
         }
     }
@@ -275,10 +374,10 @@ pub fn code(knob: f32) -> u8 {
 }
 
 /// Indices into `PATCH_CONTROLS` of the knobs (continuous controls), in order.
-pub const PATCH_KNOBS: [usize; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+pub const PATCH_KNOBS: [usize; 18] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 28];
 
 /// The patch's knob values, in `PATCH_KNOBS` order.
-pub fn patch_knobs(p: &Patch) -> [f32; 16] {
+pub fn patch_knobs(p: &Patch) -> [f32; 18] {
     [
         p.effect,
         p.variation,
@@ -296,11 +395,13 @@ pub fn patch_knobs(p: &Patch) -> [f32; 16] {
         p.fx_volume,
         p.reverb_mode,
         p.fade_time,
+        p.loop_speed,
+        p.loop_shape,
     ]
 }
 
 /// Write knob values in `PATCH_KNOBS` order (e.g. smoothed values).
-pub fn set_patch_knobs(p: &mut Patch, v: &[f32; 16]) {
+pub fn set_patch_knobs(p: &mut Patch, v: &[f32; 18]) {
     p.effect = v[0];
     p.variation = v[1];
     p.activity = v[2];
@@ -317,6 +418,8 @@ pub fn set_patch_knobs(p: &mut Patch, v: &[f32; 16]) {
     p.fx_volume = v[13];
     p.reverb_mode = v[14];
     p.fade_time = v[15];
+    p.loop_speed = v[16];
+    p.loop_shape = v[17];
 }
 
 /// Info for a control id (patch or live).
@@ -334,6 +437,16 @@ pub enum SetResult {
     Live,
     /// The `tap` action (handled by the engine).
     Tap,
+    /// The `rec` action (handled by the engine).
+    Rec,
+    /// The `rec_up` action (handled by the engine).
+    RecUp,
+    /// The `stop` action (handled by the engine).
+    Stop,
+    /// The `undo` action (handled by the engine).
+    Undo,
+    /// The `erase` action (handled by the engine).
+    Erase,
     Unknown,
 }
 
@@ -420,11 +533,52 @@ pub fn set(patch: &mut Patch, _live: &mut Live, id: &str, v: f32) -> SetResult {
             patch.hold = v > 0.5;
             SetResult::Patch
         }
+        "looper" => {
+            patch.looper = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_speed" => {
+            patch.loop_speed = v.clamp(-2.0, 2.0);
+            SetResult::Patch
+        }
+        "loop_reverse" => {
+            patch.loop_reverse = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_pre" => {
+            patch.loop_pre = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_quantize" => {
+            patch.loop_quantize = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_only" => {
+            patch.loop_only = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_burst" => {
+            patch.loop_burst = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_order" => {
+            patch.loop_order = v > 0.5;
+            SetResult::Patch
+        }
+        "loop_shape" => {
+            patch.loop_shape = v.clamp(0.0, 2.0);
+            SetResult::Patch
+        }
         "bypass" => {
             patch.bypass = v > 0.5;
             SetResult::Patch
         }
         "tap" => SetResult::Tap,
+        "rec" => SetResult::Rec,
+        "rec_up" => SetResult::RecUp,
+        "stop" => SetResult::Stop,
+        "undo" => SetResult::Undo,
+        "erase" => SetResult::Erase,
         _ => SetResult::Unknown,
     }
 }
@@ -452,6 +606,15 @@ pub fn get(patch: &Patch, _live: &Live, id: &str) -> Option<f32> {
         "sync" => f32::from(u8::from(patch.sync)),
         "reverse" => f32::from(u8::from(patch.reverse)),
         "hold" => f32::from(u8::from(patch.hold)),
+        "looper" => f32::from(u8::from(patch.looper)),
+        "loop_speed" => patch.loop_speed,
+        "loop_reverse" => f32::from(u8::from(patch.loop_reverse)),
+        "loop_pre" => f32::from(u8::from(patch.loop_pre)),
+        "loop_quantize" => f32::from(u8::from(patch.loop_quantize)),
+        "loop_only" => f32::from(u8::from(patch.loop_only)),
+        "loop_burst" => f32::from(u8::from(patch.loop_burst)),
+        "loop_order" => f32::from(u8::from(patch.loop_order)),
+        "loop_shape" => patch.loop_shape,
         "bypass" => f32::from(u8::from(patch.bypass)),
         _ => return None,
     })
