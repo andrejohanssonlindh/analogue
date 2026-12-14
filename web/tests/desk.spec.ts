@@ -297,6 +297,9 @@ test("no protected names; axe clean", async ({ page }) => {
   await page.getByRole("button", { name: "Audio out of Kettle 1", exact: true }).click();
   await page.getByRole("button", { name: "Audio in of Output", exact: true }).click();
   await expect(page.getByRole("slider", { name: "Send level, Kettle 1 → Output" })).toBeVisible();
+  // The Scenes panel, open (DK2.4).
+  await page.getByRole("button", { name: /^Scene:/ }).click();
+  await expect(page.getByRole("group", { name: "Scenes" })).toBeVisible();
   const text = (await page.locator("body").innerText()).toLowerCase();
   for (const w of ["prophet", "sequential", "moog", "behringer", "dfam", "mother", "subharmonicon", "labyrinth"]) expect(text).not.toContain(w);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 154 design decisions recorded with alternatives and evidence (section 4).
+- 155 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -250,6 +250,7 @@ measured evidence and the reason for the choice.
 | D-152 | Audio cables on the desk (DK2.1, 2026-12-14) |
 | D-153 | Send tags (DK2.2, 2026-12-14) |
 | D-154 | The desk's output stage (DK2.3, 2026-12-14) |
+| D-155 | Desk scenes (DK2.4, 2026-12-14) |
 
 ## 5. Open items
 
@@ -266,7 +267,7 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
-- DK2.4 Scenes: save, save as, load, clear, delete, previous desk (auto), export/import as a file, kept in IndexedDB (open)
+- DK2.4a The desk keeps each item's sound over a reload: its program, knobs, patch bay cables and data, through `ProgramsView.snapshot()` / `restore()` as scenes do (open)
 - DK2.5 Phase DK2 verifier sign-off, feature mode (open)
 - DK3.1 crates/pedals and the pedal look: a pedal is a kit Instrument with AUDIO_IN 2 / AUDIO_OUT 2 and a bypass control; spec/pedals/<id>/controls.json with gen_patch; pedals-wasm; the `pedal` panel look (enclosure colour, plate, big-knob row, footswitch and lamp); a desk item kind for pedals (open)
 - DK3.2 SIEVE and BITCRUSH (with RAW mode) ported with their FXboard tests (open)

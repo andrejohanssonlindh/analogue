@@ -163,3 +163,35 @@ test("DK2.2: the send level the tag sets is what the host plays, and an offline 
   const db = 20 * Math.log10((await rms(levels[0].gain)) / (await rms(1)));
   expect(Math.abs(db - 20 * Math.log10(0.5))).toBeLessThan(0.1);
 });
+
+test("DK2.4: a scene loaded while audio runs sounds without a restart", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "kettle", 0, 0), it(1, "probe", 0, 1200), it(16, "output", 1500, 0)], theme: "black" }));
+    localStorage.setItem("desk.audio.v1", JSON.stringify([{ from: 0, to: 1, gain: 0.75 }, { from: 1, to: -1, gain: 1 }]));
+  });
+  await page.reload();
+  const toggle = page.getByRole("button", { name: /^Scene:/ });
+  const group = page.getByRole("group", { name: "Scenes" });
+  await toggle.click();
+  await group.getByRole("textbox", { name: "Scene name" }).fill("Live");
+  await group.getByRole("button", { name: "Save as", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Saved “Live”.");
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await group.getByRole("button", { name: "Clear desk", exact: true }).click();
+  type H = { desk: { slots: { synth?: unknown }[]; hostState(): Promise<{ from: number; to: number; gain: number }[]> } };
+  await expect.poll(() => page.evaluate(() => (window as unknown as H).desk.hostState())).toEqual([]);
+  await group.getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Live" });
+  await group.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Loaded “Live”.");
+  await expect.poll(() => page.evaluate(() => [0, 1].every((k) => !!(window as unknown as H).desk.slots[k]?.synth)), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as unknown as H).desk.hostState())).toEqual([
+    { from: 0, to: 1, gain: 0.75 },
+    { from: 1, to: -1, gain: 1 },
+  ]);
+});

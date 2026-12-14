@@ -3,6 +3,7 @@
 import type { EngineHost } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
 import type { Panel } from "../kit/ui/panel";
+import type { ProgramsView } from "../kit/ui/programs";
 import type { ExternalCable, PatchBayView } from "../kit/ui/patchbay";
 import { PatchBayView as Bay } from "../kit/ui/patchbay";
 import { Panel as PanelView } from "../kit/ui/panel";
@@ -26,6 +27,8 @@ export interface SlotModule {
   readonly bay?: PatchBayView;
   /** Extra controls for the slot's header bar. */
   readonly header: HTMLElement[];
+  /** Its programs (instruments): a desk scene keeps and restores the sound through it. */
+  readonly programs?: ProgramsView;
   /** Start sounding in the rack's engine host (playable modules). */
   attach?(host: EngineHost): Promise<void>;
   dispose(): void;

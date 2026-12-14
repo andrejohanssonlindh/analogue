@@ -305,3 +305,71 @@ body {
 .desk-output-panel > .desk-output-note {
   flex: 1 0 100%;
 }
+
+/* DK2.4 Scenes: a toggle naming the current scene, and a panel of actions under it. */
+.desk-scenes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk-scene-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  cursor: pointer;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-scene-body {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  margin-top: 4px;
+  display: grid;
+  gap: 8px;
+  width: 300px;
+  padding: 10px;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+}
+.desk-scene-body[hidden] {
+  display: none;
+}
+.desk-scene-body select,
+.desk-scene-body input[type="text"] {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #121211;
+  color: inherit;
+}
+.desk-scene-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.desk-scene-buttons button {
+  min-height: 36px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #121211;
+  color: inherit;
+  cursor: pointer;
+}
+.desk-scene-msg {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.desk-scene-msg:empty {
+  display: none;
+}

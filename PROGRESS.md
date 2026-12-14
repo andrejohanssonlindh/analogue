@@ -447,3 +447,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK2.1 done: audio cables between desk items (OUT/IN jacks, Output item, fan-out and summing, loop refused with a message); the host plays them (patched into a silent pass-through: < 1e-4) (D-152)
 2026-12-14 DK2.2 done: send tags 0–200 % (drag, Shift fine, keys, Home/End; Delete, double-click, tap-tap unplug); the host plays the level (50 % → −6.02 dB within 0.1 dB offline) (D-153)
 2026-12-14 DK2.3 done: Output LEVEL and stereo meters; limiter at −1 dBFS with soft clip in the host worklet; worst case 4 × 1.0 peaks ≤ 1.0 (holds 0.891); LEVEL −6 dB measured −6 ± 0.2 (D-154)
+2026-12-14 DK2.4 done: desk scenes in IndexedDB (save, save as, load, clear, delete, previous desk (auto), export/import); whole-desk round trip exact; 5 bad files refused; 2 mutants caught (D-155)

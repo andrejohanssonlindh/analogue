@@ -26,6 +26,15 @@ import { MODULES, byId } from "../rack/modules";
 import { PreviewModule, type SlotModule } from "../rack/slot";
 import { applyTheme, THEMES, themeById } from "../rack/themes";
 import { DeskView, type Rect } from "./view";
+import { scene, ScenesView, type ItemSound, type Scene, type SceneRules } from "./scenes";
+import { audioOrder } from "../kit/audio/graph";
+import { fromDict } from "../kit/programs/patch";
+import type { InstrumentDef } from "../kit/instrument";
+import { FIVEFOLD } from "../instruments/fivefold/instrument";
+import { KETTLE } from "../instruments/kettle/instrument";
+import { SKILLET } from "../instruments/skillet/instrument";
+import { COLANDER } from "../instruments/colander/instrument";
+import { WHISK } from "../instruments/whisk/instrument";
 import "../rack/rack.css";
 import "./desk.css";
 
@@ -534,6 +543,100 @@ function removeItem(slot: number): void {
   showAddOutput();
   audio.refresh();
 }
+
+// ---- Scenes (DK2.4). ----
+/** Each instrument's definition, to check a scene's patches before the desk changes. */
+const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK };
+const sceneRules: SceneRules = {
+  item: (it) =>
+    !Number.isInteger(it.slot) || it.slot < 0 || it.slot > OUT_SLOT
+      ? "no such slot"
+      : !kindOk(it.kind, it.slot)
+        ? "not something the desk has"
+        : !Number.isFinite(it.x) || !Number.isFinite(it.y)
+          ? "no place"
+          : !midiOk(it.midi)
+            ? "unknown MIDI channel"
+            : !themeOk(it.theme, "desk")
+              ? "unknown theme"
+              : null,
+  theme: (id) => themeOk(id),
+  sound: (kind, s) => {
+    const def = DEFS[kind];
+    if (s.patch !== undefined) {
+      if (!def) return "a patch for an item without programs";
+      try {
+        fromDict(s.patch, def);
+      } catch (e) {
+        return `a broken patch (${e instanceof Error ? e.message : String(e)})`;
+      }
+    }
+    if (s.values !== undefined && (typeof s.values !== "object" || s.values === null || Object.values(s.values).some((v) => typeof v !== "number" && typeof v !== "boolean")))
+      return "broken control values";
+    if (s.program !== undefined && typeof s.program !== "string") return "a broken program id";
+    return null;
+  },
+  audio: (list) => {
+    const bad = list.find((c) => (c.to !== OUTPUT && (c.to < 0 || c.to >= SLOTS)) || c.from < 0 || c.from >= SLOTS || !(c.gain >= 0 && c.gain <= 2));
+    if (bad) return `${bad.from} → ${bad.to} is not a cable the desk takes`;
+    const r = audioOrder(SLOTS, list);
+    return "refused" in r ? r.refused : null;
+  },
+};
+function capture(name: string): Scene {
+  const states: Record<string, ItemSound> = {};
+  for (const slot of items.keys()) {
+    const m = filled[slot];
+    if (!m || m instanceof OutputModule) continue;
+    states[slot] = m.programs ? m.programs.snapshot() : { values: Object.fromEntries(m.panel.values()) };
+  }
+  return scene(name, {
+    desk: { items: [...items.values()].map((it) => ({ ...it })), theme: desk.theme },
+    cables: cables.get().map((c) => ({ ...c })),
+    audio: audio.all.map((c) => ({ ...c })),
+    output: { level: levelDb },
+    states,
+  });
+}
+/** Put a checked scene on the desk: the items, then their sounds, then the cables. Running
+ * audio keeps running: the new items start in the engine host. */
+function applyScene(sc: Scene): void {
+  for (const slot of [...items.keys()]) removeItem(slot);
+  desk.theme = sc.desk.theme;
+  deskTheme.value = sc.desk.theme;
+  levelDb = sc.output.level;
+  localStorage.setItem(LEVEL_KEY, JSON.stringify({ level: levelDb }));
+  for (const it of sc.desk.items) {
+    items.set(it.slot, { ...it });
+    build(it.slot);
+    raise(it.slot);
+    const st = sc.states[it.slot];
+    const m = filled[it.slot];
+    if (st && m) {
+      if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
+      else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
+    }
+  }
+  save();
+  grow();
+  cables.replace(sc.cables);
+  audio.replace(sc.audio);
+  aimFirst();
+  showAddOutput();
+  applyOutput();
+  meterOutput();
+  if (host) for (const slot of items.keys()) {
+    const m = filled[slot];
+    if (m?.attach) void m.attach(host).then(() => wire(m));
+  }
+}
+const scenesView = new ScenesView({
+  capture,
+  apply: applyScene,
+  empty: () => scene("", { desk: { items: [], theme: desk.theme }, cables: [], audio: [], output: { level: levelDb }, states: {} }),
+  rules: sceneRules,
+});
+add.after(scenesView.root);
 
 function wire(m: SlotModule): void {
   const i = filled.indexOf(m);

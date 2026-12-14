@@ -99,6 +99,12 @@ export class RackCables {
     this.connect(c);
   }
 
+  /** Replace every cable (a desk scene, DK2.4). */
+  replace(list: readonly RackCable[]): void {
+    this.cables = list.map((c) => ({ ...c }));
+    this.update();
+  }
+
   connect(c: RackCable): void {
     this.cables = this.cables.filter((x) => !(x.to === c.to && x.inp === c.inp)).concat(c);
     this.update();

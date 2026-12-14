@@ -2,7 +2,7 @@
 // the current program's name with an "edited" flag, and Save / Save as / Rename /
 // Duplicate / Export / Import. Replaces bank/group/number and Record.
 
-import { cablesDiffer, dataDiffer, defaultData, differs, initParams, PatchError, patchControls, toDict, type Cables, type Data, type Params } from "../programs/patch";
+import { cablesDiffer, dataDiffer, defaultData, differs, fromDict, initParams, PatchError, patchControls, toDict, type Cables, type Data, type Params } from "../programs/patch";
 import { copyData, ProgramStore, type Program } from "../programs/store";
 import type { Panel } from "./panel";
 import "./programs.css";
@@ -18,6 +18,12 @@ export interface CableHost {
 export interface DataHost {
   get(): Data;
   set(data: Data): void;
+}
+
+/** A program view's state in a desk scene: the program's id, and the sound as a patch. */
+export interface ProgramSnapshot {
+  program?: string;
+  patch: unknown;
 }
 
 export interface ProgramsOptions {
@@ -158,6 +164,33 @@ export class ProgramsView {
     if (this.opts.dropdown) this.open(false);
     this.nameInput.value = p.name;
     this.status("");
+    this.renderList();
+    this.refresh();
+  }
+
+  /** What the page holds now, for a desk scene (DK2.4): the program it came from and the
+   * whole sound as a patch file (unsaved edits included). */
+  snapshot(): ProgramSnapshot {
+    return {
+      program: this.current?.id,
+      patch: toDict(this.current?.name ?? "Init", this.panelParams(), this.panelCables(), this.pageData(), this.store.def),
+    };
+  }
+
+  /** Put a snapshot back: its sound on the page, and the program it came from (when the
+   * store still has it) as the current one, so the edited flag compares with that.
+   * Throws a PatchError for a broken patch, before anything changes. */
+  restore(s: ProgramSnapshot): void {
+    const p = fromDict(s.patch, this.store.def);
+    const base = s.program === undefined ? undefined : this.store.all().find((x) => x.id === s.program);
+    this.select({ id: base?.id ?? "", name: p.name, params: p.params, cables: p.cables, data: p.data, factory: base?.factory ?? true });
+    if (base) this.keep(base);
+    else {
+      this.current = undefined;
+      this.stored = initParams(this.store.def);
+      this.storedCables = {};
+      this.storedData = defaultData(this.store.def);
+    }
     this.renderList();
     this.refresh();
   }

@@ -392,6 +392,14 @@ export class DeskAudio {
     this.host.changed(this.cables);
   }
 
+  /** Replace every cable (a desk scene, DK2.4); invalid cables or a loop set are dropped
+   * as at load. */
+  replace(list: readonly AudioCable[]): void {
+    const ok = list.filter((c) => valid(c, this.opts.slots)).map((c) => ({ from: c.from, to: c.to, gain: c.gain }));
+    this.cables = "refused" in audioOrder(this.opts.slots, ok) ? [] : ok;
+    this.commit();
+  }
+
   private load(): AudioCable[] {
     try {
       const raw = JSON.parse(localStorage.getItem(this.opts.key) ?? "[]") as unknown;
