@@ -40,13 +40,18 @@ export type PortCommand =
   | { type: "debug" }
   /** Data block `k` (J5): replace it, or read it back (a "data" reply). */
   | { type: "set-data"; k: number; values: Float32Array }
-  | { type: "get-data"; k: number };
+  | { type: "get-data"; k: number }
+  /** Sample slot `k` (DK4.2, ABI 11): put a sample in (written straight into the
+   * engine's storage between quanta), or read the slot back (a "sample" reply). */
+  | { type: "set-sample"; k: number; l: Float32Array; r: Float32Array; rate: number }
+  | { type: "get-sample"; k: number };
 
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string; audioIn: number; audioOut: number }
   | { type: "ack"; what: string }
   | { type: "debug"; values: number[]; settings: number[]; cables: number[]; seed: string }
   | { type: "data"; k: number; values: number[] }
+  | { type: "sample"; k: number; l: Float32Array; r: Float32Array; rate: number }
   | { type: "error"; message: string };
 
 /** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
@@ -94,6 +99,12 @@ interface Exports {
   inst_data_ptr(): number;
   inst_set_data(k: number): number;
   inst_get_data(k: number): number;
+  inst_sample_count(): number;
+  inst_sample_room(k: number, frames: number, ch: number): number;
+  inst_sample_loaded(k: number, frames: number, rate: number): number;
+  inst_sample_frames(k: number): number;
+  inst_sample_rate(k: number): number;
+  inst_sample_ptr(k: number, ch: number): number;
   inst_indicator_count(): number;
   inst_indicator(k: number): number;
   inst_jack_in_count(): number;
@@ -115,7 +126,7 @@ interface Exports {
   inst_transport(bpm: number, beat: number, running: number): void;
 }
 
-const ABI = 10;
+const ABI = 11;
 /** Frames per channel in the engine's audio buffers (kit MAX_FRAMES): the right channel
  * starts this many floats after the left. */
 const BLOCK = 128;
@@ -274,6 +285,25 @@ class EngineCore {
           new Float32Array(x.memory.buffer, x.inst_data_ptr(), n).set(c.values);
           if (!x.inst_set_data(c.k)) throw new Error(`data block ${c.k} refused (non-finite or out of range)`);
           break;
+        }
+        case "set-sample": {
+          const n = c.l.length;
+          if (c.r.length !== n) throw new Error(`sample ${c.k}: ${n} and ${c.r.length} frames`);
+          for (const [ch, v] of [c.l, c.r].entries()) {
+            const p = x.inst_sample_room(c.k, n, ch);
+            if (!p) throw new Error(`sample slot ${c.k}: no room for ${n} frames`);
+            new Float32Array(x.memory.buffer, p, n).set(v);
+          }
+          if (!x.inst_sample_loaded(c.k, n, c.rate)) throw new Error(`sample ${c.k} refused (non-finite value or rate)`);
+          break;
+        }
+        case "get-sample": {
+          const n = x.inst_sample_frames(c.k);
+          const ch = (i: number) => (n ? new Float32Array(x.memory.buffer, x.inst_sample_ptr(c.k, i), n).slice() : new Float32Array(0));
+          const [l, r] = [ch(0), ch(1)];
+          const reply: PortReply = { type: "sample", k: c.k, l, r, rate: n ? x.inst_sample_rate(c.k) : 0 };
+          this.port.postMessage(reply, [l.buffer, r.buffer]);
+          return;
         }
         case "get-data": {
           const n = x.inst_get_data(c.k);

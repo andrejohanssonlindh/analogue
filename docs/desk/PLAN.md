@@ -106,7 +106,7 @@ is an optional last phase.
 | Free surface, pan/zoom | rack grid (`rack/main.ts`, D-075) | **new** `web/src/desk/`: surface, items, Fit, saved positions, migration from `rack.slots.v1` (DK1) |
 | CV cables across the desk | `rack/cables.ts` `RackCables`, kit `PatchBayView.onForeignDrop`, external cable lists (R6, D-142) | drawn from jack to jack wherever the items are; the bays' external lists unchanged (DK1.3) |
 | Audio cables and send tags | — | **new** desk audio jacks (an instrument's main out; pedal in/out; OUTPUT in), cable tags with send level, loop refusal (DK2) |
-| Samples and takes | programs in localStorage | **new** kit sample library in IndexedDB (32-bit float stereo, an id per sample, metadata); WAV export; blobs handed to engines through the data-block ABI (`set_data`) off the audio thread (DK4.3, DK5.1) |
+| Samples and takes | programs in localStorage | **new** kit sample library in IndexedDB (32-bit float stereo, an id per sample, metadata); WAV export and import; samples handed to engines through kit sample slots (ABI 11: written straight into storage the engine made in `new()`, between quanta; D-164 replaced the data-block route) (DK4.2, DK4.3, DK5.1) |
 | Scenes | programs per instrument (`ProgramStore`) | desk scenes in IndexedDB: the desk JSON plus references to samples (DK2.4) |
 
 Kit code stays instrument-neutral (CLAUDE.md): the desk host knows engines, jacks and

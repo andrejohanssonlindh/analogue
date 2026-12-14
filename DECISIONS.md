@@ -169,6 +169,7 @@ and golden-file regenerations need an entry here first.
 - D-161 The desk's browser INPUT: the host node's own input, chosen each load (DK6.1)
 - D-162 Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5)
 - D-163 FRAY: its seed a hidden patch control, DICE and UNDO on the face; its ticks from the desk's beat (DK4.1)
+- D-164 The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2)
 
 ---
 
@@ -2762,4 +2763,9 @@ Choice and reason: (a). cpu.wasm_desk_realtime_factor min = 2.2: about 15 % unde
 Options considered: DICE and UNDO as engine actions (the engine would have to send its new seed back to the page to be saved) / as FXboard does them, outside the audio path: SEED and PREV are patch controls (FXboard's hidden params), and the face's DICE and UNDO set them like a turned knob.
 Evidence: crates/pedals/src/fray/tests.rs (FXboard's 6 tests unchanged in substance, plus the same seed and events rendering bit-identically through the engine, and another seed differing); a mutant freezing the transport's ticks fails the REPEAT test; web/tests/desk-fray.spec.ts (DICE, UNDO, kept over a reload).
 Choice and reason: the controls. A new `hidden` flag in the control schema (kit Panel: an entry with no element), so patches, scenes and the reload store keep the seed with no special case. DICE's next seed is a fixed 24-bit hash of the current one (all randomness seeded: a run of DICE is the same every time; FXboard drew a random one). FXboard's ticks (24 a beat, 96 a bar) are the desk transport's beat × 24, advancing while it runs. FXboard's control `mod` is `vibrato` here (`mod` is a Rust keyword in the generated table).
+
+## D-164 The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2, 2026-12-14)
+Options considered: the plan's route, the data-block ABI (`set_data`): blocks are fixed-length, range-checked, saved in patches unless `memory`, and copied through a static exchange buffer as long as the longest block (a 30 s slot would double its memory in every module) / FXboard's route, an owned buffer allocated off the audio thread and handed over (needs an allocator in every instrument module, which have none) / sample slots: the engine makes its storage in `new()` and lends it to the host (`sample_room`), the host writes the sample straight in between quanta and says so (`sample_loaded`, refused if a value is not finite), and reads a slot back the same way (`sample`) for takes.
+Evidence: crates/kit/tests/samples.rs (the room is the engine's own storage: same pointer, nothing copied or allocated; refusals); pedals test `thrus_sample_slot_keeps_what_is_put_in`; web/tests/desk-samples-audio.spec.ts (a 4 s 48 kHz sample bit for bit through the worklet; 480 001 frames refused, the slot kept); desk-samples.spec.ts (import, list, reload, export header byte by byte, bad file, delete).
+Choice and reason: sample slots (ABI 11): variable length up to what the engine set aside, no allocation anywhere, no second copy, and never in patches (a scene keeps sample ids). The library is kit code in IndexedDB (`kit-samples`), 32-bit float stereo with an id and metadata, export as 32-bit float WAV so a sample leaves exactly as kept; the desk shows it as SAMPLES. The test pedal (Thru) holds one 10 s slot it only keeps.
 

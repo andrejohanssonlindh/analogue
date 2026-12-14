@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 163 design decisions recorded with alternatives and evidence (section 4).
+- 164 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -260,6 +260,7 @@ measured evidence and the reason for the choice.
 | D-161 | The desk's browser INPUT: the host node's own input, chosen each load (DK6.1, 2026-12-14) |
 | D-162 | Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5, 2026-12-14) |
 | D-163 | FRAY: its seed a hidden patch control, DICE and UNDO on the face; its ticks from the desk's beat (DK4.1, 2026-12-14) |
+| D-164 | The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2, 2026-12-14) |
 
 ## 5. Open items
 
@@ -279,7 +280,6 @@ measured evidence and the reason for the choice.
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
-- DK4.2 Kit sample library: IndexedDB store of float stereo samples with metadata, WAV export/import, a SAMPLES list; samples reach an engine through set_data off the audio thread (open)
 - DK4.3 TAPE: REC free or on the bar (SYNC), BARS open/1–16, takes into the library, download as WAV (open)
 - DK4.4 Phase DK4 verifier sign-off, feature mode (open)
 - DK5.1 TANGLE ported: capture, three slots, WEAVE patterns with history (back, forward, recall a line), RHYTHM/TEXTURE, SCALE/RANDOM, FREE/CLOCK, samples from the library; its custom face with the history display (open)

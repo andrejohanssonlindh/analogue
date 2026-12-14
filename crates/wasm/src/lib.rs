@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn abi_and_control_table() {
         let _g = LOCK.lock().unwrap();
-        assert_eq!(inst_abi_version(), 10);
+        assert_eq!(inst_abi_version(), 11);
         assert_eq!(inst_setting_count(), 7);
         assert!(!engine::DSP_VERSION.is_empty());
         let n = inst_param_count();

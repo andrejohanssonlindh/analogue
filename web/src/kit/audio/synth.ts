@@ -296,6 +296,23 @@ export class Synth<S = unknown> {
     return this.command({ type: "set-data", k, values: Float32Array.from(values) });
   }
 
+  /** Put a sample into slot `k` (DK4.2; the instrument's `samples` order): copied into
+   * the engine's own storage between quanta. Rejects when the slot has no room for it. */
+  setSample(k: number, s: { l: Float32Array; r: Float32Array; rate: number }): Promise<void> {
+    return this.command({ type: "set-sample", k, l: s.l, r: s.r, rate: s.rate });
+  }
+
+  /** Sample slot `k` as the engine holds it now (empty: no frames, rate 0). */
+  getSample(k: number): Promise<{ l: Float32Array; r: Float32Array; rate: number }> {
+    return new Promise((resolve, reject) => {
+      this.pendingAcks.push((r) => {
+        if (r.type !== "sample") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
+        resolve({ l: r.l, r: r.r, rate: r.rate });
+      });
+      this.port.postMessage({ type: "get-sample", k } satisfies PortCommand);
+    });
+  }
+
   /** Data block `k` as the engine holds it now (sequencer memory, engine state). */
   getData(k: number): Promise<number[]> {
     return new Promise((resolve, reject) => {

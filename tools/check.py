@@ -54,7 +54,7 @@ METRICS_DIR = ROOT / "reports" / "metrics"
 SUMMARY = ROOT / "reports" / "check-summary.txt"
 sys.path.insert(0, str(ROOT / "tools"))
 import instruments  # noqa: E402
-# The instrument ABI every engine module exports (crates/kit/src/instrument_wasm.rs, ABI 10).
+# The instrument ABI every engine module exports (crates/kit/src/instrument_wasm.rs, ABI 11).
 INST_EXPORTS = [
     "inst_abi_version", "inst_init", "inst_settle", "inst_param_count", "inst_patch_count",
     "inst_param_id_ptr", "inst_param_id_len", "inst_set", "inst_get", "inst_patch_in_ptr",
@@ -63,6 +63,8 @@ INST_EXPORTS = [
     "inst_set_jack_external", "inst_clear_jack_external", "inst_setting_count",
     "inst_settings_in_ptr", "inst_apply_settings", "inst_setting", "inst_out_ptr", "inst_process",
     "inst_audio_in_channels", "inst_audio_out_channels", "inst_audio_in_ptr", "inst_transport",
+    "inst_sample_count", "inst_sample_room", "inst_sample_loaded", "inst_sample_frames",
+    "inst_sample_rate", "inst_sample_ptr",
 ]
 
 

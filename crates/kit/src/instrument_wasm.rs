@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 10).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 11).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -25,10 +25,15 @@
 //!   right one `MAX_FRAMES` floats after it; the output is laid out the same way
 //! - `inst_transport(bpm, beat, running)` (the host's transport for the next block; beat
 //!   is an f64; ABI 10, DK0.3)
+//! - `inst_sample_count()`, `inst_sample_room(k, frames, ch)` (a pointer into the
+//!   engine's own storage for channel `ch` of slot `k`, null if refused) then
+//!   `inst_sample_loaded(k, frames, rate)` (1 = taken; 0 if a value is not finite);
+//!   `inst_sample_frames(k)`, `inst_sample_rate(k)`, `inst_sample_ptr(k, ch)` read a slot
+//!   back (ABI 11, DK4.2)
 //! - `inst_out_ptr()`, `inst_process(frames)` (at most `MAX_FRAMES` frames per channel)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 10;
+pub const ABI_VERSION: u32 = 11;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
@@ -255,6 +260,64 @@ macro_rules! export_wasm {
                     }
                     None => 0,
                 }
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_count() -> u32 {
+                <$ty as $crate::Instrument>::SAMPLES.len() as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_room(k: u32, frames: u32, ch: u32) -> *mut f32 {
+                with(
+                    core::ptr::null_mut(),
+                    |e| match <$ty as $crate::Instrument>::sample_room(
+                        e,
+                        k as usize,
+                        frames as usize,
+                    ) {
+                        Some(room) if (ch as usize) < 2 => room[ch as usize].as_mut_ptr(),
+                        _ => core::ptr::null_mut(),
+                    },
+                )
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_loaded(k: u32, frames: u32, rate: f32) -> u32 {
+                with(0, |e| {
+                    if !(rate.is_finite() && rate > 0.0) {
+                        return 0;
+                    }
+                    let (k, n) = (k as usize, frames as usize);
+                    let Some(room) = <$ty as $crate::Instrument>::sample_room(e, k, n) else {
+                        return 0;
+                    };
+                    if room.iter().any(|c| c.iter().any(|x| !x.is_finite())) {
+                        return 0;
+                    }
+                    <$ty as $crate::Instrument>::sample_loaded(e, k, n, rate);
+                    1
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_frames(k: u32) -> u32 {
+                with(0, |e| {
+                    <$ty as $crate::Instrument>::sample(e, k as usize)
+                        .map_or(0, |(s, _)| s[0].len() as u32)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_rate(k: u32) -> f32 {
+                with(0.0, |e| {
+                    <$ty as $crate::Instrument>::sample(e, k as usize).map_or(0.0, |(_, r)| r)
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_sample_ptr(k: u32, ch: u32) -> *const f32 {
+                with(
+                    core::ptr::null(),
+                    |e| match <$ty as $crate::Instrument>::sample(e, k as usize) {
+                        Some((s, _)) if (ch as usize) < 2 => s[ch as usize].as_ptr(),
+                        _ => core::ptr::null(),
+                    },
+                )
             }
             #[unsafe(no_mangle)]
             pub extern "C" fn inst_get_data(k: u32) -> u32 {

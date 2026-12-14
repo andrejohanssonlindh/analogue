@@ -8,6 +8,7 @@
 // one (the last instrument module imported) is not used.
 import { ensureIsolation } from "../kit/app/coi";
 import { EngineHost } from "../kit/audio/host";
+import type { Synth } from "../kit/audio/synth";
 import type { ControlDef, JackDef } from "../kit/instrument";
 import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../kit/input/keyboard";
 import { loadKeyMap } from "../kit/input/keymap";
@@ -28,6 +29,8 @@ import { PreviewModule, type SlotModule } from "../rack/slot";
 import { applyTheme, THEMES, themeById } from "../rack/themes";
 import { DeskView, type Rect } from "./view";
 import { scene, ScenesView, type ItemSound, type Scene, type SceneRules } from "./scenes";
+import { SampleLibrary } from "../kit/samples/library";
+import { SamplesView } from "../kit/ui/samples";
 import { audioOrder } from "../kit/audio/graph";
 import { fromDict } from "../kit/programs/patch";
 import type { InstrumentDef } from "../kit/instrument";
@@ -789,6 +792,21 @@ const scenesView = new ScenesView({
 });
 add.after(scenesView.root);
 
+// ---- The sample library (DK4.2): shared by every item; scenes refer to samples by id. ----
+const library = new SampleLibrary();
+const samplesView = new SamplesView(library);
+scenesView.root.after(samplesView.root);
+
+/** Put library sample `id` into sample slot `k` of the item in `slot` (its engine must
+ * be running). */
+async function loadSample(slot: number, k: number, id: number): Promise<void> {
+  const synth = (filled[slot] as { synth?: Synth } | undefined)?.synth;
+  if (!synth) throw new Error(`no running engine in slot ${slot}`);
+  const s = await library.get(id);
+  if (!s) throw new Error(`sample ${id} is gone`);
+  await synth.setSample(k, s);
+}
+
 function wire(m: SlotModule): void {
   const i = filled.indexOf(m);
   if (i === keysSlot) aim(i);
@@ -1031,6 +1049,10 @@ declare global {
       /** Put a scene on the desk, unchecked (tests: the rollback, DK2.5a). */
       applyScene: typeof applyScene;
       scenes: ScenesView;
+      /** The sample library and its list (DK4.2). */
+      samples: SampleLibrary;
+      samplesView: SamplesView;
+      loadSample: typeof loadSample;
       /** The audio cables the host plays (DK2.2 debug read). */
       hostState: () => Promise<{ from: number; to: number; gain: number }[]>;
     };
@@ -1055,4 +1077,7 @@ window.desk = {
   hostState: () => host?.audioState() ?? Promise.resolve([]),
   applyScene,
   scenes: scenesView,
+  samples: library,
+  samplesView,
+  loadSample,
 };

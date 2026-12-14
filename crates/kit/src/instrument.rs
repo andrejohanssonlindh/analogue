@@ -102,6 +102,25 @@ pub trait Instrument: Sized {
     /// Replace data block `k` with `values` (`data_len(k)` finite values inside the
     /// block's range; callers check). Default: ignored.
     fn set_data(&mut self, _k: usize, _values: &[f32]) {}
+
+    /// Sample slots (DK4.2, ABI 11): stereo audio from the page's sample library (a
+    /// sampler's sample) or for it (a recorder's take). Never part of a patch: the page
+    /// keeps samples in its library and saves their ids.
+    const SAMPLES: &'static [&'static str] = &[];
+    /// Room for `frames` frames in slot `k`: its left and right buffers, the engine's own
+    /// storage made in `new()`, for the host to write a sample into (nothing allocates, and
+    /// the slot may be playing: the host calls this between blocks). `None` for an unknown
+    /// slot or a sample longer than the slot holds.
+    fn sample_room(&mut self, _k: usize, _frames: usize) -> Option<[&mut [f32]; 2]> {
+        None
+    }
+    /// Slot `k` now holds `frames` frames (written through `sample_room`, all finite),
+    /// recorded at `rate` Hz.
+    fn sample_loaded(&mut self, _k: usize, _frames: usize, _rate: f32) {}
+    /// Slot `k` as it stands, and its rate; `None` when empty.
+    fn sample(&self, _k: usize) -> Option<([&[f32]; 2], f32)> {
+        None
+    }
     /// Patch output `out` into input `inp`, or remove the cable at `inp` (`None`).
     /// `out == JACKS_OUT.len()` is a dummy plug (kit::patchbay, S4.3).
     /// Indices out of range are ignored.

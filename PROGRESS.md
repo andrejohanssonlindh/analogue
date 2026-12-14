@@ -478,3 +478,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.7a [x] every pedal refuses rates outside 1 kHz–384 kHz, NaN and infinity (shared rate_ok); pedals 26 lib tests pass
 2026-12-14 DK3.6 prepared: pedal listening page /desk/listen/ (5 pedals, 18 rows, Kettle or Fivefold source, rendered in the browser through the host's INPUT); waiting for the user
 2026-12-14 DK4.1 [x] FRAY ported: 9 Rust tests (FXboard's 6 + determinism, laws, stopped transport), WASM 84 KB; face with lamps, display, DICE/UNDO; desk-fray 5 web tests; desk suites 139 passed
+2026-12-14 DK4.2 [x] sample library: kit IndexedDB store + WAV (export float32 stereo, import PCM 8-32/float/extensible), SAMPLES list, sample slots ABI 11 (D-164); 4 s 48 kHz sample bit-exact in the engine; 480001 frames refused; desk/engine/data suites 148 passed

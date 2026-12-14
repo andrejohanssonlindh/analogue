@@ -21,7 +21,7 @@ mod tests {
     /// later) comes back at `inst_out_ptr` in the same layout.
     #[test]
     fn audio_crosses_the_exports() {
-        assert_eq!(inst_abi_version(), 10);
+        assert_eq!(inst_abi_version(), 11);
         assert_eq!(inst_init(48_000.0, 1, 0), 1);
         assert_eq!(
             (inst_audio_in_channels(), inst_audio_out_channels()),

@@ -1,0 +1,93 @@
+/* The SAMPLES list (DK4.2): a toggle and a panel under it, like the desk's Scenes. */
+.kit-samples {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.kit-samples-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kit-samples-body {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  margin-top: 4px;
+  display: grid;
+  gap: 8px;
+  width: 380px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 10px;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+}
+.kit-samples-body[hidden] {
+  display: none;
+}
+.kit-samples-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-samples-list > li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: "name export del" "info export del";
+  align-items: center;
+  column-gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #333330;
+  border-radius: 6px;
+  background: #121211;
+}
+.kit-samples-list > li.kit-samples-empty {
+  display: block;
+  opacity: 0.8;
+}
+.kit-samples-name {
+  grid-area: name;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.kit-samples-info {
+  grid-area: info;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.kit-samples-list button,
+.kit-samples-buttons button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  cursor: pointer;
+}
+.kit-samples-list button:first-of-type {
+  grid-area: export;
+}
+.kit-samples-list button:last-of-type {
+  grid-area: del;
+}
+.kit-samples-msg {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.kit-samples-msg:empty {
+  display: none;
+}

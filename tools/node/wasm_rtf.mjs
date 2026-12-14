@@ -1,6 +1,6 @@
 // Real-time factor of an instrument's WASM module in Node (V8): seconds of audio
 // rendered per second of wall time, in 128-frame blocks at 48 kHz, with a note-on every
-// 125 ms so the voice is always busy. Any module built with kit::export_wasm! (ABI 10).
+// 125 ms so the voice is always busy. Any module built with kit::export_wasm! (ABI 11).
 // Usage: node tools/node/wasm_rtf.mjs <module.wasm> [--seconds 20] [--rate 48000]
 // Prints JSON: {"seconds": .., "wall_s": .., "rtf": ..}. The best of three runs is
 // reported (the first warms up the JIT).
@@ -12,7 +12,7 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].replace(/^--/, "")] = Numbe
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const x = instance.exports;
-if (x.inst_abi_version() !== 10) throw new Error("ABI 10 expected");
+if (x.inst_abi_version() !== 11) throw new Error("ABI 11 expected");
 
 function run() {
   if (!x.inst_init(opt.rate, 1, 0)) throw new Error("init");

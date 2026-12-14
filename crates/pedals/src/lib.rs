@@ -48,6 +48,8 @@ pub trait Pedal: Sized {
     /// Buttons that run something (after the patch controls in index order).
     const ACTIONS: &'static [&'static str] = &[];
     const INDICATORS: &'static [&'static str] = &[];
+    /// Sample slots (kit::Instrument::SAMPLES, DK4.2).
+    const SAMPLES: &'static [&'static str] = &[];
     fn new(sample_rate: f32, seed: u64) -> Option<Self>;
     /// Patch control `i` is now `v` (panel units, clamped and quantised). Not called for
     /// bypass.
@@ -56,6 +58,14 @@ pub trait Pedal: Sized {
     fn transport(&mut self, _t: &Transport) {}
     fn indicator(&self, _k: usize) -> f32 {
         f32::NAN
+    }
+    /// kit::Instrument::sample_room, sample_loaded and sample (DK4.2).
+    fn sample_room(&mut self, _k: usize, _frames: usize) -> Option<[&mut [f32]; 2]> {
+        None
+    }
+    fn sample_loaded(&mut self, _k: usize, _frames: usize, _rate: f32) {}
+    fn sample(&self, _k: usize) -> Option<([&[f32]; 2], f32)> {
+        None
     }
     /// The effect on one block: `inp` and `out` are the same length (at most
     /// [`MAX_FRAMES`]). No allocation.
@@ -102,6 +112,7 @@ impl<P: Pedal> Instrument for Engine<P> {
     const PATCH_VERSION: u32 = P::PATCH_VERSION;
     const SETTINGS: &'static [&'static str] = &[];
     const INDICATORS: &'static [&'static str] = P::INDICATORS;
+    const SAMPLES: &'static [&'static str] = P::SAMPLES;
     const AUDIO_IN: usize = 2;
     const AUDIO_OUT: usize = 2;
 
@@ -167,6 +178,15 @@ impl<P: Pedal> Instrument for Engine<P> {
     }
     fn indicator(&self, k: usize) -> f32 {
         self.pedal.indicator(k)
+    }
+    fn sample_room(&mut self, k: usize, frames: usize) -> Option<[&mut [f32]; 2]> {
+        self.pedal.sample_room(k, frames)
+    }
+    fn sample_loaded(&mut self, k: usize, frames: usize, rate: f32) {
+        self.pedal.sample_loaded(k, frames, rate);
+    }
+    fn sample(&self, k: usize) -> Option<([&[f32]; 2], f32)> {
+        self.pedal.sample(k)
     }
     fn set_settings(&mut self, _values: &[f32]) {}
     fn setting(&self, _k: usize) -> f32 {
@@ -251,6 +271,30 @@ mod tests {
         check::<super::reverb::Effect>();
         check::<super::delay::Effect>();
         check::<super::fray::Effect>();
+    }
+
+    /// DK4.2: Thru's sample slot keeps a 4 s sample bit for bit; too long or another slot
+    /// has no room.
+    #[test]
+    fn thrus_sample_slot_keeps_what_is_put_in() {
+        use super::thru::SAMPLE_FRAMES;
+        let mut e = Thru::new(48_000.0, 0).unwrap();
+        assert_eq!(<Thru as Instrument>::SAMPLES, &["sample"]);
+        assert!(e.sample(0).is_none());
+        assert!(e.sample_room(0, SAMPLE_FRAMES + 1).is_none());
+        assert!(e.sample_room(1, 10).is_none());
+        let n = 4 * 48_000;
+        let [l, r] = e.sample_room(0, n).unwrap();
+        for i in 0..n {
+            l[i] = (i as f32 * 1e-3).sin();
+            r[i] = (i % 97) as f32 / 97.0 - 0.5;
+        }
+        e.sample_loaded(0, n, 48_000.0);
+        let ([l, r], rate) = e.sample(0).unwrap();
+        assert_eq!((l.len(), r.len(), rate), (n, n, 48_000.0));
+        assert!(
+            (0..n).all(|i| l[i] == (i as f32 * 1e-3).sin() && r[i] == (i % 97) as f32 / 97.0 - 0.5)
+        );
     }
 
     /// DK3.1: the test pedal at unity and the bypassed pedal both pass the input bit for bit.
