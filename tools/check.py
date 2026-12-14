@@ -62,7 +62,7 @@ INST_EXPORTS = [
     "inst_data_len", "inst_data_ptr", "inst_set_data", "inst_get_data", "inst_jack_out",
     "inst_set_jack_external", "inst_clear_jack_external", "inst_setting_count",
     "inst_settings_in_ptr", "inst_apply_settings", "inst_setting", "inst_out_ptr", "inst_process",
-    "inst_audio_in_channels", "inst_audio_out_channels", "inst_audio_in_ptr",
+    "inst_audio_in_channels", "inst_audio_out_channels", "inst_audio_in_ptr", "inst_transport",
 ]
 
 

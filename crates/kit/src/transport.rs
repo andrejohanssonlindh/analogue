@@ -11,7 +11,8 @@
 //!   a beat. Between ticks the beat moves on at the measured tick rate, but never past
 //!   the next tick, so it never runs backwards. SONG POSITION (in sixteenths) moves the
 //!   beat while stopped; the first tick after CONTINUE then plays that position. The
-//!   tempo is measured over the last beat of ticks.
+//!   tempo is measured over the last beat of ticks; a gap longer than a tick at 20 BPM,
+//!   or one across START, is a pause and not counted.
 //!
 //! The web host (web/src/kit/audio/transport.ts) follows the same rules; the tests here
 //! and there share their cases.
@@ -100,6 +101,8 @@ impl Clock {
             self.next = 0;
             self.sum = 0;
             self.ticks = self.ticks_at(self.beat);
+            // The next tick moves on from here (DK0.5): no downbeat pending.
+            self.armed = false;
         }
     }
 
@@ -141,6 +144,8 @@ impl Clock {
                 self.ticks = 0;
                 self.running = true;
                 self.armed = true;
+                // The interval across START is not a tempo (DK0.5).
+                self.since_tick = u64::MAX;
             }
             0xFB => self.running = true,
             0xFC => self.running = false,
@@ -160,7 +165,9 @@ impl Clock {
     }
 
     fn tick(&mut self) {
-        if self.since_tick != u64::MAX {
+        // A gap longer than a tick at MIN_BPM is a pause, not a tempo (DK0.5).
+        let slowest = 60.0 * self.rate / f64::from(MIN_BPM * PPQ as f32);
+        if self.since_tick != u64::MAX && (self.since_tick as f64) <= slowest {
             let dt = self.since_tick;
             if self.filled == self.intervals.len() {
                 self.sum -= self.intervals[self.next];
@@ -360,5 +367,54 @@ mod tests {
         c.set_source(Source::Internal);
         c.start();
         assert_eq!(c.transport().beat, 0.0);
+    }
+
+    /// DK0.5: switching to MIDI clock while running carries on from where the internal
+    /// clock was: the next tick never steps back.
+    #[test]
+    fn a_source_change_while_running_never_steps_back() {
+        let mut c = Clock::new(RATE);
+        c.start();
+        c.advance(10_500); // beat 0.4375: 10.5 ticks
+        let before = c.transport().beat;
+        c.set_source(Source::MidiClock);
+        c.realtime(0xF8);
+        assert!(
+            c.transport().beat >= before,
+            "{} < {before}",
+            c.transport().beat
+        );
+        assert!(c.transport().beat <= before + 1.0 / 24.0);
+    }
+
+    /// DK0.5: a pause in the clock (a gap longer than a 20 BPM tick, or one across START)
+    /// does not drag the tempo down.
+    #[test]
+    fn tick_gaps_do_not_skew_the_tempo() {
+        let mut c = Clock::new(RATE);
+        c.set_source(Source::MidiClock);
+        let ticks = |c: &mut Clock, n: usize| {
+            for _ in 0..n {
+                c.realtime(0xF8);
+                c.advance(1000);
+            }
+        };
+        ticks(&mut c, 30);
+        c.advance(48_000 * 5); // the clock pauses 5 s
+        ticks(&mut c, 3);
+        assert!(
+            (c.transport().bpm - 120.0).abs() < 1e-3,
+            "{}",
+            c.transport().bpm
+        );
+        // A short pause across START: the interval that spans it is not counted.
+        c.advance(3000);
+        c.realtime(0xFA);
+        ticks(&mut c, 3);
+        assert!(
+            (c.transport().bpm - 120.0).abs() < 1e-3,
+            "{}",
+            c.transport().bpm
+        );
     }
 }

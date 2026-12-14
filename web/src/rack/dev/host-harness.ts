@@ -7,6 +7,7 @@
 // - DK0.3: the transport, as window.transportRender, and the clock itself (DeskClock).
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
+import { Synth } from "../../kit/audio/synth";
 import { OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import { DeskClock, type TransportState } from "../../kit/audio/transport";
 
@@ -58,10 +59,19 @@ export interface DeskRun {
 
 /** Render `frames` of probe engines with audio cable sets applied in order (a refused
  * set leaves the one before). Returns the mix's first `keep` frames. */
-async function deskRender(probes: ProbeSpec[], cableSets: AudioCable[][], frames = 1024, keep = 512): Promise<DeskRun> {
+async function deskRender(
+  probes: ProbeSpec[],
+  cableSets: AudioCable[][],
+  frames = 1024,
+  keep = 512,
+  cablesFirst = false,
+): Promise<DeskRun> {
   const ctx = new OfflineAudioContext(2, frames, RATE);
   const host = await EngineHost.create(ctx, 8);
   host.node.connect(ctx.destination);
+  const refusals: (string | null)[] = [];
+  // DK0.5: cables patched before their engines arrive stay.
+  if (cablesFirst) for (const set of cableSets) refusals.push(await host.setAudio(set));
   for (const p of probes) {
     const s = await host.engine(p.slot, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
     if (p.gain !== undefined) s.set("gain", p.gain);
@@ -69,14 +79,36 @@ async function deskRender(probes: ProbeSpec[], cableSets: AudioCable[][], frames
     if (p.impulse) s.action("impulse");
     await s.flush();
   }
-  const refusals: (string | null)[] = [];
-  for (const set of cableSets) refusals.push(await host.setAudio(set));
+  if (!cablesFirst) for (const set of cableSets) refusals.push(await host.setAudio(set));
   const buf = await ctx.startRendering();
   return {
     left: Array.from(buf.getChannelData(0).subarray(0, keep)),
     right: Array.from(buf.getChannelData(1).subarray(0, keep)),
     refusals,
   };
+}
+
+/** DK0.5: an audio cable into an engine without audio in (Kettle) is refused. */
+async function cableIntoInstrument(): Promise<string | null> {
+  const ctx = new OfflineAudioContext(2, 128, RATE);
+  const host = await EngineHost.create(ctx, 2);
+  await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  await host.engine(1, { settleSeconds: 0 });
+  return host.setAudio([{ from: 0, to: 1, gain: 1 }]);
+}
+
+/** DK0.5: a stand-alone engine node (Synth.create) feeds its node input to an engine with
+ * audio in: a constant 0.25 into the probe comes out as 0.25 on both sides. */
+async function standaloneInput(): Promise<number[]> {
+  const ctx = new OfflineAudioContext(2, 512, RATE);
+  const s = await Synth.create(ctx, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0, mode: "message" });
+  const src = ctx.createConstantSource();
+  src.offset.value = 0.25;
+  src.connect(s.node);
+  src.start();
+  s.connect(ctx.destination);
+  const buf = await ctx.startRendering();
+  return [buf.getChannelData(0)[300], buf.getChannelData(1)[300]];
 }
 
 /** Render `seconds` with the internal clock started at `bpm`; the host's transport after
@@ -93,5 +125,5 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
   return { host: state, probe: [...s.indicators] };
 }
 
-Object.assign(window, { hostRender: render, deskRender, transportRender, DeskClock, OUTPUT });
+Object.assign(window, { hostRender: render, deskRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

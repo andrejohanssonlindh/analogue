@@ -436,3 +436,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK0.1 done: ABI 10 audio in/stereo out; probe engine bit-exact through native, exports and render --audio-in; parity max_abs_diff 0.0 (5 instruments); one WASM per pedal kind (D-147)
 2026-12-14 DK0.2 done: desk host "kit-host": cable-order rendering (no block of delay, mutant gives 128), send 0.5 = -6.02 dB, summing, loop refusal; rack on the new host; 31 Chromium host/rack tests (D-148)
 2026-12-14 DK0.3 done: desk transport, Rust Clock + TS DeskClock on shared cases; 120 BPM exact to 1 sample; MIDI clock 24 ppq; inst_transport per block (D-149)
+2026-12-14 DK0.4 done: verifier PASS (feature mode, base c3502ae, HEAD e421444); 8 non-blocking findings → DK0.5
+2026-12-14 DK0.5 done: DK0 verifier follow-ups (clock source switch and tick gaps, audio cables kept on add, deaf targets refused, stand-alone node input, alloc test and check.py cover inst_transport)

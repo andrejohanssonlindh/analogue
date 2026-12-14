@@ -419,7 +419,6 @@ class HostProcessor extends AudioWorkletProcessor {
   private outFrom = new Int32Array(0);
   private outGain = new Float32Array(0);
   private direct: Uint8Array;
-  private audio: AudioCable[] = [];
   private readonly clock = new DeskClock(sampleRate);
 
   constructor(options: AudioWorkletNodeOptions) {
@@ -460,7 +459,11 @@ class HostProcessor extends AudioWorkletProcessor {
         case "audio": {
           const cables: AudioCable[] = [];
           for (let i = 0; i + 2 < c.cables.length; i += 3) cables.push({ from: c.cables[i], to: c.cables[i + 1], gain: c.cables[i + 2] });
-          const r = audioOrder(this.cores.length, cables);
+          // Only the worklet knows which engines take audio in (DK0.5).
+          const deaf = cables.find((x) => x.to !== OUTPUT && this.cores[x.to]?.audioIn === 0);
+          const r: ReturnType<typeof audioOrder> = deaf
+            ? { refused: `engine ${deaf.to} has no audio in` }
+            : audioOrder(this.cores.length, cables);
           if ("refused" in r) {
             // The old cables stay.
             this.port.postMessage({ type: "refused", message: r.refused } satisfies HostReply);
@@ -510,10 +513,11 @@ class HostProcessor extends AudioWorkletProcessor {
     this.outFrom = Int32Array.from(toOut.map((c) => c.from));
     this.outGain = Float32Array.from(toOut.map((c) => c.gain));
     this.direct = direct;
-    this.audio = cables;
   }
 
-  /** Drop the cables into and out of `slot`'s engine (it is being replaced or removed). */
+  /** Drop the CV cables into and out of `slot`'s engine (it is being replaced or
+   * removed). Audio cables stay: they are the page's (a cable to an empty slot carries
+   * nothing), so one patched before its engine arrives works (DK0.5). */
   private unplug(slot: number): void {
     const keep: number[] = [];
     for (let i = 0; i + 3 < this.cables.length; i += 4) {
@@ -523,11 +527,6 @@ class HostProcessor extends AudioWorkletProcessor {
       } else keep.push(...c);
     }
     this.cables = Int32Array.from(keep);
-    const audio = this.audio.filter((c) => c.from !== slot && c.to !== slot);
-    if (audio.length !== this.audio.length) {
-      const r = audioOrder(this.cores.length, audio);
-      if ("order" in r) this.route(r.order, audio);
-    }
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {

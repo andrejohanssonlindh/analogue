@@ -260,7 +260,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- DK0.4 Phase DK0 verifier sign-off, feature mode (open)
 - DK1.1 /desk/ page: pan (drag empty desk, two-finger drag), zoom (wheel about the pointer, pinch, − / + / 100 % / Fit), the surface grows with its items; zoom and view kept; the lander lists the Desk; /rack/ redirects (open)
 - DK1.2 Desk items: Add menu (instruments, pedals, OUTPUT) at the view centre, drag by a grip, bring to front, remove (confirm), positions saved (desk.v1); migration from rack.slots.v1 + rack.midi.v1 + rack.theme.v1 + rack cables into a 2 × 2 layout (open)
 - DK1.3 CV cables across the desk: RackCables over free positions, sagging paths redrawn as items move or the view zooms, the R6 external lists unchanged; the floating keyboard aims at an item (open)

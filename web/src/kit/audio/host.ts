@@ -75,7 +75,8 @@ export class EngineHost {
   }
 
   /** Replace every audio cable. Resolves to null when the host took them, or to why it
-   * refused them (the cables before stay). */
+   * refused them (a loop, or a cable into an engine without audio in; the cables before
+   * stay). Cables to an empty slot are kept and carry nothing until an engine arrives. */
   async setAudio(cables: readonly AudioCable[]): Promise<string | null> {
     const r = await this.send({ type: "audio", cables: cables.flatMap((c) => [c.from, c.to, c.gain]) });
     return r.type === "refused" ? r.message : null;

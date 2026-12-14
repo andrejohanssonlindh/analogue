@@ -101,6 +101,39 @@ test("the clock follows MIDI clock: beats, tempo, START and SONG POSITION", asyn
   expect([r.spp, r.firstAfterContinue]).toEqual([4, 4]);
 });
 
+test("DK0.5: a source change while running never steps back; tick gaps leave the tempo", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const C = (window as unknown as { DeskClock: new (rate: number) => any }).DeskClock;
+    const c = new C(48_000);
+    c.realtime(0xfa);
+    c.advance(10_500);
+    const before = c.state().beat;
+    c.setSource("midi");
+    c.realtime(0xf8);
+    const after = c.state().beat;
+    const g = new C(48_000);
+    g.setSource("midi");
+    const ticks = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        g.realtime(0xf8);
+        g.advance(1000);
+      }
+    };
+    ticks(30);
+    g.advance(48_000 * 5);
+    ticks(3);
+    const afterPause = g.state().bpm;
+    g.advance(3000);
+    g.realtime(0xfa);
+    ticks(3);
+    return { before, after, afterPause, afterStart: g.state().bpm };
+  });
+  expect(r.after).toBeGreaterThanOrEqual(r.before);
+  expect(r.after).toBeLessThanOrEqual(r.before + 1 / 24);
+  expect(Math.abs(r.afterPause - 120)).toBeLessThan(1e-3);
+  expect(Math.abs(r.afterStart - 120)).toBeLessThan(1e-3);
+});
+
 test("the host gives every engine the transport and keeps time while rendering", async ({ page }) => {
   const r = await page.evaluate(() =>
     (window as unknown as { transportRender(bpm: number, s: number): Promise<{ host: State; probe: number[] }> }).transportRender(120, 1),

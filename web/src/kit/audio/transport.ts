@@ -42,6 +42,8 @@ export class DeskClock {
     this.sinceTick = -1;
     this.filled = this.next = this.sum = 0;
     this.ticks = Math.max(0, Math.floor(this.beat * PPQ));
+    // The next tick moves on from here (DK0.5): no downbeat pending.
+    this.armed = false;
   }
 
   /** The internal tempo, clamped (ignored while following MIDI clock). */
@@ -73,6 +75,8 @@ export class DeskClock {
         this.ticks = 0;
         this.running = true;
         this.armed = true;
+        // The interval across START is not a tempo (DK0.5).
+        this.sinceTick = -1;
         break;
       case 0xfb:
         this.running = true;
@@ -95,7 +99,9 @@ export class DeskClock {
   }
 
   private tick(): void {
-    if (this.sinceTick >= 0) {
+    // A gap longer than a tick at MIN_BPM is a pause, not a tempo (DK0.5).
+    const slowest = (60 * this.rate) / (MIN_BPM * PPQ);
+    if (this.sinceTick >= 0 && this.sinceTick <= slowest) {
       const dt = this.sinceTick;
       if (this.filled === PPQ) this.sum -= this.intervals[this.next];
       else this.filled++;

@@ -91,8 +91,9 @@ export class Synth<S = unknown> {
 
   static async create<S = unknown>(ctx: BaseAudioContext, opts: SynthOptions = {}): Promise<Synth<S>> {
     const { ring, processorOptions } = await Synth.prepare(ctx, opts);
+    // One input: an engine with audio in (a pedal) takes it; others ignore it (DK0.5).
     const node = new AudioWorkletNode(ctx, "kit-instrument", {
-      numberOfInputs: 0,
+      numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [2],
       processorOptions,

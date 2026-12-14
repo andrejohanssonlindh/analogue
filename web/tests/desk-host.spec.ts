@@ -73,3 +73,24 @@ test("a loop is refused and the cables before it stay", async ({ page }) => {
   expect(run.left[0]).toBe(0.5);
   expect(run.left.slice(1).every((v) => v === 0)).toBe(true);
 });
+
+test("DK0.5: cables patched before their engines stay; a cable into an instrument is refused", async ({ page }) => {
+  const run = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          deskRender(p: Probe[], s: Cable[][], frames: number, keep: number, cablesFirst: boolean): Promise<Run>;
+        }
+      ).deskRender([{ slot: 0, dc: 0.5 }, { slot: 1 }], [[{ from: 0, to: 1, gain: 0.5 }, { from: 1, to: -1, gain: 1 }]], 1024, 512, true),
+  );
+  expect(run.refusals).toEqual([null]);
+  expect(run.left[300]).toBeCloseTo(0.25, 6);
+  const why = await page.evaluate(() => (window as unknown as { cableIntoInstrument(): Promise<string | null> }).cableIntoInstrument());
+  expect(why).toContain("no audio in");
+});
+
+test("DK0.5: a stand-alone engine node takes audio in", async ({ page }) => {
+  const [l, r] = await page.evaluate(() => (window as unknown as { standaloneInput(): Promise<number[]> }).standaloneInput());
+  expect(l).toBeCloseTo(0.25, 6);
+  expect(r).toBeCloseTo(0.25, 6);
+});
