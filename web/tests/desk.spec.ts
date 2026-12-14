@@ -97,11 +97,15 @@ test("−, +, 100 % and Fit; Fit frames every item; the view is kept over a relo
     expect(b.y + b.height).toBeLessThanOrEqual(vp.y + vp.height + 1);
   }
   await expect(page.locator(".desk-zoom-value")).toHaveText(`${Math.round((await view(page)).zoom * 100)} %`);
-  // Kept.
+  // Kept: saved a moment after the view settles...
   await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: -321, y: 45, zoom: 0.5 }));
-  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.save());
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("desk.view.v1"))).toBe(JSON.stringify({ x: -321, y: 45, zoom: 0.5 }));
   await page.reload();
   expect(await view(page)).toEqual({ x: -321, y: 45, zoom: 0.5 });
+  // ... and when the page goes away straight after a change.
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 12, y: -34, zoom: 0.75 }));
+  await page.reload();
+  expect(await view(page)).toEqual({ x: 12, y: -34, zoom: 0.75 });
   // The surface grows with its items.
   const w = await page.locator(".desk-surface").evaluate((el) => (el as HTMLElement).offsetWidth);
   const far = Math.max(...(await rects(page)).map((r) => r.x + r.w));
@@ -136,6 +140,64 @@ test("two fingers on the empty desk pinch-zoom about their middle", async ({ pag
   const after = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [mid.x, mid.y]);
   expect(Math.abs(after.x - before.x) * v.zoom).toBeLessThan(1);
   expect(Math.abs(after.y - before.y) * v.zoom).toBeLessThan(1);
+});
+
+/** Dispatch touch pointer events as a browser would: down on the element under the point,
+ * moves and ups to the element that holds capture (else the one under the point). */
+async function touches(page: Page, steps: { type: string; id: number; x: number; y: number }[]): Promise<void> {
+  await page.evaluate((steps) => {
+    const held = new Map<number, Element>();
+    for (const s of steps) {
+      const at = document.elementFromPoint(s.x, s.y)!;
+      const t = s.type === "pointerdown" ? at : (held.get(s.id) ?? at);
+      if (s.type === "pointerdown") held.set(s.id, at);
+      t.dispatchEvent(new PointerEvent(s.type, { pointerId: s.id, pointerType: "touch", clientX: s.x, clientY: s.y, bubbles: true, cancelable: true, isPrimary: s.id === 21, buttons: s.type === "pointerup" ? 0 : 1 }));
+    }
+  }, steps);
+}
+
+test("two fingers pan and pinch the desk even when they land on an item; the item under them stops", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("kettle"));
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 0, y: 0, zoom: 1 }));
+  // Both fingers on Kettle's panel, the first on a knob.
+  const knob = page.locator('.desk-item [data-control="vcf_cutoff"]');
+  const k = (await knob.boundingBox())!;
+  const a = { x: k.x + k.width / 2, y: k.y + k.height / 2 };
+  const b = { x: a.x, y: a.y + 120 };
+  const value0 = await knob.getAttribute("aria-valuenow");
+  const mid = { x: a.x, y: (a.y + b.y) / 2 };
+  const before = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [mid.x, mid.y]);
+  const steps: { type: string; id: number; x: number; y: number }[] = [{ type: "pointerdown", id: 21, ...a }, { type: "pointerdown", id: 22, ...b }];
+  // Spread from 120 to 180 px about the same middle: zoom × 1.5. The first finger moves up
+  // from the knob, which would turn it if the knob still had it.
+  for (let i = 1; i <= 6; i++) {
+    steps.push({ type: "pointermove", id: 21, x: a.x, y: a.y - 5 * i });
+    steps.push({ type: "pointermove", id: 22, x: b.x, y: b.y + 5 * i });
+  }
+  steps.push({ type: "pointerup", id: 21, x: a.x, y: a.y - 30 }, { type: "pointerup", id: 22, x: b.x, y: b.y + 30 });
+  await touches(page, steps);
+  const v = await view(page);
+  expect(v.zoom).toBeCloseTo(1.5, 6);
+  const after = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [mid.x, mid.y]);
+  expect(Math.abs(after.x - before.x) * v.zoom).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y) * v.zoom).toBeLessThan(1);
+  // The knob under the first finger did not turn with the gesture.
+  await expect(knob).toHaveAttribute("aria-valuenow", value0!);
+  // Two fingers moving together pan (no zoom): the midpoint moves 80, 40.
+  const c = { x: 300, y: 600 };
+  const d = { x: 400, y: 600 };
+  const pan: { type: string; id: number; x: number; y: number }[] = [{ type: "pointerdown", id: 21, ...c }, { type: "pointerdown", id: 22, ...d }];
+  for (let i = 1; i <= 4; i++) {
+    pan.push({ type: "pointermove", id: 21, x: c.x + 20 * i, y: c.y + 10 * i });
+    pan.push({ type: "pointermove", id: 22, x: d.x + 20 * i, y: d.y + 10 * i });
+  }
+  pan.push({ type: "pointerup", id: 21, x: c.x + 80, y: c.y + 40 }, { type: "pointerup", id: 22, x: d.x + 80, y: d.y + 40 });
+  await touches(page, pan);
+  const w = await view(page);
+  expect(w.zoom).toBeCloseTo(1.5, 6);
+  expect(w.x - v.x).toBeCloseTo(80, 6);
+  expect(w.y - v.y).toBeCloseTo(40, 6);
 });
 
 test("Add puts an item in the middle of the view; the grip moves it; Remove asks first; kept over a reload", async ({ page }) => {
@@ -209,6 +271,17 @@ test("a saved rack opens as four items two by two, with MIDI channels, themes an
   await expect(page.getByRole("combobox", { name: "Desk theme" })).toHaveValue("navy");
   await expect(page.getByRole("combobox", { name: "MIDI channel for Colander 3" })).toHaveValue("3");
   await expect(page.locator(".rack-cables summary")).toHaveText("Desk cables: 1");
+  // Programs belong to the instrument, not the slot: one saved beside the rack is listed by
+  // the migrated Kettle.
+  await page.evaluate(async () => {
+    const paths = ["/src/kit/programs/store.ts", "/src/kit/programs/patch.ts", "/src/instruments/kettle/instrument.ts"];
+    const [store, patch, k] = await Promise.all(paths.map((p) => import(p)));
+    new store.ProgramStore(localStorage, k.KETTLE).saveAs("Rack Kick", patch.initParams(k.KETTLE));
+  });
+  await page.reload();
+  const kettle = page.locator('.desk-item[data-slot="0"]');
+  await kettle.locator(".prog-head").click();
+  await expect(kettle.locator(".prog-list")).toContainText("Rack Kick");
   await expect(page.locator(".rack-cables li button")).toHaveAttribute("aria-label", /^Remove desk cable Kettle 1 .* → Whisk 4 /);
   // Saved as a desk from now on: a reload keeps the places.
   const places = (await items(page)).map((i) => [i.x, i.y]);

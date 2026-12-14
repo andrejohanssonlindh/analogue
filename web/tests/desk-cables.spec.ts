@@ -162,11 +162,27 @@ test("DK1.3: a desk cable ends on its jacks, within a pixel, after an item moves
 
 test("DK1.3: after a zoom, the cable in the hand starts on its jack and ends at the pointer", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
-  for (const name of ["Zoom out", "Zoom to 100 %", "Zoom in"]) {
-    await page.getByRole("button", { name }).click();
+  // Each way of zooming: the buttons, Fit and the wheel (over the empty desk).
+  const vp = (await page.locator(".desk-viewport").boundingBox())!;
+  const zooms: [string, () => Promise<void>][] = [
+    ["Zoom out", () => page.getByRole("button", { name: "Zoom out" }).click()],
+    ["100 %", () => page.getByRole("button", { name: "Zoom to 100 %" }).click()],
+    ["Zoom in", () => page.getByRole("button", { name: "Zoom in" }).click()],
+    ["Fit", () => page.getByRole("button", { name: "Fit every item in view" }).click()],
+    [
+      "wheel",
+      async () => {
+        await page.mouse.move(vp.x + vp.width - 30, vp.y + vp.height - 30);
+        await page.mouse.wheel(0, -120);
+      },
+    ],
+  ];
+  for (const [name, zoom] of zooms) {
+    await zoom();
     const b = (await jack(page, 0, "out_trigger").boundingBox())!;
     const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    const to = { x: from.x + 140, y: from.y + 90 };
+    // Whole pixels: WebKit delivers the pointer at whole pixels.
+    const to = { x: Math.round(from.x + 140), y: Math.round(from.y + 90) };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 6 });
@@ -186,4 +202,41 @@ test("DK1.3: after a zoom, the cable in the hand starts on its jack and ends at 
     await page.keyboard.press("Escape");
     await page.mouse.up();
   }
+});
+
+test("a press on a desk cable over the empty desk moves the desk (cables take no pointer)", async ({ page }) => {
+  await start(page, ["kettle", "kettle", null, null]);
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  // Kettle 2 far below, so the cable crosses empty desk.
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  const grip = page.getByRole("button", { name: /^Move Kettle 2/ });
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2 + 200, g.y + g.height / 2 + 500, { steps: 5 });
+  await page.mouse.up();
+  // A point on the cable with nothing but the desk under it.
+  const p = await page.locator(".rack-cable-layer path").evaluate((el) => {
+    const path = el as SVGPathElement;
+    const m = path.getScreenCTM()!;
+    const n = path.getTotalLength();
+    for (let k = 1; k < 40; k++) {
+      const q = path.getPointAtLength((n * k) / 40);
+      const x = m.a * q.x + m.c * q.y + m.e;
+      const y = m.b * q.x + m.d * q.y + m.f;
+      const under = document.elementFromPoint(x, y);
+      if (under && (under.classList.contains("desk-surface") || under.classList.contains("desk-viewport"))) return { x, y };
+    }
+    return null;
+  });
+  expect(p).not.toBeNull();
+  const v0 = await page.evaluate(() => window.desk.view.view);
+  await page.mouse.move(p!.x, p!.y);
+  await page.mouse.down();
+  await page.mouse.move(p!.x + 60, p!.y + 30, { steps: 4 });
+  await page.mouse.up();
+  const v1 = await page.evaluate(() => window.desk.view.view);
+  expect(v1.x - v0.x).toBeCloseTo(60, 0);
+  expect(v1.y - v0.y).toBeCloseTo(30, 0);
 });

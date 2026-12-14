@@ -35,7 +35,12 @@ export class DeskView {
   private state: ViewState;
   /** Called after every change of the view (cables redraw). */
   onChange?: () => void;
+  /** Pointers moving the desk (pan, pinch), by id. */
   private readonly pointers = new Map<number, { x: number; y: number }>();
+  /** Every touch down in the viewport, on the desk or an item, and where it went down. */
+  private readonly touches = new Map<number, { x: number; y: number; el: Element }>();
+  /** Set while the view cancels an item's own drag (its pointercancel is not ours). */
+  private cancelling = false;
   private saveTimer = 0;
 
   constructor(
@@ -44,10 +49,16 @@ export class DeskView {
   ) {
     this.state = DeskView.load();
     viewport.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
+    // Capture phase: two touches anywhere in the viewport move the desk, even on an item.
+    viewport.addEventListener("pointerdown", (e) => this.touchDown(e), { capture: true });
     viewport.addEventListener("pointerdown", (e) => this.down(e));
-    viewport.addEventListener("pointermove", (e) => this.move(e));
-    for (const t of ["pointerup", "pointercancel", "lostpointercapture"] as const)
-      viewport.addEventListener(t, (e) => this.pointers.delete(e.pointerId));
+    viewport.addEventListener("pointermove", (e) => this.move(e), { capture: true });
+    for (const t of ["pointerup", "pointercancel"] as const)
+      viewport.addEventListener(t, (e) => this.up(e), { capture: true });
+    // An item's control letting go of its capture does not end a desk gesture.
+    viewport.addEventListener("lostpointercapture", (e) => {
+      if (e.target === viewport) this.pointers.delete(e.pointerId);
+    });
     // The browser scrolls the viewport to show a control that takes focus (Tab) or is
     // scrolled into view: turn that into a pan, so the transform stays the only offset.
     viewport.addEventListener("scroll", () => {
@@ -178,9 +189,43 @@ export class DeskView {
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
 
+  /** A second touch starts a desk gesture wherever the fingers are: an item's drag under
+   * the first finger is cancelled, and the item sees no more of either finger. */
+  private touchDown(e: PointerEvent): void {
+    if (e.pointerType !== "touch") return;
+    this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, el: e.target as Element });
+    if (this.touches.size !== 2) return;
+    for (const [id, t] of this.touches) {
+      if (this.pointers.has(id) || id === e.pointerId) continue;
+      this.cancelling = true;
+      t.el.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id, pointerType: "touch", bubbles: true }));
+      this.cancelling = false;
+    }
+    for (const [id, t] of this.touches) this.pointers.set(id, { x: t.x, y: t.y });
+    if (!this.empty(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  private up(e: PointerEvent): void {
+    if (this.cancelling) return;
+    const t = this.touches.get(e.pointerId);
+    this.touches.delete(e.pointerId);
+    if (!this.pointers.delete(e.pointerId)) return;
+    // The end of a finger the desk took from an item: the item already had its cancel.
+    if (t && !this.empty(t.el)) e.stopPropagation();
+  }
+
   private move(e: PointerEvent): void {
+    const t = this.touches.get(e.pointerId);
+    if (t) {
+      t.x = e.clientX;
+      t.y = e.clientY;
+    }
     const last = this.pointers.get(e.pointerId);
     if (!last) return;
+    e.stopPropagation();
     if (this.pointers.size === 1) {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.panBy(e.clientX - last.x, e.clientY - last.y);

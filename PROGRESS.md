@@ -442,3 +442,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK1.2 done: desk items (Add, grip drag, front, two-step remove, desk.v1); a saved rack opens as four items 2 × 2 with channels, themes and cables
 2026-12-14 DK1.3 done: CV cables across the desk follow moved items and the zoom (<1 px); the rack specs pass on the desk (Chromium, WebKit)
 2026-12-14 DK1.4 done: Fivefold as a desk item (panel, programs, MIDI and keyboard sound it); engines map cables and settings by their own instrument, not the page's last registered (D-151)
+2026-12-14 DK1.6 done: verifier PASS on re-run (base 0f5c13e, HEAD 586876f); the jack-drag cable after a zoom fixed (was 77–137 px off, now 0.000 px); follow-ups → DK1.7
+2026-12-14 DK1.7 done: two-finger pan and pinch from anywhere on the desk (items too); tests for real view saves, migrated programs, every zoom path of the in-hand cable, pressing on a cable
