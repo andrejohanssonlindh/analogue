@@ -335,3 +335,52 @@ fn rec_while_stopped_ends_a_synced_take_at_once() {
     assert_eq!(t.indicator(0), 0.0);
     assert_eq!(take(&t), (1, 5_000, 1));
 }
+
+/// Verifier DK4 (second re-run, blocking): MIDI clock after a browser stall. The beat
+/// holds just short of a bar line, then the waiting ticks arrive at once and it jumps
+/// past the line: that bar line still counts, once, for both the start and the end.
+#[test]
+fn a_clock_burst_across_a_bar_line_counts_it_once() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_BARS, 1.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    run(&mut t, &mut tick, &mut t0, 48_000, 120.0, true); // beat 2
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 48_000 - 5_000, 120.0, true); // 5 ticks before bar 1
+    for _ in 0..40 {
+        // A stall: the clock holds (each block is told the same beat).
+        let h = tick;
+        run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+        tick = h;
+    }
+    assert_eq!(t.indicator(0), 1.0, "still armed during the stall");
+    tick = 96.0 + 3.0; // the burst: 3 ticks past bar line 1
+    run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+    assert_eq!(
+        t.indicator(0),
+        2.0,
+        "started on the bar line the burst crossed"
+    );
+    run(
+        &mut t,
+        &mut tick,
+        &mut t0,
+        96_000 - 3_000 - 1_000,
+        120.0,
+        true,
+    ); // 1 ms before bar 2
+    for _ in 0..40 {
+        let h = tick;
+        run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+        tick = h;
+    }
+    assert_eq!(t.indicator(0), 2.0);
+    tick = 192.0 + 3.0;
+    run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+    assert_eq!(
+        t.indicator(0),
+        0.0,
+        "ended on bar line 2, crossed by the burst"
+    );
+    assert_eq!(take(&t).0, 1);
+}

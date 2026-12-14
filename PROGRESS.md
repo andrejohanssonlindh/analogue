@@ -487,3 +487,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 user note (towards DK5.3): played Kettle through FRAY on the desk: "Its amazing."
 2026-12-14 DK4.4 re-run FAIL: DK4.3b and DK4.3c pass; TAPE on a transport jump while running (1 blocking) -> DK4.3d
 2026-12-14 DK4.3d [x] TAPE counts bar lines; a jump >2 ticks restarts its bar count (START in play, DAW loop: 4-bar take in a 4-bar loop = 384000 frames); 16 tape tests; 2 mutants caught
+2026-12-14 DK4.4 third run FAIL: DK4.3d's 4 scenarios right; a MIDI clock burst after a stall skipped its bar line (1 blocking) -> DK4.3e
+2026-12-14 DK4.3e [x] TAPE restarts its bar count only on a step back (>2 ticks); a forward burst counts its bar line once; 17 tape tests

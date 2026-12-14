@@ -33,8 +33,10 @@ pub const RING_SECONDS: f32 = 10.0;
 pub const MAX_TAKE_FRAMES: u64 = (1 << 24) - 1;
 const TICKS_PER_BEAT: f64 = 24.0;
 const TICKS_PER_BAR: f64 = 96.0;
-/// A transport more than this many ticks from where it was going is a jump (a START
-/// or a song position), not a clock's small correction.
+/// A transport more than this many ticks behind where it was going has jumped back (a
+/// START, a loop, a song position), not made a clock's small correction. A jump forward
+/// is counted as the clock running on: a MIDI clock catching up after a stall crosses
+/// its bar line, which counts once.
 const JUMP_TICKS: f64 = 2.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -186,12 +188,10 @@ impl Pedal for Effect {
             0.0
         };
         // Where the last block's ticks said this one would start (before tick0 is reset).
-        let jumped = t.running
-            && self.running
-            && libm::fabs(t.beat * TICKS_PER_BEAT - predicted) > JUMP_TICKS;
+        let jumped = t.running && self.running && t.beat * TICKS_PER_BEAT < predicted - JUMP_TICKS;
         if t.running && (!self.running || jumped) {
-            // START, CONTINUE, or a jump while running (MIDI START during play, a DAW's
-            // loop or song position): the bar it lands in is the current one, and landing on
+            // START, CONTINUE, or a jump back while running (MIDI START during play, a
+            // DAW's loop or song position): the bar it lands in is the current one, and landing on
             // a bar line (PLAY from beat 0, a loop back to its first bar) is a bar line.
             let at = self.tick0 / TICKS_PER_BAR;
             let bar = libm::floor(at) as i64;
