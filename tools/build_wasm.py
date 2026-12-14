@@ -3,7 +3,7 @@ web/public/wasm/<id>.wasm, where the web app and its tests load it. The copies a
 products (gitignored); the GitHub Pages workflow runs this script too.
 
 Usage: py -3 tools/build_wasm.py [--instrument ID]   (default: every instrument in
-tools/instruments.py)
+tools/instruments.py, and the kit's test modules: KIT_TEST_MODULES)
 """
 
 from __future__ import annotations
@@ -18,13 +18,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import instruments  # noqa: E402
 
 
-def build(inst: instruments.Instrument) -> None:
-    subprocess.run(["cargo", "build", "-p", inst.wasm_crate, "--target", "wasm32-unknown-unknown",
+# Engines that are not instruments, for the web tests (DK0.1): crate -> module name.
+KIT_TEST_MODULES = {"probe-wasm": "probe.wasm"}
+WASM_DIR = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release"
+
+
+def build_crate(crate: str, artifact: Path, out: Path) -> None:
+    subprocess.run(["cargo", "build", "-p", crate, "--target", "wasm32-unknown-unknown",
                     "--profile", "wasm-release"], cwd=ROOT, check=True)
-    module = inst.wasm_artifact
-    inst.wasm_out.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(module, inst.wasm_out)
-    print(f"{module.name} ({module.stat().st_size} bytes) -> {inst.wasm_out.relative_to(ROOT)}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(artifact, out)
+    print(f"{artifact.name} ({artifact.stat().st_size} bytes) -> {out.relative_to(ROOT)}")
+
+
+def build(inst: instruments.Instrument) -> None:
+    build_crate(inst.wasm_crate, inst.wasm_artifact, inst.wasm_out)
 
 
 def main(argv: list[str]) -> int:
@@ -34,6 +42,10 @@ def main(argv: list[str]) -> int:
         insts = list(instruments.ENGINES.values())
     for inst in insts:
         build(inst)
+    if "--instrument" not in argv:
+        for crate, name in KIT_TEST_MODULES.items():
+            build_crate(crate, WASM_DIR / (crate.replace("-", "_") + ".wasm"),
+                        ROOT / "web" / "public" / "wasm" / name)
     return 0
 
 

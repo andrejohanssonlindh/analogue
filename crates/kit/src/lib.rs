@@ -8,6 +8,8 @@
 //! - [`midiclock`]: MIDI or analog clock follower, fractional ticks per step.
 //! - [`mono`]: monophonic note priority (last, low, high) over held keys.
 //! - [`quantize`]: pitch quantizing to cent tables with a root.
+//! - [`transport`]: the desk's tempo and beat position, internal or from MIDI clock (DK0.3).
+//! - [`probe`]: a stereo pass-through test engine for hosts that patch audio (DK0.1).
 //! - [`instrument`]: the [`Instrument`] interface every engine implements, so the
 //!   WASM exports ([`export_wasm!`]), the web host and the tools work with any of them.
 //!
@@ -29,7 +31,9 @@ pub mod midiclock;
 pub mod mono;
 pub mod params;
 pub mod patchbay;
+pub mod probe;
 pub mod quantize;
 pub mod stepseq;
+pub mod transport;
 
 pub use instrument::Instrument;

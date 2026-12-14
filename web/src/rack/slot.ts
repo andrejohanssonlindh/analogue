@@ -26,7 +26,7 @@ export interface SlotModule {
   /** Extra controls for the slot's header bar. */
   readonly header: HTMLElement[];
   /** Start sounding in the rack's engine host (playable modules). */
-  attach?(host: EngineHost, out: AudioNode): Promise<void>;
+  attach?(host: EngineHost): Promise<void>;
   dispose(): void;
 }
 

@@ -1,8 +1,12 @@
 // P10.2: the AudioWorkletProcessor hosting an instrument's WASM engine (kit::export_wasm!:
 // the same exports for every instrument, crates/kit/src/instrument_wasm.rs).
-// R2b: "kit-rack" hosts several engines in one worklet, one output each, each with its own
-// MessagePort; cables between them carry each output's last value of a block to the input
-// for the next block (`inst_jack_out` / `inst_set_jack_external`).
+// R2b, DK0.2: "kit-host" hosts several engines in one worklet, each with its own
+// MessagePort, with audio cables between them in render order and one stereo mix out;
+// CV cables carry each output's last value of a block to the input for the next block
+// (`inst_jack_out` / `inst_set_jack_external`).
+// DK0.1 (ABI 10): an engine may take stereo audio in (`inst_audio_in_ptr`) and give
+// stereo out; "kit-instrument" feeds it from its node's input. A mono engine's output is
+// the same on both sides.
 //
 // Construction (processorOptions): the module bytes, the event ring buffer (shared in
 // SAB mode; absent in message mode), the seed and the warm-up time. Events arrive
@@ -11,6 +15,8 @@
 // Rare, non-real-time commands (program change, settings) come over the port.
 
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
+import { audioOrder, OUTPUT, type AudioCable } from "../audio/graph";
+import { DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 
 /// <reference path="./globals.d.ts" />
 
@@ -36,7 +42,7 @@ export type PortCommand =
   | { type: "get-data"; k: number };
 
 export type PortReply =
-  | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string }
+  | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string; audioIn: number; audioOut: number }
   | { type: "ack"; what: string }
   | { type: "debug"; values: number[]; settings: number[]; cables: number[]; seed: string }
   | { type: "data"; k: number; values: number[] }
@@ -102,16 +108,29 @@ interface Exports {
   inst_setting(k: number): number;
   inst_out_ptr(): number;
   inst_process(frames: number): number;
+  inst_audio_in_channels(): number;
+  inst_audio_out_channels(): number;
+  inst_audio_in_ptr(): number;
+  inst_transport(bpm: number, beat: number, running: number): void;
 }
 
-const ABI = 9;
+const ABI = 10;
+/** Frames per channel in the engine's audio buffers (kit MAX_FRAMES): the right channel
+ * starts this many floats after the left. */
+const BLOCK = 128;
 
 /** One engine: its WASM instance, event ring, port and meters (both processors use it). */
 class EngineCore {
   readonly x: Exports;
   private readonly ring: EventRing;
   private readonly apply: (kind: number, a: number, b: number) => void;
-  private out: Float32Array;
+  /** Left output then right output, BLOCK frames each (a view into linear memory). */
+  out: Float32Array;
+  /** Left input then right input (empty for an engine without audio in). */
+  private inBuf: Float32Array;
+  /** Audio input channels: 0 or 2. */
+  readonly audioIn: number;
+  private inSilent = true;
   private meterMs = 0;
   private meterPeak = 0;
   private meterQuanta = 0;
@@ -136,7 +155,9 @@ class EngineCore {
     this.seed = o.seedHi >>> 0 ? (o.seedHi >>> 0).toString(16) + lo.padStart(8, "0") : lo;
     x.inst_settle(o.settleSeconds);
     this.indicators = { type: "indicators", values: new Array<number>(x.inst_indicator_count()).fill(NaN) };
+    this.audioIn = x.inst_audio_in_channels();
     this.out = this.view();
+    this.inBuf = this.inView();
     const mode = o.ring ? "sab" : "message";
     this.ring = new EventRing(o.ring ?? new ArrayBuffer(ringBytes()));
     this.apply = (kind, a, b) => {
@@ -178,13 +199,45 @@ class EngineCore {
       patchCount: x.inst_patch_count(),
       abi: ABI,
       timer: perf ? "performance" : "date",
+      audioIn: this.audioIn,
+      audioOut: x.inst_audio_out_channels(),
     };
     this.port.postMessage(ready);
   }
 
   /** The output buffer in linear memory (re-made if memory ever grows). */
   private view(): Float32Array {
-    return new Float32Array(this.x.memory.buffer, this.x.inst_out_ptr(), 128);
+    return new Float32Array(this.x.memory.buffer, this.x.inst_out_ptr(), 2 * BLOCK);
+  }
+
+  private inView(): Float32Array {
+    return this.audioIn > 0 ? new Float32Array(this.x.memory.buffer, this.x.inst_audio_in_ptr(), 2 * BLOCK) : new Float32Array(0);
+  }
+
+  /** The engine's input buffer, to fill before `render` (left at 0, right at BLOCK);
+   * empty for an engine without audio in. */
+  input(): Float32Array {
+    if (this.audioIn > 0 && this.inBuf.buffer !== this.x.memory.buffer) this.inBuf = this.inView();
+    return this.inBuf;
+  }
+
+  /** Copy a node input's channels (one or two; none = silence) into the engine. */
+  private feed(inp: Float32Array[] | undefined, frames: number): void {
+    const b = this.input();
+    if (b.length === 0) return;
+    if (!inp || inp.length === 0) {
+      if (this.inSilent) return;
+      b.fill(0);
+      this.inSilent = true;
+      return;
+    }
+    const l = inp[0];
+    const r = inp.length > 1 ? inp[1] : inp[0];
+    for (let i = 0; i < frames; i++) {
+      b[i] = l[i];
+      b[BLOCK + i] = r[i];
+    }
+    this.inSilent = false;
   }
 
   private command(c: PortCommand): void {
@@ -248,19 +301,32 @@ class EngineCore {
     }
   }
 
-  /** Render one quantum into `out`'s channels (the same mono signal in each). */
-  render(out: Float32Array[] | undefined): void {
-    const t0 = now();
-    this.ring.drain(this.apply);
-    if (!out || out.length === 0) return;
+  /** Render one quantum into `out`'s channels (left, right; a mono engine's signal is
+   * the same in both). `inp` is the node input for an engine with audio in. */
+  render(out: Float32Array[] | undefined, inp?: Float32Array[]): void {
+    if (!out || out.length === 0) {
+      this.ring.drain(this.apply);
+      return;
+    }
     const frames = out[0].length;
-    this.x.inst_process(frames);
-    if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
+    this.run(frames, inp);
     // Indexed loops: no iterator objects on the audio thread (P10.7 note).
     for (let c = 0; c < out.length; c++) {
       const ch = out[c];
-      for (let i = 0; i < frames; i++) ch[i] = this.out[i];
+      const o = c === 0 ? 0 : BLOCK;
+      for (let i = 0; i < frames; i++) ch[i] = this.out[o + i];
     }
+  }
+
+  /** Run one quantum of `frames`: events, then the engine. The result stays in `out`
+   * (left at 0, right at BLOCK). `inp` feeds an engine with audio in from a node input;
+   * `null` keeps what a host already wrote into `input()`. */
+  run(frames: number, inp: Float32Array[] | undefined | null): void {
+    const t0 = now();
+    this.ring.drain(this.apply);
+    if (inp !== null) this.feed(inp, frames);
+    this.x.inst_process(frames);
+    if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
     if (this.burnMs > 0) while (now() - t0 < this.burnMs) {
       // simulated load (test aid)
     }
@@ -302,43 +368,78 @@ class InstrumentProcessor extends AudioWorkletProcessor {
     this.core = new EngineCore(options.processorOptions as ProcessorOptions, this.port);
   }
 
-  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
-    this.core.render(outputs[0]);
+  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    this.core.render(outputs[0], inputs[0]);
     return true;
   }
 }
 
 registerProcessor("kit-instrument", InstrumentProcessor);
 
-/** Commands to the rack host's own port (R2b). */
-export type RackCommand =
-  /** Start an engine on output `slot`; it talks over `port` as a "kit-instrument" would. */
+/** Commands to the engine host's own port (R2b, DK0.2). */
+export type HostCommand =
+  /** Start an engine in `slot`; it talks over `port` as a "kit-instrument" would. */
   | { type: "add"; slot: number; options: ProcessorOptions; port: MessagePort }
   | { type: "remove"; slot: number }
-  /** Cables between engines: [from slot, output jack, to slot, input jack] per cable. */
-  | { type: "cables"; cables: number[] };
+  /** CV cables between engines: [from slot, output jack, to slot, input jack] per cable. */
+  | { type: "cables"; cables: number[] }
+  /** Audio cables (graph.ts): [from slot, to slot or OUTPUT, gain] per cable. */
+  | { type: "audio"; cables: number[] }
+  /** The transport (DK0.3): any of source, internal tempo, a MIDI real-time byte (clock,
+   * start, continue, stop) and a song position in sixteenths, applied in that order at
+   * the next block. */
+  | { type: "transport"; source?: ClockSource; bpm?: number; realtime?: number; songPosition?: number }
+  /** Read the transport back (a "transport" reply). */
+  | { type: "transport-state" };
 
-export type RackReply = { type: "added"; slot: number } | { type: "ack"; what: string } | { type: "error"; message: string };
+export type HostReply =
+  | { type: "added"; slot: number }
+  | { type: "ack"; what: string }
+  | { type: "refused"; message: string }
+  | { type: "transport"; state: TransportState }
+  | { type: "error"; message: string };
 
-class RackProcessor extends AudioWorkletProcessor {
+/** The desk host (R2b, DK0.2, DK0.3): several engines in one worklet with one stereo output.
+ * Each block the engines render in the order of the audio cables between them (graph.ts),
+ * so audio passes along a chain of engines in the same block; an audio input sums every
+ * cable into it, each at its gain. OUTPUT, the node's output, sums the cables into it and
+ * every engine that has no audio cable out. CV cables carry a jack's value at the end of a
+ * block to the next block (D-085). One transport (DeskClock) for all engines. */
+class HostProcessor extends AudioWorkletProcessor {
   private readonly cores: (EngineCore | undefined)[];
-  /** Cables as quadruples (from, out, to, in); set off the audio path. */
+  /** CV cables as quadruples (from, out, to, in); set off the audio path. */
   private cables = new Int32Array(0);
+  /** Audio, built off the audio path from the cables: the render order; for each slot
+   * its incoming cables (inStart[k]..inStart[k + 1] into inFrom / inGain); the cables
+   * into OUTPUT; and whether a slot plays straight into OUTPUT (no audio cable out). */
+  private order: Int32Array;
+  private inStart: Int32Array;
+  private inFrom = new Int32Array(0);
+  private inGain = new Float32Array(0);
+  private outFrom = new Int32Array(0);
+  private outGain = new Float32Array(0);
+  private direct: Uint8Array;
+  private audio: AudioCable[] = [];
+  private readonly clock = new DeskClock(sampleRate);
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
-    this.cores = new Array<EngineCore | undefined>(options.numberOfOutputs ?? 1).fill(undefined);
-    this.port.onmessage = (e: MessageEvent<RackCommand>) => this.command(e.data);
+    const slots = (options.processorOptions as { slots?: number } | undefined)?.slots ?? 16;
+    this.cores = new Array<EngineCore | undefined>(slots).fill(undefined);
+    this.order = Int32Array.from(this.cores.keys());
+    this.inStart = new Int32Array(slots + 1);
+    this.direct = new Uint8Array(slots).fill(1);
+    this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
   }
 
-  private command(c: RackCommand): void {
+  private command(c: HostCommand): void {
     try {
       switch (c.type) {
         case "add":
-          if (c.slot < 0 || c.slot >= this.cores.length) throw new Error(`no output ${c.slot}`);
+          if (c.slot < 0 || c.slot >= this.cores.length) throw new Error(`no slot ${c.slot}`);
           this.unplug(c.slot);
           this.cores[c.slot] = new EngineCore(c.options, c.port);
-          this.port.postMessage({ type: "added", slot: c.slot } satisfies RackReply);
+          this.port.postMessage({ type: "added", slot: c.slot } satisfies HostReply);
           return;
         case "remove":
           this.unplug(c.slot);
@@ -356,11 +457,60 @@ class RackProcessor extends AudioWorkletProcessor {
           this.cables = next;
           break;
         }
+        case "audio": {
+          const cables: AudioCable[] = [];
+          for (let i = 0; i + 2 < c.cables.length; i += 3) cables.push({ from: c.cables[i], to: c.cables[i + 1], gain: c.cables[i + 2] });
+          const r = audioOrder(this.cores.length, cables);
+          if ("refused" in r) {
+            // The old cables stay.
+            this.port.postMessage({ type: "refused", message: r.refused } satisfies HostReply);
+            return;
+          }
+          this.route(r.order, cables);
+          break;
+        }
+        case "transport":
+          if (c.source) this.clock.setSource(c.source);
+          if (c.bpm !== undefined) this.clock.setBpm(c.bpm);
+          if (c.realtime !== undefined) this.clock.realtime(c.realtime);
+          if (c.songPosition !== undefined) this.clock.songPosition(c.songPosition);
+          break;
+        case "transport-state":
+          this.port.postMessage({ type: "transport", state: this.clock.state() } satisfies HostReply);
+          return;
       }
-      this.port.postMessage({ type: "ack", what: c.type } satisfies RackReply);
+      this.port.postMessage({ type: "ack", what: c.type } satisfies HostReply);
     } catch (err) {
-      this.port.postMessage({ type: "error", message: String(err) } satisfies RackReply);
+      this.port.postMessage({ type: "error", message: String(err) } satisfies HostReply);
     }
+  }
+
+  /** Build the audio tables (new arrays, swapped in whole between blocks). */
+  private route(order: number[], cables: AudioCable[]): void {
+    const n = this.cores.length;
+    const inStart = new Int32Array(n + 1);
+    const into = cables.filter((c) => c.to !== OUTPUT);
+    for (const c of into) inStart[c.to + 1]++;
+    for (let k = 0; k < n; k++) inStart[k + 1] += inStart[k];
+    const fill = inStart.slice(0, n);
+    const inFrom = new Int32Array(into.length);
+    const inGain = new Float32Array(into.length);
+    for (const c of into) {
+      const j = fill[c.to]++;
+      inFrom[j] = c.from;
+      inGain[j] = c.gain;
+    }
+    const toOut = cables.filter((c) => c.to === OUTPUT);
+    const direct = new Uint8Array(n).fill(1);
+    for (const c of cables) direct[c.from] = 0;
+    this.order = Int32Array.from(order);
+    this.inStart = inStart;
+    this.inFrom = inFrom;
+    this.inGain = inGain;
+    this.outFrom = Int32Array.from(toOut.map((c) => c.from));
+    this.outGain = Float32Array.from(toOut.map((c) => c.gain));
+    this.direct = direct;
+    this.audio = cables;
   }
 
   /** Drop the cables into and out of `slot`'s engine (it is being replaced or removed). */
@@ -373,11 +523,68 @@ class RackProcessor extends AudioWorkletProcessor {
       } else keep.push(...c);
     }
     this.cables = Int32Array.from(keep);
+    const audio = this.audio.filter((c) => c.from !== slot && c.to !== slot);
+    if (audio.length !== this.audio.length) {
+      const r = audioOrder(this.cores.length, audio);
+      if ("order" in r) this.route(r.order, audio);
+    }
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
-    for (let k = 0; k < this.cores.length; k++) this.cores[k]?.render(outputs[k]);
-    // Each cable carries its output's value at the end of this block to the input for
+    const out = outputs[0];
+    if (!out || out.length === 0) return true;
+    const l = out[0];
+    const r = out.length > 1 ? out[1] : out[0];
+    const frames = l.length;
+    l.fill(0);
+    r.fill(0);
+    const order = this.order;
+    // Every engine gets the transport at the start of the block (DK0.3).
+    const bpm = this.clock.bpmNow;
+    const beat = this.clock.beatNow;
+    const running = this.clock.runningNow ? 1 : 0;
+    for (let j = 0; j < order.length; j++) {
+      const k = order[j];
+      const core = this.cores[k];
+      if (!core) continue;
+      core.x.inst_transport(bpm, beat, running);
+      if (core.audioIn > 0) {
+        // The engine's input: every cable into it, each at its gain. Its sources have
+        // rendered already this block (the order).
+        const b = core.input();
+        b.fill(0);
+        for (let i = this.inStart[k]; i < this.inStart[k + 1]; i++) {
+          const src = this.cores[this.inFrom[i]];
+          if (!src) continue;
+          const g = this.inGain[i];
+          const so = src.out;
+          for (let f = 0; f < frames; f++) {
+            b[f] += g * so[f];
+            b[BLOCK + f] += g * so[BLOCK + f];
+          }
+        }
+      }
+      core.run(frames, null);
+      if (this.direct[k]) {
+        const so = core.out;
+        for (let f = 0; f < frames; f++) {
+          l[f] += so[f];
+          r[f] += so[BLOCK + f];
+        }
+      }
+    }
+    for (let i = 0; i < this.outFrom.length; i++) {
+      const src = this.cores[this.outFrom[i]];
+      if (!src) continue;
+      const g = this.outGain[i];
+      const so = src.out;
+      for (let f = 0; f < frames; f++) {
+        l[f] += g * so[f];
+        r[f] += g * so[BLOCK + f];
+      }
+    }
+    this.clock.advance(frames);
+    // Each CV cable carries its output's value at the end of this block to the input for
     // the next one (CV between instruments at the block rate, D-085).
     const c = this.cables;
     for (let i = 0; i + 3 < c.length; i += 4) {
@@ -391,4 +598,4 @@ class RackProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("kit-rack", RackProcessor);
+registerProcessor("kit-host", HostProcessor);

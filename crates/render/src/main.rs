@@ -1,4 +1,4 @@
-//! Native render CLI: patch JSON + events JSON -> mono 32-bit float WAV + metrics JSON,
+//! Native render CLI: patch JSON + events JSON -> 32-bit float WAV + metrics JSON,
 //! for any instrument that implements `kit::Instrument` (`--instrument`, default
 //! fivefold; the list is `INSTRUMENTS` in `main`).
 //!
@@ -26,6 +26,11 @@
 //! Global settings: `--setting <name>=<value>` for any name in the instrument's
 //! `SETTINGS`, with the shorthands `--voices`, `--slop`, `--quality 2|4`, `--stepped`,
 //! `--velocity` and `--a4` (setting `a4_hz`).
+//!
+//! Audio (DK0.1): the WAV has the engine's `AUDIO_OUT` channels (1 for the instruments).
+//! `--audio-in <wav>` feeds a mono or stereo file at the render's sample rate into an
+//! engine with audio in (`AUDIO_IN` = 2; a mono file plays on both sides; silence after
+//! its end). `--instrument probe` is the kit's pass-through test engine (`kit::probe`).
 
 mod patch;
 
@@ -38,7 +43,7 @@ use serde::{Deserialize, Serialize};
 
 const USAGE: &str = "usage: render --patch <json> --events <json> --out <wav> \
 [--instrument <id>] [--sample-rate <hz>] [--metrics <json>] [--seed <u64>] \
-[--settle-s <s>] [--dump-patch <json>] [--setting <name>=<value>]... \
+[--settle-s <s>] [--dump-patch <json>] [--audio-in <wav>] [--setting <name>=<value>]... \
 [--voices <n>] [--slop <x>] [--quality 2|4] [--stepped] [--velocity] [--a4 <hz>]";
 
 /// Longest render accepted, to catch unit mistakes (ms instead of s).
@@ -175,6 +180,7 @@ struct Args {
     settings: Vec<(String, f32, String)>,
     settle_s: Option<f64>,
     dump_patch: Option<PathBuf>,
+    audio_in: Option<PathBuf>,
 }
 
 fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -185,6 +191,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut settings = Vec::new();
     let mut settle_s = None;
     let mut dump_patch = None;
+    let mut audio_in = None;
     while let Some(flag) = it.next() {
         let mut value = || it.next().ok_or_else(|| format!("{flag} needs a value"));
         let num = |v: &str| v.parse::<f32>().map_err(|_| format!("bad {flag} {v}"));
@@ -240,6 +247,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
                 settle_s = Some(s);
             }
             "--dump-patch" => dump_patch = Some(PathBuf::from(value()?)),
+            "--audio-in" => audio_in = Some(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(String::new()),
             other => return Err(format!("unknown argument {other}")),
         }
@@ -256,7 +264,46 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
         settings,
         settle_s,
         dump_patch,
+        audio_in,
     })
+}
+
+/// A mono or stereo WAV at `rate` as (left, right) samples in -1..1 (`--audio-in`).
+fn read_audio_in(path: &Path, rate: u32) -> Result<(Vec<f32>, Vec<f32>), String> {
+    let err = |e: hound::Error| format!("{}: {e}", path.display());
+    let mut r = hound::WavReader::open(path).map_err(err)?;
+    let spec = r.spec();
+    if spec.sample_rate != rate {
+        return Err(format!(
+            "--audio-in {} is {} Hz; the render runs at {rate} Hz",
+            path.display(),
+            spec.sample_rate
+        ));
+    }
+    let ch = usize::from(spec.channels);
+    if !(1..=2).contains(&ch) {
+        return Err(format!(
+            "--audio-in {}: {ch} channels (1 or 2)",
+            path.display()
+        ));
+    }
+    let x: Vec<f32> = match spec.sample_format {
+        hound::SampleFormat::Float => r.samples::<f32>().collect::<Result<_, _>>().map_err(err)?,
+        hound::SampleFormat::Int => {
+            let scale = 1.0 / (1u64 << (spec.bits_per_sample - 1)) as f32;
+            r.samples::<i32>()
+                .map(|s| s.map(|v| v as f32 * scale))
+                .collect::<Result<_, _>>()
+                .map_err(err)?
+        }
+    };
+    let l: Vec<f32> = x.iter().step_by(ch).copied().collect();
+    let rr: Vec<f32> = if ch == 2 {
+        x.iter().skip(1).step_by(2).copied().collect()
+    } else {
+        l.clone()
+    };
+    Ok((l, rr))
 }
 
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
@@ -424,11 +471,19 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
     }
     let (duration_s, events) = load_events::<I>(&args.events)?;
     let settings = settings::<I>(args)?;
+    let audio_in = match &args.audio_in {
+        Some(_) if I::AUDIO_IN == 0 => {
+            return Err(format!("instrument {} has no audio in (--audio-in)", I::ID));
+        }
+        Some(path) => Some(read_audio_in(path, args.sample_rate)?),
+        None => None,
+    };
 
     let sr = args.sample_rate;
     let frames = (duration_s * f64::from(sr)).round() as u64;
+    let channels = I::AUDIO_OUT;
     let spec = hound::WavSpec {
-        channels: 1,
+        channels: channels as u16,
         sample_rate: sr,
         bits_per_sample: 32,
         sample_format: hound::SampleFormat::Float,
@@ -446,7 +501,8 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
         engine.set_data(k, block);
     }
     engine.settle(args.settle_s.unwrap_or(I::SETTLE_S));
-    let mut buf = [0.0f32; BLOCK_FRAMES];
+    let (mut buf, mut buf_r) = ([0.0f32; BLOCK_FRAMES], [0.0f32; BLOCK_FRAMES]);
+    let (mut in_l, mut in_r) = ([0.0f32; BLOCK_FRAMES], [0.0f32; BLOCK_FRAMES]);
     let mut next_event = 0;
     let (mut peak, mut sum, mut sum_sq, mut non_finite) = (0.0f64, 0.0f64, 0.0f64, 0u64);
     let mut pos = 0u64;
@@ -465,9 +521,25 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
             .map(|&(t, _)| frame_of(t) - pos)
             .unwrap_or(u64::MAX);
         let n = (BLOCK_FRAMES as u64).min(frames - pos).min(until_event) as usize;
-        let block = &mut buf[..n];
-        engine.process(block);
-        for &s in block.iter() {
+        if let Some((l, r)) = &audio_in {
+            for i in 0..n {
+                let k = pos as usize + i;
+                in_l[i] = l.get(k).copied().unwrap_or(0.0);
+                in_r[i] = r.get(k).copied().unwrap_or(0.0);
+            }
+        }
+        let inp: [&[f32]; 2] = if I::AUDIO_IN == 2 {
+            [&in_l[..n], &in_r[..n]]
+        } else {
+            [&[], &[]]
+        };
+        engine.process_audio(inp, [&mut buf[..n], &mut buf_r[..n]]);
+        for i in 0..n * channels {
+            let s = if channels == 2 && i % 2 == 1 {
+                buf_r[i / 2]
+            } else {
+                buf[i / channels]
+            };
             let s64 = f64::from(s);
             // Non-finite samples are counted and written as 0 so the file length stays correct.
             let out = if s64.is_finite() {
@@ -485,7 +557,7 @@ fn render<I: Instrument>(args: &Args) -> Result<Metrics, String> {
     }
     writer.finalize().map_err(|e| e.to_string())?;
 
-    let count = frames.max(1) as f64;
+    let count = (frames * channels as u64).max(1) as f64;
     Ok(Metrics {
         sample_rate: sr,
         frames,
@@ -515,6 +587,7 @@ const INSTRUMENTS: &[(&str, RenderFn)] = &[
     (skillet::Engine::ID, render::<skillet::Engine>),
     (colander::Engine::ID, render::<colander::Engine>),
     (whisk::Engine::ID, render::<whisk::Engine>),
+    (kit::probe::Probe::ID, render::<kit::probe::Probe>),
 ];
 
 fn render_any(args: &Args) -> Result<Metrics, String> {

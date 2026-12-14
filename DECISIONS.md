@@ -152,6 +152,9 @@ and golden-file regenerations need an entry here first.
 - D-144 Factory banks voiced for playing after the first listening: Whisk's pitch ranges and decays, Skillet's Tom Run (W5.4a, S5.5a, 2026-12-13)
 - D-145 Mouse latches for button combinations: Alt-click holds for the next press, right-click until released (J15, 2026-12-13)
 - D-146 The rack becomes a desk, with pedals from FXboard; audio between engines in one worklet in patch order (desk plan, 2026-12-13)
+- D-147 Audio in and stereo out for engines (ABI 10); one WASM module per pedal kind, no `inst_select` (DK0.1)
+- D-148 The desk host: one worklet, one stereo mix, engines in audio-cable order; hosted engines have no output of their own (DK0.2)
+- D-149 Desk transport: one clock in the host, the same rules in Rust and TypeScript; MIDI clock at block resolution (DK0.3)
 
 ---
 
@@ -2653,3 +2656,18 @@ Choice and reason: the user's design. Alt-click (Option-click) holds a momentary
 Options considered: keep the 2 × 2 rack and add pedals to it; a free desk with FXboard's board model; pedals as separate worklets joined by Web Audio nodes, or as engines inside the one rack worklet.
 Evidence: the user's request (2026-12-13); FXboard (refs/fxboard) runs its boxes in patch order on one audio thread with per-cable send levels; Web Audio cycles and separate worklets add at least a 128-sample block per hop, and CV between engines already runs inside one worklet (D-085).
 Choice and reason: a free pan/zoom desk replaces the rack (its state migrates); pedals are kit engines with audio in, rendered in topological order inside the one host worklet, so chains add no latency; audio loops are refused, CV keeps its block-rate model. FXboard's native engine and device inputs stay in FXboard. Plan and tasks: docs/desk/PLAN.md, phases DK0–DK6.
+
+## D-147 Audio in and stereo out for engines; one WASM module per pedal kind (DK0.1, 2026-12-14)
+Options considered: (a) a second `process` signature for pedals only; (b) `process_audio(inp: [&[f32]; 2], out: [&mut [f32]; 2])` on every engine, defaulting to `process` into the left output, with `AUDIO_IN` (0/2) and `AUDIO_OUT` (1/2) constants. For pedal modules: (c) one `pedals-wasm` holding every kind, picked at start by `inst_select(kind)` (the plan's first idea); (d) one module per kind, built from one crate.
+Evidence: with (b) the five instruments' native/WASM parity stays bit-identical (max_abs_diff 0.0 for every case) and the render CLI writes the same mono files; the probe test engine (`kit::probe`) passes audio through sample for sample natively (`--audio-in`), through the exports, and allocation-free (`probe-wasm/tests/realtime_alloc.rs`). `export_wasm!` builds every table from the engine type's constants (PATCH, SETTINGS, DATA, jacks), so (c) needs a second macro that dispatches every export at run time.
+Choice and reason: (b), ABI 10 (`inst_audio_in_channels`, `inst_audio_out_channels`, `inst_audio_in_ptr`; output and input are left then right, 128 frames apart; a mono engine's output is copied to the right side so hosts read both). (d) for pedals: the ABI and host stay one shape for instruments and pedals, and a desk loads only the kinds it uses. `inst_select` is dropped.
+
+## D-148 The desk host (DK0.2, 2026-12-14)
+Options considered: keep one output per engine and patch audio with Web Audio nodes (a 128-frame delay at every cable into a worklet, and no loop check); a second processor for the desk beside the rack's; the rack's processor becomes the desk host.
+Evidence: web/tests/desk-host.spec.ts: an impulse through A → B → OUTPUT lands on frame 0, as from A alone (rendering in slot order puts it at frame 128: checked by breaking the order); a send of 0.5 measures −6.02 dB; inputs and OUTPUT sum; a loop is refused and the cables before it keep playing. The rack and host specs pass on it (31 Chromium tests).
+Choice and reason: one processor, "kit-host", replaces "kit-rack": up to `slots` engines (default 16), one stereo output that is the mix. Engines render in the order `audioOrder` (graph.ts, Kahn's algorithm; also used by pages to check before patching) gives; each audio input sums its cables at their gains; OUTPUT sums its cables and every engine with no audio cable out, so the rack sounds as before. An engine in a host has no output of its own (`Synth.connect` throws); the rack connects the host's node to its master gain.
+
+## D-149 Desk transport (DK0.3, 2026-12-14)
+Options considered: each engine follows MIDI clock itself (as Whisk, Skillet and Kettle do); one clock in the host that tells every engine. For the host's clock: run the Rust clock in a WASM module of its own, or keep a TypeScript copy of the same rules.
+Evidence: `kit::transport` tests (120 BPM at 48 kHz exact to one sample over 1.3 M samples in uneven blocks; 24-ppq MIDI clock beats, tempo within 1e-3 BPM, START, CONTINUE after SONG POSITION) and the same cases on `DeskClock` (web/tests/desk-transport.spec.ts); 1 s at 120 BPM in the host ends at beat 2 within 1/24000 and the probe engine reports what it was told.
+Choice and reason: one clock in the host, given to every engine at each block start through `Instrument::transport` (ABI 10 `inst_transport`), so clocked pedals agree. The clock is small, so the host keeps a TypeScript copy and the browser test runs the Rust cases on it. MIDI real-time bytes reach the host by message, so they take effect at a block boundary (up to 2.7 ms late at 48 kHz); between ticks the beat moves on at the measured rate but never past the next tick.

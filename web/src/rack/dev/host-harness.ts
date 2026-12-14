@@ -1,11 +1,18 @@
-// R2b test page (web/dev/host.html): two Kettles in one engine host, offline. Engine 0
-// runs its sequencer; engine 1 is stopped and only heard. A cable from engine 0's TRIGGER
-// out to engine 1's TRIGGER in makes engine 1 play.
+// Engine host test page (web/dev/host.html), rendered offline.
+// - R2b: two Kettles in one host. Engine 0 runs its sequencer and is muted (an audio
+//   cable into OUTPUT at 0); engine 1 is stopped and only heard. A CV cable from engine
+//   0's TRIGGER out to engine 1's TRIGGER in makes engine 1 play.
+// - DK0.2: audio cables between probe engines (kit::probe: input × gain + dc, plus a
+//   one-sample impulse), as window.deskRender.
+// - DK0.3: the transport, as window.transportRender, and the clock itself (DeskClock).
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
+import { OUTPUT, type AudioCable } from "../../kit/audio/graph";
+import { DeskClock, type TransportState } from "../../kit/audio/transport";
 
 const outs = (KETTLE.jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
 const ins = (KETTLE.jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
+const RATE = 48_000;
 
 export interface HostRun {
   rms: number;
@@ -13,12 +20,12 @@ export interface HostRun {
 }
 
 async function render(cable: "none" | "on" | "removed"): Promise<HostRun> {
-  const rate = 48_000;
-  const ctx = new OfflineAudioContext(2, rate, rate);
+  const ctx = new OfflineAudioContext(2, RATE, RATE);
   const host = await EngineHost.create(ctx, 2);
   const a = await host.engine(0, { settleSeconds: 0.1 });
   const b = await host.engine(1, { settleSeconds: 0.1 });
-  b.connect(ctx.destination);
+  host.node.connect(ctx.destination);
+  await host.setAudio([{ from: 0, to: OUTPUT, gain: 0 }]);
   a.set("tempo", 8);
   a.set("run", true);
   const c = { from: 0, out: outs.indexOf("out_trigger"), to: 1, inp: ins.indexOf("in_trigger") };
@@ -34,5 +41,57 @@ async function render(cable: "none" | "on" | "removed"): Promise<HostRun> {
   return { rms: Math.sqrt(s / y.length), run: [da.values.run, db.values.run] };
 }
 
-Object.assign(window, { hostRender: render });
+/** One probe engine in the desk test: its slot and settings. */
+export interface ProbeSpec {
+  slot: number;
+  gain?: number;
+  dc?: number;
+  impulse?: boolean;
+}
+
+export interface DeskRun {
+  left: number[];
+  right: number[];
+  /** setAudio's answer for each cable set, in order (null = taken). */
+  refusals: (string | null)[];
+}
+
+/** Render `frames` of probe engines with audio cable sets applied in order (a refused
+ * set leaves the one before). Returns the mix's first `keep` frames. */
+async function deskRender(probes: ProbeSpec[], cableSets: AudioCable[][], frames = 1024, keep = 512): Promise<DeskRun> {
+  const ctx = new OfflineAudioContext(2, frames, RATE);
+  const host = await EngineHost.create(ctx, 8);
+  host.node.connect(ctx.destination);
+  for (const p of probes) {
+    const s = await host.engine(p.slot, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+    if (p.gain !== undefined) s.set("gain", p.gain);
+    if (p.dc !== undefined) s.set("dc", p.dc);
+    if (p.impulse) s.action("impulse");
+    await s.flush();
+  }
+  const refusals: (string | null)[] = [];
+  for (const set of cableSets) refusals.push(await host.setAudio(set));
+  const buf = await ctx.startRendering();
+  return {
+    left: Array.from(buf.getChannelData(0).subarray(0, keep)),
+    right: Array.from(buf.getChannelData(1).subarray(0, keep)),
+    refusals,
+  };
+}
+
+/** Render `seconds` with the internal clock started at `bpm`; the host's transport after
+ * it, and what a probe engine was told last (its indicators: beat, bpm, running). */
+async function transportRender(bpm: number, seconds: number): Promise<{ host: TransportState; probe: number[] }> {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 2);
+  host.node.connect(ctx.destination);
+  const s = await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  await host.transport({ bpm, realtime: 0xfa });
+  await ctx.startRendering();
+  const state = await host.transportState();
+  await s.flush();
+  return { host: state, probe: [...s.indicators] };
+}
+
+Object.assign(window, { hostRender: render, deskRender, transportRender, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

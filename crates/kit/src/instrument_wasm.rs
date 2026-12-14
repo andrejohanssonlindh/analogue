@@ -1,4 +1,4 @@
-//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 9).
+//! `export_wasm!(Type)`: the raw WASM exports for an [`crate::Instrument`] (ABI 10).
 //!
 //! One engine per module instance (one per AudioWorklet), static buffers in linear
 //! memory, no allocator, no wasm-bindgen. The host (web/src/kit/worklet/processor.ts)
@@ -20,10 +20,15 @@
 //!   `inst_get_data(k)` (copies the block there, returns its length; ABI 8, J5)
 //! - `inst_jack_out(k)` (volts now, NaN = none), `inst_set_jack_external(inp, v)`,
 //!   `inst_clear_jack_external(inp)` (an input driven from outside; ABI 9, R2a)
-//! - `inst_out_ptr()`, `inst_process(frames)` (at most `KIT_MAX_FRAMES` mono frames)
+//! - `inst_audio_in_channels()` (0 or 2), `inst_audio_out_channels()` (1 or 2),
+//!   `inst_audio_in_ptr()` (ABI 10, DK0.1): the input's left channel at the pointer, the
+//!   right one `MAX_FRAMES` floats after it; the output is laid out the same way
+//! - `inst_transport(bpm, beat, running)` (the host's transport for the next block; beat
+//!   is an f64; ABI 10, DK0.3)
+//! - `inst_out_ptr()`, `inst_process(frames)` (at most `MAX_FRAMES` frames per channel)
 
 /// ABI version of `export_wasm!`; bumped when the exports change.
-pub const ABI_VERSION: u32 = 9;
+pub const ABI_VERSION: u32 = 10;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
 /// Most global settings an instrument may have.
@@ -54,13 +59,20 @@ macro_rules! export_wasm {
             const NP: usize = <$ty as $crate::Instrument>::PATCH_COUNT;
             const NS: usize = <$ty as $crate::Instrument>::SETTINGS.len();
             const _: () = assert!(NS <= $crate::instrument_wasm::MAX_SETTINGS);
+            const AIN: usize = <$ty as $crate::Instrument>::AUDIO_IN;
+            const AOUT: usize = <$ty as $crate::Instrument>::AUDIO_OUT;
+            const _: () = assert!(AIN == 0 || AIN == 2, "AUDIO_IN is 0 or 2");
+            const _: () = assert!(AOUT == 1 || AOUT == 2, "AUDIO_OUT is 1 or 2");
             const MAXF: usize = $crate::instrument_wasm::MAX_FRAMES;
             const ND: usize =
                 $crate::instrument_wasm::max_data_len(<$ty as $crate::Instrument>::DATA);
 
             pub struct State {
                 pub engine: Option<$ty>,
-                pub out: [f32; MAXF],
+                /// Left (or mono) output, then the right one (`MAXF` each).
+                pub out: [f32; 2 * MAXF],
+                /// Left input, then the right one (`MAXF` each).
+                pub audio_in: [f32; 2 * MAXF],
                 pub patch_in: [f32; NP],
                 pub settings_in: [f32; NS],
                 pub data: [f32; ND],
@@ -71,7 +83,8 @@ macro_rules! export_wasm {
             unsafe impl Sync for Global {}
             static STATE: Global = Global(UnsafeCell::new(State {
                 engine: None,
-                out: [0.0; MAXF],
+                out: [0.0; 2 * MAXF],
+                audio_in: [0.0; 2 * MAXF],
                 patch_in: [0.0; NP],
                 settings_in: [0.0; NS],
                 data: [0.0; ND],
@@ -103,7 +116,8 @@ macro_rules! export_wasm {
                 let seed = (u64::from(seed_hi) << 32) | u64::from(seed_lo);
                 let s = state();
                 s.engine = <$ty as $crate::Instrument>::new(rate, seed);
-                s.out = [0.0; MAXF];
+                s.out = [0.0; 2 * MAXF];
+                s.audio_in = [0.0; 2 * MAXF];
                 u32::from(s.engine.is_some())
             }
             #[unsafe(no_mangle)]
@@ -314,12 +328,55 @@ macro_rules! export_wasm {
                 state().out.as_ptr()
             }
             #[unsafe(no_mangle)]
+            pub extern "C" fn inst_audio_in_channels() -> u32 {
+                AIN as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_audio_out_channels() -> u32 {
+                AOUT as u32
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_transport(bpm: f32, beat: f64, running: u32) {
+                if !bpm.is_finite() || !beat.is_finite() {
+                    return;
+                }
+                let t = $crate::transport::Transport {
+                    bpm,
+                    beat,
+                    running: running != 0,
+                };
+                with((), |e| <$ty as $crate::Instrument>::transport(e, &t));
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn inst_audio_in_ptr() -> *mut f32 {
+                state().audio_in.as_mut_ptr()
+            }
+            #[unsafe(no_mangle)]
             pub extern "C" fn inst_process(frames: u32) -> u32 {
                 let n = (frames as usize).min(MAXF);
                 let s = state();
+                let (ol, or) = s.out.split_at_mut(MAXF);
                 match s.engine.as_mut() {
-                    Some(e) => <$ty as $crate::Instrument>::process(e, &mut s.out[..n]),
-                    None => s.out[..n].fill(0.0),
+                    Some(e) => {
+                        let (il, ir) = s.audio_in.split_at(MAXF);
+                        let inp: [&[f32]; 2] = if AIN == 2 {
+                            [&il[..n], &ir[..n]]
+                        } else {
+                            [&[], &[]]
+                        };
+                        <$ty as $crate::Instrument>::process_audio(
+                            e,
+                            inp,
+                            [&mut ol[..n], &mut or[..n]],
+                        );
+                        if AOUT == 1 {
+                            or[..n].copy_from_slice(&ol[..n]);
+                        }
+                    }
+                    None => {
+                        ol[..n].fill(0.0);
+                        or[..n].fill(0.0);
+                    }
                 }
                 n as u32
             }

@@ -66,8 +66,9 @@ export class Synth<S = unknown> {
     readonly timer: string = "performance",
     /** Where commands go: the node's own port, or the engine's port in a shared host (R2b). */
     private readonly port: MessagePort = node.port,
-    /** The node's output this engine plays on (its slot in a shared host). */
-    readonly output = 0,
+    /** Its slot in a shared host (R2b, DK0.2), which plays it through the host's mix;
+     * undefined for an engine with a node of its own. */
+    readonly slot?: number,
   ) {
     this.index = new Map(params.map((id, i) => [id, i]));
     if (ring) this.ring = new EventRing(ring);
@@ -103,7 +104,8 @@ export class Synth<S = unknown> {
     return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
   }
 
-  /** An engine in a shared host's slot (R2b): its own port, the host's output `slot`. */
+  /** An engine in a shared host's slot (R2b): its own port; it sounds through the host's
+   * mix (EngineHost), not a node of its own. */
   static async createIn<S = unknown>(
     host: { readonly node: AudioWorkletNode; add(slot: number, options: ProcessorOptions, port: MessagePort): Promise<void> },
     slot: number,
@@ -117,14 +119,17 @@ export class Synth<S = unknown> {
     return new Synth<S>(host.node, r.mode, r.params, r.patchCount, ring, r.timer, ch.port1, slot);
   }
 
-  /** Connect this engine's output (its slot's output on a shared host). */
+  /** Connect this engine's output. An engine in a shared host has none of its own: the
+   * host's node is the mix. */
   connect(dest: AudioNode): void {
-    this.node.connect(dest, this.output);
+    if (this.slot !== undefined) throw new Error("an engine in a host plays through the host's mix");
+    this.node.connect(dest);
   }
 
   /** Disconnect this engine's output. */
   disconnect(): void {
-    this.node.disconnect(this.output);
+    if (this.slot !== undefined) throw new Error("an engine in a host plays through the host's mix");
+    this.node.disconnect();
   }
 
   private static ready(port: MessagePort): Promise<Extract<PortReply, { type: "ready" }>> {

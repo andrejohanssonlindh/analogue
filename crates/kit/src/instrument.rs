@@ -33,6 +33,12 @@ pub trait Instrument: Sized {
     /// `load_patch`'s values: hosts set them with [`Instrument::set_cable`].
     const JACKS_IN: &'static [&'static str] = &[];
     const JACKS_OUT: &'static [&'static str] = &[];
+    /// Audio inputs (ABI 10, DK0.1): 0 for an instrument, 2 for an engine that takes
+    /// stereo audio in (a pedal). Hosts that patch audio between engines (the desk) fill
+    /// them; elsewhere they are silent.
+    const AUDIO_IN: usize = 0;
+    /// Audio outputs: 1 (mono; hosts play it on both sides) or 2 (stereo).
+    const AUDIO_OUT: usize = 1;
 
     /// Build the engine at `sample_rate` with every random element from `seed`. `None`
     /// for a rate the engine does not support.
@@ -75,6 +81,10 @@ pub trait Instrument: Sized {
     /// 0, the host has filtered the channel) or 0xF2 song position (`d1` LSB, `d2` MSB).
     /// Data bytes are 0..127; unused ones are 0. Default: ignored (J4, ABI 8).
     fn midi_message(&mut self, _status: u8, _d1: u8, _d2: u8) {}
+    /// The host's transport at the start of the next block (DK0.3, ABI 10): tempo, beat
+    /// position and running state, the same for every engine of a host. Hosts without a
+    /// transport never call it. Default: ignored.
+    fn transport(&mut self, _t: &crate::transport::Transport) {}
 
     /// Data blocks saved with a patch (format v3, J5): sequencer memory, engine state.
     /// The generated `params::DATA`; empty for an instrument without any.
@@ -138,4 +148,14 @@ pub trait Instrument: Sized {
     }
     /// Render mono frames into `out`.
     fn process(&mut self, out: &mut [f32]);
+    /// Render with audio in and out (ABI 10): `inp` holds the left and right input
+    /// (`AUDIO_IN` = 2; empty slices when 0), `out` the left (or mono) and right output
+    /// (the right one is used only when `AUDIO_OUT` = 2). Every non-empty slice has the
+    /// same length. Default: [`Instrument::process`] into the left output, so an
+    /// instrument without audio in renders exactly as before.
+    fn process_audio(&mut self, inp: [&[f32]; 2], out: [&mut [f32]; 2]) {
+        let _ = inp;
+        let [l, _] = out;
+        self.process(l);
+    }
 }

@@ -101,7 +101,7 @@ is an optional last phase.
 | Audio inputs and stereo out in an engine | `Instrument::process(&mut self, out: &mut [f32])`, mono | optional `AUDIO_IN` (0 or 2 channels) and `AUDIO_OUT` (1 or 2) in the trait; ABI 10 `inst_audio_in_ptr`, `inst_audio_out_channels`; instruments unchanged (DK0.1) |
 | Desk transport | each instrument has its own clock; Whisk, Skillet and Kettle read MIDI clock | **new** kit transport block: BPM, beat position, running, set by the host each block from the desk tempo or MIDI clock (`kit::midiclock`); `Instrument::transport(&Transport)` optional (DK0.3) |
 | Pedal DSP | — | **new** `crates/pedals`: each FXboard node ported as a kit `Instrument` with audio in, its tests with it; `spec/pedals/<id>/controls.json` per pedal (DK3–DK5) |
-| Pedal WASM | one WASM crate per instrument | **one** `pedals-wasm` with every kind, the kind chosen at init (`inst_select(kind)`, ABI 10): one download for all pedals. DK0.1 decides this, with a fallback of one crate per kind if the shared module grows past the size budget |
+| Pedal WASM | one WASM crate per instrument | one module per pedal kind, built from one crate (D-147: `export_wasm!` builds its tables from the engine type, so a shared module would need run-time dispatch in every export; `inst_select` dropped) |
 | Pedal faces | `kit/ui/panel.ts` (looks `arc`, `scale`), push buttons, levers | a `pedal` look: enclosure colour, name plate, footswitch with lamp, big-knob row; generic layout from controls.json (DK3.1) |
 | Free surface, pan/zoom | rack grid (`rack/main.ts`, D-075) | **new** `web/src/desk/`: surface, items, Fit, saved positions, migration from `rack.slots.v1` (DK1) |
 | CV cables across the desk | `rack/cables.ts` `RackCables`, kit `PatchBayView.onForeignDrop`, external cable lists (R6, D-142) | drawn from jack to jack wherever the items are; the bays' external lists unchanged (DK1.3) |
@@ -196,7 +196,7 @@ TASKS.md as written.
   - CV cables keep the block-rate model (D-085), so CV loops stay allowed, as now.
   - An audio cable whose source is computed later in the order (impossible without a loop) is a test case.
 - **Pedal look against the instruments' look.** Pedals are not panels from an original. Their look is ours: closer to FXboard's enclosures than to the scale look. DK3.1 gets a short DECISIONS entry.
-- **WASM size.** One pedals module carries every kind, TANGLE's 1,085 lines included. Measure it at DK3.1 and split it if it passes the budget.
+- **WASM size.** One module per pedal kind (D-147); measure each at DK3.1.
 - **Storage.** Samples and takes go in IndexedDB, which the browser can evict under storage pressure. Ask for persistent storage (`navigator.storage.persist`), and offer export of samples and scenes.
 - **Phones.** A free desk with full instrument panels is a desktop tool. On phones it needs pinch and pan, and a "focus an item" mode that fills the screen with one item. DK1.1 covers pinch; the focus mode is a follow-up if DK1.5 asks for it.
 - **The rack goes away.** `/rack/` redirects and its saved state migrates (DK1.2). The rack's tests move to the desk.

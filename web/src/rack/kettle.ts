@@ -77,11 +77,10 @@ export class KettleModule implements SlotModule {
     return [this.programs.root];
   }
 
-  async attach(host: EngineHost, out: AudioNode): Promise<void> {
+  async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
     const s = await host.engine(this.slot, { wasmUrl: KETTLE.wasmUrl() });
-    s.connect(out);
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     s.onIndicators = (v) => {
@@ -95,7 +94,6 @@ export class KettleModule implements SlotModule {
   dispose(): void {
     this.router.allOff("midi");
     this.router.attach(undefined);
-    this.synth?.disconnect();
     if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;
   }

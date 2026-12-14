@@ -759,3 +759,127 @@ fn renders_a_whisk_trigger() {
     assert!(hit > 0.2 && hit < 0.9, "the hit: {hit}");
     assert!(peak(sr / 2, sr) < 0.02 * hit, "it decays");
 }
+
+/// Write a WAV of `channels` interleaved float samples.
+fn write_wav(name: &str, channels: u16, rate: u32, samples: &[f32]) -> PathBuf {
+    let p = scratch(name);
+    let spec = hound::WavSpec {
+        channels,
+        sample_rate: rate,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut w = hound::WavWriter::create(&p, spec).unwrap();
+    for &s in samples {
+        w.write_sample(s).unwrap();
+    }
+    w.finalize().unwrap();
+    p
+}
+
+fn probe_args<'a>(
+    patch: &'a std::path::Path,
+    events: &'a std::path::Path,
+    out: &'a std::path::Path,
+) -> Vec<&'a std::ffi::OsStr> {
+    vec![
+        "--instrument".as_ref(),
+        "probe".as_ref(),
+        "--patch".as_ref(),
+        patch.as_os_str(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ]
+}
+
+/// DK0.1: `--audio-in` feeds a stereo file into an engine with audio in; the probe test
+/// engine returns it sample for sample as a stereo file, and pads with silence past
+/// the input's end. A mono input plays on both sides.
+#[test]
+fn audio_in_passes_through_the_probe() {
+    let patch = write(
+        "probe.patch.json",
+        r#"{ "format": "probe-patch", "version": 1, "params": {} }"#,
+    );
+    // 1000 frames over several blocks, with an event mid-way so blocks split.
+    let events = write(
+        "probe.events.json",
+        r#"{ "duration_s": 0.025, "events": [ { "t": 0.01, "type": "set", "id": "gain", "value": 1 } ] }"#,
+    );
+    let frames = 1000usize;
+    let mut inter = Vec::new();
+    for i in 0..frames {
+        inter.push(((i * 37) % 101) as f32 / 101.0 - 0.5);
+        inter.push(-(((i * 13) % 97) as f32) / 97.0);
+    }
+    let wav_in = write_wav("probe.in.wav", 2, 48_000, &inter);
+    let out = scratch("probe.out.wav");
+    let mut args = probe_args(&patch, &events, &out);
+    args.extend(["--audio-in".as_ref(), wav_in.as_os_str()]);
+    let o = run(&args);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let r = hound::WavReader::open(&out).unwrap();
+    assert_eq!(r.spec().channels, 2, "a stereo engine writes a stereo file");
+    let x: Vec<f32> = r.into_samples::<f32>().map(|s| s.unwrap()).collect();
+    assert_eq!(x.len(), 2 * 1200, "0.025 s at 48 kHz, two channels");
+    assert_eq!(&x[..2 * frames], &inter[..], "sample for sample");
+    assert!(
+        x[2 * frames..].iter().all(|&v| v == 0.0),
+        "silence after the input"
+    );
+
+    // Mono input: both sides.
+    let mono: Vec<f32> = (0..frames).map(|i| i as f32 / frames as f32).collect();
+    let wav_mono = write_wav("probe.mono.wav", 1, 48_000, &mono);
+    let out2 = scratch("probe.out2.wav");
+    let mut args = probe_args(&patch, &events, &out2);
+    args.extend(["--audio-in".as_ref(), wav_mono.as_os_str()]);
+    assert!(run(&args).status.success());
+    let y: Vec<f32> = hound::WavReader::open(&out2)
+        .unwrap()
+        .into_samples::<f32>()
+        .map(|s| s.unwrap())
+        .collect();
+    for i in 0..frames {
+        assert_eq!((y[2 * i], y[2 * i + 1]), (mono[i], mono[i]), "frame {i}");
+    }
+}
+
+#[test]
+fn audio_in_is_refused_where_it_cannot_apply() {
+    let patch = write(
+        "probe2.patch.json",
+        r#"{ "format": "probe-patch", "version": 1, "params": {} }"#,
+    );
+    let events = write("probe2.events.json", r#"{ "duration_s": 0.01 }"#);
+    let out = scratch("probe2.out.wav");
+    // Another sample rate.
+    let wav = write_wav("probe2.44k.wav", 2, 44_100, &[0.0; 20]);
+    let mut args = probe_args(&patch, &events, &out);
+    args.extend(["--audio-in".as_ref(), wav.as_os_str()]);
+    let o = run(&args);
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && e.contains("44100"), "{e}");
+    // An instrument without audio in.
+    let init = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../spec/whisk/init_patch.json"
+    );
+    let wav = write_wav("probe2.48k.wav", 2, 48_000, &[0.0; 20]);
+    let o = run(&[
+        "--instrument".as_ref(),
+        "whisk".as_ref(),
+        "--patch".as_ref(),
+        init.as_ref(),
+        "--events".as_ref(),
+        events.as_os_str(),
+        "--out".as_ref(),
+        out.as_os_str(),
+        "--audio-in".as_ref(),
+        wav.as_os_str(),
+    ]);
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && e.contains("no audio in"), "{e}");
+}

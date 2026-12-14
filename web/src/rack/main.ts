@@ -269,7 +269,7 @@ function fill(slot: number, id: string | null): void {
   render(slot);
   save();
   const m = filled[slot];
-  if (m?.attach && host && master) void m.attach(host, master).then(() => wire(m));
+  if (m?.attach && host) void m.attach(host).then(() => wire(m));
 }
 
 function wire(m: SlotModule): void {
@@ -358,11 +358,12 @@ start.addEventListener("click", async () => {
     master = ctx.createGain();
     master.connect(ctx.destination);
     host = await EngineHost.create(ctx, SLOTS);
+    host.node.connect(master);
     const c = ctx;
     c.onstatechange = () => show(c);
   }
   await ctx.resume();
-  for (const m of filled) if (m?.attach) await m.attach(host!, master!), wire(m);
+  for (const m of filled) if (m?.attach) await m.attach(host!), wire(m);
   show(ctx);
   if (!midiStarted) {
     midiStarted = true;

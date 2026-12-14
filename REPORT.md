@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 146 design decisions recorded with alternatives and evidence (section 4).
+- 149 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -30,7 +30,7 @@ styling is our own).
 - **Tools**: a render CLI (`crates/render`), a versioned patch format generated from
   `spec/controls.json` (the single source of truth for every control), fuzzing,
   long-run stability, measurement scripts and reports for every threshold.
-- **Web** (`web/`): the engine as a 243 kB WASM module (SIMD) in an AudioWorklet
+- **Web** (`web/`): the engine as a 245 kB WASM module (SIMD) in an AudioWorklet
   (shared-memory event ring, message-port fallback), CPU meter and automatic 4x to 2x
   quality fallback, Web MIDI, computer and on-screen keyboards; a panel generated from
   `controls.json` with full knob interaction, programs (search, save, import/export),
@@ -242,6 +242,9 @@ measured evidence and the reason for the choice.
 | D-144 | Factory banks voiced for playing after the first listening (W5.4a, S5.5a, 2026-12-13) |
 | D-145 | Mouse latches for button combinations (J15, 2026-12-13) |
 | D-146 | The rack becomes a desk, with pedals from FXboard (desk plan, 2026-12-13) |
+| D-147 | Audio in and stereo out for engines; one WASM module per pedal kind (DK0.1, 2026-12-14) |
+| D-148 | The desk host (DK0.2, 2026-12-14) |
+| D-149 | Desk transport (DK0.3, 2026-12-14) |
 
 ## 5. Open items
 
@@ -257,10 +260,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- DK0.0 Review the Desk plan (docs/desk/PLAN.md): scope, pedal list and order, what stays in FXboard [HUMAN] (waiting for the user)
-- DK0.1 (feature, kit) Audio in and stereo out for engines, ABI 10: optional `AUDIO_IN` (0/2) and `AUDIO_OUT` (1/2) on kit::Instrument, `inst_audio_in_ptr`, `inst_audio_out_channels`, and `inst_select(kind)` for a module with several kinds; processor.ts and the native render CLI accept a stereo input file (`--audio-in <wav>`); DECISIONS entry on one pedals WASM vs one per kind (open)
-- DK0.2 (feature, kit) The desk host: engines in topological order of audio cables, per-cable gain, inputs summed, cycles refused (setCables returns the refusal), OUTPUT mix to one stereo worklet output; an engine with no audio cable goes to OUTPUT; CV cables as before (open)
-- DK0.3 (feature, kit) Desk transport: BPM 20–300 or MIDI clock (24 ppq, Start/Stop/Continue, Song Position) from the desk's MIDI input, beat position and running state to every engine each block through an optional `Instrument::transport` (open)
 - DK0.4 Phase DK0 verifier sign-off, feature mode (open)
 - DK1.1 /desk/ page: pan (drag empty desk, two-finger drag), zoom (wheel about the pointer, pinch, − / + / 100 % / Fit), the surface grows with its items; zoom and view kept; the lander lists the Desk; /rack/ redirects (open)
 - DK1.2 Desk items: Add menu (instruments, pedals, OUTPUT) at the view centre, drag by a grip, bring to front, remove (confirm), positions saved (desk.v1); migration from rack.slots.v1 + rack.midi.v1 + rack.theme.v1 + rack cables into a 2 × 2 layout (open)
