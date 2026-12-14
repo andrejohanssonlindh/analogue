@@ -1,5 +1,5 @@
-// R2c: the rack sends its cables between slots to the engine host once audio runs
-// (D-085). Audio: Chromium locally, WebKit in CI (playwright.config.ts).
+// R2c, DK1.3: the desk sends its CV cables between items to the engine host once audio
+// runs (D-085). Audio: Chromium locally, WebKit in CI (playwright.config.ts).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
@@ -17,7 +17,7 @@ async function drag(page: Page, a: Locator, b: Locator): Promise<void> {
 
 async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
     localStorage.setItem("rack.slots.v1", JSON.stringify(v));
@@ -37,8 +37,8 @@ test("the engine host gets the cables as jack indices once audio runs", async ({
   await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(2);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
-  await expect.poll(() => page.evaluate(() => window.rack.hostCables().length)).toBe(2);
-  const cables = await page.evaluate(() => window.rack.hostCables());
+  await expect.poll(() => page.evaluate(() => window.desk.hostCables().length)).toBe(2);
+  const cables = await page.evaluate(() => window.desk.hostCables());
   expect(cables.map((c) => `${c.from}->${c.to}`).sort()).toEqual(["0->1", "0->2"]);
   for (const c of cables) {
     expect(c.out).toBeGreaterThanOrEqual(0);

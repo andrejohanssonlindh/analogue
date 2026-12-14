@@ -98,14 +98,17 @@ test("phones keep the swipe pages (no placed panel)", async ({ page }) => {
   await expect(page.locator(".panel-section").first()).toBeVisible();
 });
 
-test("the rack draws all four modules at their places and fits a 3440 × 1392 screen", async ({ page }) => {
+test("the desk draws all four modules at their places", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate(() => localStorage.setItem("rack.slots.v1", JSON.stringify(["kettle", "skillet", "colander", "whisk"])));
   await page.reload();
+  // At 100 %, so the label tolerances are in screen pixels as on the instruments' pages.
+  await page.getByRole("button", { name: "Zoom to 100 %" }).click();
   for (const [i, id] of (["kettle", "skillet", "colander", "whisk"] as const).entries()) {
     check(id, await measure(page, `.slot[data-slot="${i}"]`));
   }
+  // The page itself never scrolls: the desk pans instead.
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(h).toBeLessThanOrEqual(1392);
 });

@@ -1,4 +1,4 @@
-// S4.5: Skillet's patch bay on its page and in the rack: the original's 8 × 4 grid in its
+// S4.5: Skillet's patch bay on its page and on the desk: the original's 8 × 4 grid in its
 // order, outputs with inverted legends, gate inputs circled; cables and dummy plugs are
 // part of a program (export and import round trip). Desktop and phone.
 import { readFileSync } from "node:fs";
@@ -80,10 +80,11 @@ test("cables and dummy plugs are saved in a program: export, import", async ({ p
   await expect(page.locator("path.pb-dummy-stub[data-cable=in_vcf_cutoff]")).toHaveCount(1);
 });
 
-test("the rack's Skillet has the same bay: grid, legends, circled gates", async ({ page }) => {
+test("the desk's Skillet has the same bay: grid, legends, circled gates", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
-  await page.getByRole("button", { name: "Put Skillet in slot 1" }).click();
+  await page.goto("./desk/");
+  await page.locator(".desk-add summary").click();
+  await page.getByRole("button", { name: "Add Skillet" }).click();
   const s = page.locator('.slot[data-slot="0"]');
   await expect(s).toHaveAttribute("data-module", "skillet");
   await expect(s.locator(".pb-name.gate")).toHaveCount(4);

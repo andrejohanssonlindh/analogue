@@ -1,0 +1,146 @@
+/* The desk (DK1): the page is a top bar and a viewport filling the rest of the window. The
+ * surface inside it moves and scales (view.ts); items sit on it where they were put. The
+ * instruments' look comes from rack.css (the surface has the class "rack"). */
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+#app {
+  height: 100%;
+  gap: 0;
+}
+.topbar {
+  padding: 8px;
+  border-bottom: 1px solid #2a2a28;
+  background: #0e0e0e;
+  position: relative;
+  z-index: 30;
+}
+.desk-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-color: #121211;
+  /* A faint grid that moves with the view. */
+  background-image: radial-gradient(circle, #2b2b28 1px, transparent 1.5px);
+  background-size: calc(40px * var(--zoom, 1)) calc(40px * var(--zoom, 1));
+}
+.desk-viewport:active {
+  cursor: grabbing;
+}
+.rack.desk-surface {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.desk-item {
+  position: absolute;
+  width: max-content;
+  cursor: default;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+.desk-grip {
+  min-width: 36px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+.desk-grip[data-dragging="true"] {
+  cursor: grabbing;
+}
+.slot-remove[data-confirm="true"] {
+  border-color: #e0a23a;
+  color: #e0a23a;
+}
+.desk-empty {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: #b3b1aa;
+  pointer-events: none;
+}
+.desk-add {
+  position: relative;
+}
+.desk-add summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  cursor: pointer;
+}
+.desk-add-list {
+  position: absolute;
+  z-index: 40;
+  margin-top: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+}
+.desk-add-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #121211;
+  color: inherit;
+  cursor: pointer;
+}
+.desk-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.desk-zoom-value {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* On the desk an item is as wide as its contents: a placed panel is as wide as its face
+ * (main.ts sets it: the face is a size container, so max-content cannot see it); a panel
+ * of wrapping sections takes the width it had in a rack slot on a wide screen. */
+.desk-item .slot-body > .panel {
+  flex: none;
+  width: var(--desk-panel-w, 1360px);
+}
+/* Items keep their shape at any window size: the rack's narrow-screen stacking is for
+ * its grid, not for the desk (which zooms instead). */
+.desk-item .slot-body,
+.desk-item .slot-body.bay-right {
+  flex-direction: row;
+}
+
+/* Cables over every item (items take z-index 1..16, main.ts); the item a jack drag starts
+ * from paints over the cables while the drag lasts, so the loose plug stays in sight. */
+.desk-surface > .rack-cable-layer {
+  z-index: 20;
+}
+.desk-surface > .desk-item:has(.pb-drag-active) {
+  z-index: 21 !important;
+}

@@ -1,0 +1,667 @@
+// The desk (docs/desk/PLAN.md, DK1): one open surface you pan and zoom (view.ts), with
+// instruments placed anywhere on it. Each item is an instrument's panel and patch bay, as
+// in the rack (D-075), dragged by its grip. One audio context and one engine host (D-148)
+// for every playable item; CV cables run between items' bays (D-085). A saved rack opens
+// as a desk with its four slots placed two by two (DK1.2).
+
+// Every module passes its own instrument definition to the kit (S5.1a), so the page-global
+// one (the last instrument module imported) is not used.
+import { ensureIsolation } from "../kit/app/coi";
+import { EngineHost } from "../kit/audio/host";
+import type { JackDef } from "../kit/instrument";
+import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../kit/input/keyboard";
+import { loadKeyMap } from "../kit/input/keymap";
+import { handleMidi, MidiInput } from "../kit/input/midi";
+import { NoteRouter } from "../kit/input/notes";
+import { RackCables, type RackCable } from "../rack/cables";
+import { KettleModule } from "../rack/kettle";
+import { SkilletModule } from "../rack/skillet";
+import { ColanderModule } from "../rack/colander";
+import { WhiskModule } from "../rack/whisk";
+import { MODULES, byId } from "../rack/modules";
+import { PreviewModule, type SlotModule } from "../rack/slot";
+import { applyTheme, THEMES, themeById } from "../rack/themes";
+import { DeskView, type Rect } from "./view";
+import "../rack/rack.css";
+import "./desk.css";
+
+ensureIsolation();
+
+/** Engines the desk's host holds: items take slots 0..SLOTS-1. */
+const SLOTS = 16;
+const KEY = "desk.v1";
+const KBD_KEY = "desk.keyboard.v1";
+const GAP = 40;
+
+/** One item on the desk, as saved. `theme` "desk" follows the desk's theme. */
+export interface ItemState {
+  slot: number;
+  kind: string;
+  x: number;
+  y: number;
+  midi: string;
+  theme: string;
+}
+interface Saved {
+  items: ItemState[];
+  theme: string;
+}
+
+/** A module with an engine: its own note router (MIDI and computer keys reach it). */
+type Playable = KettleModule | SkilletModule | ColanderModule | WhiskModule;
+const playable = (m: SlotModule | undefined): m is Playable =>
+  m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
+const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all" || v === "off" || /^(1[0-6]|[1-9])$/.test(v));
+const themeOk = (v: unknown, extra?: string): v is string => typeof v === "string" && (v === extra || !!themeById(v));
+
+// ---- Saved state, or the rack's migrated (DK1.2). ----
+function readJson(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+/** True when the desk came from a saved rack this load: its items are arranged 2 × 2 once
+ * their sizes are known. */
+let migrated = false;
+function loadDesk(): Saved {
+  const raw = readJson(KEY) as Partial<Saved> | null;
+  if (raw && Array.isArray(raw.items)) {
+    const used = new Set<number>();
+    const items = raw.items.filter((it): it is ItemState => {
+      const ok =
+        typeof it === "object" &&
+        it !== null &&
+        Number.isInteger(it.slot) &&
+        it.slot >= 0 &&
+        it.slot < SLOTS &&
+        !used.has(it.slot) &&
+        !!byId(it.kind) &&
+        Number.isFinite(it.x) &&
+        Number.isFinite(it.y);
+      if (ok) used.add(it.slot);
+      return ok;
+    });
+    for (const it of items) {
+      if (!midiOk(it.midi)) it.midi = "off";
+      if (!themeOk(it.theme, "desk")) it.theme = "desk";
+    }
+    return { items, theme: themeOk(raw.theme) ? raw.theme : "black" };
+  }
+  // The rack's slots, MIDI channels and themes (rack.*.v1), placed 2 × 2.
+  const slots = readJson("rack.slots.v1");
+  const midis = readJson("rack.midi.v1");
+  const themes = readJson("rack.theme.v1") as { rack?: unknown; slots?: unknown[] } | null;
+  const items: ItemState[] = [];
+  if (Array.isArray(slots))
+    slots.slice(0, 4).forEach((id, i) => {
+      if (typeof id !== "string" || !byId(id)) return;
+      const m = Array.isArray(midis) ? midis[i] : undefined;
+      const t = themes?.slots?.[i];
+      items.push({ slot: i, kind: id, x: (i % 2) * 1600, y: Math.floor(i / 2) * 1000, midi: midiOk(m) ? m : "off", theme: themeOk(t, "rack") ? (t === "rack" ? "desk" : t) : "desk" });
+    });
+  migrated = items.length > 0;
+  return { items, theme: themeOk(themes?.rack) ? themes.rack : "black" };
+}
+function rackCables(): RackCable[] {
+  const raw = readJson("rack.cables.v1");
+  return Array.isArray(raw)
+    ? raw.filter((c): c is RackCable => typeof c === "object" && c !== null && Number.isInteger(c.from) && Number.isInteger(c.to) && typeof c.out === "string" && typeof c.inp === "string")
+    : [];
+}
+
+const desk = loadDesk();
+const items = new Map<number, ItemState>(desk.items.map((it) => [it.slot, it]));
+const save = () => localStorage.setItem(KEY, JSON.stringify({ items: [...items.values()], theme: desk.theme } satisfies Saved));
+
+// ---- Page. ----
+const app = document.querySelector<HTMLElement>("#app")!;
+let ctx: AudioContext | undefined;
+let master: GainNode | undefined;
+let host: EngineHost | undefined;
+let midiStarted = false;
+const router = new NoteRouter();
+const keyboard = new ComputerKeyboard(router);
+keyboard.setMap(loadKeyMap());
+keyboard.attach();
+
+const button = (cls: string, text: string, label?: string) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = text;
+  if (label) b.setAttribute("aria-label", label);
+  return b;
+};
+const heading = document.createElement("h1");
+heading.textContent = "Desk";
+const start = button("start-audio", "Start audio");
+const status = document.createElement("p");
+status.id = "audio-status";
+status.textContent = "Audio: off";
+const midiStatus = document.createElement("p");
+midiStatus.id = "midi-status";
+midiStatus.textContent = "MIDI: starts with audio";
+const kbdToggle = button("kbd-toggle", "Keyboard");
+const help = document.createElement("p");
+help.className = "help";
+help.textContent =
+  "Drag the empty desk to move around; the wheel zooms (over a knob it turns the knob). Add instruments, drag them by their grip. " +
+  "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped. Drag from a jack to a jack on another instrument to patch between them.";
+
+// Add menu: every module, placed in the middle of the view.
+const add = document.createElement("details");
+add.className = "desk-add";
+const addSummary = document.createElement("summary");
+addSummary.textContent = "Add";
+const addList = document.createElement("div");
+addList.className = "desk-add-list";
+addList.setAttribute("role", "group");
+addList.setAttribute("aria-label", "Add to the desk");
+for (const info of MODULES) {
+  const b = button("", "", `Add ${info.name}`);
+  b.dataset.add = info.id;
+  b.innerHTML = `<span class="pick-name"></span><span class="pick-kind"></span>`;
+  b.querySelector(".pick-name")!.textContent = info.name;
+  b.querySelector(".pick-kind")!.textContent = info.kind;
+  b.addEventListener("click", () => {
+    add.open = false;
+    addItem(info.id);
+  });
+  addList.append(b);
+}
+add.append(addSummary, addList);
+
+// Zoom controls.
+const zoomBar = document.createElement("div");
+zoomBar.className = "desk-zoom";
+zoomBar.setAttribute("role", "group");
+zoomBar.setAttribute("aria-label", "Zoom");
+const zoomOut = button("", "−", "Zoom out");
+const zoomIn = button("", "+", "Zoom in");
+const zoom100 = button("", "100 %", "Zoom to 100 %");
+const zoomFit = button("", "Fit", "Fit every item in view");
+const zoomShow = document.createElement("output");
+zoomShow.className = "desk-zoom-value";
+zoomBar.append(zoomOut, zoomShow, zoomIn, zoom100, zoomFit);
+
+const topbar = document.createElement("header");
+topbar.className = "topbar";
+
+// Themes (R4): one for the desk, and any item may take its own.
+function themeSelect(label: string, value: string, withDesk: boolean, onPick: (v: string) => void): HTMLSelectElement {
+  const sel = document.createElement("select");
+  sel.className = "theme-select";
+  sel.setAttribute("aria-label", label);
+  if (withDesk) sel.add(new Option("Desk theme", "desk"));
+  for (const t of THEMES) sel.add(new Option(t.name, t.id));
+  sel.value = value;
+  sel.addEventListener("change", () => onPick(sel.value));
+  return sel;
+}
+const deskTheme = themeSelect("Desk theme", desk.theme, false, (v) => {
+  desk.theme = v;
+  save();
+  for (const slot of items.keys()) paint(slot);
+});
+
+const viewport = document.createElement("div");
+viewport.className = "desk-viewport";
+viewport.setAttribute("aria-label", "Desk");
+const surface = document.createElement("div");
+surface.className = "rack desk-surface";
+viewport.append(surface);
+const empty = document.createElement("p");
+empty.className = "desk-empty";
+empty.textContent = "The desk is empty: Add an instrument.";
+app.append(topbar, viewport, empty);
+
+const view = new DeskView(viewport, surface);
+const showZoom = () => (zoomShow.textContent = `${Math.round(view.view.zoom * 100)} %`);
+zoomOut.addEventListener("click", () => view.zoomBy(1 / 1.25));
+zoomIn.addEventListener("click", () => view.zoomBy(1.25));
+zoom100.addEventListener("click", () => {
+  const r = viewport.getBoundingClientRect();
+  view.zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1);
+});
+zoomFit.addEventListener("click", () => view.fit(rects()));
+
+const filled: (SlotModule | undefined)[] = Array(SLOTS).fill(undefined);
+const cells: (HTMLElement | undefined)[] = Array(SLOTS).fill(undefined);
+const nameOf = (slot: number) => {
+  const it = items.get(slot);
+  return it ? `${byId(it.kind)!.name} ${slot + 1}` : `Item ${slot + 1}`;
+};
+
+function paint(slot: number): void {
+  const m = filled[slot];
+  const it = items.get(slot);
+  if (!m || !it) return;
+  const id = it.theme === "desk" ? desk.theme : it.theme;
+  applyTheme(themeById(id) ?? THEMES[0], m.panel.root, m.bay.root);
+}
+
+// MIDI in per item (R3): "off", "all" or a channel "1".."16".
+function midiIn(data: Uint8Array | number[]): void {
+  const d = data instanceof Uint8Array ? data : Uint8Array.from(data);
+  for (const [slot, it] of items) {
+    const m = filled[slot];
+    if (!playable(m) || it.midi === "off") continue;
+    // An item's MIDI IN light shows any MIDI data reaching it, every channel (D-125).
+    if ("midiActivity" in m) m.midiActivity();
+    handleMidi(m.router, d, it.midi === "all" ? 0 : Number(it.midi));
+  }
+}
+const midi = new MidiInput();
+midi.onMessage = midiIn;
+midi.onUnplug = () => filled.forEach((m) => playable(m) && m.router.allOff("midi"));
+
+function midiSelect(slot: number): HTMLSelectElement {
+  const sel = document.createElement("select");
+  sel.className = "slot-midi";
+  sel.setAttribute("aria-label", `MIDI channel for ${nameOf(slot)}`);
+  const opts: [string, string][] = [
+    ["off", "MIDI off"],
+    ["all", "MIDI all"],
+    ...Array.from({ length: 16 }, (_, k): [string, string] => [String(k + 1), `MIDI ch ${k + 1}`]),
+  ];
+  for (const [v, t] of opts) sel.add(new Option(t, v));
+  sel.value = items.get(slot)?.midi ?? "off";
+  sel.addEventListener("change", () => {
+    const m = filled[slot];
+    if (playable(m)) m.router.allOff("midi");
+    const it = items.get(slot);
+    if (it) it.midi = sel.value;
+    save();
+  });
+  return sel;
+}
+
+// The floating keyboard (R3): plays the item marked Keys, like the computer keys.
+const kbd = document.createElement("aside");
+kbd.className = "rack-kbd";
+kbd.setAttribute("aria-label", "Keyboard");
+const kbdTarget = document.createElement("p");
+kbdTarget.className = "rack-kbd-target";
+const strip = new KeyboardStrip(router);
+linkKeyboards(keyboard, strip);
+kbd.append(kbdTarget, strip.root);
+document.body.append(kbd);
+let kbdOn = false;
+function showKeyboard(on: boolean): void {
+  kbdOn = on;
+  kbd.hidden = !on;
+  kbdToggle.setAttribute("aria-pressed", String(on));
+  localStorage.setItem(KBD_KEY, on ? "1" : "0");
+}
+kbdToggle.addEventListener("click", () => showKeyboard(!kbdOn));
+
+// ---- CV cables between items (R2c, DK1.3). ----
+const sounding = (slot: number) => {
+  const m = filled[slot];
+  return playable(m) && !!m.synth;
+};
+const cables = new RackCables(
+  surface,
+  {
+    jacks: (slot) => filled[slot]?.jacks,
+    socket: (slot, id) => cells[slot]?.querySelector<HTMLElement>(`[data-jack="${CSS.escape(id)}"]`) ?? null,
+    changed: (list) => {
+      for (const cell of cells) cell?.querySelectorAll<HTMLElement>("[data-rack-cable]").forEach((el) => delete el.dataset.rackCable);
+      for (const c of list) {
+        // An input takes one plug: a desk cable replaces the item's own cable there.
+        const bay = filled[c.to]?.bay;
+        if (bay && c.inp in bay.get()) bay.disconnect(c.inp);
+        for (const [slot, id] of [
+          [c.from, c.out],
+          [c.to, c.inp],
+        ] as const) {
+          const el = cells[slot]?.querySelector<HTMLElement>(`[data-jack="${CSS.escape(id)}"]`);
+          if (el) el.dataset.rackCable = "true";
+        }
+      }
+      void host?.setCables(cables.forHost(sounding));
+      for (const m of filled) m?.bay.externalChanged();
+    },
+  },
+  {
+    key: "desk.cables.v1",
+    noun: "Desk",
+    slotName: nameOf,
+    scale: () => view.view.zoom,
+    initial: () => (migrated ? rackCables() : []),
+    hint: "Drag from a jack to a jack on another instrument.",
+  },
+);
+view.onChange = () => {
+  showZoom();
+  cables.draw();
+};
+
+topbar.append(heading, start, status, midiStatus, add, zoomBar, kbdToggle, deskTheme, cables.list, help);
+
+function hooks(slot: number) {
+  return {
+    foreignDrop: (from: JackDef, el: HTMLElement) => cables.dropped(slot, from, el),
+    ownCables: (own: Record<string, string>) => {
+      for (const inp of Object.keys(own)) cables.freeInput(slot, inp);
+    },
+    external: () => cables.touching(slot),
+  };
+}
+
+function make(id: string, slot: number): SlotModule {
+  const info = byId(id)!;
+  if (id === "kettle") return new KettleModule(slot, hooks(slot));
+  if (id === "skillet") return new SkilletModule(slot, hooks(slot));
+  if (id === "colander") return new ColanderModule(slot, hooks(slot));
+  if (id === "whisk") return new WhiskModule(slot, hooks(slot));
+  return new PreviewModule(id, info, slot, hooks(slot));
+}
+
+/** The item the computer keys play: the playable one last touched (R3a). */
+let keysSlot = -1;
+function aim(slot: number): void {
+  const m = filled[slot];
+  if (!playable(m)) return;
+  keysSlot = slot;
+  cells.forEach((c, i) => c && (c.dataset.keys = String(i === slot)));
+  router.attach(m.synth);
+  kbdTarget.textContent = `Plays ${nameOf(slot)}`;
+}
+function aimFirst(): void {
+  const i = filled.findIndex((m) => playable(m));
+  if (i >= 0) aim(i);
+  else {
+    keysSlot = -1;
+    router.attach(undefined);
+    cells.forEach((c) => c && (c.dataset.keys = "false"));
+    kbdTarget.textContent = "Nothing to play";
+  }
+}
+
+// ---- Items. ----
+// Front to back, the last touched on top; z-index 1..n stays under the cable layer (desk.css).
+const stack: number[] = [];
+function raise(slot: number): void {
+  const at = stack.indexOf(slot);
+  if (at >= 0) stack.splice(at, 1);
+  if (cells[slot]) stack.push(slot);
+  stack.forEach((s, k) => {
+    const cell = cells[s];
+    if (cell) cell.style.zIndex = String(k + 1);
+  });
+}
+function place(slot: number): void {
+  const it = items.get(slot);
+  const cell = cells[slot];
+  if (!it || !cell) return;
+  cell.style.left = `${it.x}px`;
+  cell.style.top = `${it.y}px`;
+}
+/** Every item's box in desk units. */
+function rects(): Rect[] {
+  return [...items.values()].flatMap((it) => {
+    const cell = cells[it.slot];
+    return cell ? [{ x: it.x, y: it.y, w: cell.offsetWidth, h: cell.offsetHeight }] : [];
+  });
+}
+function grow(): void {
+  view.grow(rects());
+  empty.hidden = items.size > 0;
+}
+
+function addItem(kind: string): number {
+  const slot = [...Array(SLOTS).keys()].find((k) => !items.has(k));
+  if (slot === undefined) {
+    help.textContent = `The desk holds ${SLOTS} instruments at most.`;
+    return -1;
+  }
+  const c = view.centre();
+  items.set(slot, { slot, kind, x: Math.round(c.x), y: Math.round(c.y), midi: "off", theme: "desk" });
+  build(slot);
+  // Centre it in the view now its size is known.
+  const it = items.get(slot)!;
+  const cell = cells[slot]!;
+  it.x = Math.round(c.x - cell.offsetWidth / 2);
+  it.y = Math.round(c.y - cell.offsetHeight / 2);
+  place(slot);
+  raise(slot);
+  save();
+  grow();
+  if (slot === keysSlot || keysSlot < 0) aimFirst();
+  const m = filled[slot];
+  if (m?.attach && host) void m.attach(host).then(() => wire(m));
+  return slot;
+}
+
+function removeItem(slot: number): void {
+  cables.freeSlot(slot);
+  filled[slot]?.dispose();
+  filled[slot] = undefined;
+  cells[slot]?.remove();
+  cells[slot] = undefined;
+  raise(slot); // drops it from the stack
+  items.delete(slot);
+  save();
+  grow();
+  if (slot === keysSlot) aimFirst();
+  cables.draw();
+}
+
+function wire(m: SlotModule): void {
+  const i = filled.indexOf(m);
+  if (i === keysSlot) aim(i);
+  void host?.setCables(cables.forHost(sounding));
+}
+
+/** Drag an item by its grip (pointer), or move it with the arrow keys on the grip. */
+function grip(slot: number, el: HTMLElement): void {
+  let last: { x: number; y: number } | undefined;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    last = { x: e.clientX, y: e.clientY };
+    el.dataset.dragging = "true";
+  });
+  el.addEventListener("pointermove", (e) => {
+    const it = items.get(slot);
+    if (!last || !it) return;
+    const z = view.view.zoom;
+    it.x = Math.round(it.x + (e.clientX - last.x) / z);
+    it.y = Math.round(it.y + (e.clientY - last.y) / z);
+    last = { x: e.clientX, y: e.clientY };
+    place(slot);
+    cables.draw();
+  });
+  const end = () => {
+    if (!last) return;
+    last = undefined;
+    delete el.dataset.dragging;
+    save();
+    grow();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 100 : 20;
+    const d: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const it = items.get(slot);
+    if (!d[e.key] || !it) return;
+    e.preventDefault();
+    it.x += d[e.key][0];
+    it.y += d[e.key][1];
+    place(slot);
+    save();
+    grow();
+    cables.draw();
+  });
+}
+
+/** Remove asks once more on the same button: "Remove?" then removes. */
+function removeButton(slot: number): HTMLButtonElement {
+  const name = nameOf(slot);
+  const b = button("slot-remove", "Remove", `Remove ${name}`);
+  let timer = 0;
+  const reset = () => {
+    window.clearTimeout(timer);
+    delete b.dataset.confirm;
+    b.textContent = "Remove";
+    b.setAttribute("aria-label", `Remove ${name}`);
+  };
+  b.addEventListener("click", () => {
+    if (b.dataset.confirm) {
+      reset();
+      removeItem(slot);
+      return;
+    }
+    b.dataset.confirm = "true";
+    b.textContent = "Remove? Click again";
+    b.setAttribute("aria-label", `Confirm: remove ${name} from the desk`);
+    timer = window.setTimeout(reset, 4000);
+  });
+  b.addEventListener("blur", reset);
+  return b;
+}
+
+function build(slot: number): void {
+  const it = items.get(slot)!;
+  const m = (filled[slot] = make(it.kind, slot));
+  const cell = document.createElement("section");
+  cell.className = "slot desk-item";
+  cell.dataset.slot = String(slot);
+  cell.dataset.module = it.kind;
+  cell.setAttribute("aria-label", nameOf(slot));
+  cell.addEventListener("pointerdown", () => {
+    raise(slot);
+    aim(slot);
+  }, { capture: true });
+  cell.addEventListener("focusin", () => aim(slot));
+  cells[slot] = cell;
+  const head = document.createElement("div");
+  head.className = "slot-head";
+  const handle = button("desk-grip", "⠿", `Move ${nameOf(slot)} (drag, or arrow keys)`);
+  grip(slot, handle);
+  const title = document.createElement("h2");
+  title.textContent = nameOf(slot);
+  head.append(handle, title);
+  if (playable(m)) head.append(midiSelect(slot));
+  head.append(
+    themeSelect(`Theme for ${nameOf(slot)}`, it.theme, true, (v) => {
+      it.theme = v;
+      save();
+      paint(slot);
+    }),
+  );
+  head.append(...m.header, removeButton(slot));
+  const body = document.createElement("div");
+  body.className = "slot-body bay-right";
+  body.append(m.panel.root, m.bay.root);
+  cell.append(head, body);
+  surface.append(cell);
+  // A placed panel is as wide as its face (a size container, invisible to max-content).
+  const face = m.panel.root.querySelector<HTMLElement>(".panel-face");
+  if (m.panel.root.classList.contains("placed") && face) m.panel.root.style.width = `${face.offsetWidth}px`;
+  place(slot);
+  paint(slot);
+  requestAnimationFrame(() => {
+    m.bay.draw();
+    cables.draw();
+  });
+}
+
+/** Place migrated items 2 × 2 by their measured sizes (the rack's slots 0..3). */
+function arrange(): void {
+  const at = (i: number) => items.get(i);
+  const w = (i: number) => cells[i]?.offsetWidth ?? 0;
+  const h = (i: number) => cells[i]?.offsetHeight ?? 0;
+  const colX = Math.max(w(0), w(2)) + GAP;
+  const rowY = Math.max(h(0), h(1)) + GAP;
+  for (const i of [0, 1, 2, 3]) {
+    const it = at(i);
+    if (!it) continue;
+    it.x = i % 2 === 0 ? 0 : colX;
+    it.y = i < 2 ? 0 : rowY;
+    place(i);
+  }
+  save();
+}
+
+for (const slot of [...items.keys()].sort((a, b) => a - b)) build(slot);
+if (migrated) {
+  arrange();
+  cables.refresh();
+  grow();
+  view.fit(rects());
+} else {
+  cables.refresh();
+  grow();
+}
+showZoom();
+showKeyboard(localStorage.getItem(KBD_KEY) === "1");
+aimFirst();
+
+start.addEventListener("click", async () => {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: "interactive" });
+    master = ctx.createGain();
+    master.connect(ctx.destination);
+    host = await EngineHost.create(ctx, SLOTS);
+    host.node.connect(master);
+    const c = ctx;
+    c.onstatechange = () => show(c);
+  }
+  await ctx.resume();
+  for (const m of filled) if (m?.attach) await m.attach(host!), wire(m);
+  show(ctx);
+  if (!midiStarted) {
+    midiStarted = true;
+    const s = await midi.start();
+    midiStatus.textContent = !s.supported
+      ? "MIDI: not supported in this browser"
+      : s.error
+        ? `MIDI: ${s.error}`
+        : `MIDI: ${s.inputs.length ? s.inputs.join(", ") : "no inputs"}`;
+  }
+});
+
+function show(c: AudioContext): void {
+  status.textContent = `Audio: ${c.state} · ${c.sampleRate / 1000} kHz`;
+  status.dataset.state = c.state;
+}
+window.addEventListener("pagehide", () => view.save());
+
+declare global {
+  interface Window {
+    desk: {
+      items: () => ItemState[];
+      slots: (SlotModule | undefined)[];
+      add: typeof addItem;
+      remove: typeof removeItem;
+      view: DeskView;
+      rects: typeof rects;
+      ctx: () => AudioContext | undefined;
+      master: () => GainNode | undefined;
+      cables: RackCables;
+      midiIn: (data: number[]) => void;
+      keys: NoteRouter;
+      hostCables: () => ReturnType<RackCables["forHost"]>;
+    };
+  }
+}
+window.desk = {
+  items: () => [...items.values()].map((it) => ({ ...it })),
+  slots: filled,
+  add: addItem,
+  remove: removeItem,
+  view,
+  rects,
+  ctx: () => ctx,
+  master: () => master,
+  cables,
+  midiIn,
+  keys: router,
+  hostCables: () => cables.forHost(sounding),
+};

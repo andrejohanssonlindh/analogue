@@ -1,62 +1,23 @@
-// D-075: the rack: four slots, two by two, filled from the module list and kept across
-// reloads; bays face the middle; the panel-only modules show every control and jack of
-// their tables; Kettle plays on the rack's audio context; it all fits a 3440 × 1392 screen.
+// D-075, DK1.3: instruments as desk items (they were the rack's slots): each shows every
+// control and jack of its table, and several of a kind keep their own programs, panels and
+// cables; computer keys follow the last one touched. (Placing, saving and fitting them:
+// desk.spec.ts.)
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
 import * as skillet from "../src/instruments/skillet/controls.generated";
 import * as colander from "../src/instruments/colander/controls.generated";
 import * as whisk from "../src/instruments/whisk/controls.generated";
 
 const PREVIEWS = { skillet, colander, whisk };
-const PROTECTED = ["prophet", "sequential", "moog", "behringer", "dfam", "mother", "subharmonicon", "labyrinth"];
-const ALL = ["kettle", "skillet", "colander", "whisk"];
 
 async function fillAll(page: Page, ids: (string | null)[]): Promise<void> {
-  await page.goto("./rack/");
-  await page.evaluate((v) => localStorage.setItem("rack.slots.v1", JSON.stringify(v)), ids);
+  await page.goto("./desk/");
+  await page.evaluate((v) => {
+    localStorage.clear();
+    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
+  }, ids);
   await page.reload();
 }
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
-
-test("slots fill from the picker, keep across reloads, and empty again", async ({ page }) => {
-  await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await expect(page.locator(".slot")).toHaveCount(4);
-  await expect(page.locator(".slot-pick")).toHaveCount(4);
-  await page.getByRole("button", { name: "Put Kettle in slot 1" }).click();
-  await expect(slot(page, 0)).toHaveAttribute("data-module", "kettle");
-  // Any module in any number of slots (R3a).
-  await expect(page.getByRole("button", { name: "Put Kettle in slot 2" })).toBeEnabled();
-  await page.getByRole("button", { name: "Put Whisk in slot 2" }).click();
-  await page.reload();
-  await expect(slot(page, 0)).toHaveAttribute("data-module", "kettle");
-  await expect(slot(page, 1)).toHaveAttribute("data-module", "whisk");
-  await page.getByRole("button", { name: "Remove Kettle from slot 1" }).click();
-  await expect(slot(page, 0).locator(".slot-pick")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Put Kettle in slot 3" })).toBeEnabled();
-});
-
-test("all four fit a 3440 × 1392 screen; bays face the middle; no protected names; axe clean", async ({ page }) => {
-  await page.setViewportSize({ width: 3440, height: 1392 });
-  await fillAll(page, ALL);
-  const rack = (await page.locator(".rack").boundingBox())!;
-  expect(rack.x).toBeGreaterThanOrEqual(0);
-  expect(rack.x + rack.width).toBeLessThanOrEqual(3440);
-  expect(rack.y + rack.height).toBeLessThanOrEqual(1392);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(3440);
-  for (let i = 0; i < 4; i++) {
-    const panel = (await slot(page, i).locator(".panel").boundingBox())!;
-    const bay = (await slot(page, i).locator(".patchbay").boundingBox())!;
-    if (i % 2 === 0) expect(bay.x).toBeGreaterThan(panel.x + panel.width - 1);
-    else expect(bay.x + bay.width).toBeLessThan(panel.x + 1);
-  }
-  const text = (await page.locator("body").innerText()).toLowerCase();
-  for (const w of PROTECTED) expect(text).not.toContain(w);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} e.g. ${v.nodes[0].target}`)).toEqual([]);
-});
 
 for (const [id, t] of Object.entries(PREVIEWS)) {
   test(`${id}: every control and jack of its table, in its sections; levers flip; cables patch`, async ({ page }) => {
@@ -94,7 +55,7 @@ test("several Kettles: each has its own programs and panel; computer keys follow
   await fillAll(page, ["kettle", "kettle", "kettle", null]);
   await page.reload();
   for (let i = 0; i < 3; i++) await expect(slot(page, i)).toHaveAttribute("data-module", "kettle");
-  // Computer keys start on the first playable slot.
+  // Computer keys start on the first playable item.
   await expect(slot(page, 0)).toHaveAttribute("data-keys", "true");
   // Page-unique ids: no duplicates anywhere.
   const dupes = await page.evaluate(() => {
@@ -113,7 +74,7 @@ test("several Kettles: each has its own programs and panel; computer keys follow
   await slot(page, 2).locator(".prog-head").click();
   await expect(slot(page, 2).locator(".prog-body")).toBeVisible();
   await expect(slot(page, 0).locator(".prog-body")).toBeHidden();
-  // Computer keys follow the last slot touched.
+  // Computer keys follow the last item touched.
   await expect(slot(page, 2)).toHaveAttribute("data-keys", "true");
   await slot(page, 1).locator(".panel").click({ position: { x: 5, y: 5 } });
   await expect(slot(page, 1)).toHaveAttribute("data-keys", "true");
@@ -121,7 +82,7 @@ test("several Kettles: each has its own programs and panel; computer keys follow
 });
 
 
-test("Skillet beside Kettle (S5.1a): each slot lists its own factory programs and keeps its own cables", async ({ page }) => {
+test("Skillet beside Kettle (S5.1a): each item lists its own factory programs and keeps its own cables", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await fillAll(page, ["kettle", "skillet", null, null]);
   const k = slot(page, 0);

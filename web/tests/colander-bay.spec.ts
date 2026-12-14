@@ -1,4 +1,4 @@
-// C4.2: Colander's patch bay on its page and in the rack: the original's 8 × 4 grid in its
+// C4.2: Colander's patch bay on its page and on the desk: the original's 8 × 4 grid in its
 // order, outputs with inverted legends, MIDI IN a socket that takes no cable; cables and
 // dummy plugs are part of a program (export and import round trip). Desktop and phone.
 import { readFileSync } from "node:fs";
@@ -74,10 +74,11 @@ test("cables and dummy plugs are saved in a program: export, import", async ({ p
   await expect(page.locator("path.pb-dummy-stub[data-cable=in_rhythm1]")).toHaveCount(1);
 });
 
-test("the rack's Colander has the same bay", async ({ page }) => {
+test("the desk's Colander has the same bay", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
-  await page.getByRole("button", { name: "Put Colander in slot 1" }).click();
+  await page.goto("./desk/");
+  await page.locator(".desk-add summary").click();
+  await page.getByRole("button", { name: "Add Colander" }).click();
   const s = page.locator('.slot[data-slot="0"]');
   await expect(s).toHaveAttribute("data-module", "colander");
   await expect(s.locator('[data-jack]:not([data-jack="none"])')).toHaveCount(31);

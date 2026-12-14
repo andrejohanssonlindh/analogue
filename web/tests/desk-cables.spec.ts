@@ -1,6 +1,7 @@
-// R2c: cables between the rack's slots (D-085). A drag from a jack to a jack in another
-// slot makes one; it is listed in the top bar, drawn across the middle, kept across
-// reloads, and sent to the engine host; an input takes one plug (rack or own cable).
+// R2c, DK1.3: CV cables between desk items (D-085), as they were between rack slots. A drag
+// from a jack to a jack on another item makes one; it is listed in the top bar, drawn
+// across the desk (following items as they move and the view as it zooms), kept across
+// reloads, and sent to the engine host; an input takes one plug (desk or own cable).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
@@ -18,7 +19,7 @@ async function drag(page: Page, a: Locator, b: Locator): Promise<void> {
 
 async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
     localStorage.setItem("rack.slots.v1", JSON.stringify(v));
@@ -26,36 +27,37 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.reload();
 }
 
-test("a drag between two Kettles makes a rack cable: listed, drawn, kept, and removed", async ({ page }) => {
+test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and removed", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
   const items = page.locator(".rack-cables li[data-rack-cable]");
   await expect(items).toHaveCount(1);
-  await expect(items.first()).toContainText(/Slot 1 .* → Slot 2 /);
+  await expect(items.first()).toContainText(/Kettle 1 .* → Kettle 2 /);
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
   await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-rack-cable", "true");
   // Not a cable inside slot 1's own bay (same jack id there).
-  expect(await page.evaluate(() => window.rack.slots[0]!.bay.get())).toEqual({});
+  expect(await page.evaluate(() => window.desk.slots[0]!.bay.get())).toEqual({});
   // Either way round: from an input to another slot's output.
   await drag(page, jack(page, 0, "in_velocity"), jack(page, 1, "out_vca_eg"));
   await expect(items).toHaveCount(2);
   await page.reload();
   await expect(items).toHaveCount(2);
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(2);
-  // An own cable into a rack-patched input replaces the rack cable.
+  // An own cable into a desk-patched input replaces the desk cable.
   await drag(page, jack(page, 1, "out_vco1"), jack(page, 1, "in_trigger"));
   await expect(items).toHaveCount(1);
-  expect(await page.evaluate(() => window.rack.slots[1]!.bay.get())).toHaveProperty("in_trigger");
-  // And a rack cable into it replaces the own cable.
+  expect(await page.evaluate(() => window.desk.slots[1]!.bay.get())).toHaveProperty("in_trigger");
+  // And a desk cable into it replaces the own cable.
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
   await expect(items).toHaveCount(2);
-  expect(await page.evaluate(() => window.rack.slots[1]!.bay.get())).not.toHaveProperty("in_trigger");
+  expect(await page.evaluate(() => window.desk.slots[1]!.bay.get())).not.toHaveProperty("in_trigger");
   // Remove from the list.
   await page.locator(".rack-cables summary").click();
-  await page.getByRole("button", { name: /Remove rack cable Slot 1 .*→ Slot 2 / }).first().click();
+  await page.getByRole("button", { name: /Remove desk cable Kettle 1 .*→ Kettle 2 / }).first().click();
   await expect(items).toHaveCount(1);
-  // Emptying a slot drops its cables.
-  await page.getByRole("button", { name: "Remove Kettle from slot 2" }).click();
+  // Removing an item drops its cables.
+  await page.getByRole("button", { name: "Remove Kettle 2" }).click();
+  await page.getByRole("button", { name: "Confirm: remove Kettle 2 from the desk" }).click();
   await expect(items).toHaveCount(0);
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(0);
 });
@@ -66,7 +68,7 @@ test("output to output and an input without a cable are refused", async ({ page 
   await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(0);
 });
 
-test("R5: a cable being dragged to another slot is drawn above that slot, not behind it", async ({ page }) => {
+test("R5: a cable being dragged to another item is drawn above that item, not behind it", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   const p = (await jack(page, 0, "out_trigger").boundingBox())!;
   const q = (await jack(page, 1, "in_trigger").boundingBox())!;
@@ -76,41 +78,84 @@ test("R5: a cable being dragged to another slot is drawn above that slot, not be
   await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2, { steps: 8 });
   await expect(slot(page, 0).locator(".pb-dragging")).toHaveCount(1);
   const z = (i: number) => slot(page, i).evaluate((el) => getComputedStyle(el).zIndex);
-  // The source slot paints over every other slot and the rack's cable layer while the drag lasts.
+  // The source item paints over every other item and the desk's cable layer while the drag
+  // lasts: touching it brought it to the front.
   const layer = await page.locator(".rack-cable-layer").evaluate((el) => Number(getComputedStyle(el).zIndex));
   expect(Number(await z(0))).toBeGreaterThan(layer);
-  for (const i of [1, 2, 3]) expect(await z(i)).toBe("auto");
+  expect(Number(await z(1)) || 0).toBeLessThan(layer);
   await page.mouse.up();
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
-  expect(await z(0)).toBe("auto");
 });
 
-test("a rack cable shows in both slots' cable lists; tapping its input removes it", async ({ page }) => {
+test("a desk cable shows in both items' cable lists; tapping its input removes it", async ({ page }) => {
   await start(page, ["kettle", "whisk", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
-  const rack = page.locator(".rack-cables li[data-rack-cable]");
-  await expect(rack).toHaveCount(1);
+  const deskCables = page.locator(".rack-cables li[data-rack-cable]");
+  await expect(deskCables).toHaveCount(1);
   // Each slot's own list names it, with a Remove button; both sockets read as patched.
   for (const i of [0, 1]) {
     await expect(slot(page, i).locator(".pb-list li.pb-external")).toHaveCount(1);
-    await expect(slot(page, i).locator(".pb-list li.pb-external")).toContainText(/Slot 1 .* → Slot 2 /);
+    await expect(slot(page, i).locator(".pb-list li.pb-external")).toContainText(/Kettle 1 .* → Whisk 2 /);
   }
   await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-patched", "true");
   await expect(jack(page, 0, "out_trigger")).toHaveAttribute("data-patched", "true");
   // Tapping the receiving input removes it, as for a slot's own cable.
   await jack(page, 1, "in_trigger").click();
-  await expect(rack).toHaveCount(0);
+  await expect(deskCables).toHaveCount(0);
   await expect(slot(page, 1).locator(".pb-list li.pb-external")).toHaveCount(0);
   await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-patched", "false");
   // Again, removed from the sending slot's list.
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
-  await expect(rack).toHaveCount(1);
+  await expect(deskCables).toHaveCount(1);
   await slot(page, 0).locator(".pb-menu summary").click();
   await expect(slot(page, 0).locator(".pb-menu summary")).toHaveText("Cables: 1");
   await slot(page, 0).locator(".pb-list li.pb-external").getByRole("button", { name: /Remove/ }).click();
-  await expect(rack).toHaveCount(0);
+  await expect(deskCables).toHaveCount(0);
   // Tapping the sending output does not remove it (an output feeds many cables): it selects.
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
   await jack(page, 0, "out_trigger").click();
-  await expect(rack).toHaveCount(1);
+  await expect(deskCables).toHaveCount(1);
+});
+
+test("DK1.3: a desk cable ends on its jacks, within a pixel, after an item moves and the view zooms", async ({ page }) => {
+  await start(page, ["kettle", "kettle", null, null]);
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
+  const ends = () =>
+    page.locator(".rack-cable-layer path").evaluate((el) => {
+      const p = el as SVGPathElement;
+      const m = p.getScreenCTM()!;
+      const at = (l: number) => {
+        const q = p.getPointAtLength(l);
+        return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f };
+      };
+      return [at(0), at(p.getTotalLength())];
+    });
+  const centre = async (i: number, id: string) => {
+    const b = (await jack(page, i, id).boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const near = async () => {
+    const [a, b] = await ends();
+    const p = await centre(0, "out_trigger");
+    const q = await centre(1, "in_trigger");
+    // Either end may be the source; each lands on one of the two jacks.
+    const d = (u: { x: number; y: number }, v: { x: number; y: number }) => Math.hypot(u.x - v.x, u.y - v.y);
+    return Math.max(Math.min(d(a, p), d(a, q)), Math.min(d(b, p), d(b, q)));
+  };
+  const base = await near();
+  expect(base).toBeLessThan(12);
+  // Move item 2 by its grip; the cable follows.
+  const grip = page.getByRole("button", { name: /^Move Kettle 2/ });
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2 + 150, g.y + g.height / 2 + 300, { steps: 5 });
+  await page.mouse.up();
+  expect(Math.abs((await near()) - base)).toBeLessThan(1);
+  // Zoom the view (button and wheel); still on the jacks, at the new scale.
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await expect.poll(async () => Math.abs((await near()) - base * 0.8)).toBeLessThan(1);
+  await page.getByRole("button", { name: "Zoom to 100 %" }).click();
+  await expect.poll(async () => Math.abs((await near()) - base)).toBeLessThan(1);
 });

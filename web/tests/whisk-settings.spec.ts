@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 test("whisk settings: defaults, encoding and the form round trip", async ({ page }) => {
-  await page.goto("/rack/");
+  await page.goto("/desk/");
   const r = await page.evaluate(async () => {
     // A path in a variable: the browser loads it from the dev server, tsc does not resolve it.
     const path = "/src/instruments/whisk/settings.ts";

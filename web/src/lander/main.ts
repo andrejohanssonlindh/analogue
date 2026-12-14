@@ -42,8 +42,8 @@ for (const inst of INSTRUMENTS) {
   list.append(li);
 }
 
-// The rack (D-075): several instruments on one wide screen.
+// The desk (DK1, after the rack of D-075): several instruments on one surface.
 const rack = document.createElement("p");
 rack.className = "lander-intro";
-rack.innerHTML = `Wide screen? Put up to four instruments side by side in the <a href="${base}rack/">rack</a>.`;
+rack.innerHTML = `Play several instruments together on the <a href="${base}desk/">desk</a>: place them anywhere, patch between them, zoom around.`;
 root.append(h1, intro, list, rack);

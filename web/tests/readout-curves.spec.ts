@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 test("squared, audio and off-at-min readouts", async ({ page }) => {
-  await page.goto("/rack/");
+  await page.goto("/desk/");
   const r = await page.evaluate(async () => {
     // Paths in variables: the browser loads them from the dev server, tsc does not resolve them.
     const paths = ["/src/kit/ui/format.ts", "/src/instruments/skillet/controls.generated.ts"];

@@ -27,22 +27,50 @@ export interface CableHost {
   changed(cables: readonly RackCable[]): void;
 }
 
+/** Where a cable layer keeps its cables and how it names things (the rack's defaults, or
+ * the desk's, DK1.3). */
+export interface CableOptions {
+  /** localStorage key. */
+  key?: string;
+  /** A slot's name in the cable list, e.g. "Slot 2" or "Kettle 2". */
+  slotName?: (slot: number) => string;
+  /** The word for these cables in the list ("Rack" or "Desk"). */
+  noun?: string;
+  /** The container's CSS scale (a zoomed desk): cables are drawn in its own units. */
+  scale?: () => number;
+  /** Cables to start with when nothing is saved under `key` (a migration). */
+  initial?: () => RackCable[];
+  /** What to do, shown when there are no cables. */
+  hint?: string;
+}
+
 export class RackCables {
   readonly list: HTMLDetailsElement;
   private readonly summary: HTMLElement;
   private readonly items: HTMLUListElement;
   private readonly svg: SVGSVGElement;
   private cables: RackCable[] = [];
+  private readonly key: string;
+  private readonly slotName: (slot: number) => string;
+  private readonly noun: string;
+  private readonly scale: () => number;
+  private readonly hint: string;
 
   constructor(
     private readonly rack: HTMLElement,
     private readonly host: CableHost,
+    opts: CableOptions = {},
   ) {
+    this.key = opts.key ?? KEY;
+    this.slotName = opts.slotName ?? ((slot) => `Slot ${slot + 1}`);
+    this.noun = opts.noun ?? "Rack";
+    this.scale = opts.scale ?? (() => 1);
+    this.hint = opts.hint ?? "Drag from a jack to a jack in another slot.";
     this.list = document.createElement("details");
     this.list.className = "rack-cables";
     this.summary = document.createElement("summary");
     this.items = document.createElement("ul");
-    this.items.setAttribute("aria-label", "Cables between slots");
+    this.items.setAttribute("aria-label", opts.noun ? `${opts.noun} cables` : "Cables between slots");
     this.list.append(this.summary, this.items);
     this.svg = document.createElementNS(SVG, "svg");
     this.svg.classList.add("rack-cable-layer");
@@ -50,7 +78,7 @@ export class RackCables {
     rack.append(this.svg);
     new ResizeObserver(() => this.draw()).observe(rack);
     window.addEventListener("scroll", () => this.draw(), { passive: true });
-    this.cables = this.load();
+    this.cables = localStorage.getItem(this.key) === null && opts.initial ? opts.initial() : this.load();
   }
 
   get(): readonly RackCable[] {
@@ -129,12 +157,13 @@ export class RackCables {
 
   private label(c: RackCable): string {
     const name = (slot: number, id: string) => this.host.jacks(slot)?.find((j) => j.id === id)?.label ?? id;
-    return `Slot ${c.from + 1} ${name(c.from, c.out)} → Slot ${c.to + 1} ${name(c.to, c.inp)}`;
+    return `${this.slotName(c.from)} ${name(c.from, c.out)} → ${this.slotName(c.to)} ${name(c.to, c.inp)}`;
   }
 
   private update(): void {
-    localStorage.setItem(KEY, JSON.stringify(this.cables));
-    this.summary.textContent = this.cables.length ? `Rack cables: ${this.cables.length}` : "No rack cables";
+    localStorage.setItem(this.key, JSON.stringify(this.cables));
+    const noun = this.noun.toLowerCase();
+    this.summary.textContent = this.cables.length ? `${this.noun} cables: ${this.cables.length}` : `No ${noun} cables`;
     const lis = this.cables.map((c) => {
       const li = document.createElement("li");
       li.dataset.rackCable = `${c.from}:${c.out}>${c.to}:${c.inp}`;
@@ -144,7 +173,7 @@ export class RackCables {
       const rm = document.createElement("button");
       rm.type = "button";
       rm.textContent = "Remove";
-      rm.setAttribute("aria-label", `Remove rack cable ${text}`);
+      rm.setAttribute("aria-label", `Remove ${this.noun.toLowerCase()} cable ${text}`);
       rm.addEventListener("click", () => this.disconnect(c));
       li.append(span, rm);
       return li;
@@ -152,7 +181,7 @@ export class RackCables {
     if (!lis.length) {
       const li = document.createElement("li");
       li.className = "rack-cables-empty";
-      li.textContent = "Drag from a jack to a jack in another slot.";
+      li.textContent = this.hint;
       lis.push(li);
     }
     this.items.replaceChildren(...lis);
@@ -160,24 +189,25 @@ export class RackCables {
     this.draw();
   }
 
-  /** Redraw every cable between socket centres, over the rack. */
+  /** Redraw every cable between socket centres, over the rack (in its own units). */
   draw(): void {
     const box = this.rack.getBoundingClientRect();
-    this.svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
-    const paths = this.cables.flatMap((c, k) => {
+    const k = this.scale() || 1;
+    this.svg.setAttribute("viewBox", `0 0 ${box.width / k} ${box.height / k}`);
+    const paths = this.cables.flatMap((c, n) => {
       const a = this.host.socket(c.from, c.out);
       const b = this.host.socket(c.to, c.inp);
       if (!a || !b) return [];
       const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
-      const x1 = p.left + p.width / 2 - box.left;
-      const y1 = p.top + p.height / 2 - box.top;
-      const x2 = q.left + q.width / 2 - box.left;
-      const y2 = q.top + q.height / 2 - box.top;
+      const x1 = (p.left + p.width / 2 - box.left) / k;
+      const y1 = (p.top + p.height / 2 - box.top) / k;
+      const x2 = (q.left + q.width / 2 - box.left) / k;
+      const y2 = (q.top + q.height / 2 - box.top) / k;
       const sag = Math.min(120, 30 + Math.hypot(x2 - x1, y2 - y1) * 0.15);
       const path = document.createElementNS(SVG, "path");
       path.setAttribute("d", `M ${x1} ${y1} C ${x1} ${y1 + sag}, ${x2} ${y2 + sag}, ${x2} ${y2}`);
       path.setAttribute("class", "rack-cable");
-      path.style.setProperty("--k", String(k % 6));
+      path.style.setProperty("--k", String(n % 6));
       return [path];
     });
     this.svg.replaceChildren(...paths);
@@ -185,7 +215,7 @@ export class RackCables {
 
   private load(): RackCable[] {
     try {
-      const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
+      const raw = JSON.parse(localStorage.getItem(this.key) ?? "[]") as unknown;
       if (!Array.isArray(raw)) return [];
       return raw.filter(
         (c): c is RackCable =>

@@ -35,6 +35,7 @@ export default defineConfig({
         whisk: fileURLToPath(new URL("./whisk/index.html", import.meta.url)),
         "whisk-listen": fileURLToPath(new URL("./whisk/listen/index.html", import.meta.url)),
         rack: fileURLToPath(new URL("./rack/index.html", import.meta.url)),
+        desk: fileURLToPath(new URL("./desk/index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),
         guide: fileURLToPath(new URL("./audition/guide.html", import.meta.url)),
         listening: fileURLToPath(new URL("./audition/index.html", import.meta.url)),

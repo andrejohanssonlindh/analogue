@@ -1,0 +1,234 @@
+// DK1.1, DK1.2: the desk. A surface you pan (drag the empty desk, two fingers) and zoom
+// (wheel about the pointer, pinch, − / + / 100 % / Fit), with instruments placed anywhere
+// (Add, drag by the grip, Remove after a second click). The view and the items are kept;
+// a saved rack opens as four items, two by two, with their MIDI channels, themes and
+// cables.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+type View = { x: number; y: number; zoom: number };
+type Item = { slot: number; kind: string; x: number; y: number; midi: string; theme: string };
+interface DeskApi {
+  view: { view: View; set(v: View): void; save(): void; toDesk(x: number, y: number): { x: number; y: number } };
+  items(): Item[];
+  add(kind: string): number;
+  rects(): { x: number; y: number; w: number; h: number }[];
+}
+const rects = (page: Page) => page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.rects());
+const view = (page: Page) => page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.view);
+const items = (page: Page) => page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.items());
+
+async function fresh(page: Page, storage: Record<string, unknown> = {}): Promise<void> {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  await page.evaluate((s) => {
+    localStorage.clear();
+    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v));
+  }, storage);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+}
+
+/** A point on the empty desk, in page coordinates (below every item). */
+async function emptySpot(page: Page): Promise<{ x: number; y: number }> {
+  const vp = (await page.locator(".desk-viewport").boundingBox())!;
+  return { x: vp.x + vp.width - 40, y: vp.y + vp.height - 40 };
+}
+
+test("the wheel zooms about the pointer; dragging the empty desk pans", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("kettle"));
+  const p = await emptySpot(page);
+  const before = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [p.x, p.y]);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.wheel(0, -300);
+  await expect.poll(async () => (await view(page)).zoom).toBeGreaterThan(1.2);
+  const z = (await view(page)).zoom;
+  const after = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [p.x, p.y]);
+  // The desk point under the pointer stays under it, to within a pixel on screen.
+  expect(Math.abs(after.x - before.x) * z).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y) * z).toBeLessThan(1);
+  // The wheel over a knob turns the knob instead.
+  await page.getByRole("button", { name: "Fit every item in view" }).click();
+  const knob = page.locator('.desk-item [data-control="tempo"]');
+  const zoom0 = (await view(page)).zoom;
+  await knob.hover();
+  await page.mouse.wheel(0, -100);
+  expect((await view(page)).zoom).toBe(zoom0);
+  // Pan.
+  const v0 = await view(page);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x - 120, p.y - 70, { steps: 5 });
+  await page.mouse.up();
+  const v1 = await view(page);
+  expect(v1.x - v0.x).toBeCloseTo(-120, 0);
+  expect(v1.y - v0.y).toBeCloseTo(-70, 0);
+});
+
+test("−, +, 100 % and Fit; Fit frames every item; the view is kept over a reload", async ({ page }) => {
+  await fresh(page);
+  for (const k of ["kettle", "skillet", "whisk"]) {
+    await page.evaluate((kind) => (window as unknown as { desk: DeskApi }).desk.add(kind), k);
+    // Spread them out: each new one goes to the middle of the view, so pan between.
+    await page.evaluate(() => {
+      const d = (window as unknown as { desk: DeskApi }).desk;
+      const v = d.view.view;
+      d.view.set({ ...v, x: v.x - 1500 });
+    });
+  }
+  const zoom = page.getByRole("group", { name: "Zoom" });
+  await zoom.getByRole("button", { name: "Zoom to 100 %" }).click();
+  expect((await view(page)).zoom).toBe(1);
+  await zoom.getByRole("button", { name: "Zoom in" }).click();
+  expect((await view(page)).zoom).toBeCloseTo(1.25, 6);
+  await zoom.getByRole("button", { name: "Zoom out" }).click();
+  await zoom.getByRole("button", { name: "Zoom out" }).click();
+  expect((await view(page)).zoom).toBeCloseTo(0.8, 6);
+  await zoom.getByRole("button", { name: "Fit every item in view" }).click();
+  const vp = (await page.locator(".desk-viewport").boundingBox())!;
+  const cells = page.locator(".desk-item");
+  await expect(cells).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const b = (await cells.nth(i).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(vp.x - 1);
+    expect(b.y).toBeGreaterThanOrEqual(vp.y - 1);
+    expect(b.x + b.width).toBeLessThanOrEqual(vp.x + vp.width + 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(vp.y + vp.height + 1);
+  }
+  await expect(page.locator(".desk-zoom-value")).toHaveText(`${Math.round((await view(page)).zoom * 100)} %`);
+  // Kept.
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: -321, y: 45, zoom: 0.5 }));
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.save());
+  await page.reload();
+  expect(await view(page)).toEqual({ x: -321, y: 45, zoom: 0.5 });
+  // The surface grows with its items.
+  const w = await page.locator(".desk-surface").evaluate((el) => (el as HTMLElement).offsetWidth);
+  const far = Math.max(...(await rects(page)).map((r) => r.x + r.w));
+  expect(w).toBeGreaterThanOrEqual(Math.max(6000, far + 2000));
+});
+
+test("two fingers on the empty desk pinch-zoom about their middle", async ({ page }) => {
+  await fresh(page);
+  const p = await emptySpot(page);
+  const mid = { x: p.x - 200, y: p.y - 200 };
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 10, y: 10, zoom: 0.5 }));
+  const before = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [mid.x, mid.y]);
+  await page.evaluate(
+    ([mx, my]) => {
+      const vp = document.querySelector(".desk-viewport")!;
+      const ev = (type: string, id: number, x: number, y: number) =>
+        vp.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true, isPrimary: id === 11 }));
+      ev("pointerdown", 11, mx - 50, my);
+      ev("pointerdown", 12, mx + 50, my);
+      for (let k = 1; k <= 10; k++) {
+        ev("pointermove", 11, mx - 50 - 5 * k, my);
+        ev("pointermove", 12, mx + 50 + 5 * k, my);
+      }
+      ev("pointerup", 11, mx - 100, my);
+      ev("pointerup", 12, mx + 100, my);
+    },
+    [mid.x, mid.y],
+  );
+  const v = await view(page);
+  // The fingers spread from 100 px to 200 px apart: twice the zoom.
+  expect(v.zoom).toBeCloseTo(1, 6);
+  const after = await page.evaluate(([x, y]) => (window as unknown as { desk: DeskApi }).desk.view.toDesk(x, y), [mid.x, mid.y]);
+  expect(Math.abs(after.x - before.x) * v.zoom).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y) * v.zoom).toBeLessThan(1);
+});
+
+test("Add puts an item in the middle of the view; the grip moves it; Remove asks first; kept over a reload", async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator(".desk-empty")).toBeVisible();
+  await page.locator(".desk-add summary").click();
+  await page.getByRole("button", { name: "Add Skillet" }).click();
+  const cell = page.locator(".desk-item");
+  await expect(cell).toHaveCount(1);
+  await expect(page.locator(".desk-empty")).toBeHidden();
+  const vp = (await page.locator(".desk-viewport").boundingBox())!;
+  const b = (await cell.boundingBox())!;
+  expect(Math.abs(b.x + b.width / 2 - (vp.x + vp.width / 2))).toBeLessThan(2);
+  expect(Math.abs(b.y + b.height / 2 - (vp.y + vp.height / 2))).toBeLessThan(2);
+  // Drag by the grip (at 50 %: 100 screen pixels are 200 desk units).
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 0, y: 0, zoom: 0.5 }));
+  const [it0] = await items(page);
+  const grip = page.getByRole("button", { name: /^Move Skillet 1/ });
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2 + 100, g.y + g.height / 2 + 50, { steps: 4 });
+  await page.mouse.up();
+  const [it1] = await items(page);
+  expect(it1.x - it0.x).toBe(200);
+  expect(it1.y - it0.y).toBe(100);
+  // Arrow keys on the grip.
+  await grip.focus();
+  await page.keyboard.press("ArrowRight");
+  expect((await items(page))[0].x).toBe(it1.x + 20);
+  await page.reload();
+  expect(await items(page)).toEqual([{ slot: 0, kind: "skillet", x: it1.x + 20, y: it1.y, midi: "off", theme: "desk" }]);
+  // A second one comes to the front when touched.
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("kettle"));
+  const z = (sel: string) => page.locator(sel).evaluate((el) => Number(getComputedStyle(el).zIndex));
+  await page.locator('.desk-item[data-slot="0"] > .slot-head > h2').click();
+  expect(await z('.desk-item[data-slot="0"]')).toBeGreaterThan(await z('.desk-item[data-slot="1"]'));
+  // Remove: the first click asks, the second removes.
+  const rm = page.getByRole("button", { name: "Remove Skillet 1" });
+  await rm.click();
+  await expect(page.getByRole("button", { name: "Confirm: remove Skillet 1 from the desk" })).toBeVisible();
+  await expect(cell).toHaveCount(2);
+  await page.getByRole("button", { name: "Confirm: remove Skillet 1 from the desk" }).click();
+  await expect(cell).toHaveCount(1);
+  await page.reload();
+  expect((await items(page)).map((i) => i.kind)).toEqual(["kettle"]);
+});
+
+test("a saved rack opens as four items two by two, with MIDI channels, themes and cables", async ({ page }) => {
+  await fresh(page, {
+    "rack.slots.v1": ["kettle", "skillet", "colander", "whisk"],
+    "rack.midi.v1": ["off", "all", "3", "16"],
+    "rack.theme.v1": { rack: "navy", slots: ["rack", "silver", "rack", "cream"] },
+    "rack.cables.v1": [{ from: 0, out: "out_trigger", to: 3, inp: "in_trigger" }],
+  });
+  const it = await items(page);
+  expect(it.map((i) => [i.slot, i.kind, i.midi, i.theme])).toEqual([
+    [0, "kettle", "off", "desk"],
+    [1, "skillet", "all", "silver"],
+    [2, "colander", "3", "desk"],
+    [3, "whisk", "16", "cream"],
+  ]);
+  // Two by two: 1 right of 0, 2 below 0, 3 right of 2 and below 1, none overlapping.
+  const [a, b, c, d] = await rects(page);
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.w);
+  expect(c.y).toBeGreaterThanOrEqual(a.y + a.h);
+  expect(c.x).toBe(a.x);
+  expect(d.x).toBe(b.x);
+  expect(d.y).toBe(c.y);
+  expect(d.y).toBeGreaterThanOrEqual(b.y + b.h);
+  await expect(page.getByRole("combobox", { name: "Desk theme" })).toHaveValue("navy");
+  await expect(page.getByRole("combobox", { name: "MIDI channel for Colander 3" })).toHaveValue("3");
+  await expect(page.locator(".rack-cables summary")).toHaveText("Desk cables: 1");
+  await expect(page.locator(".rack-cables li button")).toHaveAttribute("aria-label", /^Remove desk cable Kettle 1 .* → Whisk 4 /);
+  // Saved as a desk from now on: a reload keeps the places.
+  const places = (await items(page)).map((i) => [i.x, i.y]);
+  await page.reload();
+  expect((await items(page)).map((i) => [i.x, i.y])).toEqual(places);
+});
+
+test("no protected names; axe clean", async ({ page }) => {
+  await fresh(page, { "rack.slots.v1": ["kettle", "skillet", "colander", "whisk"] });
+  const text = (await page.locator("body").innerText()).toLowerCase();
+  for (const w of ["prophet", "sequential", "moog", "behringer", "dfam", "mother", "subharmonicon", "labyrinth"]) expect(text).not.toContain(w);
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} e.g. ${v.nodes[0].target}`)).toEqual([]);
+});
+
+test("/rack/ opens the desk; the lander links the desk", async ({ page }) => {
+  await page.goto("./rack/");
+  await expect(page).toHaveURL(/\/desk\/$/);
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+  await page.goto("./");
+  await page.getByRole("link", { name: "desk" }).click();
+  await expect(page).toHaveURL(/\/desk\/$/);
+});

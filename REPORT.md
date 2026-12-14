@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 149 design decisions recorded with alternatives and evidence (section 4).
+- 150 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -245,6 +245,7 @@ measured evidence and the reason for the choice.
 | D-147 | Audio in and stereo out for engines; one WASM module per pedal kind (DK0.1, 2026-12-14) |
 | D-148 | The desk host (DK0.2, 2026-12-14) |
 | D-149 | Desk transport (DK0.3, 2026-12-14) |
+| D-150 | The desk's surface (DK1.1–DK1.3, 2026-12-14) |
 
 ## 5. Open items
 
@@ -260,9 +261,6 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- DK1.1 /desk/ page: pan (drag empty desk, two-finger drag), zoom (wheel about the pointer, pinch, − / + / 100 % / Fit), the surface grows with its items; zoom and view kept; the lander lists the Desk; /rack/ redirects (open)
-- DK1.2 Desk items: Add menu (instruments, pedals, OUTPUT) at the view centre, drag by a grip, bring to front, remove (confirm), positions saved (desk.v1); migration from rack.slots.v1 + rack.midi.v1 + rack.theme.v1 + rack cables into a 2 × 2 layout (open)
-- DK1.3 CV cables across the desk: RackCables over free positions, sagging paths redrawn as items move or the view zooms, the R6 external lists unchanged; the floating keyboard aims at an item (open)
 - DK1.4 Fivefold as a desk item: its panel and programs, audio out only (no bay), on the desk host (open)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
 - DK1.6 Phase DK1 verifier sign-off, feature mode (open)

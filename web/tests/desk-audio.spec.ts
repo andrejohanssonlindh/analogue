@@ -1,32 +1,32 @@
-// D-075: Kettle in the rack sounds on the rack's shared audio context (an audio test:
+// D-075: Kettle on the desk sounds on the desk's shared audio context (an audio test:
 // Chromium locally, WebKit on CI, as the other audio specs).
 import { expect, test, type Page } from "@playwright/test";
 
 async function fillAll(page: Page, ids: (string | null)[]): Promise<void> {
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate((v) => localStorage.setItem("rack.slots.v1", JSON.stringify(v)), ids);
   await page.reload();
 }
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
 
-test("Kettle in the rack plays on the shared audio context", async ({ page }) => {
+test("Kettle on the desk plays on the shared audio context", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await fillAll(page, ["kettle", "skillet", null, null]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
-    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
-    const a = w.rack.ctx().createAnalyser();
+    const w = window as unknown as { deskLevel: AnalyserNode; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.desk.ctx().createAnalyser();
     a.fftSize = 2048;
-    w.rack.master().connect(a);
-    w.rackLevel = a;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
   });
   await slot(page, 0).locator('[data-control="run"]').click();
   await expect
     .poll(
       () =>
         page.evaluate(() => {
-          const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+          const a = (window as unknown as { deskLevel: AnalyserNode }).deskLevel;
           const buf = new Float32Array(a.fftSize);
           a.getFloatTimeDomainData(buf);
           return Math.max(...buf.map(Math.abs));
@@ -36,60 +36,60 @@ test("Kettle in the rack plays on the shared audio context", async ({ page }) =>
     .toBeGreaterThan(0.01);
 });
 
-test("Skillet in the rack plays beside Kettle (S5.1a): a MIDI note on its channel sounds", async ({ page }) => {
+test("Skillet on the desk plays beside Kettle (S5.1a): a MIDI note on its channel sounds", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate(() => localStorage.setItem("rack.midi.v1", JSON.stringify(["off", "all", "off", "off"])));
   await fillAll(page, ["kettle", "skillet", null, null]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
-    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
-    const a = w.rack.ctx().createAnalyser();
+    const w = window as unknown as { deskLevel: AnalyserNode; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.desk.ctx().createAnalyser();
     a.fftSize = 2048;
-    w.rack.master().connect(a);
-    w.rackLevel = a;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
   });
   const level = () =>
     page.evaluate(() => {
-      const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+      const a = (window as unknown as { deskLevel: AnalyserNode }).deskLevel;
       const buf = new Float32Array(a.fftSize);
       a.getFloatTimeDomainData(buf);
       return Math.max(...buf.map(Math.abs));
     });
   // Wait for Skillet's engine to start in its slot, then hold a note.
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as { rack: { slots: { synth?: unknown }[] } }).rack.slots[1]?.synth), { timeout: 10_000 }).toBe(true);
-  await page.evaluate(() => (window as unknown as { rack: { midiIn: (d: number[]) => void } }).rack.midiIn([0x90, 48, 110]));
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { desk: { slots: { synth?: unknown }[] } }).desk.slots[1]?.synth), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x90, 48, 110]));
   await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
-  await page.evaluate(() => (window as unknown as { rack: { midiIn: (d: number[]) => void } }).rack.midiIn([0x80, 48, 0]));
+  await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x80, 48, 0]));
 });
 
-test("Colander in the rack (C5.5): PLAY sounds and moves its step lights; MIDI data lights its socket", async ({ page }) => {
+test("Colander on the desk (C5.5): PLAY sounds and moves its step lights; MIDI data lights its socket", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate(() => localStorage.setItem("rack.midi.v1", JSON.stringify(["off", "off", "5", "off"])));
   await fillAll(page, ["kettle", "skillet", "colander", null]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
-    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
-    const a = w.rack.ctx().createAnalyser();
+    const w = window as unknown as { deskLevel: AnalyserNode; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.desk.ctx().createAnalyser();
     a.fftSize = 2048;
-    w.rack.master().connect(a);
-    w.rackLevel = a;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
   });
   const level = () =>
     page.evaluate(() => {
-      const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+      const a = (window as unknown as { deskLevel: AnalyserNode }).deskLevel;
       const buf = new Float32Array(a.fftSize);
       a.getFloatTimeDomainData(buf);
       return Math.max(...buf.map(Math.abs));
     });
-  type R = { rack: { slots: { synth?: unknown; panel: { set(id: string, v: number | boolean, notify?: boolean): void } }[]; midiIn: (d: number[]) => void } };
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).rack.slots[2]?.synth), { timeout: 10_000 }).toBe(true);
+  type R = { desk: { slots: { synth?: unknown; panel: { set(id: string, v: number | boolean, notify?: boolean): void } }[]; midiIn: (d: number[]) => void } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).desk.slots[2]?.synth), { timeout: 10_000 }).toBe(true);
   // The initial patch is silent (VOLUME down) and no rhythm drives a sequencer.
   await page.evaluate(() => {
-    const p = (window as unknown as R).rack.slots[2].panel;
+    const p = (window as unknown as R).desk.slots[2].panel;
     p.set("volume", 8, true);
     p.set("eg", 1, true);
     p.set("rhythm1_seq1", true, true);
@@ -108,32 +108,32 @@ test("Colander in the rack (C5.5): PLAY sounds and moves its step lights; MIDI d
   await s.locator('[data-control="play"]').click();
   // MIDI data for the slot (it listens on channel 5; a note on channel 1 is data all the same).
   const socket = s.locator('[data-fixed-jack="in_midi"] .pb-light');
-  await page.evaluate(() => (window as unknown as R).rack.midiIn([0x90, 60, 100]));
+  await page.evaluate(() => (window as unknown as R).desk.midiIn([0x90, 60, 100]));
   expect(await socket.evaluate((el) => el.classList.contains("on"))).toBe(true);
   await expect(socket).not.toHaveClass(/\bon\b/);
 });
 
-test("Whisk in the rack (W5.1): TRIGGER sounds; RUN moves its play-head light", async ({ page }) => {
+test("Whisk on the desk (W5.1): TRIGGER sounds; RUN moves its play-head light", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await fillAll(page, ["kettle", "skillet", "colander", "whisk"]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
-    const w = window as unknown as { rackLevel: AnalyserNode; rack: { ctx: () => AudioContext; master: () => GainNode } };
-    const a = w.rack.ctx().createAnalyser();
+    const w = window as unknown as { deskLevel: AnalyserNode; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.desk.ctx().createAnalyser();
     a.fftSize = 2048;
-    w.rack.master().connect(a);
-    w.rackLevel = a;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
   });
   const level = () =>
     page.evaluate(() => {
-      const a = (window as unknown as { rackLevel: AnalyserNode }).rackLevel;
+      const a = (window as unknown as { deskLevel: AnalyserNode }).deskLevel;
       const buf = new Float32Array(a.fftSize);
       a.getFloatTimeDomainData(buf);
       return Math.max(...buf.map(Math.abs));
     });
-  type R = { rack: { slots: { synth?: unknown }[] } };
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).rack.slots[3]?.synth), { timeout: 10_000 }).toBe(true);
+  type R = { desk: { slots: { synth?: unknown }[] } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).desk.slots[3]?.synth), { timeout: 10_000 }).toBe(true);
   const s = slot(page, 3);
   // TRIGGER on the initialized panel: a decaying sine (no bit is set, so RUN alone is silent).
   let best = 0;

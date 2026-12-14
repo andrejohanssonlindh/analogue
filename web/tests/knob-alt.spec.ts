@@ -1,4 +1,4 @@
-// S3.8: a knob's second functions (ControlDef `alt`). On Skillet's panel (in the rack),
+// S3.8: a knob's second functions (ControlDef `alt`). On Skillet's panel (on the desk),
 // SHIFT held turns the TEMPO knob into Swing and back, KB held into the clock division,
 // and a page flag (a step being edited) into the step's gate length; the TEMPO value
 // itself is left alone (no chase in the browser, D-099).
@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 test("SHIFT held turns the TEMPO knob into swing and back", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 1000 });
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   await page.evaluate(() => localStorage.setItem("rack.slots.v1", JSON.stringify(["skillet", null, null, null])));
   await page.reload();
   const slot = page.locator('.slot[data-slot="0"]');
@@ -50,7 +50,7 @@ test("SHIFT held turns the TEMPO knob into swing and back", async ({ page }) => 
 });
 
 test("a page flag turns a knob into its flagged function", async ({ page }) => {
-  await page.goto("./rack/");
+  await page.goto("./desk/");
   const r = await page.evaluate(async () => {
     // Paths in variables: the browser loads them from the dev server, tsc does not resolve them.
     const paths = ["/src/kit/ui/panel.ts", "/src/instruments/skillet/controls.generated.ts"];

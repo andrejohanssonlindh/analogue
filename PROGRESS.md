@@ -438,3 +438,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK0.3 done: desk transport, Rust Clock + TS DeskClock on shared cases; 120 BPM exact to 1 sample; MIDI clock 24 ppq; inst_transport per block (D-149)
 2026-12-14 DK0.4 done: verifier PASS (feature mode, base c3502ae, HEAD e421444); 8 non-blocking findings → DK0.5
 2026-12-14 DK0.5 done: DK0 verifier follow-ups (clock source switch and tick gaps, audio cables kept on add, deaf targets refused, stand-alone node input, alloc test and check.py cover inst_transport)
+2026-12-14 DK1.1 done: /desk/ pan, wheel zoom about the pointer (<1 px), pinch, − / + / 100 % / Fit, view kept; /rack/ redirects; lander links the desk (D-150)
+2026-12-14 DK1.2 done: desk items (Add, grip drag, front, two-step remove, desk.v1); a saved rack opens as four items 2 × 2 with channels, themes and cables
+2026-12-14 DK1.3 done: CV cables across the desk follow moved items and the zoom (<1 px); the rack specs pass on the desk (Chromium, WebKit)
