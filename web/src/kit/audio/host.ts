@@ -36,11 +36,15 @@ export class EngineHost {
     };
   }
 
-  /** A host for up to `slots` engines; its node's one output is the stereo mix. */
+  /** A host for up to `slots` engines; its node's one output is the stereo mix, and its
+   * one input (stereo; a mono source on both sides) is INPUT for audio cables (DK6.1). */
   static async create(ctx: BaseAudioContext, slots = 16): Promise<EngineHost> {
     await loadWorklet(ctx);
     const node = new AudioWorkletNode(ctx, "kit-host", {
-      numberOfInputs: 0,
+      numberOfInputs: 1,
+      channelCount: 2,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
       numberOfOutputs: 1,
       outputChannelCount: [2],
       processorOptions: { slots },

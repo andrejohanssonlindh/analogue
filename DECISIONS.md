@@ -166,6 +166,7 @@ and golden-file regenerations need an entry here first.
 - D-158 SIEVE and BITCRUSH: FXboard's DSP as is, RAW a switch on BITCRUSH, log knobs as 0–1 panel travel, a CUTOFF set before audio applies at once (DK3.2)
 - D-159 CHORUS and REVERB: delay lines allocated in `new` (pedals-wasm on std), REVERB reads by Hermite and has no loop filter at DAMPING 0, RT60 measured mid-band (DK3.3)
 - D-160 DELAY: FXboard's DSP as is, its tempo from the desk transport each block (120 BPM when none), SYNC and PING-PONG as switches keeping FXboard's keys (DK3.4)
+- D-161 The desk's browser INPUT: the host node's own input, chosen each load (DK6.1)
 
 ---
 
@@ -2743,3 +2744,9 @@ Choice and reason: pedals may allocate in `new` (CLAUDE.md forbids allocation on
 Options considered: the tempo from the desk transport that every engine already gets each block, or a tempo control of the pedal's own; SYNC and MODE as switches or two-way selectors; FXboard's keys (`sync`, `mode`) or new ones.
 Evidence: FXboard's two delay tests pass unchanged (free 0.25 s echoes within 30 samples, 1/8. at 120 BPM = 0.375 s, 1/4 at 100 BPM = 0.6 s, ping-pong left/right/left, bounded at full feedback); a tempo change from 120 to 90 BPM before the first echo puts it at 0.667 s (Rust, and in the browser through the host's transport with the render suspended), SYNC off ignores the tempo; DK3.4 adds no change to FXboard's DSP.
 Choice and reason: the pedal takes the desk transport's tempo each block (a tempo of 0, a transport that never ran, counts as 120 BPM as FXboard's board did), so DELAY follows the desk's tempo or its MIDI clock like the instruments' sequencers. SYNC and PING-PONG are two-way, so switches; the keys stay FXboard's so a board's values map one to one.
+
+## D-161 The desk's browser INPUT: the host node's own input, chosen each load (DK6.1, 2026-12-14)
+Options considered: an INPUT engine (a WASM module in a slot that plays a buffer fed over a port: a copy and a block of delay) / the host AudioWorkletNode's own input as a cable source, INPUT = -2 in kit graph.ts beside OUTPUT = -1 (no engine, no extra copy, rendered before every engine so it takes no place in the order).
+Evidence: web/tests/desk-host.spec.ts DK6.1 (INPUT → probe → mix is bit for bit the input with no delay; unpatched silent; a mono input on both sides; a cable into INPUT refused); web/tests/desk-input.spec.ts with Chromium's fake device (heard only when patched: a mutant that mixes the input straight in fails at 0.89 peak).
+Choice and reason: the host node's input. The device is never saved: each load starts Off, so nothing opens a microphone unasked, and unpatched it reaches nothing (no feedback by default). GAIN and the channel choice are this browser's (desk.input.v1), not a scene's: devices differ between machines.
+

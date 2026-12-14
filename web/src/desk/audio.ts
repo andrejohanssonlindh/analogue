@@ -6,15 +6,16 @@
 // the top bar (where they unplug). Each carries a send tag at its middle (DK2.2): drag it
 // up or down for 0–200 % (Shift: fine), or arrow keys, Home and End; double-click, Delete,
 // or a tap and a second tap unplug it. They are kept in desk.audio.v1 and sent to the host as
-// kit AudioCables (to = OUTPUT for the Output item).
+// kit AudioCables (to = OUTPUT for the Output item, from = INPUT for the Input item, DK6.1).
 
-import { audioOrder, MAX_GAIN, OUTPUT, type AudioCable } from "../kit/audio/graph";
+import { audioOrder, INPUT, MAX_GAIN, OUTPUT, type AudioCable } from "../kit/audio/graph";
 
 const SVG = "http://www.w3.org/2000/svg";
 export type End = "in" | "out";
 
 export interface AudioHost {
-  /** An item's audio jack (slot OUTPUT: the Output item), or null if it has none. */
+  /** An item's audio jack (slot OUTPUT: the Output item; INPUT: the Input item), or null
+   * if it has none. */
   jack(slot: number, end: End): HTMLElement | null;
   /** An item's name, for lists and messages. */
   name(slot: number): string;
@@ -28,8 +29,7 @@ const valid = (c: unknown, slots: number): c is AudioCable => {
     typeof c === "object" &&
     c !== null &&
     Number.isInteger(x.from) &&
-    x.from >= 0 &&
-    x.from < slots &&
+    (x.from === INPUT || (x.from >= 0 && x.from < slots)) &&
     Number.isInteger(x.to) &&
     (x.to === OUTPUT || (x.to >= 0 && x.to < slots)) &&
     Number.isFinite(x.gain) &&
@@ -143,7 +143,8 @@ export class DeskAudio {
     el.addEventListener("pointercancel", (e) => end_(e, false));
   }
 
-  /** Drop every cable to or from an item (removed); `slot` OUTPUT for the Output item. */
+  /** Drop every cable to or from an item (removed); `slot` OUTPUT for the Output item,
+   * INPUT for the Input item. */
   freeSlot(slot: number): void {
     const n = this.cables.length;
     this.cables = this.cables.filter((c) => c.from !== slot && c.to !== slot);
@@ -213,7 +214,7 @@ export class DeskAudio {
     this.items.replaceChildren(...lis);
     this.tags = this.cables.map((c) => this.tag(c));
     this.tagLayer.replaceChildren(...this.tags);
-    for (const slot of [OUTPUT, ...Array(this.opts.slots).keys()])
+    for (const slot of [OUTPUT, INPUT, ...Array(this.opts.slots).keys()])
       for (const end of ["in", "out"] as const) {
         const el = this.host.jack(slot, end);
         if (!el) continue;
@@ -378,7 +379,7 @@ export class DeskAudio {
   private find(el: HTMLElement): { slot: number; end: End } | undefined {
     const end = el.dataset.audioJack as End | undefined;
     if (!end) return undefined;
-    for (const slot of [OUTPUT, ...Array(this.opts.slots).keys()]) if (this.host.jack(slot, end) === el) return { slot, end };
+    for (const slot of [OUTPUT, INPUT, ...Array(this.opts.slots).keys()]) if (this.host.jack(slot, end) === el) return { slot, end };
     return undefined;
   }
 

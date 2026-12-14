@@ -6,6 +6,10 @@
 
 /** The host's stereo mix: the "to" of an audio cable into OUTPUT. */
 export const OUTPUT = -1;
+/** The host node's own audio input (DK6.1: a browser input device): the "from" of an
+ * audio cable out of INPUT. It renders before every engine, so it takes no place in the
+ * order. */
+export const INPUT = -2;
 /** Highest send level of an audio cable (200 %). */
 export const MAX_GAIN = 2;
 
@@ -24,7 +28,7 @@ export type AudioOrder = { order: number[] } | { refused: string };
  * no constraint keep their slot order. */
 export function audioOrder(slots: number, cables: readonly AudioCable[]): AudioOrder {
   for (const c of cables) {
-    if (!Number.isInteger(c.from) || c.from < 0 || c.from >= slots) return { refused: `no engine ${c.from}` };
+    if (!Number.isInteger(c.from) || (c.from !== INPUT && (c.from < 0 || c.from >= slots))) return { refused: `no engine ${c.from}` };
     if (!Number.isInteger(c.to) || (c.to !== OUTPUT && (c.to < 0 || c.to >= slots))) return { refused: `no engine ${c.to}` };
     if (!Number.isFinite(c.gain) || c.gain < 0 || c.gain > MAX_GAIN) return { refused: `send level ${c.gain} outside 0..${MAX_GAIN}` };
     if (c.from === c.to) return { refused: `engine ${c.from} cannot feed itself: an audio loop` };
@@ -32,7 +36,7 @@ export function audioOrder(slots: number, cables: readonly AudioCable[]): AudioO
   const indeg = new Array<number>(slots).fill(0);
   const next: number[][] = Array.from({ length: slots }, () => []);
   for (const c of cables) {
-    if (c.to === OUTPUT) continue;
+    if (c.to === OUTPUT || c.from === INPUT) continue;
     next[c.from].push(c.to);
     indeg[c.to]++;
   }

@@ -10,10 +10,12 @@
 //   pedal with the given control values.
 // - DK3.4: DELAY on the desk transport, as window.delayRender: the probe's impulse into
 //   DELAY, the tempo changed partway through the render.
+// - DK6.1: the host's own input, as window.inputRender: a known buffer into the host node,
+//   patched from INPUT (or not).
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
-import { OUTPUT, type AudioCable } from "../../kit/audio/graph";
+import { INPUT, OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import { DeskClock, type TransportState } from "../../kit/audio/transport";
 import { pedalById } from "../../pedals";
 
@@ -190,5 +192,36 @@ async function delayRender(values: Record<string, number | boolean>, bpm: number
   return Array.from(buf.getChannelData(0));
 }
 
-Object.assign(window, { hostRender: render, deskRender, pedalRender, delayRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
+/** DK6.1: a known buffer (stereo, or mono when `mono`) into the host node's input, the
+ * probe in slot 0, and `cables` (INPUT is the input). The mix, and what went in. */
+async function inputRender(
+  cables: AudioCable[],
+  mono = false,
+): Promise<{ left: number[]; right: number[]; inL: number[]; inR: number[]; refused: string | null }> {
+  const frames = 1024;
+  const ctx = new OfflineAudioContext(2, frames, RATE);
+  const host = await EngineHost.create(ctx, 2);
+  host.node.connect(ctx.destination);
+  await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  const buf = ctx.createBuffer(mono ? 1 : 2, frames, RATE);
+  const inL = Array.from({ length: frames }, (_, i) => 0.5 * Math.sin(i * 0.05));
+  const inR = mono ? inL : Array.from({ length: frames }, (_, i) => 0.25 * Math.cos(i * 0.11));
+  buf.copyToChannel(Float32Array.from(inL), 0);
+  if (!mono) buf.copyToChannel(Float32Array.from(inR), 1);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(host.node);
+  src.start(0);
+  const refused = await host.setAudio(cables);
+  const out = await ctx.startRendering();
+  return {
+    left: Array.from(out.getChannelData(0)),
+    right: Array.from(out.getChannelData(1)),
+    inL: Array.from(Float32Array.from(inL)),
+    inR: Array.from(Float32Array.from(inR)),
+    refused,
+  };
+}
+
+Object.assign(window, { hostRender: render, deskRender, pedalRender, delayRender, inputRender, INPUT, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

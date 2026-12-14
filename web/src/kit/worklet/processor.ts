@@ -15,7 +15,7 @@
 // Rare, non-real-time commands (program change, settings) come over the port.
 
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
-import { audioOrder, OUTPUT, type AudioCable } from "../audio/graph";
+import { audioOrder, INPUT, OUTPUT, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
 import { DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 
@@ -430,6 +430,9 @@ class HostProcessor extends AudioWorkletProcessor {
   private direct: Uint8Array;
   private readonly clock = new DeskClock(sampleRate);
   private readonly stage = new OutputStage(sampleRate);
+  /** The node's own input this block (DK6.1), left then right (`BLOCK` each): the source
+   * of cables from INPUT. A mono input feeds both sides; none, silence. */
+  private readonly hostIn = new Float32Array(2 * BLOCK);
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -526,7 +529,7 @@ class HostProcessor extends AudioWorkletProcessor {
     }
     const toOut = cables.filter((c) => c.to === OUTPUT);
     const direct = new Uint8Array(n).fill(1);
-    for (const c of cables) direct[c.from] = 0;
+    for (const c of cables) if (c.from !== INPUT) direct[c.from] = 0;
     this.order = Int32Array.from(order);
     this.inStart = inStart;
     this.inFrom = inFrom;
@@ -550,7 +553,13 @@ class HostProcessor extends AudioWorkletProcessor {
     this.cables = Int32Array.from(keep);
   }
 
-  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+  /** The source buffer of an audio cable (left then right): an engine's output, or the
+   * node's input; undefined for an empty slot. */
+  private source(from: number): Float32Array | undefined {
+    return from === INPUT ? this.hostIn : this.cores[from]?.out;
+  }
+
+  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const out = outputs[0];
     if (!out || out.length === 0) return true;
     const l = out[0];
@@ -558,6 +567,13 @@ class HostProcessor extends AudioWorkletProcessor {
     const frames = l.length;
     l.fill(0);
     r.fill(0);
+    // The node's input (DK6.1): its first two channels, a mono one on both sides.
+    const inp = inputs[0];
+    const hi = this.hostIn;
+    if (inp && inp.length > 0) {
+      hi.set(inp[0].subarray(0, frames), 0);
+      hi.set((inp.length > 1 ? inp[1] : inp[0]).subarray(0, frames), BLOCK);
+    } else hi.fill(0);
     const order = this.order;
     // Every engine gets the transport at the start of the block (DK0.3).
     const bpm = this.clock.bpmNow;
@@ -574,10 +590,9 @@ class HostProcessor extends AudioWorkletProcessor {
         const b = core.input();
         b.fill(0);
         for (let i = this.inStart[k]; i < this.inStart[k + 1]; i++) {
-          const src = this.cores[this.inFrom[i]];
-          if (!src) continue;
+          const so = this.source(this.inFrom[i]);
+          if (!so) continue;
           const g = this.inGain[i];
-          const so = src.out;
           for (let f = 0; f < frames; f++) {
             b[f] += g * so[f];
             b[BLOCK + f] += g * so[BLOCK + f];
@@ -594,10 +609,9 @@ class HostProcessor extends AudioWorkletProcessor {
       }
     }
     for (let i = 0; i < this.outFrom.length; i++) {
-      const src = this.cores[this.outFrom[i]];
-      if (!src) continue;
+      const so = this.source(this.outFrom[i]);
+      if (!so) continue;
       const g = this.outGain[i];
-      const so = src.out;
       for (let f = 0; f < frames; f++) {
         l[f] += g * so[f];
         r[f] += g * so[BLOCK + f];

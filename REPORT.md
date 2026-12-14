@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 160 design decisions recorded with alternatives and evidence (section 4).
+- 161 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -256,6 +256,7 @@ measured evidence and the reason for the choice.
 | D-158 | SIEVE and BITCRUSH from FXboard (DK3.2, 2026-12-14) |
 | D-159 | CHORUS and REVERB from FXboard (DK3.3, 2026-12-14) |
 | D-160 | DELAY on the desk transport (DK3.4, 2026-12-14) |
+| D-161 | The desk's browser INPUT: the host node's own input, chosen each load (DK6.1, 2026-12-14) |
 
 ## 5. Open items
 
@@ -284,7 +285,6 @@ measured evidence and the reason for the choice.
 - DK5.2 SPOOL ported: HELD/LIVE, SPEED, GRAIN, ATTACK, RELEASE, START, MIDI channel and ROOT, 8 voices, one-octave strip; notes from the desk's MIDI routing and the computer keyboard (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK5.4 Phase DK5 verifier sign-off, feature mode (open)
-- DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (open)
 
 ## 6. Known differences from the hardware
 

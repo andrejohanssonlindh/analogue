@@ -305,6 +305,23 @@ body {
 .desk-output-panel > .desk-output-note {
   flex: 1 0 100%;
 }
+/* DK6.1 Input: the device and channel pickers beside GAIN. */
+.desk-input-pickers {
+  display: grid;
+  gap: 6px;
+  flex: 1 0 160px;
+  align-self: center;
+  font-size: 13px;
+}
+.desk-input-pickers label {
+  display: grid;
+  gap: 2px;
+}
+.desk-input-pickers select {
+  min-height: 28px;
+  max-width: 220px;
+  font: inherit;
+}
 
 /* DK2.4 Scenes: a toggle naming the current scene, and a panel of actions under it. */
 .desk-scenes {

@@ -321,3 +321,36 @@ test("DK3.4: DELAY's CLOCK follows the desk transport, a tempo change included",
   expect(first(await render({ sync: false, time: t }, 120, 60, 0.1))).toBeCloseTo(0.25, 2);
 });
 
+test("DK6.1: the host's own input reaches engines and the mix only through cables from INPUT", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type R = { left: number[]; right: number[]; inL: number[]; inR: number[]; refused: string | null };
+  type C = { from: number; to: number; gain: number };
+  const run = (cables: C[], mono = false) =>
+    page.evaluate(
+      ([c, m]) => (window as unknown as { inputRender(c: C[], m: boolean): Promise<R> }).inputRender(c as C[], m as boolean),
+      [cables, mono] as const,
+    );
+  const INPUT = -2;
+  const OUT = -1;
+  const same = (a: number[], b: number[]) => a.every((v, i) => v === b[i]);
+  // Unpatched, the input is not heard (no feedback by default).
+  const off = await run([]);
+  expect(off.left.every((v) => v === 0) && off.right.every((v) => v === 0)).toBe(true);
+  // INPUT → the probe (passes through) → the mix: bit for bit, both sides, no block of delay.
+  const via = await run([
+    { from: INPUT, to: 0, gain: 1 },
+    { from: 0, to: OUT, gain: 1 },
+  ]);
+  expect(via.refused).toBeNull();
+  expect(same(via.left, via.inL) && same(via.right, via.inR)).toBe(true);
+  // INPUT straight to the mix at half level (monitoring).
+  const mon = await run([{ from: INPUT, to: OUT, gain: 0.5 }]);
+  expect(mon.left.every((v, i) => v === Math.fround(0.5 * mon.inL[i]))).toBe(true);
+  // A mono input feeds both sides.
+  const mono = await run([{ from: INPUT, to: OUT, gain: 1 }], true);
+  expect(same(mono.left, mono.inL) && same(mono.right, mono.inL)).toBe(true);
+  // INPUT is no place to plug into.
+  expect((await run([{ from: 0, to: INPUT, gain: 1 }])).refused).toMatch(/no engine -2/);
+});
+

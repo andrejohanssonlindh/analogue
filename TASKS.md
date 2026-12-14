@@ -508,4 +508,4 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [ ] DK5.4 Phase DK5 verifier sign-off, feature mode (deps: DK5.1, DK5.2) — verifier PASS logged
 
 ## Desk — Phase DK6: browser input (optional)
-- [ ] DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (deps: DK2.5) — Playwright with a fake media stream: the input reaches a pedal; permission refusal shows a message
+- [x] DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (deps: DK2.5) — Playwright with a fake media stream: the input reaches a pedal; permission refusal shows a message — done: Input item (Add menu, one per desk; device Off until chosen, never saved; channel pairs or one channel; GAIN −60..+24 dB; meters); the host node's input is INPUT (−2) for audio cables (D-161); refusal and missing devices say so
