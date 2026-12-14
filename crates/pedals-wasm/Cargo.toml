@@ -19,6 +19,7 @@ chorus = []
 reverb = []
 delay = []
 fray = []
+tape = []
 
 [dependencies]
 kit = { path = "../kit" }

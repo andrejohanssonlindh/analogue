@@ -49,7 +49,7 @@ DELAY, BITCRUSH, FRAY, TAPE, TANGLE, SPOOL) are FXboard's own.
   - FRAY (chance glitch delay) and TAPE (recorder; takes are saved in the browser and download as WAV);
   - TANGLE (chance capture looper) and SPOOL (MIDI stretch sampler), on a sample library kept in the browser;
   - each pedal has a bypass footswitch with a lamp, and is drawn from its own `controls.json` like every instrument.
-- **Transport:** the desk has a tempo (internal BPM, or MIDI clock from the desk's MIDI input). Clocked pedals follow it; FRAY, DELAY, TAPE and TANGLE have a SYNC switch.
+- **Transport:** the desk has a tempo (internal BPM, or MIDI clock from the desk's MIDI input). Clocked pedals follow it; FRAY, DELAY, TAPE and TANGLE have a SYNC switch. The top bar runs it: PLAY / STOP, the tempo and the source (DK4.3a, D-165).
 - **Scenes:**
   - named snapshots of the whole desk: save, save as, load, clear, delete;
   - load and clear first keep "previous desk (auto)";

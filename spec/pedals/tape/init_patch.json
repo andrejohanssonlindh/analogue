@@ -1,0 +1,9 @@
+{
+  "format": "tape-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "sync": true,
+    "bars": 0.0
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "bytes": 62662,
+  "bytes": 62777,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,8 +52,8 @@
   "module": "pedal-bitcrush.wasm",
   "sections": {
     "1": 216,
-    "10": 45640,
-    "11": 8242,
+    "10": 45751,
+    "11": 8246,
     "3": 122,
     "4": 5,
     "5": 3,

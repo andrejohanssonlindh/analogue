@@ -6,7 +6,8 @@
 //! not run.
 //!
 //! Every control of a pedal is a patch control (stored in programs and desk scenes); the
-//! footswitch is the control with id `bypass`, a switch.
+//! footswitch is the control with id `bypass`, a switch. A pedal without one is always in
+//! (TAPE, a recorder: its footswitch is REC, an action drawn by its own face).
 
 #![cfg_attr(not(test), no_std)]
 
@@ -20,6 +21,7 @@ pub mod delay;
 pub mod fray;
 pub mod reverb;
 pub mod sieve;
+pub mod tape;
 pub mod thru;
 
 use kit::Instrument;
@@ -76,7 +78,8 @@ pub trait Pedal: Sized {
 pub struct Engine<P: Pedal> {
     pedal: P,
     values: [f32; MAX_CONTROLS],
-    bypass: usize,
+    /// The `bypass` switch, if the pedal has one (TAPE has none: it is always in).
+    bypass: Option<usize>,
     bypassed: bool,
 }
 
@@ -98,7 +101,7 @@ impl<P: Pedal> Engine<P> {
             quantise(c, v)
         };
         self.values[i] = v;
-        if i == self.bypass {
+        if Some(i) == self.bypass {
             self.bypassed = v > 0.5;
         } else {
             self.pedal.set(i, v);
@@ -122,7 +125,7 @@ impl<P: Pedal> Instrument for Engine<P> {
         }
         let bypass = P::PATCH
             .iter()
-            .position(|c| c.id == "bypass" && c.is_switch())?;
+            .position(|c| c.id == "bypass" && c.is_switch());
         let mut e = Engine {
             pedal: P::new(sample_rate, seed)?,
             values: [0.0; MAX_CONTROLS],
@@ -271,6 +274,7 @@ mod tests {
         check::<super::reverb::Effect>();
         check::<super::delay::Effect>();
         check::<super::fray::Effect>();
+        check::<super::tape::Effect>();
     }
 
     /// DK4.2: Thru's sample slot keeps a 4 s sample bit for bit; too long or another slot

@@ -92,7 +92,7 @@ test("keyboard: focus a jack, Enter, focus another, Enter; Escape lets go", asyn
 
 test("an out feeds many ins, an in sums many outs; loops and out-to-out are refused with a message", async ({ page }) => {
   // Two test pass-throughs (audio in and out) stand in for pedals.
-  await open(page, [item(0, "kettle", 0, 0), item(1, "skillet", 1800, 0), item(2, "probe", 0, 1400), item(3, "probe", 1200, 1400), item(OUT, "output", 0, 2200)]);
+  await open(page, [item(0, "kettle", 0, 0), item(1, "skillet", 1800, 0), item(2, "probe", 0, 1400), item(3, "probe", 1200, 1400), item(OUT, "output", 0, 2000)]);
   const patch = async (a: string, b: string) => {
     await jack(page, a).click({ timeout: 5000 });
     await jack(page, b).click({ timeout: 5000 });

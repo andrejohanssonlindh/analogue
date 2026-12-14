@@ -1,0 +1,178 @@
+use super::*;
+use kit::Instrument;
+use kit::transport::Transport;
+
+const SR: f32 = 48000.0;
+
+/// Ticks a frame at 120 BPM (FXboard's clock: 24 a beat).
+fn tpf(bpm: f64) -> f64 {
+    bpm * 24.0 / 60.0 / SR as f64
+}
+
+/// Run `frames` at `bpm` from `tick` (running, or stopped), in blocks of up to 128;
+/// the input is the running frame count `t0..` on both sides, so a take shows where it
+/// began. Checks the audio passes straight through.
+fn run(t: &mut Effect, tick: &mut f64, t0: &mut u32, frames: usize, bpm: f64, running: bool) {
+    let mut done = 0;
+    while done < frames {
+        let n = (frames - done).min(128);
+        let x: Vec<f32> = (0..n).map(|i| (*t0 + i as u32) as f32).collect();
+        let (mut a, mut b) = (vec![0.0; n], vec![0.0; n]);
+        t.transport(&Transport {
+            bpm: bpm as f32,
+            beat: *tick / 24.0,
+            running,
+        });
+        t.process([&x, &x], [&mut a, &mut b]);
+        assert_eq!(a, x, "TAPE must pass audio through");
+        assert_eq!(b, x, "TAPE must pass audio through");
+        if running {
+            *tick += tpf(bpm) * n as f64;
+        }
+        *t0 += n as u32;
+        done += n;
+    }
+}
+
+fn take(t: &Effect) -> (u32, usize, u32) {
+    // (takes finished, frames in the current or last take, its number)
+    (
+        t.indicator(4) as u32,
+        t.indicator(6) as usize,
+        t.indicator(5) as u32,
+    )
+}
+
+#[test]
+fn clock_take_starts_on_the_bar_and_lasts_two_bars() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_SYNC, 1.0);
+    t.set_param(P_BARS, 2.0); // 2 bars
+    let (mut tick, mut t0) = (30.0, 0); // part-way into bar 0
+    run(&mut t, &mut tick, &mut t0, 1000, 120.0, true);
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 1.0, "armed");
+    run(&mut t, &mut tick, &mut t0, (SR * 7.0) as usize, 120.0, true);
+    assert_eq!(t.indicator(0), 0.0, "stopped by itself");
+    // Two bars at 120 bpm = 4 s, within a frame of rounding (FXboard: 2).
+    let (done, n, no) = take(&t);
+    assert_eq!((done, no), (1, 1));
+    assert!(
+        (n as i64 - (SR * 4.0) as i64).abs() <= 1,
+        "take was {n} frames"
+    );
+    // It began on the bar line: bar 1 starts 66 ticks = 66 000 frames after tick 30.
+    let ([l, _], rate) = t.sample(0).unwrap();
+    assert_eq!(rate, SR);
+    assert!((l[0] - 66_000.0).abs() <= 1.0, "began at frame {}", l[0]);
+    assert!(
+        (1..n).all(|i| l[i] == l[0] + i as f32),
+        "frames in order, none lost"
+    );
+}
+
+#[test]
+fn free_open_take_runs_until_pressed_again() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_SYNC, 0.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 2.0, "recording at once");
+    run(&mut t, &mut tick, &mut t0, 30000, 120.0, true);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 1000, 120.0, true);
+    assert_eq!(take(&t), (1, 30000, 1));
+    assert_eq!(t.indicator(0), 0.0);
+    let ([l, r], _) = t.sample(0).unwrap();
+    assert_eq!((l[0], l[29999], r[29999]), (0.0, 29999.0, 29999.0));
+}
+
+#[test]
+fn a_free_bar_at_120_bpm_is_two_seconds_to_the_frame() {
+    for sr in [44_100.0f32, 48_000.0, 96_000.0] {
+        let mut t = Effect::new(sr, 0).unwrap();
+        t.set_param(P_SYNC, 0.0);
+        t.set_param(P_BARS, 1.0);
+        let (mut tick, mut t0) = (0.0, 0);
+        t.transport(&Transport {
+            bpm: 120.0,
+            beat: 0.0,
+            running: false,
+        });
+        t.trigger(A_REC);
+        run(
+            &mut t,
+            &mut tick,
+            &mut t0,
+            (sr * 3.0) as usize,
+            120.0,
+            false,
+        );
+        assert_eq!(take(&t), (1, (sr * 2.0) as usize, 1), "{sr}");
+    }
+}
+
+#[test]
+fn armed_waits_for_a_running_transport_then_the_bar() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 48_000, 120.0, false);
+    assert_eq!((t.indicator(0), take(&t)), (1.0, (0, 0, 0)), "still armed");
+    // REC again while armed: disarmed.
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 0.0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 1000, 120.0, true);
+    assert_eq!(t.indicator(0), 2.0, "started on the first bar line it saw");
+}
+
+#[test]
+fn rec_during_a_clocked_open_take_ends_it_at_the_next_bar_line() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 100_000, 120.0, true); // into bar 1
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 3.0, "recording, ending at the bar");
+    run(&mut t, &mut tick, &mut t0, 200_000, 120.0, true);
+    assert_eq!(t.indicator(0), 0.0);
+    // Started on bar 0's line (frame 0 of a running transport), ended at bar 2's: 2 bars.
+    let (_, n, _) = take(&t);
+    assert!((n as i64 - 192_000).abs() <= 1, "{n}");
+}
+
+#[test]
+fn a_take_longer_than_the_ring_keeps_its_latest_frames_in_place() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_SYNC, 0.0);
+    let cap = t.sample(0).map(|(s, _)| s[0].len());
+    assert_eq!(cap, None, "nothing recorded yet");
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    let n = RING_SECONDS as usize * SR as usize + 5000;
+    run(&mut t, &mut tick, &mut t0, n, 120.0, true);
+    let ([l, _], _) = t.sample(0).unwrap();
+    let cap = l.len();
+    assert_eq!(cap, RING_SECONDS as usize * SR as usize);
+    // Frame k of the take sits at k mod cap.
+    for k in [n - 1, n - 4999, cap, 5000] {
+        assert_eq!(l[k % cap], k as f32, "frame {k}");
+    }
+    assert_eq!(t.indicator(6) as usize, n);
+    assert!((t.indicator(1) - n as f32 / SR).abs() < 1e-3);
+}
+
+#[test]
+fn the_engine_has_no_bypass_and_rec_is_an_action() {
+    let ids: Vec<_> = (0..Tape::param_count())
+        .map(|i| Tape::param_id(i).unwrap())
+        .collect();
+    assert_eq!(ids, ["sync", "bars", "rec"]);
+    let mut e = Tape::new(SR, 0).unwrap();
+    assert!(Tape::is_action(2));
+    assert!(e.set(2, 1.0));
+    assert_eq!(e.indicator(0), 1.0, "REC armed the default (SYNC on) TAPE");
+    assert!(!e.bypassed());
+    assert_eq!(<Tape as Instrument>::SAMPLES, &["take"]);
+}

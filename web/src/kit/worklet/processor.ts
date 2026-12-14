@@ -44,14 +44,14 @@ export type PortCommand =
   /** Sample slot `k` (DK4.2, ABI 11): put a sample in (written straight into the
    * engine's storage between quanta), or read the slot back (a "sample" reply). */
   | { type: "set-sample"; k: number; l: Float32Array; r: Float32Array; rate: number }
-  | { type: "get-sample"; k: number };
+  | { type: "get-sample"; k: number; from?: number; count?: number };
 
 export type PortReply =
   | { type: "ready"; mode: "sab" | "message"; params: string[]; patchCount: number; abi: number; timer: string; audioIn: number; audioOut: number }
   | { type: "ack"; what: string }
   | { type: "debug"; values: number[]; settings: number[]; cables: number[]; seed: string }
   | { type: "data"; k: number; values: number[] }
-  | { type: "sample"; k: number; l: Float32Array; r: Float32Array; rate: number }
+  | { type: "sample"; k: number; l: Float32Array; r: Float32Array; rate: number; frames: number }
   | { type: "error"; message: string };
 
 /** CPU meter (P10.5), posted about twice a second: time spent in `process()` as a
@@ -298,10 +298,13 @@ class EngineCore {
           break;
         }
         case "get-sample": {
-          const n = x.inst_sample_frames(c.k);
-          const ch = (i: number) => (n ? new Float32Array(x.memory.buffer, x.inst_sample_ptr(c.k, i), n).slice() : new Float32Array(0));
+          // The whole slot, or frames from..from+count of it (a recorder's new frames).
+          const all = x.inst_sample_frames(c.k);
+          const from = Math.min(all, Math.max(0, Math.floor(c.from ?? 0)));
+          const n = Math.min(all - from, Math.max(0, Math.floor(c.count ?? all)));
+          const ch = (i: number) => (n ? new Float32Array(x.memory.buffer, x.inst_sample_ptr(c.k, i) + from * 4, n).slice() : new Float32Array(0));
           const [l, r] = [ch(0), ch(1)];
-          const reply: PortReply = { type: "sample", k: c.k, l, r, rate: n ? x.inst_sample_rate(c.k) : 0 };
+          const reply: PortReply = { type: "sample", k: c.k, l, r, rate: all ? x.inst_sample_rate(c.k) : 0, frames: all };
           this.port.postMessage(reply, [l.buffer, r.buffer]);
           return;
         }

@@ -403,3 +403,47 @@ body {
     linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(0 0 0 / 0.16)),
     var(--body, #5e6e78);
 }
+
+/* DK4.3a the transport: PLAY / STOP, the tempo, the clock source and the position. */
+.desk-tempo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.desk-tempo-play,
+.desk-tempo select,
+.desk-tempo input {
+  box-sizing: border-box;
+  height: 36px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #1d1d1b;
+  color: inherit;
+  font: inherit;
+}
+.desk-tempo-play {
+  width: 40px;
+  padding: 0;
+  cursor: pointer;
+}
+.desk-tempo-play[aria-pressed="true"] {
+  background: #3a2a1a;
+  border-color: #c98a3c;
+}
+.desk-tempo input {
+  width: 58px;
+  padding: 0 4px;
+}
+.desk-tempo-bpm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.desk-tempo-pos {
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  opacity: 0.9;
+}
+

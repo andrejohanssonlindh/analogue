@@ -170,6 +170,8 @@ and golden-file regenerations need an entry here first.
 - D-162 Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5)
 - D-163 FRAY: its seed a hidden patch control, DICE and UNDO on the face; its ticks from the desk's beat (DK4.1)
 - D-164 The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2)
+- D-165 The desk transport: PLAY / STOP in the top bar, tempo and source kept with the desk and in scenes (DK4.3a)
+- D-166 TAPE: no bypass; takes read out of a ring by the page into the sample library (DK4.3)
 
 ---
 
@@ -2768,4 +2770,14 @@ Choice and reason: the controls. A new `hidden` flag in the control schema (kit 
 Options considered: the plan's route, the data-block ABI (`set_data`): blocks are fixed-length, range-checked, saved in patches unless `memory`, and copied through a static exchange buffer as long as the longest block (a 30 s slot would double its memory in every module) / FXboard's route, an owned buffer allocated off the audio thread and handed over (needs an allocator in every instrument module, which have none) / sample slots: the engine makes its storage in `new()` and lends it to the host (`sample_room`), the host writes the sample straight in between quanta and says so (`sample_loaded`, refused if a value is not finite), and reads a slot back the same way (`sample`) for takes.
 Evidence: crates/kit/tests/samples.rs (the room is the engine's own storage: same pointer, nothing copied or allocated; refusals); pedals test `thrus_sample_slot_keeps_what_is_put_in`; web/tests/desk-samples-audio.spec.ts (a 4 s 48 kHz sample bit for bit through the worklet; 480 001 frames refused, the slot kept); desk-samples.spec.ts (import, list, reload, export header byte by byte, bad file, delete).
 Choice and reason: sample slots (ABI 11): variable length up to what the engine set aside, no allocation anywhere, no second copy, and never in patches (a scene keeps sample ids). The library is kit code in IndexedDB (`kit-samples`), 32-bit float stereo with an id and metadata, export as 32-bit float WAV so a sample leaves exactly as kept; the desk shows it as SAMPLES. The test pedal (Thru) holds one 10 s slot it only keeps.
+
+## D-165 The desk transport: PLAY / STOP in the top bar, tempo and source kept with the desk and in scenes (DK4.3a, 2026-12-14)
+Options considered: FXboard's board, whose own clock always runs (no PLAY) / an explicit PLAY / STOP, as a sequencer has.
+Evidence: web/tests/desk-tempo.spec.ts (PLAY from bar 1, STOP, tempo typed and clamped to 20–300, source, MIDI START / STOP from the desk's MIDI input, kept over a reload, a scene keeps it and an older scene leaves it).
+Choice and reason: explicit PLAY / STOP: a synced TAPE take, a FRAY repeat or a clocked LFO starts on a bar line the player chose, and MIDI START / STOP from a sequencer drive the same clock. The desk had the kit transport (DK0.3) but no way to run or set it; the tempo and source are kept in `desk.tempo.v1` and in scenes as an optional `transport` (scenes without one leave the tempo as it is). Its controls are compact so the top bar stays one row at 1600 px.
+
+## D-166 TAPE: no bypass; takes read out of a ring by the page into the sample library (DK4.3, 2026-12-14)
+Options considered: a whole-take buffer in the engine (a 16-bar take at 20 BPM is 192 s, 74 MB at 48 kHz) / FXboard's tap ring streamed to disk (no disk here) / a ring of 10 s (3.8 MB at 48 kHz) the engine writes and the page reads out as the take's frame count (an indicator) grows, with ranged reads of the sample slot.
+Evidence: crates/pedals/src/tape/tests.rs (FXboard's two tests, with a tighter bound: ±1 frame; a FREE bar at 120 BPM is exactly 2 s at 44.1, 48 and 96 kHz; ARMED waits for a running transport; REC during a clocked take ends it at the bar line; frame k of a take at k mod the ring); a mutant moving the CLOCK stop a bar later fails; web/tests/desk-tape-audio.spec.ts (a 1-bar take at the desk's 120 BPM is 2 s ±1 frame and the input exactly; a FREE take as long as the engine counted; the WAV download).
+Choice and reason: the ring: no allocation, any take length (up to 2^24 frames, exact as an indicator), and a page that falls more than 10 s behind fills the gap with silence and says so. TAPE has no bypass (FXboard's has none: a recorder is always in); the pedal Engine now takes a pedal without a `bypass` control, and the rule is at most one footswitch, `bypass`. REC is an action, hidden from the generic panel and drawn as the footswitch on TAPE's own face.
 

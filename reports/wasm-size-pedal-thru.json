@@ -1,5 +1,5 @@
 {
-  "bytes": 58825,
+  "bytes": 58894,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,8 +52,8 @@
   "module": "pedal-thru.wasm",
   "sections": {
     "1": 198,
-    "10": 42371,
-    "11": 7702,
+    "10": 42436,
+    "11": 7706,
     "3": 121,
     "4": 5,
     "5": 3,

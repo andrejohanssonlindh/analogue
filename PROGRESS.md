@@ -479,3 +479,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.6 prepared: pedal listening page /desk/listen/ (5 pedals, 18 rows, Kettle or Fivefold source, rendered in the browser through the host's INPUT); waiting for the user
 2026-12-14 DK4.1 [x] FRAY ported: 9 Rust tests (FXboard's 6 + determinism, laws, stopped transport), WASM 84 KB; face with lamps, display, DICE/UNDO; desk-fray 5 web tests; desk suites 139 passed
 2026-12-14 DK4.2 [x] sample library: kit IndexedDB store + WAV (export float32 stereo, import PCM 8-32/float/extensible), SAMPLES list, sample slots ABI 11 (D-164); 4 s 48 kHz sample bit-exact in the engine; 480001 frames refused; desk/engine/data suites 148 passed
+2026-12-14 DK4.3a [x] desk transport bar: PLAY/STOP, tempo 20-300, desk/MIDI clock, MIDI realtime to the host, kept with the desk and in scenes (D-165); 2 Playwright tests
+2026-12-14 DK4.3 [x] TAPE ported: 7 Rust tests (FXboard's 2 at ±1 frame + 5), takes via a 10 s ring into the library (D-166), face with REC/lamp/meters/download; 1-bar take at 120 BPM = 2 s ±1 frame, input exact; desk+pedal suites green

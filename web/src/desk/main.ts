@@ -30,6 +30,7 @@ import { applyTheme, THEMES, themeById } from "../rack/themes";
 import { DeskView, type Rect } from "./view";
 import { scene, ScenesView, type ItemSound, type Scene, type SceneRules } from "./scenes";
 import { SampleLibrary } from "../kit/samples/library";
+import { TEMPO_DEFAULT, TempoBar, tempoProblem, type Tempo } from "./tempo";
 import { SamplesView } from "../kit/ui/samples";
 import { audioOrder } from "../kit/audio/graph";
 import { fromDict } from "../kit/programs/patch";
@@ -323,6 +324,10 @@ function paint(slot: number): void {
 // MIDI in per item (R3): "off", "all" or a channel "1".."16".
 function midiIn(data: Uint8Array | number[]): void {
   const d = data instanceof Uint8Array ? data : Uint8Array.from(data);
+  // MIDI clock and START / STOP / CONTINUE run the desk transport (DK4.3a); song
+  // position sets it while stopped. Items see them too, as before.
+  if (d[0] === 0xf8 || d[0] === 0xfa || d[0] === 0xfb || d[0] === 0xfc) void host?.transport({ realtime: d[0] });
+  else if (d[0] === 0xf2 && d.length >= 3) void host?.transport({ songPosition: d[1] | (d[2] << 7) });
   for (const [slot, it] of items) {
     const m = filled[slot];
     if (!playable(m) || it.midi === "off") continue;
@@ -458,7 +463,25 @@ view.onChange = () => {
   for (const m of filled) m?.bay?.draw();
 };
 
-topbar.append(heading, start, status, midiStatus, add, zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
+// ---- The transport (DK4.3a): tempo, source, PLAY / STOP; kept with the desk. ----
+const TEMPO_KEY = "desk.tempo.v1";
+function savedTempo(): Tempo {
+  try {
+    const t: unknown = JSON.parse(localStorage.getItem(TEMPO_KEY) ?? "null");
+    return t !== null && tempoProblem(t) === null ? (t as Tempo) : TEMPO_DEFAULT;
+  } catch {
+    return TEMPO_DEFAULT;
+  }
+}
+const tempo = new TempoBar(
+  {
+    transport: (t) => host?.transport(t),
+    state: () => host?.transportState(),
+    changed: (t) => localStorage.setItem(TEMPO_KEY, JSON.stringify(t)),
+  },
+  savedTempo(),
+);
+topbar.append(heading, start, status, midiStatus, tempo.root, add, zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
 
 function hooks(slot: number) {
   return {
@@ -498,7 +521,7 @@ function make(id: string, slot: number): SlotModule {
     });
   if (id === "probe") return new ProbeModule(slot);
   const pedal = pedalById(id);
-  if (pedal) return new PedalModule(pedal, slot);
+  if (pedal) return new PedalModule(pedal, slot, { library: () => library, name: () => nameOf(slot) });
   if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
@@ -740,6 +763,7 @@ function capture(name: string): Scene {
     audio: audio.all.map((c) => ({ ...c })),
     output: { level: levelDb },
     states,
+    transport: tempo.tempo,
   });
 }
 /** Put a checked scene on the desk: the items, then their sounds, then the cables. Running
@@ -747,7 +771,7 @@ function capture(name: string): Scene {
  * anything fail part way, the desk as it was goes back. */
 function applyScene(sc: Scene): void {
   const before = capture("");
-  const keys = [KEY, "desk.cables.v1", "desk.audio.v1", LEVEL_KEY];
+  const keys = [KEY, "desk.cables.v1", "desk.audio.v1", LEVEL_KEY, TEMPO_KEY];
   const raw = keys.map((k) => localStorage.getItem(k));
   try {
     putScene(sc);
@@ -764,6 +788,8 @@ function putScene(sc: Scene): void {
   deskTheme.value = sc.desk.theme;
   levelDb = sc.output.level;
   localStorage.setItem(LEVEL_KEY, JSON.stringify({ level: levelDb }));
+  // A scene from before DK4.3a has no tempo: the desk keeps its own.
+  if (sc.transport) tempo.set(sc.transport);
   for (const it of sc.desk.items) {
     items.set(it.slot, { ...it });
     build(it.slot);
@@ -998,6 +1024,7 @@ start.addEventListener("click", async () => {
     applyOutput();
     meterOutput();
     connectInput();
+    tempo.started();
     const c = ctx;
     c.onstatechange = () => show(c);
   }
@@ -1050,6 +1077,9 @@ declare global {
       applyScene: typeof applyScene;
       scenes: ScenesView;
       /** The sample library and its list (DK4.2). */
+      tempo: TempoBar;
+      /** The host's transport now (DK4.3a). */
+      transportState: () => Promise<{ bpm: number; beat: number; running: boolean }>;
       samples: SampleLibrary;
       samplesView: SamplesView;
       loadSample: typeof loadSample;
@@ -1077,6 +1107,8 @@ window.desk = {
   hostState: () => host?.audioState() ?? Promise.resolve([]),
   applyScene,
   scenes: scenesView,
+  tempo,
+  transportState: () => host?.transportState() ?? Promise.reject(new Error("audio is off")),
   samples: library,
   samplesView,
   loadSample,

@@ -1,0 +1,255 @@
+//! TAPE (DK4.3): records whatever passes through it into the desk's sample library.
+//!
+//! Audio passes straight through, always: TAPE has no bypass, its footswitch is REC. While
+//! recording, every frame goes into a ring of [`RING_SECONDS`] made when the pedal is made
+//! (its sample slot `take`), and the page reads the new frames out as they come (the take's
+//! frame count is an indicator), so a take can be longer than the ring. With SYNC on
+//! (FXboard's CLOCK) a take starts and ends on a bar line of the desk transport, so
+//! several TAPEs armed together line up exactly.
+//!
+//! FXboard's tape node (refs/fxboard engine/src/nodes/tape.rs) ported: its state machine
+//! unchanged; its tap ring to disk is the ring here, read by the page between blocks; its
+//! ticks (24 a beat, 96 a bar) from the desk's beat position at the start of each block.
+
+pub mod params;
+#[cfg(test)]
+mod tests;
+
+use crate::{Engine, Pedal};
+use alloc::vec;
+use alloc::vec::Vec;
+use kit::params::ControlInfo;
+use kit::transport::Transport;
+
+// FXboard's parameter and action numbers.
+pub const P_SYNC: usize = 0;
+pub const P_BARS: usize = 1;
+pub const A_REC: usize = 0;
+/// Bar counts for BARS; 0 = open (until REC is pressed again).
+pub const BARS: [u32; 6] = [0, 1, 2, 4, 8, 16];
+/// The ring the page reads takes out of, in seconds at the engine's rate.
+pub const RING_SECONDS: f32 = 10.0;
+/// The longest take: its frame count stays exact as an indicator (an f32).
+pub const MAX_TAKE_FRAMES: u64 = (1 << 24) - 1;
+const TICKS_PER_BEAT: f64 = 24.0;
+const TICKS_PER_BAR: f64 = 96.0;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum State {
+    Idle,
+    /// CLOCK: waiting for the next bar line to start.
+    Armed,
+    /// Recording `done` frames so far. `stop_bar`: CLOCK stops when this bar starts.
+    /// `stop_at`: FREE stops after this many frames.
+    Rec {
+        done: u64,
+        stop_bar: Option<i64>,
+        stop_at: Option<u64>,
+    },
+}
+
+/// The pedal's effect.
+pub struct Effect {
+    sr: f32,
+    sync: bool,
+    bars: u32,
+    state: State,
+    ring: [Vec<f32>; 2],
+    last_bar: i64,
+    peak: [f32; 2],
+    /// Takes finished, takes started, and the frames of the current or last take.
+    takes: u32,
+    take_no: u32,
+    frames: u64,
+    bpm: f32,
+    tick0: f64,
+    ticks_per_frame: f64,
+}
+
+impl Effect {
+    fn start(&mut self, bar: i64) {
+        let bars = self.bars as i64;
+        let stop_bar = (self.sync && bars > 0).then_some(bar + bars);
+        let stop_at = (!self.sync && bars > 0).then(|| self.bar_frames() * bars as u64);
+        self.state = State::Rec {
+            done: 0,
+            stop_bar,
+            stop_at,
+        };
+        self.take_no += 1;
+        self.frames = 0;
+    }
+
+    fn stop(&mut self) {
+        self.state = State::Idle;
+        self.takes += 1;
+    }
+
+    /// One bar (4 beats) in frames at the current tempo. FREE mode only.
+    fn bar_frames(&self) -> u64 {
+        libm::round(4.0 * 60.0 / self.bpm.max(20.0) as f64 * self.sr as f64) as u64
+    }
+
+    pub(crate) fn set_param(&mut self, id: usize, v: f32) {
+        match id {
+            P_SYNC => self.sync = v >= 0.5,
+            P_BARS => self.bars = BARS[(libm::roundf(v.max(0.0)) as usize).min(BARS.len() - 1)],
+            _ => {}
+        }
+    }
+
+    pub(crate) fn trigger(&mut self, id: usize) {
+        if id != A_REC {
+            return;
+        }
+        match self.state {
+            State::Idle if self.sync => self.state = State::Armed,
+            State::Idle => self.start(self.last_bar),
+            State::Armed => self.state = State::Idle,
+            // CLOCK: finish at the next bar line so the take loops cleanly.
+            State::Rec { done, stop_at, .. } if self.sync => {
+                self.state = State::Rec {
+                    done,
+                    stop_at,
+                    stop_bar: Some(self.last_bar + 1),
+                }
+            }
+            State::Rec { .. } => self.stop(),
+        }
+    }
+}
+
+impl Pedal for Effect {
+    const ID: &'static str = "tape";
+    const PATCH: &'static [ControlInfo] = &params::PATCH_CONTROLS;
+    const PATCH_VERSION: u32 = params::PATCH_VERSION;
+    const ACTIONS: &'static [&'static str] = &["rec"];
+    /// FXboard's status: the state (0 stopped, 1 armed, 2 recording, 3 recording but
+    /// ending at the bar line), the seconds recorded, the peaks, takes finished; then the
+    /// number of the current or last take and its frames (exact).
+    const INDICATORS: &'static [&'static str] = &[
+        "state", "seconds", "peak_l", "peak_r", "takes", "take", "frames",
+    ];
+    /// The ring the page reads takes out of: frame k of a take is at k mod its length.
+    const SAMPLES: &'static [&'static str] = &["take"];
+
+    fn new(sample_rate: f32, _seed: u64) -> Option<Self> {
+        if !crate::rate_ok(sample_rate) {
+            return None;
+        }
+        let cap = (sample_rate * RING_SECONDS) as usize;
+        Some(Effect {
+            sr: sample_rate,
+            sync: true,
+            bars: 0,
+            state: State::Idle,
+            ring: [vec![0.0; cap], vec![0.0; cap]],
+            last_bar: i64::MIN,
+            peak: [0.0; 2],
+            takes: 0,
+            take_no: 0,
+            frames: 0,
+            bpm: 120.0,
+            tick0: 0.0,
+            ticks_per_frame: 0.0,
+        })
+    }
+
+    fn set(&mut self, i: usize, v: f32) {
+        match params::PATCH_CONTROLS[i].id {
+            "sync" => self.set_param(P_SYNC, v),
+            "bars" => self.set_param(P_BARS, v),
+            _ => {}
+        }
+    }
+
+    fn action(&mut self, k: usize) {
+        self.trigger(k);
+    }
+
+    fn transport(&mut self, t: &Transport) {
+        self.bpm = if t.bpm > 1.0 { t.bpm } else { 120.0 };
+        self.tick0 = t.beat * TICKS_PER_BEAT;
+        self.ticks_per_frame = if t.running {
+            self.bpm as f64 / 60.0 * TICKS_PER_BEAT / self.sr as f64
+        } else {
+            0.0
+        };
+    }
+
+    fn indicator(&self, k: usize) -> f32 {
+        match k {
+            0 => match self.state {
+                State::Idle => 0.0,
+                State::Armed => 1.0,
+                State::Rec {
+                    stop_bar: Some(_), ..
+                } if self.bars == 0 => 3.0,
+                State::Rec { .. } => 2.0,
+            },
+            1 => match self.state {
+                State::Rec { done, .. } => done as f32 / self.sr,
+                _ => 0.0,
+            },
+            2 => self.peak[0],
+            3 => self.peak[1],
+            4 => self.takes as f32,
+            5 => self.take_no as f32,
+            6 => self.frames as f32,
+            _ => f32::NAN,
+        }
+    }
+
+    fn sample(&self, k: usize) -> Option<([&[f32]; 2], f32)> {
+        (k == 0 && self.take_no > 0).then(|| ([&self.ring[0][..], &self.ring[1][..]], self.sr))
+    }
+
+    fn process(&mut self, input: [&[f32]; 2], out: [&mut [f32]; 2]) {
+        let n = input[0].len();
+        let (tick0, tpf) = (self.tick0, self.ticks_per_frame);
+        let cap = self.ring[0].len() as u64;
+        let [o0, o1] = out;
+        let fall = libm::expf(-(n as f32) / (0.3 * self.sr));
+        let mut pk = [self.peak[0] * fall, self.peak[1] * fall];
+        for i in 0..n {
+            let (l, r) = (input[0][i], input[1][i]);
+            o0[i] = l;
+            o1[i] = r;
+            let bar = if tpf > 0.0 {
+                libm::floor((tick0 + i as f64 * tpf) / TICKS_PER_BAR) as i64
+            } else {
+                self.last_bar
+            };
+            let new_bar = bar != self.last_bar;
+            self.last_bar = bar;
+            match self.state {
+                State::Armed if new_bar => self.start(bar),
+                State::Rec {
+                    stop_bar: Some(b), ..
+                } if new_bar && bar >= b => self.stop(),
+                State::Rec {
+                    stop_at: Some(m),
+                    done,
+                    ..
+                } if done >= m => self.stop(),
+                State::Rec { done, .. } if done >= MAX_TAKE_FRAMES => self.stop(),
+                _ => {}
+            }
+            if let State::Rec { done, .. } = &mut self.state {
+                let w = (*done % cap) as usize;
+                self.ring[0][w] = l;
+                self.ring[1][w] = r;
+                *done += 1;
+                self.frames = *done;
+                pk[0] = pk[0].max(l.abs());
+                pk[1] = pk[1].max(r.abs());
+            }
+        }
+        self.peak = pk;
+        // The ticks of the next block, should the transport not say.
+        self.tick0 += n as f64 * tpf;
+    }
+}
+
+/// TAPE as a kit instrument.
+pub type Tape = Engine<Effect>;

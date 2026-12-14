@@ -16,6 +16,7 @@ import type { ControlDef, SectionDef } from "../kit/instrument";
 import { Panel } from "../kit/ui/panel";
 import type { SlotModule } from "../rack/slot";
 import type { Face, PedalInfo } from "../pedals";
+import type { SampleLibrary } from "../kit/samples/library";
 
 const OUTPUT_SECTIONS: readonly SectionDef[] = [{ id: "out", label: "Output" }];
 const OUTPUT_CONTROLS: readonly ControlDef[] = [
@@ -419,6 +420,8 @@ export class PedalModule implements SlotModule {
   constructor(
     readonly info: PedalInfo,
     readonly slot: number,
+    /** What a pedal's own face may use of the desk (DK4.3). */
+    env: { library?: () => SampleLibrary; name?: () => string } = {},
   ) {
     this.panel = new Panel({
       def: info.def,
@@ -428,7 +431,14 @@ export class PedalModule implements SlotModule {
         this.face?.changed(id);
       },
     });
-    this.face = info.face?.({ panel: this.panel, set: (id, v) => this.panel.set(id, v, true) });
+    this.face = info.face?.({
+      panel: this.panel,
+      set: (id, v) => this.panel.set(id, v, true),
+      action: (id) => this.synth?.action(id),
+      synth: () => this.synth,
+      library: () => env.library?.(),
+      name: () => env.name?.() ?? info.name,
+    });
   }
 
   get id(): string {

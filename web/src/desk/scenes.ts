@@ -6,6 +6,7 @@
 // (items, cable ends, each patch and control) before anything changes, and refuses a bad
 // file; a scene is stored only once it is on the desk.
 
+import { tempoProblem, type Tempo } from "./tempo";
 import type { AudioCable } from "../kit/audio/graph";
 import type { RackCable } from "../rack/cables";
 
@@ -38,6 +39,8 @@ export interface Scene {
   audio: AudioCable[];
   output: { level: number };
   states: Record<string, ItemSound>;
+  /** The transport's tempo and source (DK4.3a); absent in older scenes. */
+  transport?: Tempo;
 }
 
 /** What the desk checks in a scene: the parts only the page knows. Each returns why a
@@ -116,7 +119,14 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
     if (why) no(`the sound for slot ${key} (${kind}): ${why}`);
     states[key] = s;
   }
-  return { format: FORMAT, version: VERSION, name, desk: { items, theme }, cables: desks, audio, output: { level }, states };
+  let transport: Tempo | undefined;
+  if (r.transport !== undefined) {
+    const why = tempoProblem(r.transport);
+    if (why) no(`its transport: ${why}`);
+    const t = r.transport as Tempo;
+    transport = { bpm: t.bpm, source: t.source };
+  }
+  return { format: FORMAT, version: VERSION, name, desk: { items, theme }, cables: desks, audio, output: { level }, states, ...(transport ? { transport } : {}) };
 }
 
 /** A new scene object (the desk fills it in). */

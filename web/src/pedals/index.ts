@@ -5,6 +5,10 @@
 
 import type { EngineSettings, InstrumentDef } from "../kit/instrument";
 import type { Panel } from "../kit/ui/panel";
+import type { Synth } from "../kit/audio/synth";
+import type { SampleLibrary } from "../kit/samples/library";
+import * as tape from "./tape/controls.generated";
+import { tapeFace } from "./tape-face";
 import * as bitcrush from "./bitcrush/controls.generated";
 import * as chorus from "./chorus/controls.generated";
 import * as delay from "./delay/controls.generated";
@@ -26,6 +30,13 @@ const NO_SETTINGS: EngineSettings<Record<string, never>> = {
 export interface FaceHost {
   panel: Panel;
   set(id: string, v: number | boolean): void;
+  /** Run an action (a button such as TAPE's REC, DK4.3). */
+  action(id: string): void;
+  /** The pedal's engine while audio runs. */
+  synth(): Synth | undefined;
+  /** The desk's sample library (DK4.2), and the item's name on the desk ("Tape 1"). */
+  library(): SampleLibrary | undefined;
+  name(): string;
 }
 /** A pedal's own face: drawn into its panel; told of control changes and the engine's
  * indicators (kit::Instrument::INDICATORS order). */
@@ -81,6 +92,8 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("delay", "Delay", delay),
   // DK4.1, from FXboard: its own face (lamps, a display, DICE and UNDO).
   pedal("fray", "Fray", fray, false, frayFace),
+  // DK4.3: a recorder into the sample library; its face has REC and the takes.
+  pedal("tape", "Tape", tape, false, tapeFace),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

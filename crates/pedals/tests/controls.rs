@@ -1,5 +1,6 @@
 //! Each pedal's control table matches its spec/pedals/<id>/controls.json (the single
-//! source of truth): ids in order, and exactly one footswitch, `bypass`.
+//! source of truth): ids in order, and at most one footswitch, `bypass` (TAPE has none:
+//! it is always in, its footswitch is REC on its own face).
 
 use kit::Instrument;
 
@@ -27,7 +28,8 @@ fn check<I: Instrument>(id: &str) {
         .filter(|c| c.get("footswitch").is_some())
         .map(|c| c["id"].as_str().unwrap())
         .collect();
-    assert_eq!(feet, ["bypass"], "{id}");
+    let want: &[&str] = if id == "tape" { &[] } else { &["bypass"] };
+    assert_eq!(feet, want, "{id}");
     assert_eq!(I::ID, id);
 }
 
@@ -40,4 +42,5 @@ fn tables_match_controls_json() {
     check::<pedals::reverb::Reverb>("reverb");
     check::<pedals::delay::Delay>("delay");
     check::<pedals::fray::Fray>("fray");
+    check::<pedals::tape::Tape>("tape");
 }

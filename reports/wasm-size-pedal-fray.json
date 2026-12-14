@@ -1,5 +1,5 @@
 {
-  "bytes": 83873,
+  "bytes": 83939,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,8 +52,8 @@
   "module": "pedal-fray.wasm",
   "sections": {
     "1": 221,
-    "10": 63897,
-    "11": 10442,
+    "10": 63955,
+    "11": 10450,
     "3": 136,
     "4": 5,
     "5": 3,

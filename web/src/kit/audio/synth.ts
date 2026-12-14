@@ -302,14 +302,16 @@ export class Synth<S = unknown> {
     return this.command({ type: "set-sample", k, l: s.l, r: s.r, rate: s.rate });
   }
 
-  /** Sample slot `k` as the engine holds it now (empty: no frames, rate 0). */
-  getSample(k: number): Promise<{ l: Float32Array; r: Float32Array; rate: number }> {
+  /** Sample slot `k` as the engine holds it now (empty: no frames, rate 0), or `count`
+   * frames of it from frame `from` (a recorder's new frames, DK4.3); `frames` is the
+   * slot's whole length. */
+  getSample(k: number, from?: number, count?: number): Promise<{ l: Float32Array; r: Float32Array; rate: number; frames: number }> {
     return new Promise((resolve, reject) => {
       this.pendingAcks.push((r) => {
         if (r.type !== "sample") return reject(new Error(r.type === "error" ? r.message : `unexpected ${r.type}`));
-        resolve({ l: r.l, r: r.r, rate: r.rate });
+        resolve({ l: r.l, r: r.r, rate: r.rate, frames: r.frames });
       });
-      this.port.postMessage({ type: "get-sample", k } satisfies PortCommand);
+      this.port.postMessage({ type: "get-sample", k, from, count } satisfies PortCommand);
     });
   }
 

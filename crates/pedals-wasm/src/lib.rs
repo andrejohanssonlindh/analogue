@@ -18,6 +18,8 @@ kit::export_wasm!(pedals::reverb::Reverb);
 kit::export_wasm!(pedals::delay::Delay);
 #[cfg(feature = "fray")]
 kit::export_wasm!(pedals::fray::Fray);
+#[cfg(feature = "tape")]
+kit::export_wasm!(pedals::tape::Tape);
 
 #[cfg(all(test, feature = "thru"))]
 mod tests {

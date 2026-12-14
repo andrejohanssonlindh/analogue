@@ -1,0 +1,87 @@
+/* TAPE's face (DK4.3): a display over the controls, the REC footswitch with what it will
+   do under its label, and two meters beside it. Our own styling. */
+.tape-screen {
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: #121a12;
+  border: 2px solid rgb(0 0 0 / 0.5);
+  color: #c4f0b6;
+  font: 11px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tape-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tape-btn {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgb(0 0 0 / 0.55);
+  border-radius: 5px;
+  background: #24201c;
+  color: #f2f0ea;
+  font: 600 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.tape-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tape-btn:focus-visible {
+  outline: 3px solid #f3ead6;
+  outline-offset: 2px;
+}
+.pedal-face-tape .pedal-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+.tape-meters {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+}
+.tape-meter {
+  position: relative;
+  width: 8px;
+  height: 100%;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+.tape-meter > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: linear-gradient(0deg, #4fbf4a, #d8c040 75%, #e0502c);
+}
+.tape-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.85;
+}
+.tape-lamp.blink[data-lit="false"] {
+  animation: tape-blink 0.8s steps(1) infinite;
+}
+@keyframes tape-blink {
+  50% {
+    background: #ff3b2f;
+    box-shadow: 0 0 8px 2px rgb(255 59 47 / 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-lamp.blink[data-lit="false"] {
+    animation: none;
+    background: #a8362c;
+  }
+}
