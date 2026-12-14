@@ -20,6 +20,8 @@ kit::export_wasm!(pedals::delay::Delay);
 kit::export_wasm!(pedals::fray::Fray);
 #[cfg(feature = "tangle")]
 kit::export_wasm!(pedals::tangle::Tangle);
+#[cfg(feature = "spool")]
+kit::export_wasm!(pedals::spool::Spool);
 #[cfg(feature = "tape")]
 kit::export_wasm!(pedals::tape::Tape);
 

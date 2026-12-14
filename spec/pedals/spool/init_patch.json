@@ -1,0 +1,18 @@
+{
+  "format": "spool-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "speed": 1.0,
+    "source": false,
+    "root": 36.0,
+    "grain": 0.5119,
+    "attack": 0.2117,
+    "release": 0.5936,
+    "length": 0.5372,
+    "start": 0.0,
+    "mix": 1.0,
+    "level": 0.8,
+    "bypass": false
+  }
+}

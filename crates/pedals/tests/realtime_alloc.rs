@@ -29,6 +29,15 @@ fn exercise<I: Instrument>(name: &str) {
             for _ in 0..100 {
                 e.process_audio([&inp, &inp], [&mut l, &mut r]);
             }
+            // Notes (DK5.2: SPOOL plays them), all its voices and a steal.
+            for n in 0..10 {
+                e.note_on(48 + n, 100);
+                e.process_audio([&inp, &inp], [&mut l, &mut r]);
+            }
+            for n in 0..10 {
+                e.note_off(48 + n);
+                e.process_audio([&inp, &inp], [&mut l, &mut r]);
+            }
             let mut m = [0.0f32; 300];
             e.process(&mut m);
         });
@@ -50,5 +59,6 @@ fn realtime_paths_do_not_allocate() {
     exercise::<pedals::delay::Delay>("delay");
     exercise::<pedals::fray::Fray>("fray");
     exercise::<pedals::tangle::Tangle>("tangle");
+    exercise::<pedals::spool::Spool>("spool");
     exercise::<pedals::tape::Tape>("tape");
 }

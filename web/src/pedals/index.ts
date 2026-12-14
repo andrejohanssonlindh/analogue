@@ -16,6 +16,8 @@ import * as fray from "./fray/controls.generated";
 import { frayFace } from "./fray-face";
 import * as tangle from "./tangle/controls.generated";
 import { tangleFace, tangleStateProblem } from "./tangle-face";
+import * as spool from "./spool/controls.generated";
+import { spoolFace, spoolStateProblem } from "./spool-face";
 import * as reverb from "./reverb/controls.generated";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
@@ -39,6 +41,9 @@ export interface FaceHost {
   /** The desk's sample library (DK4.2), and the item's name on the desk ("Tape 1"). */
   library(): SampleLibrary | undefined;
   name(): string;
+  /** Play a note from the face (SPOOL's strip, DK5.2), through the item's note router
+   * like its MIDI and the computer keys; a pedal without notes ignores it. */
+  play(note: number, on: boolean): void;
 }
 /** A pedal's own face: drawn into its panel; told of control changes and the engine's
  * indicators (kit::Instrument::INDICATORS order). */
@@ -64,22 +69,24 @@ export interface PedalInfo {
   /** Why a saved face state (Face.state) is broken, or null; a pedal whose face keeps
    * state has one. */
   faceState?: (s: unknown) => string | null;
+  /** It plays notes (SPOOL, DK5.2): the desk gives it a MIDI channel and the computer
+   * keys, as an instrument. */
+  notes?: boolean;
 }
 
 function pedal(
   id: string,
   name: string,
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
-  hidden = false,
-  face?: PedalInfo["face"],
-  faceState?: PedalInfo["faceState"],
+  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes"> = {},
 ): PedalInfo {
   return {
     id,
     name,
-    hidden,
-    face,
-    faceState,
+    hidden: opts.hidden ?? false,
+    face: opts.face,
+    faceState: opts.faceState,
+    notes: opts.notes ?? false,
     def: {
       id,
       name,
@@ -93,7 +100,7 @@ function pedal(
 }
 
 export const PEDALS: readonly PedalInfo[] = [
-  pedal("thru", "Thru", thru, true),
+  pedal("thru", "Thru", thru, { hidden: true }),
   // DK3.2, from FXboard.
   pedal("sieve", "Sieve", sieve),
   pedal("bitcrush", "Bitcrush", bitcrush),
@@ -103,11 +110,13 @@ export const PEDALS: readonly PedalInfo[] = [
   // DK3.4, from FXboard; its CLOCK follows the desk transport.
   pedal("delay", "Delay", delay),
   // DK4.1, from FXboard: its own face (lamps, a display, DICE and UNDO).
-  pedal("fray", "Fray", fray, false, frayFace),
+  pedal("fray", "Fray", fray, { face: frayFace }),
   // DK4.3: a recorder into the sample library; its face has REC and the takes.
-  pedal("tape", "Tape", tape, false, tapeFace),
+  pedal("tape", "Tape", tape, { face: tapeFace }),
   // DK5.1: a capture looper; its face keeps the pattern history (D-168).
-  pedal("tangle", "Tangle", tangle, false, tangleFace, tangleStateProblem),
+  pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem }),
+  // DK5.2: a MIDI stretch sampler; it takes notes like an instrument.
+  pedal("spool", "Spool", spool, { face: spoolFace, faceState: spoolStateProblem, notes: true }),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

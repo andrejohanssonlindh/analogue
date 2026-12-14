@@ -43,5 +43,6 @@ fn tables_match_controls_json() {
     check::<pedals::delay::Delay>("delay");
     check::<pedals::fray::Fray>("fray");
     check::<pedals::tangle::Tangle>("tangle");
+    check::<pedals::spool::Spool>("spool");
     check::<pedals::tape::Tape>("tape");
 }

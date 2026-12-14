@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "notes": "SPOOL: a MIDI stretch sampler. Notes from the desk's MIDI (the item's MIDI channel) or the computer keys play a sound pitched without speeding it up: each note runs a playhead through the sound at SPEED and reads it with two overlapping grains at the note's pitch, so a low note is not slower and a high one not shorter. The sound is HELD (the last LENGTH grabbed by CAPTURE, or a sample from the desk's library) or LIVE (the input now: notes harmonise it). 8 voices; a one-octave strip from ROOT on its face. FXboard's spool node (engine/src/nodes/spool.rs, ui/src/faces/spool.ts, kinds.rs `spool`) ported to the desk (DK5.2); FXboard's MIDI CH is the desk item's MIDI channel.",
+  "pedal": {
+    "tagline": "midi stretch sampler",
+    "color": "#2f4b5c"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Spool"
+    },
+    {
+      "id": "notes",
+      "label": "Notes"
+    },
+    {
+      "id": "sound",
+      "label": "Sound"
+    },
+    {
+      "id": "levels",
+      "label": "Levels"
+    }
+  ],
+  "controls": [
+    {
+      "id": "speed",
+      "label": "Speed",
+      "label_hw": "SPEED",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "size": "big",
+      "panel": {
+        "min": -2,
+        "max": 2,
+        "default": 1
+      },
+      "value": {
+        "unit": "x",
+        "curve": "linear",
+        "at_min": -2,
+        "at_max": 2,
+        "note": "how fast the playhead moves through the held sound under the notes: 1 real time, 0.5 twice as long, 0 frozen, negative backwards; the notes' pitch does not change it"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "source",
+      "label": "Live",
+      "label_hw": "SOURCE",
+      "section": "main",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "off: notes play the held sound (HELD: a capture or a library sample); on: notes pitch whatever comes in now (LIVE, a harmoniser)"
+    },
+    {
+      "id": "root",
+      "label": "Root",
+      "label_hw": "ROOT",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 72,
+        "default": 36
+      },
+      "value": {
+        "unit": "note",
+        "choices": [
+          "C1",
+          "C#1",
+          "D1",
+          "D#1",
+          "E1",
+          "F1",
+          "F#1",
+          "G1",
+          "G#1",
+          "A1",
+          "A#1",
+          "B1",
+          "C2",
+          "C#2",
+          "D2",
+          "D#2",
+          "E2",
+          "F2",
+          "F#2",
+          "G2",
+          "G#2",
+          "A2",
+          "A#2",
+          "B2",
+          "C3",
+          "C#3",
+          "D3",
+          "D#3",
+          "E3",
+          "F3",
+          "F#3",
+          "G3",
+          "G#3",
+          "A3",
+          "A#3",
+          "B3",
+          "C4",
+          "C#4",
+          "D4",
+          "D#4",
+          "E4",
+          "F4",
+          "F#4",
+          "G4",
+          "G#4",
+          "A4",
+          "A#4",
+          "B4",
+          "C5",
+          "C#5",
+          "D5",
+          "D#5",
+          "E5",
+          "F5",
+          "F#5",
+          "G5",
+          "G#5",
+          "A5",
+          "A#5",
+          "B5",
+          "C6",
+          "C#6",
+          "D6",
+          "D#6",
+          "E6",
+          "F6",
+          "F#6",
+          "G6",
+          "G#6",
+          "A6",
+          "A#6",
+          "B6",
+          "C7"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 72,
+        "note": "the note that plays the sound at its own pitch; the strip on the face starts here"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 73,
+        "note": "73-position selector"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "grain",
+      "label": "Grain",
+      "label_hw": "GRAIN",
+      "section": "notes",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5119
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.02,
+        "at_max": 0.3,
+        "note": "the length of the two overlapping grains each note reads with"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "attack",
+      "label": "Attack",
+      "label_hw": "ATTACK",
+      "section": "notes",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.2117
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.001,
+        "at_max": 2.0,
+        "note": "a note's rise"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "label_hw": "RELEASE",
+      "section": "notes",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5936
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.01,
+        "at_max": 5.0,
+        "note": "a note's fall after its key is let go (60 dB over this time)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "length",
+      "label": "Length",
+      "label_hw": "LENGTH",
+      "section": "sound",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5372
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.25,
+        "at_max": 12.0,
+        "note": "how much CAPTURE takes: the last LENGTH of the input (12 s at most)"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "start",
+      "label": "Start",
+      "label_hw": "START",
+      "section": "sound",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "of the sound",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "where in the held sound a note starts"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "wet",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "the input against the notes: 0 the input only, 1 the notes only"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "label_hw": "LEVEL",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1.5,
+        "default": 0.8
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1.5,
+        "note": "the notes' level"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact) and notes are silent; the red lamp is lit while the pedal is engaged"
+    },
+    {
+      "id": "capture",
+      "label": "Capture",
+      "label_hw": "CAPTURE",
+      "section": "main",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true,
+      "notes": "holds the last LENGTH of the input as the sound the notes play; it also goes into the sample library (drawn on SPOOL's own face: the CAPTURE footswitch)"
+    },
+    {
+      "id": "clear",
+      "label": "Clear",
+      "label_hw": "CLEAR",
+      "section": "main",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true,
+      "notes": "empties the held sound and silences the notes (drawn on SPOOL's own face)"
+    }
+  ]
+}

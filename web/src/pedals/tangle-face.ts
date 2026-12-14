@@ -17,6 +17,7 @@
 import "./tangle-face.css";
 import type { Face, FaceHost } from "./index";
 import { nextSeed } from "./fray-face";
+import { hms, resample } from "./face-samples";
 import { describe, type SampleMeta } from "../kit/samples/library";
 
 export const SLOTS = 3;
@@ -69,27 +70,7 @@ export function tangleStateProblem(s: unknown): string | null {
   return null;
 }
 
-const two = (n: number) => String(n).padStart(2, "0");
-const hms = (t: number) => {
-  const d = new Date(t);
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-};
 const detent = (w: number) => Math.min(DETENTS - 1, Math.floor(w * DETENTS));
-
-/** Linear resampling to the engine's rate (samples come from anywhere). */
-function resample(x: Float32Array, from: number, to: number, max: number): Float32Array {
-  if (from === to) return x.slice(0, Math.min(x.length, max));
-  const n = Math.min(max, Math.floor((x.length * to) / from));
-  const y = new Float32Array(n);
-  const k = from / to;
-  for (let i = 0; i < n; i++) {
-    const p = i * k;
-    const j = Math.floor(p);
-    const t = p - j;
-    y[i] = (x[j] ?? 0) * (1 - t) + (x[Math.min(j + 1, x.length - 1)] ?? 0) * t;
-  }
-  return y;
-}
 
 export function tangleFace(host: FaceHost): Face {
   const { panel } = host;

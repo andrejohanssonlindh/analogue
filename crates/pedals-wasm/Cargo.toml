@@ -20,6 +20,7 @@ reverb = []
 delay = []
 fray = []
 tangle = []
+spool = []
 tape = []
 
 [dependencies]

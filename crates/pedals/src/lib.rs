@@ -21,6 +21,7 @@ pub mod delay;
 pub mod fray;
 pub mod reverb;
 pub mod sieve;
+pub mod spool;
 pub mod tangle;
 pub mod tape;
 pub mod thru;
@@ -58,6 +59,10 @@ pub trait Pedal: Sized {
     /// bypass.
     fn set(&mut self, i: usize, v: f32);
     fn action(&mut self, _k: usize) {}
+    /// Notes (DK5.2): from the desk's MIDI routing, on the item's channel, and the
+    /// computer keys. Default: ignored.
+    fn note_on(&mut self, _note: u8, _velocity: u8) {}
+    fn note_off(&mut self, _note: u8) {}
     fn transport(&mut self, _t: &Transport) {}
     fn indicator(&self, _k: usize) -> f32 {
         f32::NAN
@@ -175,8 +180,12 @@ impl<P: Pedal> Instrument for Engine<P> {
             self.apply(i, v);
         }
     }
-    fn note_on(&mut self, _note: u8, _velocity: u8) {}
-    fn note_off(&mut self, _note: u8) {}
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        self.pedal.note_on(note, velocity);
+    }
+    fn note_off(&mut self, note: u8) {
+        self.pedal.note_off(note);
+    }
     fn transport(&mut self, t: &Transport) {
         self.pedal.transport(t);
     }
@@ -276,6 +285,7 @@ mod tests {
         check::<super::delay::Effect>();
         check::<super::fray::Effect>();
         check::<super::tangle::Effect>();
+        check::<super::spool::Effect>();
         check::<super::tape::Effect>();
     }
 

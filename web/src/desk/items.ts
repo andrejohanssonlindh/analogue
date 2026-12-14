@@ -17,6 +17,7 @@ import { Panel } from "../kit/ui/panel";
 import type { SlotModule } from "../rack/slot";
 import type { Face, PedalInfo } from "../pedals";
 import type { SampleLibrary } from "../kit/samples/library";
+import { NoteRouter } from "../kit/input/notes";
 
 const OUTPUT_SECTIONS: readonly SectionDef[] = [{ id: "out", label: "Output" }];
 const OUTPUT_CONTROLS: readonly ControlDef[] = [
@@ -416,6 +417,9 @@ export class PedalModule implements SlotModule {
   private host?: EngineHost;
   /** The pedal's own face, if it has one (DK4.1). */
   private readonly face?: Face;
+  /** Its notes (a pedal that plays them, DK5.2): its own router, as an instrument's, so
+   * its MIDI channel, the computer keys and its face's strip reach it. */
+  readonly router?: NoteRouter;
 
   constructor(
     readonly info: PedalInfo,
@@ -431,6 +435,7 @@ export class PedalModule implements SlotModule {
         this.face?.changed(id);
       },
     });
+    if (info.notes) this.router = new NoteRouter();
     this.face = info.face?.({
       panel: this.panel,
       set: (id, v) => this.panel.set(id, v, true),
@@ -438,6 +443,7 @@ export class PedalModule implements SlotModule {
       synth: () => this.synth,
       library: () => env.library?.(),
       name: () => env.name?.() ?? info.name,
+      play: (note, on) => (on ? this.router?.on(note, 100, "screen") : this.router?.off(note, "screen")),
     });
   }
 
@@ -452,6 +458,7 @@ export class PedalModule implements SlotModule {
     for (const [id, v] of this.panel.values()) s.set(id, v);
     if (this.face) s.onIndicators = (v) => this.face?.indicators(v);
     this.synth = s;
+    this.router?.attach(s);
   }
 
   /** The face's own state (DK5.1), if it keeps one. */
@@ -465,6 +472,8 @@ export class PedalModule implements SlotModule {
   }
 
   dispose(): void {
+    this.router?.allOff();
+    this.router?.attach(undefined);
     if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;
     this.face?.dispose();
