@@ -80,10 +80,10 @@ tests and goldens pin its behaviour.
 
 Every kit module reads the page's instrument from `kit/instrument.ts`. The entry module
 registers it first with `useInstrument(def)`.
-A page that hosts several kinds (the rack) passes each component its definition instead:
+A page that hosts several kinds (the desk) passes each component its definition instead:
 `Panel({ def })`, `new ProgramStore(localStorage, def)`, `new MemoryStore(def)`, the
-`def` argument of the patch functions and `host.engine(slot, { wasmUrl: def.wasmUrl() })`
-(S5.1a, D-121).
+`def` argument of the patch functions and `host.engine(slot, { def })`, which also maps the
+engine's cables and settings by that instrument's tables (S5.1a, D-121, DK1.4).
 
 | Module | What it does | Needs from the instrument |
 |---|---|---|

@@ -49,7 +49,7 @@ export class EngineHost {
   }
 
   /** Start an engine in `slot` (replacing any there); see Synth.createIn. */
-  engine<S = unknown>(slot: number, opts: SynthOptions = {}): Promise<Synth<S>> {
+  engine<S = unknown>(slot: number, opts: SynthOptions<S> = {}): Promise<Synth<S>> {
     return Synth.createIn<S>(this, slot, opts);
   }
 

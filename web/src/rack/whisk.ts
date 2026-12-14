@@ -96,7 +96,7 @@ export class WhiskModule implements SlotModule {
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
-    const s = await host.engine(this.slot, { wasmUrl: WHISK.wasmUrl() });
+    const s = await host.engine(this.slot, { def: WHISK });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     s.onIndicators = (v) => {

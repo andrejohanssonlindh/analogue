@@ -45,3 +45,28 @@ test("the engine host gets the cables as jack indices once audio runs", async ({
     expect(c.inp).toBeGreaterThanOrEqual(0);
   }
 });
+
+test("each engine maps its own bay's cables by its own jack table, beside other instruments", async ({ page }) => {
+  // Kettle and Skillet side by side: the page has several instruments, so an engine must
+  // not take the cable order (or settings) of whichever instrument the page loaded last.
+  await start(page, ["kettle", "skillet", "whisk", null]);
+  for (const [i, out, inp] of [
+    [0, "out_vco1", "in_trigger"],
+    [1, "out_vca", "in_vca_cv"],
+  ] as const) {
+    await slot(page, i).locator(`[data-jack="${out}"]`).click();
+    await slot(page, i).locator(`[data-jack="${inp}"]`).click();
+  }
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  type S = { synth?: { debug(): Promise<{ cables: Record<string, string> }> }; bay: { get(): Record<string, string> } };
+  for (const i of [0, 1, 2]) {
+    await expect.poll(() => page.evaluate((i) => !!(window.desk.slots[i] as unknown as S).synth, i), { timeout: 10_000 }).toBe(true);
+    const [engine, bay] = await page.evaluate(async (i) => {
+      const s = window.desk.slots[i] as unknown as S;
+      return [(await s.synth!.debug()).cables, s.bay.get()];
+    }, i);
+    expect(engine, `item ${i + 1}`).toEqual(bay);
+  }
+  expect(await page.evaluate(() => (window.desk.slots[0] as unknown as S).bay.get())).toHaveProperty("in_trigger", "out_vco1");
+});

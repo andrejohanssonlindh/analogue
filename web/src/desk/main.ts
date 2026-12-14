@@ -14,6 +14,7 @@ import { loadKeyMap } from "../kit/input/keymap";
 import { handleMidi, MidiInput } from "../kit/input/midi";
 import { NoteRouter } from "../kit/input/notes";
 import { RackCables, type RackCable } from "../rack/cables";
+import { FivefoldModule } from "../rack/fivefold";
 import { KettleModule } from "../rack/kettle";
 import { SkilletModule } from "../rack/skillet";
 import { ColanderModule } from "../rack/colander";
@@ -48,9 +49,9 @@ interface Saved {
 }
 
 /** A module with an engine: its own note router (MIDI and computer keys reach it). */
-type Playable = KettleModule | SkilletModule | ColanderModule | WhiskModule;
+type Playable = FivefoldModule | KettleModule | SkilletModule | ColanderModule | WhiskModule;
 const playable = (m: SlotModule | undefined): m is Playable =>
-  m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
+  m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
 const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all" || v === "off" || /^(1[0-6]|[1-9])$/.test(v));
 const themeOk = (v: unknown, extra?: string): v is string => typeof v === "string" && (v === extra || !!themeById(v));
 
@@ -239,7 +240,7 @@ function paint(slot: number): void {
   const it = items.get(slot);
   if (!m || !it) return;
   const id = it.theme === "desk" ? desk.theme : it.theme;
-  applyTheme(themeById(id) ?? THEMES[0], m.panel.root, m.bay.root);
+  applyTheme(themeById(id) ?? THEMES[0], m.panel.root, m.bay?.root);
 }
 
 // MIDI in per item (R3): "off", "all" or a channel "1".."16".
@@ -322,7 +323,7 @@ const cables = new RackCables(
         }
       }
       void host?.setCables(cables.forHost(sounding));
-      for (const m of filled) m?.bay.externalChanged();
+      for (const m of filled) m?.bay?.externalChanged();
     },
   },
   {
@@ -353,6 +354,7 @@ function hooks(slot: number) {
 
 function make(id: string, slot: number): SlotModule {
   const info = byId(id)!;
+  if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
   if (id === "colander") return new ColanderModule(slot, hooks(slot));
@@ -558,7 +560,8 @@ function build(slot: number): void {
   head.append(...m.header, removeButton(slot));
   const body = document.createElement("div");
   body.className = "slot-body bay-right";
-  body.append(m.panel.root, m.bay.root);
+  body.append(m.panel.root);
+  if (m.bay) body.append(m.bay.root);
   cell.append(head, body);
   surface.append(cell);
   // A placed panel is as wide as its face (a size container, invisible to max-content).
@@ -567,7 +570,7 @@ function build(slot: number): void {
   place(slot);
   paint(slot);
   requestAnimationFrame(() => {
-    m.bay.draw();
+    m.bay?.draw();
     cables.draw();
   });
 }

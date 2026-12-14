@@ -35,6 +35,7 @@ const table = (t: {
 });
 
 export const MODULES: readonly ModuleInfo[] = [
+  { id: "fivefold", name: "Fivefold", kind: "5-voice polysynth", playable: true },
   { id: "kettle", name: "Kettle", kind: "percussion synth, 8-step sequencer", playable: true },
   { id: "skillet", name: "Skillet", kind: "mono synth, 32-step sequencer", playable: true, def: table(skillet) },
   { id: "colander", name: "Colander", kind: "subharmonic polyrhythm synth", playable: true, def: table(colander) },

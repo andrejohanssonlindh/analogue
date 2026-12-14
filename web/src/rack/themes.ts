@@ -124,8 +124,8 @@ const ALL_VARS = [...new Set(THEMES.flatMap((t) => [...Object.keys(t.panel), ...
 export const themeById = (id: string): Theme | undefined => THEMES.find((t) => t.id === id);
 
 /** Put `theme` on a slot's panel and bay elements (clearing any earlier theme). */
-export function applyTheme(theme: Theme, panel: HTMLElement, bay: HTMLElement): void {
-  for (const el of [panel, bay]) for (const v of ALL_VARS) el.style.removeProperty(v);
+export function applyTheme(theme: Theme, panel: HTMLElement, bay?: HTMLElement): void {
+  for (const el of [panel, bay]) for (const v of ALL_VARS) el?.style.removeProperty(v);
   for (const [k, v] of Object.entries(theme.panel)) panel.style.setProperty(k, v);
-  for (const [k, v] of Object.entries(theme.bay)) bay.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(theme.bay)) bay?.style.setProperty(k, v);
 }

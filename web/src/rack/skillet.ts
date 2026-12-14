@@ -88,7 +88,7 @@ export class SkilletModule implements SlotModule {
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
-    const s = await host.engine(this.slot, { wasmUrl: SKILLET.wasmUrl() });
+    const s = await host.engine(this.slot, { def: SKILLET });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     const kept = this.memory.load();

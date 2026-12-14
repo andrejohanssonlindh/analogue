@@ -156,6 +156,7 @@ and golden-file regenerations need an entry here first.
 - D-148 The desk host: one worklet, one stereo mix, engines in audio-cable order; hosted engines have no output of their own (DK0.2)
 - D-149 Desk transport: one clock in the host, the same rules in Rust and TypeScript; MIDI clock at block resolution (DK0.3)
 - D-150 The desk's surface: one CSS-transformed layer of DOM items, scroll folded into pan, cables between item and drag layers (DK1.1–DK1.3)
+- D-151 Fivefold on the desk: panel and programs, engine defaults, no settings sheet; every engine maps cables by its own instrument (DK1.4)
 
 ---
 
@@ -2679,3 +2680,8 @@ Follow-up (DK0.5, verifier): a source change clears the pending downbeat, so swi
 Options considered: draw the desk on a canvas; scale each item on its own; one DOM layer under a CSS `translate() scale()` that holds the items and the cable layer.
 Evidence: web/tests/desk.spec.ts (the wheel keeps the point under the pointer within 1 px; Fit frames every item; a two-finger pinch from 100 to 200 px doubles the zoom about its middle) and desk-cables.spec.ts (cable ends stay on their jacks within 1 px after an item moves and the view zooms), Chromium and WebKit.
 Choice and reason: one transformed layer. The kit's knobs, bays and menus keep working unchanged, and one transform keeps items and cables together. Cables are measured on screen and divided by the zoom. The browser's own scroll of the viewport (focus, scrollIntoView) is folded into the pan, so the transform stays the only offset. Items stack at z 1..16 under the cable layer (20); the item a jack drag starts from rises above it (21). A placed panel is as wide as its face; a panel of wrapping sections takes 1360 px, its width in a wide rack slot.
+
+## D-151 Fivefold on the desk (DK1.4, 2026-12-14)
+Options considered: bring Fivefold's settings sheet (voices, quality, key map, extended panes) onto its desk item; or only its panel and programs, the engine at its default settings, the extended panes hidden as on its page by default.
+Evidence: web/tests/desk-audio.spec.ts (MIDI on its channel and the on-screen keyboard sound it); desk-theme and desk axe runs clean with it; desk-cables-audio.spec.ts: with Kettle, Skillet and Whisk on one page the engines held no own cable before the fix (Kettle `{}` against `{in_trigger: out_vco1}`), all three match their bays after it.
+Choice and reason: panel and programs only; its page keeps the full set. The settings sheet reads the page's one registered instrument, so on a desk of several it needs its own design (a per-item settings menu, later). Found on the way: `Synth.setCables`, `setSettings` and `debug` used the page's registered instrument (the last imported, Whisk), so the rack and desk sent wrong cable indices to the other engines; `SynthOptions.def` now gives each engine its own.

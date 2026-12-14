@@ -6,16 +6,19 @@
 
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { SEED_DEFAULT } from "../ui/seed";
-import { instrument } from "../instrument";
+import { instrument, type InstrumentDef } from "../instrument";
 import { EventKind, EventRing, ringBytes } from "./ring";
 import { DUMMY_PLUG } from "../programs/patch";
 import type { IndicatorReport, MeterReport, PortCommand, PortReply, ProcessorOptions } from "../worklet/processor";
 
 export type Mode = "sab" | "message";
 
-export interface SynthOptions {
+export interface SynthOptions<S = unknown> {
   mode?: Mode | "auto";
-  /** URL of the engine module (default: the registered instrument's wasmUrl()). */
+  /** The engine's instrument: its jack order, settings and module URL. Default: the page's
+   * registered instrument. A page with several instruments (the desk) gives each its own. */
+  def?: InstrumentDef<S>;
+  /** URL of the engine module (default: the instrument's wasmUrl()). */
   wasmUrl?: string;
   /** Module bytes, if already fetched (skips the fetch). */
   wasmBytes?: ArrayBuffer;
@@ -89,7 +92,7 @@ export class Synth<S = unknown> {
     };
   }
 
-  static async create<S = unknown>(ctx: BaseAudioContext, opts: SynthOptions = {}): Promise<Synth<S>> {
+  static async create<S = unknown>(ctx: BaseAudioContext, opts: SynthOptions<S> = {}): Promise<Synth<S>> {
     const { ring, processorOptions } = await Synth.prepare(ctx, opts);
     // One input: an engine with audio in (a pedal) takes it; others ignore it (DK0.5).
     const node = new AudioWorkletNode(ctx, "kit-instrument", {
@@ -102,7 +105,7 @@ export class Synth<S = unknown> {
       Synth.ready(node.port),
       new Promise<never>((_, reject) => (node.onprocessorerror = () => reject(new Error("worklet failed to start")))),
     ]);
-    return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer);
+    return new Synth<S>(node, ready.mode, ready.params, ready.patchCount, ring, ready.timer).of(opts);
   }
 
   /** An engine in a shared host's slot (R2b): its own port; it sounds through the host's
@@ -110,14 +113,24 @@ export class Synth<S = unknown> {
   static async createIn<S = unknown>(
     host: { readonly node: AudioWorkletNode; add(slot: number, options: ProcessorOptions, port: MessagePort): Promise<void> },
     slot: number,
-    opts: SynthOptions = {},
+    opts: SynthOptions<S> = {},
   ): Promise<Synth<S>> {
     const { ring, processorOptions } = await Synth.prepare(host.node.context, opts);
     const ch = new MessageChannel();
     const ready = Synth.ready(ch.port1);
     await host.add(slot, processorOptions, ch.port2);
     const r = await ready;
-    return new Synth<S>(host.node, r.mode, r.params, r.patchCount, ring, r.timer, ch.port1, slot);
+    return new Synth<S>(host.node, r.mode, r.params, r.patchCount, ring, r.timer, ch.port1, slot).of(opts);
+  }
+
+  /** The instrument given in the options, if any (else the page's, when first needed). */
+  private def?: InstrumentDef<S>;
+  private of(opts: SynthOptions<S>): this {
+    this.def = opts.def;
+    return this;
+  }
+  private get table(): InstrumentDef<S> {
+    return this.def ?? instrument<S>();
   }
 
   /** Connect this engine's output. An engine in a shared host has none of its own: the
@@ -145,9 +158,9 @@ export class Synth<S = unknown> {
   }
 
   /** The worklet module loaded in `ctx`, the engine bytes and the processor options. */
-  private static async prepare(
+  private static async prepare<S>(
     ctx: BaseAudioContext,
-    opts: SynthOptions,
+    opts: SynthOptions<S>,
   ): Promise<{ mode: Mode; ring?: SharedArrayBuffer; processorOptions: ProcessorOptions }> {
     const want = opts.mode ?? "auto";
     const canShare = globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === "function";
@@ -155,7 +168,7 @@ export class Synth<S = unknown> {
     const mode: Mode = want === "auto" ? (canShare ? "sab" : "message") : want;
     const wasm =
       opts.wasmBytes ??
-      (await (await fetch(opts.wasmUrl ?? instrument().wasmUrl())).arrayBuffer());
+      (await (await fetch(opts.wasmUrl ?? (opts.def ?? instrument()).wasmUrl())).arrayBuffer());
     await loadWorklet(ctx);
     const ring = mode === "sab" ? new SharedArrayBuffer(ringBytes()) : undefined;
     const seed = opts.seed ?? BigInt(`0x${SEED_DEFAULT}`);
@@ -207,7 +220,7 @@ export class Synth<S = unknown> {
   /** Set every input's cable from a {input id: output id} map (InstrumentDef.jacks);
    * inputs not in the map are unpatched. Sends only the inputs that change. */
   setCables(cables: Record<string, string>): void {
-    const jacks = instrument<S>().jacks ?? [];
+    const jacks = this.table.jacks ?? [];
     const outs = jacks.filter((j) => j.direction === "out").map((j) => j.id);
     jacks
       .filter((j) => j.direction === "in")
@@ -250,7 +263,7 @@ export class Synth<S = unknown> {
   }
 
   setSettings(s: S): Promise<void> {
-    return this.command({ type: "settings", values: instrument<S>().settings.encode(s) });
+    return this.command({ type: "settings", values: this.table.settings.encode(s) });
   }
 
   /** Debug hook (P11.4/P11.7): the engine's current control values by id (actions
@@ -264,7 +277,7 @@ export class Synth<S = unknown> {
           if (!Number.isNaN(v)) values[this.params[i]] = v;
         });
         // Cables by jack id (input -> output), as a patch file writes them.
-        const jacks = instrument<S>().jacks ?? [];
+        const jacks = this.table.jacks ?? [];
         const ins = jacks.filter((j) => j.direction === "in");
         const outs = jacks.filter((j) => j.direction === "out");
         const cables: Record<string, string> = {};
@@ -272,7 +285,7 @@ export class Synth<S = unknown> {
           if (o >= 0 && ins[i] && outs[o]) cables[ins[i].id] = outs[o].id;
           else if (o === outs.length && ins[i]) cables[ins[i].id] = DUMMY_PLUG;
         });
-        resolve({ values, settings: instrument<S>().settings.decode(r.settings), cables, seed: r.seed });
+        resolve({ values, settings: this.table.settings.decode(r.settings), cables, seed: r.seed });
       });
       this.port.postMessage({ type: "debug" } satisfies PortCommand);
     });

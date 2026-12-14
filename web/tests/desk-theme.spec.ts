@@ -15,6 +15,8 @@ async function start(page: Page): Promise<void> {
     localStorage.setItem("rack.slots.v1", JSON.stringify(["kettle", "skillet", "colander", "whisk"]));
   });
   await page.reload();
+  // And Fivefold (DK1.4), whose panel is not a placed face.
+  await page.evaluate(() => (window as unknown as { desk: { add(kind: string): number } }).desk.add("fivefold"));
 }
 
 test("a desk theme for every item, an item's own theme over it, kept across reloads", async ({ page }) => {

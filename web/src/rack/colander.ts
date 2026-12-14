@@ -79,7 +79,7 @@ export class ColanderModule implements SlotModule {
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
-    const s = await host.engine(this.slot, { wasmUrl: COLANDER.wasmUrl() });
+    const s = await host.engine(this.slot, { def: COLANDER });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     s.onIndicators = (v) => {

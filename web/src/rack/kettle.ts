@@ -80,7 +80,7 @@ export class KettleModule implements SlotModule {
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
-    const s = await host.engine(this.slot, { wasmUrl: KETTLE.wasmUrl() });
+    const s = await host.engine(this.slot, { def: KETTLE });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
     s.onIndicators = (v) => {

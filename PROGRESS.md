@@ -441,3 +441,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK1.1 done: /desk/ pan, wheel zoom about the pointer (<1 px), pinch, − / + / 100 % / Fit, view kept; /rack/ redirects; lander links the desk (D-150)
 2026-12-14 DK1.2 done: desk items (Add, grip drag, front, two-step remove, desk.v1); a saved rack opens as four items 2 × 2 with channels, themes and cables
 2026-12-14 DK1.3 done: CV cables across the desk follow moved items and the zoom (<1 px); the rack specs pass on the desk (Chromium, WebKit)
+2026-12-14 DK1.4 done: Fivefold as a desk item (panel, programs, MIDI and keyboard sound it); engines map cables and settings by their own instrument, not the page's last registered (D-151)

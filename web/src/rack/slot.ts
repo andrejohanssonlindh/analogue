@@ -22,7 +22,8 @@ export interface SlotModule {
   readonly id: string;
   readonly jacks: readonly JackDef[];
   readonly panel: Panel;
-  readonly bay: PatchBayView;
+  /** Its patch bay; none for an instrument with audio out only (DK1.4). */
+  readonly bay?: PatchBayView;
   /** Extra controls for the slot's header bar. */
   readonly header: HTMLElement[];
   /** Start sounding in the rack's engine host (playable modules). */

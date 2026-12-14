@@ -36,7 +36,7 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
   await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-rack-cable", "true");
   // Not a cable inside slot 1's own bay (same jack id there).
-  expect(await page.evaluate(() => window.desk.slots[0]!.bay.get())).toEqual({});
+  expect(await page.evaluate(() => window.desk.slots[0]!.bay!.get())).toEqual({});
   // Either way round: from an input to another slot's output.
   await drag(page, jack(page, 0, "in_velocity"), jack(page, 1, "out_vca_eg"));
   await expect(items).toHaveCount(2);
@@ -46,11 +46,11 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   // An own cable into a desk-patched input replaces the desk cable.
   await drag(page, jack(page, 1, "out_vco1"), jack(page, 1, "in_trigger"));
   await expect(items).toHaveCount(1);
-  expect(await page.evaluate(() => window.desk.slots[1]!.bay.get())).toHaveProperty("in_trigger");
+  expect(await page.evaluate(() => window.desk.slots[1]!.bay!.get())).toHaveProperty("in_trigger");
   // And a desk cable into it replaces the own cable.
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
   await expect(items).toHaveCount(2);
-  expect(await page.evaluate(() => window.desk.slots[1]!.bay.get())).not.toHaveProperty("in_trigger");
+  expect(await page.evaluate(() => window.desk.slots[1]!.bay!.get())).not.toHaveProperty("in_trigger");
   // Remove from the list.
   await page.locator(".rack-cables summary").click();
   await page.getByRole("button", { name: /Remove desk cable Kettle 1 .*→ Kettle 2 / }).first().click();

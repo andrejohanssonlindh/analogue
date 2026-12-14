@@ -155,3 +155,52 @@ test("Whisk on the desk (W5.1): TRIGGER sounds; RUN moves its play-head light", 
   expect(seen.size).toBeGreaterThanOrEqual(3);
   await s.locator('[data-control="run"]').click();
 });
+
+test("Fivefold on the desk (DK1.4): its panel and programs, no bay; MIDI and the keyboard sound it", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("desk.v1", JSON.stringify({ items: [{ slot: 0, kind: "fivefold", x: 0, y: 0, midi: "1", theme: "desk" }], theme: "black" }));
+  });
+  await page.reload();
+  const s = slot(page, 0);
+  await expect(s).toHaveAttribute("data-module", "fivefold");
+  await expect(s.locator(".patchbay")).toHaveCount(0);
+  await expect(s.locator('[data-control="filter_cutoff"]')).toHaveCount(1);
+  // Its own factory programs.
+  await s.locator(".prog-head").click();
+  await expect(s.locator(".prog-list [role=option]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  await page.evaluate(() => {
+    const w = window as unknown as { deskLevel: AnalyserNode; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const a = w.desk.ctx().createAnalyser();
+    a.fftSize = 2048;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
+  });
+  const level = () =>
+    page.evaluate(() => {
+      const a = (window as unknown as { deskLevel: AnalyserNode }).deskLevel;
+      const buf = new Float32Array(a.fftSize);
+      a.getFloatTimeDomainData(buf);
+      return Math.max(...buf.map(Math.abs));
+    });
+  type R = { desk: { slots: { synth?: unknown }[]; midiIn: (d: number[]) => void; keys: { noteOn(n: number, v?: number): void; noteOff(n: number): void } } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).desk.slots[0]?.synth), { timeout: 10_000 }).toBe(true);
+  // MIDI on its channel.
+  await page.evaluate(() => (window as unknown as R).desk.midiIn([0x90, 60, 110]));
+  await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
+  await page.evaluate(() => (window as unknown as R).desk.midiIn([0x80, 60, 0]));
+  await expect.poll(level, { timeout: 10_000 }).toBeLessThan(0.001);
+  // The on-screen keyboard plays it (the only playable item, so Keys is on it).
+  await expect(s).toHaveAttribute("data-keys", "true");
+  await page.locator("header.topbar").getByRole("button", { name: "Keyboard" }).click();
+  const key = page.locator(".rack-kbd .osk-key.white").nth(7);
+  const box = (await key.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10);
+  await page.mouse.down();
+  await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
+  await page.mouse.up();
+});
