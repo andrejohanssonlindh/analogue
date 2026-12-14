@@ -259,7 +259,7 @@ pub const PATCH_CONTROLS: [ControlInfo; 30] = [
 pub const LIVE_CONTROLS: [ControlInfo; 0] = [];
 
 /// Action ids (buttons), handled by the engine.
-pub const ACTION_IDS: [&str; 6] = ["tap", "rec", "rec_up", "stop", "undo", "erase"];
+pub const ACTION_IDS: [&str; 7] = ["tap", "rec", "rec_up", "stop", "undo", "erase", "flatten"];
 
 /// Programmable (stored) controls. Defaults are controls.json's (the init patch).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -447,6 +447,8 @@ pub enum SetResult {
     Undo,
     /// The `erase` action (handled by the engine).
     Erase,
+    /// The `flatten` action (handled by the engine).
+    Flatten,
     Unknown,
 }
 
@@ -579,6 +581,7 @@ pub fn set(patch: &mut Patch, _live: &mut Live, id: &str, v: f32) -> SetResult {
         "stop" => SetResult::Stop,
         "undo" => SetResult::Undo,
         "erase" => SetResult::Erase,
+        "flatten" => SetResult::Flatten,
         _ => SetResult::Unknown,
     }
 }

@@ -1293,3 +1293,37 @@ fn fades_follow_the_looper_shape() {
     let (_, later, stopping, _) = start(1.0);
     assert!(stopping < 0.1 * later, "in only: stops at once");
 }
+
+#[test]
+fn the_loop_is_a_sample_slot_and_flatten_mixes_the_overdubs_down() {
+    let mut s = looper();
+    record(&mut s, 0.5, phrase);
+    act(&mut s, "rec");
+    run(&mut s, 0.5, sine(440.0));
+    act(&mut s, "rec");
+    // Flattened: the overdubs are in the phrase, and undo keeps them.
+    act(&mut s, "flatten");
+    let want: Vec<f32> = (0..24000).map(|i| phrase(i) + sine(440.0)(i)).collect();
+    let (got, rate) = s.sample(0).unwrap();
+    assert_eq!(rate, SR);
+    assert_eq!(got[0].len(), 24000);
+    assert!(close(got[0], &want) < 5e-4, "{}", close(got[0], &want));
+    act(&mut s, "undo");
+    act(&mut s, "stop");
+    act(&mut s, "rec");
+    let (l, _) = run(&mut s, 0.5, |_| 0.0);
+    assert!(close(&l, &want) < 5e-4);
+    // Loaded from the page: it plays from the start, no overdubs left.
+    let mut t = looper();
+    let room = t.sample_room(0, 12000).unwrap();
+    for (i, v) in room[0].iter_mut().enumerate() {
+        *v = phrase(i);
+    }
+    room[1].copy_from_slice(&want[..12000]);
+    t.sample_loaded(0, 12000, SR);
+    assert_eq!(t.indicator(ind("loop_state")), 2.0);
+    let (l, r) = run(&mut t, 0.25, |_| 0.0);
+    assert!(close(&l, &(0..12000).map(phrase).collect::<Vec<_>>()) < 1e-6);
+    assert!(close(&r, &want[..12000]) < 1e-6);
+    assert!(t.sample_room(0, 61 * 48000).is_none());
+}

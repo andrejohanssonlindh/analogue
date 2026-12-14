@@ -540,6 +540,15 @@ export const CONTROLS: readonly ControlDef[] = [
     "scope": "action",
     "programmable": false,
     "hidden": true
+  },
+  {
+    "id": "flatten",
+    "label": "Flatten",
+    "section": "looper",
+    "kind": "button",
+    "scope": "action",
+    "programmable": false,
+    "hidden": true
   }
 ];
 

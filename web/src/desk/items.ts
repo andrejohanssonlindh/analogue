@@ -443,7 +443,7 @@ export class PedalModule implements SlotModule {
         this.face?.changed(id);
       },
     });
-    if (info.notes) this.router = new NoteRouter();
+    if (info.notes || info.midi) this.router = new NoteRouter();
     this.face = info.face?.({
       panel: this.panel,
       set: (id, v) => this.panel.set(id, v, true),
@@ -457,6 +457,8 @@ export class PedalModule implements SlotModule {
       sources: (port) => env.sources?.(port) ?? [],
       relabel: () => env.relabel?.(),
     });
+    // A pedal that takes MIDI without notes (DK9.8): its channel messages go to its face.
+    if (info.midi && !info.notes) this.router?.attach({ noteOn() {}, noteOff() {}, set() {}, midi: (s, a, b) => this.face?.midi?.(s, a, b) });
   }
 
   /** The desk's audio cables changed (the face may name its ins after them). */
@@ -480,7 +482,7 @@ export class PedalModule implements SlotModule {
     for (const [id, v] of this.panel.values()) s.set(id, v);
     if (this.face) s.onIndicators = (v) => this.face?.indicators(v);
     this.synth = s;
-    this.router?.attach(s);
+    if (this.info.notes) this.router?.attach(s);
   }
 
   /** The face's own state (DK5.1), if it keeps one. */

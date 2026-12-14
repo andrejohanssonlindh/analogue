@@ -450,11 +450,12 @@ struct Tap {
     xf: f32,
 }
 
-/// The phrase looper: a minute at up to 48 kHz (half a minute at 96), kept as 16-bit
-/// (D-174) in two layers, the first phrase and every overdub; undo clears the second.
+/// The phrase looper: a minute at up to 48 kHz (half a minute at 96) in two layers
+/// (D-174): the first phrase as f32 (the page's sample slot "loop" reads and loads it
+/// directly) and every overdub in 16-bit; undo clears the second.
 const LOOP_SEC: f32 = 60.0;
 const LOOP_FRAMES_MAX: usize = 60 * 48_000;
-/// 16-bit with 6 dB of headroom.
+/// The overdub layer: 16-bit with 6 dB of headroom.
 const LOOP_SCALE: f32 = 16384.0;
 /// Frames of the overdub layer cleared per block after an undo.
 const UNDO_CHUNK: usize = 16384;
@@ -469,7 +470,7 @@ enum Loop {
 }
 
 struct Looper2 {
-    base: [Vec<i16>; 2],
+    base: [Vec<f32>; 2],
     dub: [Vec<i16>; 2],
     cap: usize,
     state: Loop,
@@ -1420,7 +1421,7 @@ impl Effect {
             len = ((beats * bf) as usize).min(lp.cap);
             for i in lp.rec..len {
                 for c in 0..2 {
-                    lp.base[c][i] = 0;
+                    lp.base[c][i] = 0.0;
                     lp.dub[c][i] = 0;
                 }
             }
@@ -1461,6 +1462,23 @@ impl Effect {
             _ => {}
         }
     }
+    /// The overdubs mixed down into the phrase (before it is saved, GL p.18).
+    fn loop_flatten(&mut self) {
+        if !matches!(self.lp.state, Loop::Play | Loop::Dub | Loop::Stopped) {
+            return;
+        }
+        let lp = &mut self.lp;
+        if lp.dub_on && lp.zero_at.is_none() {
+            for c in 0..2 {
+                for (b, d) in lp.base[c][..lp.len].iter_mut().zip(&lp.dub[c][..lp.len]) {
+                    *b += *d as f32 / LOOP_SCALE;
+                }
+            }
+        }
+        lp.dub_on = false;
+        lp.zero_at = Some(0);
+    }
+
     /// An overdub starting while an undo is still clearing: clear the rest now.
     fn loop_finish_undo(&mut self) {
         if let Some(from) = self.lp.zero_at.take() {
@@ -1522,10 +1540,15 @@ impl Effect {
             } else if lp.fade > target {
                 lp.fade = (lp.fade - step).max(0.0);
             }
-            let g = level * lp.fade / LOOP_SCALE;
+            let g = level * lp.fade;
             for c in 0..2 {
                 let at = |q: usize| {
-                    lp.base[c][q] as f32 + if lp.dub_on { lp.dub[c][q] as f32 } else { 0.0 }
+                    lp.base[c][q]
+                        + if lp.dub_on {
+                            lp.dub[c][q] as f32 / LOOP_SCALE
+                        } else {
+                            0.0
+                        }
                 };
                 lp.out[c][i] = (at(j) + (at(k) - at(j)) * f) * g;
             }
@@ -1550,7 +1573,7 @@ impl Effect {
         match lp.state {
             Loop::Rec => {
                 for c in 0..2 {
-                    lp.base[c][lp.rec] = q(x[c]);
+                    lp.base[c][lp.rec] = x[c];
                     lp.dub[c][lp.rec] = 0;
                 }
                 lp.rec += 1;
@@ -1583,7 +1606,9 @@ impl Pedal for Effect {
     const ID: &'static str = "crumb";
     const PATCH: &'static [ControlInfo] = &params::PATCH_CONTROLS;
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
-    const ACTIONS: &'static [&'static str] = &["tap", "rec", "rec_up", "stop", "undo", "erase"];
+    const ACTIONS: &'static [&'static str] =
+        &["tap", "rec", "rec_up", "stop", "undo", "erase", "flatten"];
+    const SAMPLES: &'static [&'static str] = &["loop"];
     const INDICATORS: &'static [&'static str] = &[
         "bpm",
         "beat",
@@ -1669,7 +1694,7 @@ impl Pedal for Effect {
             lp: {
                 let cap = ((LOOP_SEC * sample_rate) as usize).min(LOOP_FRAMES_MAX);
                 Looper2 {
-                    base: [vec![0; cap], vec![0; cap]],
+                    base: [vec![0.0; cap], vec![0.0; cap]],
                     dub: [vec![0; cap], vec![0; cap]],
                     cap,
                     state: Loop::Empty,
@@ -1785,6 +1810,7 @@ impl Pedal for Effect {
                     self.lp.zero_at = Some(0);
                 }
             }
+            6 => self.loop_flatten(),
             5 => {
                 self.lp.state = Loop::Empty;
                 self.lp.len = 0;
@@ -1798,6 +1824,49 @@ impl Pedal for Effect {
     fn transport(&mut self, t: &Transport) {
         self.desk_bpm = if t.bpm > 1.0 { t.bpm } else { 120.0 };
         self.desk_beat = t.running.then_some(t.beat);
+    }
+
+    fn sample_room(&mut self, k: usize, frames: usize) -> Option<[&mut [f32]; 2]> {
+        // The page writes a saved loop over the phrase (between blocks): the looper stops
+        // using it until it is loaded.
+        if k != 0 || frames == 0 || frames > self.lp.cap {
+            return None;
+        }
+        self.lp.state = Loop::Empty;
+        self.lp.len = 0;
+        let [l, r] = &mut self.lp.base;
+        Some([&mut l[..frames], &mut r[..frames]])
+    }
+
+    fn sample_loaded(&mut self, k: usize, frames: usize, _rate: f32) {
+        // The face hands it over at the engine's rate; it plays from the start, without
+        // the overdubs (cleared a slice a block).
+        if k != 0 || frames == 0 || frames > self.lp.cap {
+            return;
+        }
+        let lp = &mut self.lp;
+        lp.len = frames;
+        lp.rec = 0;
+        lp.pos = if self.loop_reverse {
+            frames as f64 - 1.0
+        } else {
+            0.0
+        };
+        lp.state = Loop::Play;
+        lp.stopping = false;
+        lp.fade = if self.loop_shape == 2 || self.fade_time <= 0.0 {
+            1.0
+        } else {
+            0.0
+        };
+        lp.dub_on = false;
+        lp.zero_at = Some(0);
+    }
+
+    fn sample(&self, k: usize) -> Option<([&[f32]; 2], f32)> {
+        let lp = &self.lp;
+        (k == 0 && lp.len > 0 && lp.state != Loop::Rec)
+            .then(|| ([&lp.base[0][..lp.len], &lp.base[1][..lp.len]], self.sr))
     }
 
     fn indicator(&self, k: usize) -> f32 {

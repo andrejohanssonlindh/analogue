@@ -22,6 +22,7 @@ import * as spool from "./spool/controls.generated";
 import { spoolFace, spoolStateProblem } from "./spool-face";
 import * as reverb from "./reverb/controls.generated";
 import * as crumb from "./crumb/controls.generated";
+import { crumbFace, crumbStateProblem } from "./crumb-face";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
 
@@ -70,6 +71,9 @@ export interface Face {
   cables?(): void;
   /** The name of an audio in, for cable labels ("Bass"; DK7.3). */
   portName?(port: number): string;
+  /** A MIDI channel message on its item's channel (channel nibble 0): a pedal that takes
+   * MIDI (PedalInfo.midi, DK9.8) maps its CCs and program changes. */
+  midi?(status: number, d1: number, d2: number): void;
 }
 
 export interface PedalInfo {
@@ -91,13 +95,16 @@ export interface PedalInfo {
   ports?: number;
   /** Its group in the desk's Add menu (DK8.2; default "effect"). */
   group?: "effect" | "recorder" | "looper";
+  /** It takes MIDI CCs and program changes on its item's channel, without notes (its
+   * face's `midi`, DK9.8): the desk gives it a MIDI channel, not the computer keys. */
+  midi?: boolean;
 }
 
 function pedal(
   id: string,
   name: string,
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
-  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes" | "ports" | "group"> = {},
+  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes" | "ports" | "group" | "midi"> = {},
 ): PedalInfo {
   return {
     id,
@@ -106,6 +113,7 @@ function pedal(
     face: opts.face,
     faceState: opts.faceState,
     notes: opts.notes ?? false,
+    midi: opts.midi ?? false,
     ports: opts.ports ?? 1,
     group: opts.group ?? "effect",
     def: {
@@ -140,9 +148,9 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem, group: "looper" }),
   // DK5.2: a MIDI stretch sampler; it takes notes like an instrument.
   pedal("spool", "Spool", spool, { face: spoolFace, faceState: spoolStateProblem, notes: true, group: "looper" }),
-  // DK9: a granular looper after the user's pedal (D-173); the generated panel until its
-  // own face (DK9.7).
-  pedal("crumb", "Crumb", crumb, { group: "looper" }),
+  // DK9: a granular looper after the user's pedal (D-173); its face keeps the user
+  // presets (DK9.7).
+  pedal("crumb", "Crumb", crumb, { face: crumbFace, faceState: crumbStateProblem, group: "looper", midi: true }),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

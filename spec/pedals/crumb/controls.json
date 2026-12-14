@@ -909,6 +909,22 @@
       ],
       "unverified": false,
       "notes": "holding the right footswitch: the loop is erased"
+    },
+    {
+      "id": "flatten",
+      "label": "Flatten",
+      "label_hw": "FLATTEN",
+      "section": "looper",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "GL p.18"
+      ],
+      "unverified": false,
+      "notes": "the overdubs mixed down into the phrase (saving a user preset does it first, so the saved loop is one layer)"
     }
   ]
 }

@@ -180,6 +180,7 @@ and golden-file regenerations need an entry here first.
 - D-172 The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14)
 - D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
 - D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
+- D-175 CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14)
 
 ---
 
@@ -2827,5 +2828,10 @@ Choice and reason: the pedal is CRUMB (kitchen names, like the instruments) and 
 ## D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
 Options considered: f32 layers (46 MB at 48 kHz for the phrase and the overdub layer), 16-bit layers (23 MB), a minute at any rate (184 MB of 16-bit at 384 kHz).
 Evidence: crates/pedals/src/crumb/tests.rs plays a phrase back within 2e-4 and two overdubs within 5e-4 of the input (16-bit with 6 dB of headroom); the memory is allocated once, when the pedal is made.
-Choice and reason: 16-bit, 60 s at up to 48 kHz (30 s at 96 kHz); undo returns to the first phrase as the manual says, so every overdub shares one layer, cleared a slice a block after an undo so no block does the whole loop.
+Choice and reason: 16-bit, 60 s at up to 48 kHz (30 s at 96 kHz); in DK9.7 the first phrase became f32 (23 MB, 35 MB with the overdub layer) so the page reads and loads it as the sample slot "loop" without a copy; undo returns to the first phrase as the manual says, so every overdub shares one layer, cleared a slice a block after an undo so no block does the whole loop.
+
+## D-175 CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14)
+Options considered: a menu of effects and a separate preset list; SHIFT only while held (one mouse cannot hold it and turn a knob); user presets as desk scenes; MIDI CCs as a kit control mapping.
+Evidence: web/tests/desk-crumb.spec.ts (selector, SHIFT, footswitches, options, MIDI) and desk-crumb-audio.spec.ts (a preset's loop over a reload, sample-exact).
+Choice and reason: as the manual has it, the selector walks the 44 effect presets and then the 16 user presets, which is also the program change chart (PC 1–60); a ring button picks an effect and, again, its next variation. SELECT held latches SHIFT until the next tap (the computer's Shift key over the pedal is the held form). A user preset is the face's state (D-168) with every control but BYPASS and HOLD and the loop, flattened and kept in the sample library like TANGLE's captures. CCs go to the face (PedalInfo.midi), which knows the looper's state for record/play/overdub; the extracted CC table puts its four-range row ambiguously, so stepped controls (the reverb mode) take equal quarters and Shape stays continuous.
 

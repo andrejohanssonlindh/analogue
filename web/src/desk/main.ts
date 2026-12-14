@@ -77,7 +77,10 @@ const playable = (m: SlotModule | undefined): m is Playable =>
 /** Takes notes: an instrument, or a pedal that plays them (SPOOL, DK5.2): a MIDI channel
  * and the computer keys. */
 type Noted = Playable | (PedalModule & { router: NoteRouter });
-const noted = (m: SlotModule | undefined): m is Noted => playable(m) || (m instanceof PedalModule && !!m.router);
+const noted = (m: SlotModule | undefined): m is Noted => playable(m) || (m instanceof PedalModule && !!m.router && m.info.notes === true);
+/** An item that takes MIDI on its channel: one that plays notes, or a pedal that takes
+ * CCs and program changes (DK9.8). */
+const midied = (m: SlotModule | undefined): m is Noted => noted(m) || (m instanceof PedalModule && !!m.router);
 const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all" || v === "off" || /^(1[0-6]|[1-9])$/.test(v));
 /** The Output item's slot (one per desk; not an engine). */
 const OUT_SLOT = SLOTS;
@@ -372,7 +375,7 @@ function midiIn(data: Uint8Array | number[]): void {
   else if (d[0] === 0xf2 && d.length >= 3) void host?.transport({ songPosition: d[1] | (d[2] << 7) });
   for (const [slot, it] of items) {
     const m = filled[slot];
-    if (!noted(m) || it.midi === "off") continue;
+    if (!midied(m) || it.midi === "off") continue;
     // An item's MIDI IN light shows any MIDI data reaching it, every channel (D-125).
     if ("midiActivity" in m) m.midiActivity();
     handleMidi(m.router, d, it.midi === "all" ? 0 : Number(it.midi));
@@ -380,7 +383,7 @@ function midiIn(data: Uint8Array | number[]): void {
 }
 const midi = new MidiInput();
 midi.onMessage = midiIn;
-midi.onUnplug = () => filled.forEach((m) => noted(m) && m.router.allOff("midi"));
+midi.onUnplug = () => filled.forEach((m) => midied(m) && m.router.allOff("midi"));
 
 function midiSelect(slot: number): HTMLSelectElement {
   const sel = document.createElement("select");
@@ -395,7 +398,7 @@ function midiSelect(slot: number): HTMLSelectElement {
   sel.value = items.get(slot)?.midi ?? "off";
   sel.addEventListener("change", () => {
     const m = filled[slot];
-    if (noted(m)) m.router.allOff("midi");
+    if (midied(m)) m.router.allOff("midi");
     const it = items.get(slot);
     if (it) it.midi = sel.value;
     save();
@@ -1012,7 +1015,7 @@ function build(slot: number): void {
   const title = document.createElement("h2");
   title.textContent = nameOf(slot);
   head.append(handle, title);
-  if (noted(m)) head.append(midiSelect(slot));
+  if (midied(m)) head.append(midiSelect(slot));
   if (!(m instanceof PedalModule))
     head.append(
       themeSelect(`Theme for ${nameOf(slot)}`, it.theme, true, (v) => {

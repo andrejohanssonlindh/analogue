@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 174 design decisions recorded with alternatives and evidence (section 4).
+- 175 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -271,6 +271,7 @@ measured evidence and the reason for the choice.
 | D-172 | The temporary check list reads TASKS.md at build time (U1.1, 2026-12-14) |
 | D-173 | CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14) |
 | D-174 | CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14) |
+| D-175 | CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14) |
 
 ## 5. Open items
 
@@ -293,8 +294,6 @@ measured evidence and the reason for the choice.
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
-- DK9.7 (feature) CRUMB's face on the desk: the selector ring of 11 effects (+ USER), A–D lights, FWD/REV, SELECT/SHIFT with the knobs' second functions, PHRASE LOOPER with its option menu and REVERSE, the three footswitches with their looper roles; 16 user presets (settings and loop, the loop in the sample library), kept in the face state (D-168) and scenes; added under Add → Loopers and samplers (open)
-- DK9.8 (feature) CRUMB's MIDI on its item's channel: the manual's CC map and program changes 1–60 (44 effects, 16 user presets) (open)
 - DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
 - DK9.10 Phase DK9 verifier sign-off, feature mode (open)
 

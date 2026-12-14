@@ -1,5 +1,5 @@
 {
-  "bytes": 140869,
+  "bytes": 143186,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,15 +52,15 @@
   "module": "pedal-crumb.wasm",
   "sections": {
     "1": 248,
-    "10": 107013,
-    "11": 23178,
-    "3": 152,
+    "10": 109034,
+    "11": 23282,
+    "3": 156,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 845,
-    "9": 35,
-    "custom:name": 9105,
+    "9": 36,
+    "custom:name": 9292,
     "custom:producers": 78,
     "custom:target_features": 157
   },
