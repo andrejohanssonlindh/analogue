@@ -355,7 +355,7 @@ test("DK6.1: the host's own input reaches engines and the mix only through cable
 });
 
 test("DK7.1: audio ports: each cable sums into its own port of an engine; a port the engine lacks is refused", async ({ page }) => {
-  type R = { mix: number[]; peaks: number[]; taken: (Cable & { port?: number })[]; refusals: (string | null)[] };
+  type R = { mix: number[]; rings: number[][]; taken: (Cable & { port?: number })[]; refusals: (string | null)[] };
   const r = await page.evaluate(() => (window as unknown as { portsRender(): Promise<R> }).portsRender());
   expect(r.refusals[0]).toBeNull();
   expect(r.refusals[1]).toMatch(/port 8/);
@@ -367,8 +367,8 @@ test("DK7.1: audio ports: each cable sums into its own port of an engine; a port
     { from: 2, to: 3, gain: 2, port: 7 },
     { from: 3, to: OUTPUT, gain: 1 },
   ]);
-  // REEL saw each port apart (its peak per channel) and plays their sum.
-  expect(r.peaks.map((x) => Math.round(x * 1e4) / 1e4)).toEqual([0.25, 0.5, 0, 0, 0, 0, 0, 0.125]);
+  // REEL recorded each port apart (each its own ring) and plays their sum.
+  expect(r.rings).toEqual([[0.25, 0.25], [-0.5, -0.5], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0.125, 0.125]]);
   for (const v of r.mix) expect(v).toBeCloseTo(0.25 - 0.5 + 0.125, 6);
 });
 

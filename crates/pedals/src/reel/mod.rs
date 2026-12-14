@@ -47,7 +47,7 @@ impl Pedal for Effect {
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
     const ACTIONS: &'static [&'static str] = &["rec"];
     /// TAPE's status (state, seconds, takes finished, the take's number, its frames), then
-    /// each channel's peak (the louder side).
+    /// each channel's peak (the louder side), recording or not.
     const INDICATORS: &'static [&'static str] = &[
         "state", "seconds", "takes", "take", "frames", "peak1", "peak2", "peak3", "peak4", "peak5",
         "peak6", "peak7", "peak8",
@@ -128,14 +128,16 @@ impl Pedal for Effect {
             }
             o0[i] = l;
             o1[i] = r;
+            // The meters run whether or not a take does (levels are set before REC).
+            for (p, port) in inp.iter().enumerate() {
+                pk[p] = pk[p].max(port[0][i].abs()).max(port[1][i].abs());
+            }
             if let Some(k) = self.takes.frame(i) {
                 let w = (k % cap) as usize;
                 for (p, port) in inp.iter().enumerate() {
-                    let (a, b) = (port[0][i], port[1][i]);
                     let ring = &mut self.rings[p];
-                    ring[0][w] = a;
-                    ring[1][w] = b;
-                    pk[p] = pk[p].max(a.abs()).max(b.abs());
+                    ring[0][w] = port[0][i];
+                    ring[1][w] = port[1][i];
                 }
             }
         }

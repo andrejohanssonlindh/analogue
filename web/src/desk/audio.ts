@@ -171,6 +171,14 @@ export class DeskAudio {
     if (this.cables.length !== n) this.commit();
   }
 
+  /** Drop the saved cables into an audio in their item lacks (`ports(slot)`: how many it
+   * has), so the host is not handed a set it refuses whole (DK7.6). */
+  keepPorts(ports: (slot: number) => number): void {
+    const n = this.cables.length;
+    this.cables = this.cables.filter((c) => c.to === OUTPUT || portOf(c) < ports(c.to));
+    if (this.cables.length !== n) this.commit();
+  }
+
   /** The slots patched into one audio in of an item. */
   sources(slot: number, port: number): number[] {
     return this.cables.filter((c) => c.to === slot && portOf(c) === port).map((c) => c.from);

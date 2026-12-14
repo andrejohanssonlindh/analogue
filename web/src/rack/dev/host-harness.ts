@@ -225,9 +225,9 @@ async function inputRender(
 
 /** DK7.1: audio ports. Probes with DC 0.25 (slot 0), -0.5 (slot 1) and 0.0625 (slot 2)
  * into REEL (slot 3) on its ports 0, 1 and 7 (the last at a send of 2), REEL to the mix;
- * REEL records a FREE take, so its per-port peaks show what reached each port. Then the
+ * REEL records a FREE take, so each port's ring shows what reached it. Then the
  * refusals: a port past the kit's eight, and a second port on an engine with one. */
-async function portsRender(): Promise<{ mix: number[]; peaks: number[]; taken: AudioCable[]; refusals: (string | null)[] }> {
+async function portsRender(): Promise<{ mix: number[]; rings: number[][]; taken: AudioCable[]; refusals: (string | null)[] }> {
   const ctx = new OfflineAudioContext(2, 2048, RATE);
   const host = await EngineHost.create(ctx, 4);
   host.node.connect(ctx.destination);
@@ -251,8 +251,14 @@ async function portsRender(): Promise<{ mix: number[]; peaks: number[]; taken: A
   refusals.push(await host.setAudio([...cables, { from: 2, to: 0, gain: 1, port: 1 }]));
   const taken = await host.audioState();
   const buf = await ctx.startRendering();
-  await reel.flush();
-  return { mix: Array.from(buf.getChannelData(0).subarray(1024, 1032)), peaks: [...reel.indicators].slice(5, 13), taken, refusals };
+  // Each port's ring, left and right, at frame 1000 of the take (read back from the engine,
+  // not from its indicators, which post on their own schedule).
+  const rings: number[][] = [];
+  for (let k = 0; k < 8; k++) {
+    const s = await reel.getSample(k, 1000, 1);
+    rings.push([s.l[0], s.r[0]]);
+  }
+  return { mix: Array.from(buf.getChannelData(0).subarray(1024, 1032)), rings, taken, refusals };
 }
 
 Object.assign(window, { hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });

@@ -1042,6 +1042,11 @@ if (migrated) {
   grow();
 }
 loadSounds();
+// A saved cable into an in its item lacks (an edited or stale desk) is dropped (DK7.6).
+audio.keepPorts((slot) => {
+  const m = filled[slot];
+  return m instanceof PedalModule ? (m.info.ports ?? 1) : 1;
+});
 audio.refresh();
 showAddOutput();
 showZoom();

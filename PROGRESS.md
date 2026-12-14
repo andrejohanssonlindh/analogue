@@ -515,3 +515,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK7.1 [x] audio ports: an engine takes up to 8 stereo ins, cables name their port; host test: three probes into REEL ports 0/1/7 seen apart, mix = their sum; port 8 and a second port on a probe refused
 2026-12-14 DK7.2 [x] REEL engine on TAPE's shared state machine: 8 channels from the same frame, 1 bar = 96000 frames at 48 kHz, out = sum; TAPE's 17 tests unchanged; pedals 81 lib tests pass
 2026-12-14 DK7.3 [x] REEL face: + / × channels, names (blank = source's), arm, meters; takes per armed channel to Samples; one ZIP of named WAVs; desk-reel 3 + audio 2 tests; desk + pedal suite 108 passed (Chromium), 13 in WebKit
+2026-12-14 DK7.4 [x] Phase DK7 verifier PASS on run 1 (387a6e7): no blocking findings; 6 non-blocking → DK7.6
+2026-12-14 DK7.6 [x] REEL follow-ups: meters before REC, stale port cables dropped at load, no-armed-channel message, host port guard; 6 s take past the 5 s ring with nothing lost; ZIP read via its directory with CRCs; DK7.1 host test reads rings (fixes CI WebKit 1 failed / 105 passed on 387a6e7); desk + pedal 108 passed

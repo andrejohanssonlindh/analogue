@@ -8,16 +8,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 type W = { desk: { view: { set(v: object): void } } };
 
-async function open(page: Page, cables: object[] = []) {
+async function open(page: Page, cables: object[] = [], tape = false) {
   await page.setViewportSize({ width: 1600, height: 1000 });
   // From the lander: a desk page saves its items' sounds when it is left.
   await page.goto("./");
-  await page.evaluate((cables) => {
-    localStorage.clear();
-    const it = (slot: number, kind: string, x: number) => ({ slot, kind, x, y: 0, midi: "off", theme: "desk" });
-    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "probe", 480), it(1, "reel", 0)], theme: "black" }));
-    localStorage.setItem("desk.audio.v1", JSON.stringify(cables));
-  }, cables);
+  await page.evaluate(
+    ([cables, tape]) => {
+      localStorage.clear();
+      const it = (slot: number, kind: string, x: number, y = 0) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+      const items = [it(0, "probe", 480), it(1, "reel", 0), ...(tape ? [it(2, "tape", 480, 400)] : [])];
+      localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
+      localStorage.setItem("desk.audio.v1", JSON.stringify(cables));
+    },
+    [cables, tape] as const,
+  );
   await page.goto("./desk/");
   await page.evaluate(() => (window as unknown as W).desk.view.set({ x: 10, y: 10, zoom: 0.8 }));
   return page.locator(".panel.look-pedal").filter({ hasText: "multitrack recorder" });
@@ -90,11 +94,13 @@ test("a cable into a channel is listed by its name; × unplugs it; a cable into 
   await panel.getByRole("button", { name: "Remove channel 2" }).click();
   await expect(page.locator(".desk-audio-cable")).toHaveCount(1);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("desk.audio.v1")!))).toEqual([{ from: 0, to: 1, gain: 1 }]);
-  // Cables saved into channel 6 (no channel list saved): channel 6 is there to see them.
-  const again = await open(page, [{ from: 0, to: 1, gain: 1, port: 5 }]);
+  // Cables saved into channel 6 (no channel list saved): channel 6 is there to see them. A
+  // saved cable into an in its item lacks (TAPE has one) is dropped at load, the rest kept.
+  const again = await open(page, [{ from: 0, to: 1, gain: 1, port: 5 }, { from: 0, to: 2, gain: 1, port: 3 }], true);
   await expect(rows(again)).toHaveCount(3);
   await expect(again.getByRole("button", { name: "Audio in of Reel 2, channel 6" })).toHaveAttribute("data-patched", "true");
   await expect(page.locator(".desk-audio-cable")).toHaveCount(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("desk.audio.v1")!))).toEqual([{ from: 0, to: 1, gain: 1, port: 5 }]);
 });
 
 test("a scene keeps REEL's channels; a broken channel list or a cable into an in REEL lacks is refused", async ({ page }) => {

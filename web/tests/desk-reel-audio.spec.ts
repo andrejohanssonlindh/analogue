@@ -68,21 +68,45 @@ const takes = (page: Page) =>
     return out.sort((a, b) => a.name.localeCompare(b.name));
   });
 
-/** A stored ZIP's entries: name and data. */
-function unzip(buf: Buffer): { name: string; data: Buffer }[] {
-  const out = [];
-  let at = 0;
-  while (buf.readUInt32LE(at) === 0x04034b50) {
-    expect(buf.readUInt16LE(at + 8), "stored").toBe(0);
-    const size = buf.readUInt32LE(at + 18);
-    const n = buf.readUInt16LE(at + 26);
-    const extra = buf.readUInt16LE(at + 28);
-    const name = buf.toString("utf8", at + 30, at + 30 + n);
-    const data = buf.subarray(at + 30 + n + extra, at + 30 + n + extra + size);
-    out.push({ name, data });
-    at += 30 + n + extra + size;
+/** CRC-32 (ZIP's), written out here so the test does not lean on the page's. */
+function crc32(b: Buffer): number {
+  let c = 0xffffffff;
+  for (const x of b) {
+    c ^= x;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   }
-  expect(buf.readUInt32LE(at), "the central directory follows").toBe(0x02014b50);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** A stored ZIP's entries, read as an unzipper does: from the end record to the central
+ * directory, each entry to its local header and data; CRCs and sizes checked. */
+function unzip(buf: Buffer): { name: string; data: Buffer }[] {
+  const end = buf.length - 22;
+  expect(buf.readUInt32LE(end), "end of central directory").toBe(0x06054b50);
+  const count = buf.readUInt16LE(end + 10);
+  const dirSize = buf.readUInt32LE(end + 12);
+  let at = buf.readUInt32LE(end + 16);
+  expect(at + dirSize, "the directory ends at the end record").toBe(end);
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    expect(buf.readUInt32LE(at), "a central directory entry").toBe(0x02014b50);
+    expect(buf.readUInt16LE(at + 10), "stored").toBe(0);
+    expect(buf.readUInt16LE(at + 8) & 0x0800, "UTF-8 names").toBe(0x0800);
+    const crc = buf.readUInt32LE(at + 16);
+    const size = buf.readUInt32LE(at + 20);
+    expect(buf.readUInt32LE(at + 24)).toBe(size);
+    const n = buf.readUInt16LE(at + 28);
+    const name = buf.toString("utf8", at + 46, at + 46 + n);
+    const local = buf.readUInt32LE(at + 42);
+    expect(buf.readUInt32LE(local), "its local header").toBe(0x04034b50);
+    expect(buf.toString("utf8", local + 30, local + 30 + buf.readUInt16LE(local + 26))).toBe(name);
+    expect(buf.readUInt32LE(local + 14)).toBe(crc);
+    const from = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const data = buf.subarray(from, from + size);
+    expect(crc32(data), `${name} CRC`).toBe(crc);
+    out.push({ name, data });
+    at += 46 + n + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+  }
   return out;
 }
 
@@ -132,7 +156,7 @@ test("a 1-bar take: each channel its own input, 2.000 s on every channel; TAPE a
   }
 });
 
-test("a disarmed channel is not kept; a FREE open take runs until REC again", async ({ page }) => {
+test("a disarmed channel is not kept; a FREE take longer than the 5 s ring loses nothing; none armed keeps nothing", async ({ page }) => {
   const { reel } = await open(page);
   await reel.getByRole("button", { name: "Arm channel 1" }).click();
   await reel.getByRole("button", { name: "Reel Sync" }).click();
@@ -140,13 +164,21 @@ test("a disarmed channel is not kept; a FREE open take runs until REC again", as
   const lines = reel.getByRole("group", { name: "Reel display" }).locator(".tape-line");
   await rec.click();
   await expect(lines.first()).toHaveText("● REC · 1 of 2 armed");
-  await expect(lines.nth(1)).toHaveText(/^00:01\.\d$/, { timeout: 5000 });
+  // Past the engine's 5 s ring: the face reads it out as it goes.
+  await expect(lines.nth(1)).toHaveText(/^00:06\.\d$/, { timeout: 10_000 });
   await rec.click();
   await expect(lines.first()).toHaveText(/^STOPPED/);
-  await expect(lines.nth(2)).toHaveText(/^last take: 1 channel, 1\.\d\d s/, { timeout: 5000 });
+  await expect(lines.nth(2)).toHaveText(/^last take: 1 channel, 6\.\d\d s · \d+(\.\d+)? kHz → Samples$/, { timeout: 5000 });
   const counted = await page.evaluate(() => (window as unknown as W).desk.slots[1].synth!.indicators[4]);
   const t = await takes(page);
   expect(t).toHaveLength(1);
   expect(t[0]).toMatchObject({ source: "Reel 2", frames: counted, flat: -0.5 });
   expect(t[0].name).toMatch(/^Reel 2 · Test pass-through 3 · /);
+  // No channel armed: the take runs, nothing is kept, and the display says so.
+  await reel.getByRole("button", { name: "Arm channel 2" }).click();
+  await rec.click();
+  await expect(lines.first()).toHaveText("● REC · 0 of 2 armed");
+  await rec.click();
+  await expect(lines.nth(2)).toHaveText("last take: no channel armed, nothing kept", { timeout: 5000 });
+  expect(await takes(page)).toHaveLength(1);
 });

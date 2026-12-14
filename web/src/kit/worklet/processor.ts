@@ -642,6 +642,9 @@ class HostProcessor extends AudioWorkletProcessor {
           if (!so) continue;
           const g = this.inGain[i];
           const at = this.inAt[i];
+          // A port past this engine's input (a later engine in the slot with fewer) is
+          // skipped; setAudio refuses such cables.
+          if (at + BLOCK + frames > b.length) continue;
           for (let f = 0; f < frames; f++) {
             b[at + f] += g * so[f];
             b[at + BLOCK + f] += g * so[BLOCK + f];

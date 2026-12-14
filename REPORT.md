@@ -288,7 +288,7 @@ measured evidence and the reason for the choice.
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
-- DK7.4 Phase DK7 verifier sign-off, feature mode (open)
+- DK7.6 (feature) REEL follow-ups from the DK7 verifier: channel meters move before REC (to set levels); a saved cable into a port its item lacks is dropped at load; a take with no channel armed says it kept nothing; the host skips a port offset past an engine's input; tests read the ZIP's central directory and record a take longer than the 5 s ring (open)
 
 ## 6. Known differences from the hardware
 

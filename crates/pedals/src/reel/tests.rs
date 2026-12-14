@@ -126,7 +126,19 @@ fn a_peak_per_port_and_through_the_kit_missing_ports_are_silence() {
     e.process_ports(&[[&a, &a], [&b, &b[..10]]], [&mut l, &mut r]);
     assert!(l.iter().all(|&x| x == 0.25));
     assert!(r.iter().all(|&x| x == 0.5));
-    // FREE take: peaks follow each port while recording.
+    // The meters move before REC (levels are set before a take): the louder side of each.
+    assert!(
+        (e.indicator(5) - 0.5).abs() < 1e-6,
+        "port 1 peak {}",
+        e.indicator(5)
+    );
+    assert!(
+        (e.indicator(6) - 0.25).abs() < 1e-6,
+        "port 2 peak {}",
+        e.indicator(6)
+    );
+    assert_eq!(e.indicator(4), 0.0, "nothing recorded yet");
+    // FREE take: peaks follow each port while recording too.
     let sync = <Reel as Instrument>::PATCH
         .iter()
         .position(|c| c.id == "sync")

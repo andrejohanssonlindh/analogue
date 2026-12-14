@@ -217,6 +217,8 @@ export function reelFace(host: FaceHost): Face {
   let rate = 0;
   let saved = 0; // the last take kept
   let last: { no: number; files: { id: number; name: string }[]; frames: number; rate: number; lost: number } | undefined;
+  /** The last take had no channel armed: nothing was kept. */
+  let none = false;
   let busy = false;
   let again = false;
 
@@ -254,6 +256,12 @@ export function reelFace(host: FaceHost): Face {
       if (!cap) return;
     }
     const done = Math.round(ind[2] ?? 0) >= take;
+    if (done && !keep.length && saved !== take) {
+      saved = take;
+      none = true;
+      draw();
+      return;
+    }
     // As TAPE's face: frames closer than a twentieth of the ring to being overwritten
     // count as lost while the take runs.
     const room = done ? cap : cap - Math.floor(cap / 20);
@@ -299,6 +307,7 @@ export function reelFace(host: FaceHost): Face {
       parts = new Map();
       if (files.length) {
         last = { no: take, files, frames: have, rate, lost };
+        none = false;
         download.disabled = false;
       }
       draw();
@@ -332,7 +341,9 @@ export function reelFace(host: FaceHost): Face {
     const armed = channels.filter((c) => c.arm).length;
     lines[0].textContent = `${STATES[st] ?? "STOPPED"} · ${armed} of ${channels.length} armed`;
     lines[1].textContent = st >= 2 ? mmss(secs) : `${takes} take${takes === 1 ? "" : "s"} this session`;
-    lines[2].textContent = last
+    lines[2].textContent = none
+      ? "last take: no channel armed, nothing kept"
+      : last
       ? `last take: ${last.files.length} channel${last.files.length === 1 ? "" : "s"}, ${describe(last)} → Samples${last.lost ? `  ⚠ ${(last.lost / last.rate).toFixed(2)} s lost` : ""}`
       : "no takes yet";
     lamp.dataset.lit = String(st >= 2);
