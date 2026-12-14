@@ -169,7 +169,7 @@ test("a disarmed channel is not kept; a FREE take longer than the 5 s ring loses
   await rec.click();
   await expect(lines.first()).toHaveText(/^STOPPED/);
   // Longer than the ring (the take ends at the press, a frame or so before the display's 6 s).
-  await expect(lines.nth(2)).toHaveText(/^last take: 1 channel, (5\.[5-9]|[6-9]\.\d)\d s · \d+(\.\d+)? kHz → Samples$/, { timeout: 5000 });
+  await expect(lines.nth(2)).toHaveText(/^last take: 1 channel, (5\.9|[6-9]\.\d)\d s · \d+(\.\d+)? kHz → Samples$/, { timeout: 5000 });
   const counted = await page.evaluate(() => (window as unknown as W).desk.slots[1].synth!.indicators[4]);
   const t = await takes(page);
   expect(t).toHaveLength(1);

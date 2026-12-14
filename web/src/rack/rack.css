@@ -203,9 +203,13 @@ button {
 .rack .pb-grid {
   gap: 3px 4px;
 }
+/* The desk's audio jacks share this size (DK8.3). */
+.rack {
+  --socket-size: 28px;
+}
 .rack .pb-grid-mode .pb-socket {
-  width: 28px;
-  height: 28px;
+  width: var(--socket-size);
+  height: var(--socket-size);
 }
 .rack .pb-list {
   display: flex;

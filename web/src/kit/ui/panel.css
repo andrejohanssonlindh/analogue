@@ -573,7 +573,7 @@
   top: 100%;
 }
 /* DK8.6: a button's legend clear of its cap. Two-line legends set solid, so a row of
- * buttons under another (Skillet's, 12 mm apart) still has room for the gap. */
+ * buttons under another (12 mm apart on one panel) still has room for the gap. */
 .panel.placed .panel-face .push .ctl-label {
   margin-top: max(2px, calc(var(--mm) * 0.62));
   line-height: 1;

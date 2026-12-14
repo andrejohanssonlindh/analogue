@@ -51,6 +51,9 @@ test("DK8.3: audio jacks are drawn as the bay's sockets, named beside; a cable e
   expect(a.radius).toBe("50%");
   expect(a.image).toBe(b.image);
   expect(a.w).toBeCloseTo(a.h, 0);
+  // The same size as the bay's sockets on the desk.
+  expect(Math.abs(a.w - b.w)).toBeLessThan(0.5);
+  expect(Math.abs(a.h - b.h)).toBeLessThan(0.5);
   await expect(out.locator(".desk-jack-name")).toHaveText("OUT");
   await expect(jack(page, "Audio in of Output").locator(".desk-jack-name")).toHaveText("IN");
   await out.click();

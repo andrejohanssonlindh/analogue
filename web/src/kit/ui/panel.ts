@@ -71,18 +71,18 @@ function faceSizes(controls: readonly ControlDef[]): { knob: number; small: numb
   return { knob, small, cap, lever };
 }
 
-/** Distance in mm to a control's nearest neighbour: room for its label (D-077). */
 /** Room for a lever's middle legend, beside it on the right (mm): up to the nearest face
- * in its row or the line of the printed frame it sits in (DK8.7). */
+ * in its row, the line of the printed frame it sits in, or the face's edge (DK8.7). */
 function midRoom(
   c: ControlDef,
   controls: readonly ControlDef[],
   frames: readonly (readonly number[])[],
   f: { knob: number; small: number; cap: number; lever: number },
+  faceWidth: number,
 ): number {
   const [x, y] = c.at!;
   const half = (o: ControlDef) => (o.lever ? f.lever : o.kind === "knob" ? (o.size === "small" ? f.small : f.knob) : f.cap) / 2;
-  let edge = Infinity;
+  let edge = faceWidth;
   for (const o of controls)
     if (o !== c && o.at && o.at[0] > x && Math.abs(o.at[1] - y) < half(o) + 3) edge = Math.min(edge, o.at[0] - half(o));
   for (const [fx, fy, fw, fh] of frames) if (x > fx && x < fx + fw && y > fy && y < fy + fh) edge = Math.min(edge, fx + fw);
@@ -267,7 +267,7 @@ export class Panel {
           el.style.setProperty("--y", String(c.at[1]));
           el.style.setProperty("--room", String(Math.round(room(c, CONTROLS) * 10) / 10));
           if (c.lever?.labels.length === 3)
-            el.style.setProperty("--mid-room", String(Math.round(midRoom(c, CONTROLS, frames, sizes) * 10) / 10));
+            el.style.setProperty("--mid-room", String(Math.round(midRoom(c, CONTROLS, frames, sizes, layout.bay_x_mm) * 10) / 10));
           // Drawn as the original prints it (capitals, the shorter legend).
           el.querySelector(".ctl-label")?.setAttribute("data-legend", c.legend ?? c.label);
         } else if (placing) unplaced.push([el, c]);

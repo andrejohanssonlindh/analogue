@@ -524,3 +524,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK8.5 [x] placed panels at 4.2 px/mm on the desk at any window size (Skillet had been 406 px wide at the pane's height); extras strip 17 → 22 mm; no legend off its face on desk or pages
 2026-12-14 DK8.6 [x] button legends ≥ max(2 px, 0.6 mm) below their caps on all four synths (were 0 px)
 2026-12-14 DK8.7 [x] Colander frames as measured (to 0.3 mm; were 2.4 mm wide each); VCO WAVE middle legend within its room; no legend over another face or across a frame line on all four
+2026-12-14 DK8.8 [x] Phase DK8 verifier: run 1 FAIL on DK8.3 socket size (30 vs 28 px); shared --socket-size + test; re-run PASS; CI WebKit 106 passed on the DK8 commit; follow-ups DK8.9

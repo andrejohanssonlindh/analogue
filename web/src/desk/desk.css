@@ -216,8 +216,8 @@ body {
 }
 .desk-jack-socket {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: var(--socket-size, 28px);
+  height: var(--socket-size, 28px);
   border-radius: 50%;
   box-shadow: 0 0 0 2px #3f4143;
   background: radial-gradient(circle, #050505 0 30%, #9a9a96 32% 40%, #5d5f60 42% 100%);

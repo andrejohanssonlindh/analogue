@@ -289,7 +289,7 @@ measured evidence and the reason for the choice.
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
-- DK8.8 Phase DK8 verifier sign-off, feature mode (open)
+- DK8.9 (feature) DK8 verifier follow-ups: a header jack's socket takes the item theme's socket colour (now the desk theme's); a desk saved before DK8.5 whose items now overlap (panels grew to 4.2 px/mm) is spread out once, keeping their order; tests for a scene round trip with `bay`, `.bay-left` on a narrow screen, and every kind added through the Add menu (open)
 
 ## 6. Known differences from the hardware
 
