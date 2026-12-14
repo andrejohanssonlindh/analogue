@@ -11,7 +11,13 @@
 //! reverb (SPACE, four modes, the REVERB pedal's network), a resonant low-pass at the end
 //! (FILTER, RESONANCE), the effect volume, then MIX with the input.
 //!
-//! DK9.1 has MOSAIC; the other effects play MOSAIC until their tasks (DK9.2–DK9.5).
+//! The effects (DK9.1–DK9.5) are schedulers: on each tick (MOSAIC, SEQ, GLIDE, STRUM,
+//! BLOCKS, INTERRUPT, ARP), every frame (HAZE's cloud, TUNNEL's drone) or as delay taps
+//! read straight from the history (PATTERN, WARP). HAZE and the taps feed back (REPEATS).
+
+// Per-frame DSP indexes several parallel arrays by one counter; a loop over the index
+// reads plainer than zipped iterators.
+#![allow(clippy::needless_range_loop)]
 
 pub mod params;
 #[cfg(test)]
@@ -99,7 +105,6 @@ impl Rng {
         Rng(seed ^ 0x9E37_79B9_7F4A_7C15)
     }
     /// 0..1 (splitmix64).
-    #[allow(dead_code)]
     fn f(&mut self) -> f32 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -176,6 +181,11 @@ impl History {
 /// The contour of a grain at `u` (0..1 through it), from SHAPE: 0 a sharp attack falling
 /// away, 0.5 a flat loop with soft edges, 1 a slow swell cut off at the end.
 fn contour(u: f32, shape: f32) -> f32 {
+    // Below 0: a Hann window, which sums flat at half overlap (TUNNEL's drones).
+    if shape < 0.0 {
+        let x = libm::sinf(PI * u);
+        return x * x;
+    }
     let (a, r, p) = if shape <= 0.5 {
         let s = shape / 0.5;
         (0.01 + 0.09 * s, 0.95 - 0.85 * s, 1.0 + 2.0 * (1.0 - s))
@@ -194,19 +204,158 @@ fn contour(u: f32, shape: f32) -> f32 {
     }
 }
 
-/// One grain: `cycles` passes over `seg` source frames from `start`, each pass `len`
-/// output frames long (seg / speed), under the contour.
+/// What a grain's own filter does.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum GFilter {
+    #[default]
+    Off,
+    Low,
+    Band,
+}
+
+/// One grain: passes over `seg` source frames from `start` at `speed` (or along the
+/// glide), under the contour, until `cycles` passes are done or, at the end of a pass, it
+/// has played `min_len` frames. Its own filter sweeps from `f0` to `f1` Hz over `dur`
+/// frames; its bit crush keeps `bits` and holds each sample `hold` frames.
 #[derive(Clone, Copy, Default)]
 struct Grain {
     on: bool,
     start: f64,
     seg: f64,
-    len: f64,
+    pos: f64,
+    speed: f32,
+    /// 0: `speed`; 1: the glide; -1: the glide mirrored (GLIDE D).
+    glide: i8,
     cycles: u32,
+    passes: u32,
+    min_len: u32,
     age: u32,
     rev: bool,
     shape: f32,
     gain: [f32; 2],
+    filt: GFilter,
+    f0: f32,
+    f1: f32,
+    kq: f32,
+    dur: f32,
+    st: [[f32; 2]; 2],
+    bits: f32,
+    hold: u32,
+    held: [f32; 2],
+    /// Frames before it starts.
+    delay: u32,
+}
+
+/// A Hann contour (see `contour`).
+const HANN: f32 = -1.0;
+
+impl Grain {
+    fn new(
+        start: f64,
+        seg: f64,
+        speed: f32,
+        cycles: u32,
+        shape: f32,
+        gain: [f32; 2],
+        rev: bool,
+    ) -> Self {
+        Grain {
+            on: true,
+            start,
+            seg,
+            speed,
+            cycles,
+            shape,
+            gain,
+            rev,
+            hold: 1,
+            dur: seg as f32 / speed.max(0.01),
+            ..Default::default()
+        }
+    }
+    fn filter(mut self, kind: GFilter, f0: f32, f1: f32, kq: f32) -> Self {
+        self.filt = kind;
+        self.f0 = f0;
+        self.f1 = f1;
+        self.kq = kq;
+        self
+    }
+    fn crush(mut self, bits: f32, hold: u32) -> Self {
+        self.bits = bits;
+        self.hold = hold.max(1);
+        self
+    }
+    /// The next frame, and on to the one after. `glide` is the speed along the glide and
+    /// mirrored.
+    fn next(&mut self, hist: &History, glide: [f32; 2], sr: f32) -> [f32; 2] {
+        if self.delay > 0 {
+            self.delay -= 1;
+            return [0.0; 2];
+        }
+        let u = (self.pos / self.seg) as f32;
+        let p = if self.rev {
+            self.start + self.seg - self.pos
+        } else {
+            self.start + self.pos
+        };
+        let mut s = hist.read(p);
+        if self.filt != GFilter::Off {
+            let t = (self.age as f32 / self.dur).min(1.0);
+            let fc = self.f0 * libm::powf(self.f1 / self.f0, t);
+            // tan by its series: close below a sixth of the rate, where these filters sit.
+            let x = (PI * fc / sr).min(1.0);
+            let g = x * (1.0 + x * x / 3.0);
+            let a1 = 1.0 / (1.0 + g * (g + self.kq));
+            let (a2, a3) = (g * a1, g * g * a1);
+            for (c, v) in s.iter_mut().enumerate() {
+                let [ic1, ic2] = &mut self.st[c];
+                let v3 = *v - *ic2;
+                let v1 = a1 * *ic1 + a2 * v3;
+                let v2 = *ic2 + a2 * *ic1 + a3 * v3;
+                *ic1 = 2.0 * v1 - *ic1;
+                *ic2 = 2.0 * v2 - *ic2;
+                *v = if self.filt == GFilter::Low {
+                    v2
+                } else {
+                    v1 * self.kq
+                };
+            }
+        }
+        if self.bits > 0.0 {
+            if self.age.is_multiple_of(self.hold) {
+                let q = libm::exp2f(self.bits - 1.0);
+                for c in 0..2 {
+                    self.held[c] = libm::roundf(s[c] * q) / q;
+                }
+            }
+            s = self.held;
+        }
+        let e = contour(u, self.shape);
+        let speed = match self.glide {
+            0 => self.speed,
+            1 => glide[0],
+            _ => glide[1],
+        };
+        self.pos += speed as f64;
+        self.age += 1;
+        if self.pos >= self.seg {
+            self.pos -= self.seg;
+            self.passes += 1;
+            if self.passes >= self.cycles || (self.min_len > 0 && self.age >= self.min_len) {
+                self.on = false;
+            }
+        }
+        [s[0] * e * self.gain[0], s[1] * e * self.gain[1]]
+    }
+}
+
+/// Equal-power gains for a place `p` (-1 left to 1 right), unity in the middle, times `norm`.
+fn pan(p: f32, norm: f32) -> [f32; 2] {
+    let a = (p + 1.0) * PI * 0.25;
+    [
+        libm::cosf(a) * core::f32::consts::SQRT_2 * norm,
+        libm::sinf(a) * core::f32::consts::SQRT_2 * norm,
+    ]
 }
 
 /// A looper: the piece it plays and how many more passes before it takes a new one.
@@ -217,6 +366,94 @@ struct Looper {
     /// Half speed plays every other tick; this one's turn.
     turn: bool,
 }
+
+/// SEQ: an 8-step sequence over 8 pieces of the recent input, in up to 4 layers.
+const SEQ_STEPS: usize = 8;
+const SEQ_LAYERS: usize = 4;
+const REST: u8 = u8::MAX;
+
+/// One step of one layer.
+#[derive(Clone, Copy)]
+struct Cell {
+    slice: u8,
+    half: bool,
+    cut: f32,
+    band: bool,
+    sweep: f32,
+    bits: f32,
+    hold: u32,
+    pan: f32,
+}
+
+const CELL: Cell = Cell {
+    slice: REST,
+    half: false,
+    cut: 0.0,
+    band: false,
+    sweep: 0.0,
+    bits: 0.0,
+    hold: 1,
+    pan: 0.0,
+};
+
+struct Seq {
+    slices: [f64; SEQ_STEPS],
+    cells: [[Cell; SEQ_STEPS]; SEQ_LAYERS],
+    step: usize,
+    left: u32,
+}
+
+/// Onsets kept for STRUM.
+const ONSETS: usize = 8;
+
+/// TUNNEL's drone: a micro-loop of the input played as overlapping Hann grains.
+#[derive(Default)]
+struct Drone {
+    start: f64,
+    level: f32,
+    /// Frames to the next grain, and to taking a new piece (after a note has sounded).
+    hop: f32,
+    pending: Option<u32>,
+    phase: f32,
+    squeeze: f32,
+    len: f32,
+}
+
+/// MULTIDELAY: up to eight taps, at these many steps (A a plain linear delay).
+const TAPS: usize = 8;
+const PATTERNS: [[f32; TAPS]; 4] = [
+    [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+    [0.5, 1.5, 2.0, 3.0, 3.5, 4.5, 5.0, 6.0],
+    [1.0, 1.75, 2.25, 2.5, 3.5, 4.25, 4.75, 5.0],
+    [
+        1.0 / 3.0,
+        2.0 / 3.0,
+        1.0,
+        2.0,
+        7.0 / 3.0,
+        8.0 / 3.0,
+        3.0,
+        4.0,
+    ],
+];
+/// WARP C's pitch per tap.
+const WARP_RATIOS: [f32; TAPS] = [2.0, 0.5, 1.5, 2.0, 0.5, 1.5, 2.0, 0.5];
+/// The pitch shifter's window, seconds.
+const SHIFT_SEC: f32 = 0.043;
+
+/// One delay tap's own state: its filters and its pitch shifter's phase.
+#[derive(Clone, Copy, Default)]
+struct Tap {
+    lp: [f32; 2],
+    st: [[f32; 2]; 2],
+    ph: f32,
+    xf: f32,
+}
+
+/// GLIDE: its loopers, and the octaves each variation glides between (A ½–1, B 2–½,
+/// C 1–2, D ½–2 both ways at once).
+const GLIDE_LOOPERS: usize = 4;
+const GLIDE_RANGE: [(f32, f32); 4] = [(-1.0, 0.0), (-1.0, 1.0), (0.0, 1.0), (-1.0, 1.0)];
 
 /// Onsets: a fast envelope jumping well over a slow one, at most one per 50 ms.
 #[derive(Default)]
@@ -239,12 +476,33 @@ struct Svf {
 /// The pedal's effect.
 pub struct Effect {
     sr: f32,
-    /// The effects of DK9.2–DK9.5 draw from it (seeded: renders reproduce).
-    #[allow(dead_code)]
+    /// The effects' chance (seeded: renders reproduce).
     rng: Rng,
     hist: History,
     grains: [Grain; GRAINS],
     loopers: [Looper; LOOPERS],
+    seq: Seq,
+    drone: Drone,
+    started: u64,
+    /// HAZE: grains due (fractional), and the last wet frame fed back.
+    cloud: f32,
+    last_wet: [f32; 2],
+    onset_at: [f64; ONSETS],
+    onset_n: usize,
+    strum_left: u32,
+    /// BLOCKS: ticks left after the input falls quiet.
+    blocks_left: u32,
+    /// INTERRUPT: how far the live input is ducked (target, smoothed).
+    duck: f32,
+    duck_sm: f32,
+    /// ARP: its step, and per step a speed, a filter and a crush.
+    arp_i: usize,
+    arp_left: u32,
+    arp_speed: [f32; ONSETS],
+    arp_cut: [f32; ONSETS],
+    arp_bits: [f32; ONSETS],
+    tap_st: [Tap; TAPS],
+    tap_d: [f64; TAPS],
     onsets: Onsets,
     // Controls (panel units).
     fx: Fx,
@@ -321,6 +579,61 @@ impl Effect {
         for l in self.loopers.iter_mut() {
             l.left = 0;
         }
+        self.seq.left = 0;
+        self.seq.step = 0;
+        self.drone.pending = Some(0);
+        self.drone.level = 0.0;
+    }
+    /// Grains started so far.
+    pub fn grains_started(&self) -> u64 {
+        self.started
+    }
+    /// TUNNEL's loop length now, frames.
+    pub fn drone_len(&self) -> f32 {
+        self.drone.len
+    }
+    /// Grains sounding now.
+    pub fn grains_playing(&self) -> usize {
+        self.grains.iter().filter(|g| g.on).count()
+    }
+    /// GLIDE's octave now, from the beat: ACTIVITY its period (32 beats to half a beat),
+    /// SHAPE its form (0 jumps, 0.5 glides up and down, 1 glides up and jumps back).
+    fn glide_octave(&self) -> [f32; 2] {
+        let (lo, hi) = GLIDE_RANGE[self.variation];
+        let period = libm::exp2(5.0 - 6.0 * self.activity as f64);
+        let ph = self.beat / period;
+        let ph = (ph - libm::floor(ph)) as f32;
+        let tri = 1.0 - (2.0 * ph - 1.0).abs();
+        let square = if tri > 0.5 { 1.0 } else { 0.0 };
+        let v = if self.shape <= 0.5 {
+            square + (tri - square) * self.shape / 0.5
+        } else {
+            tri + (ph - tri) * (self.shape - 0.5) / 0.5
+        };
+        let o = lo + (hi - lo) * v;
+        [o, lo + hi - o]
+    }
+    /// GLIDE's two speeds now: along the glide and mirrored.
+    pub fn glide_speeds(&self) -> (f32, f32) {
+        let [a, b] = self.glide_octave();
+        (libm::exp2f(a), libm::exp2f(b))
+    }
+    /// Looper `k` keeps its piece, or takes a new one (all its passes played, or the
+    /// history about to overwrite it); returns the piece's start.
+    fn take(&mut self, k: usize, seg: f64, passes: u32) -> f64 {
+        let w = self.hist.w as f64;
+        let cap = self.hist.cap();
+        let held = self.hist.hold.is_some();
+        let l = &mut self.loopers[k];
+        if l.left == 0 || w - l.start + seg * (l.left as f64 + 2.0) > cap {
+            // Loopers playing the same speed take pieces from different moments.
+            let back = seg * 0.5 * ((k as f64 * 0.618_034) % 1.0);
+            l.start = w - seg - back - 4.0;
+            // A piece from before the history began is played once, then taken again.
+            l.left = if l.start < 0.0 && !held { 1 } else { passes };
+            l.turn = k.is_multiple_of(2);
+        }
+        l.start
     }
     fn tap(&mut self) {
         let now = self.frames;
@@ -347,44 +660,44 @@ impl Effect {
             .position(|v| !v.on)
             .unwrap_or_else(|| (0..GRAINS).max_by_key(|&i| self.grains[i].age).unwrap_or(0));
         self.grains[k] = Grain { on: true, ..g };
+        self.started += 1;
     }
 
     /// One tick of the clock: the effect decides what plays.
     fn tick(&mut self, seg: f64) {
+        match self.fx {
+            Fx::Seq => self.tick_seq(seg),
+            Fx::Glide => self.tick_glide(seg),
+            Fx::Strum => self.tick_strum(seg),
+            Fx::Blocks => self.tick_blocks(seg),
+            Fx::Interrupt => self.tick_interrupt(seg),
+            Fx::Arp => self.tick_arp(seg),
+            Fx::Mosaic => self.tick_mosaic(seg),
+            Fx::Haze | Fx::Tunnel | Fx::Pattern | Fx::Warp => {}
+        }
+    }
+
+    /// MOSAIC: ACTIVITY loopers, each at one of the variation's speeds, repeating their
+    /// piece REPEATS passes.
+    fn tick_mosaic(&mut self, seg: f64) {
         let n = self.loopers_playing();
         let passes = self.passes();
-        let w = self.hist.w as f64;
-        let cap = self.hist.cap();
         let norm = 1.0 / libm::sqrtf(n as f32);
-        // DK9.2–DK9.5 bring the other effects; until then they play MOSAIC.
         let speeds = MOSAIC_SPEEDS[self.variation];
         for k in 0..n {
             let speed = speeds[k % speeds.len()];
+            let start = self.take(k, seg, passes);
             let l = &mut self.loopers[k];
-            // A piece the history is about to overwrite is given up.
-            if l.left == 0 || w - l.start + seg * (l.left as f64 + 2.0) > cap {
-                // Loopers playing the same speed take pieces from different moments.
-                let back = seg * 0.5 * ((k as f64 * 0.618_034) % 1.0);
-                l.start = w - seg - back - 4.0;
-                // A piece from before the history began is played once, then taken again.
-                l.left = if l.start < 0.0 && self.hist.hold.is_none() {
-                    1
-                } else {
-                    passes
-                };
-                l.turn = k % 2 == 0;
-            }
-            let (cycles, len) = if speed >= 1.0 {
-                (speed as u32, seg / speed as f64)
+            let cycles = if speed >= 1.0 {
+                speed as u32
             } else {
                 l.turn = !l.turn;
                 if !l.turn {
                     continue;
                 }
-                (1, seg / speed as f64)
+                1
             };
             l.left -= 1;
-            let start = l.start;
             // Spread across the stereo field: the first in the middle, the others out.
             let p = if k == 0 {
                 0.0
@@ -392,23 +705,616 @@ impl Effect {
                 let s = if k % 2 == 1 { -1.0 } else { 1.0 };
                 s * (0.3 + 0.7 * k as f32 / LOOPERS as f32)
             };
-            let a = (p + 1.0) * PI * 0.25;
-            let gain = [
-                libm::cosf(a) * core::f32::consts::SQRT_2 * norm,
-                libm::sinf(a) * core::f32::consts::SQRT_2 * norm,
-            ];
-            self.spawn(Grain {
-                on: true,
+            let g = Grain::new(
                 start,
                 seg,
-                len,
+                speed,
                 cycles,
-                age: 0,
-                rev: self.reverse,
-                shape: self.shape,
-                gain,
-            });
+                self.shape,
+                pan(p, norm),
+                self.reverse,
+            );
+            self.spawn(g);
         }
+    }
+
+    /// GLIDE: four loopers whose speed follows the glide (D: half of them mirrored); each
+    /// grain loops its piece for at least a tick.
+    fn tick_glide(&mut self, seg: f64) {
+        let passes = self.passes();
+        let norm = 1.0 / libm::sqrtf(2.0 * GLIDE_LOOPERS as f32);
+        for k in 0..GLIDE_LOOPERS {
+            let start = self.take(k, seg, passes);
+            self.loopers[k].left -= 1;
+            let p = [0.0, -0.6, 0.6, -0.3][k];
+            let mut g = Grain::new(start, seg, 1.0, u32::MAX, 0.5, pan(p, norm), self.reverse);
+            g.glide = if self.variation == 3 && k % 2 == 1 {
+                -1
+            } else {
+                1
+            };
+            g.min_len = seg as u32;
+            self.spawn(g);
+        }
+    }
+
+    /// A new SEQ sequence over the last pieces of the input, for this variation.
+    fn new_sequence(&mut self, seg: f64) {
+        let w = self.hist.w as f64;
+        for j in 0..SEQ_STEPS {
+            self.seq.slices[j] = w - (j as f64 + 3.0) * seg - 4.0;
+        }
+        self.seq.left = if self.seq.slices[SEQ_STEPS - 1] < 0.0 && self.hist.hold.is_none() {
+            1
+        } else {
+            self.passes()
+        };
+        let (v, act) = (self.variation, self.activity);
+        let r = &mut self.rng;
+        for l in 0..SEQ_LAYERS {
+            for step in 0..SEQ_STEPS {
+                let mut c = CELL;
+                c.slice = (r.f() * SEQ_STEPS as f32) as u8 % SEQ_STEPS as u8;
+                c.pan = (r.f() - 0.5) * 1.2;
+                match v {
+                    // A: random rhythms; ACTIVITY varies a low- or band-pass per step.
+                    0 => {
+                        if r.f() < 0.2 {
+                            c.slice = REST;
+                        }
+                        if act > 0.02 {
+                            c.cut = 9000.0 * libm::exp2f(-5.5 * act * r.f());
+                            c.band = r.f() < 0.5 * act;
+                        }
+                    }
+                    // B: steps bounce to half speed with ACTIVITY.
+                    1 => {
+                        if r.f() < 0.2 {
+                            c.slice = REST;
+                        }
+                        c.half = r.f() < 0.8 * act;
+                    }
+                    // C: every step, a low-pass sweeping between 200 Hz and 8 kHz.
+                    2 => {
+                        c.cut = 200.0 * libm::powf(40.0, r.f());
+                        c.sweep = 200.0 * libm::powf(40.0, r.f());
+                    }
+                    // D: one layer at a time strikes, crushed.
+                    _ => {
+                        c.bits = 4.0 + 6.0 * r.f();
+                        c.hold = 1 + (r.f() * 3.0) as u32;
+                    }
+                }
+                self.seq.cells[l][step] = c;
+            }
+            // A and B rest at least once a sequence.
+            if v < 2 && self.seq.cells[l].iter().all(|c| c.slice != REST) {
+                self.seq.cells[l][(r.f() * SEQ_STEPS as f32) as usize % SEQ_STEPS].slice = REST;
+            }
+        }
+        if v == 3 {
+            for step in 0..SEQ_STEPS {
+                let hit = if r.f() < 0.85 {
+                    (r.f() * SEQ_LAYERS as f32) as usize % SEQ_LAYERS
+                } else {
+                    SEQ_LAYERS
+                };
+                for l in 0..SEQ_LAYERS {
+                    if l != hit {
+                        self.seq.cells[l][step].slice = REST;
+                    }
+                }
+            }
+        }
+    }
+
+    /// SEQ: one step of the sequence; REPEATS is how many times it plays before new pieces.
+    fn tick_seq(&mut self, seg: f64) {
+        let w = self.hist.w as f64;
+        if self.seq.step == 0 {
+            let oldest = self.seq.slices[SEQ_STEPS - 1];
+            if self.seq.left == 0 || w - oldest + 12.0 * seg > self.hist.cap() {
+                self.new_sequence(seg);
+            }
+            self.seq.left -= 1;
+        }
+        let step = self.seq.step;
+        self.seq.step = (step + 1) % SEQ_STEPS;
+        let (v, act, rev, shape) = (self.variation, self.activity, self.reverse, self.shape);
+        let layers = if v < 2 {
+            1
+        } else {
+            1 + libm::roundf(act * (SEQ_LAYERS - 1) as f32) as usize
+        };
+        let extra = act >= 0.98 && (v == 1 || v == 3);
+        let norm = 1.0 / libm::sqrtf((layers + extra as usize) as f32);
+        for l in 0..layers {
+            let c = self.seq.cells[l][step];
+            if c.slice == REST || (v == 2 && !(step + l).is_multiple_of(2)) {
+                continue;
+            }
+            let start = self.seq.slices[c.slice as usize];
+            let gain = pan(c.pan, norm);
+            let g = match v {
+                0 => {
+                    let g = Grain::new(start, seg, 1.0, 1, shape, gain, rev);
+                    if c.cut > 0.0 {
+                        let kind = if c.band { GFilter::Band } else { GFilter::Low };
+                        g.filter(kind, c.cut, c.cut, 1.0)
+                    } else {
+                        g
+                    }
+                }
+                1 if c.half => Grain::new(start, 0.5 * seg, 0.5, 1, shape, gain, rev),
+                1 => Grain::new(start, seg, 1.0, 1, shape, gain, rev),
+                2 => Grain::new(start, 3.0 * seg, 1.0, 1, shape, gain, rev).filter(
+                    GFilter::Low,
+                    c.cut,
+                    c.sweep,
+                    1.0,
+                ),
+                _ => Grain::new(start, 0.5 * seg, 1.0, 1, shape, gain, rev).crush(c.bits, c.hold),
+            };
+            self.spawn(g);
+        }
+        // B at full ACTIVITY: a soft pad under the sequence, eight steps long.
+        if extra && v == 1 && step == 0 {
+            let g = Grain::new(
+                w - 4.0 * seg - 4.0,
+                4.0 * seg,
+                0.5,
+                1,
+                0.5,
+                pan(0.0, 0.7 * norm),
+                rev,
+            )
+            .filter(GFilter::Low, 1500.0, 1500.0, 1.4);
+            self.spawn(g);
+        }
+        // D at full ACTIVITY: a crushed sub-octave every other step.
+        if extra && v == 3 && step.is_multiple_of(2) {
+            let c = self.seq.cells[0][step];
+            let k = if c.slice == REST {
+                step
+            } else {
+                c.slice as usize
+            };
+            let g = Grain::new(self.seq.slices[k], seg, 0.5, 1, shape, pan(0.0, norm), rev)
+                .crush(5.0, 3)
+                .filter(GFilter::Low, 2000.0, 2000.0, 1.4);
+            self.spawn(g);
+        }
+    }
+
+    /// A note began: STRUM keeps where (5 ms before the detector saw it), and plays on
+    /// for REPEATS ticks; TUNNEL takes it as its drone once it has sounded and squeezes
+    /// the loop (D).
+    fn onset(&mut self) {
+        let at = self.hist.w as f64 - 0.005 * self.sr as f64;
+        self.onset_at[self.onset_n % ONSETS] = at;
+        self.onset_n += 1;
+        self.strum_left = self.passes();
+        self.arp_left = self.passes();
+        // (Only for ARP, so other effects' patterns keep their own draws.)
+        for j in 0..ONSETS * (self.fx == Fx::Arp) as usize {
+            let r = &mut self.rng;
+            self.arp_speed[j] = [1.0, 0.5, 2.0, 1.5][(r.f() * 4.0) as usize % 4];
+            self.arp_cut[j] = 300.0 * libm::powf(10.0, r.f());
+            self.arp_bits[j] = 3.0 + 5.0 * r.f();
+        }
+        self.drone.pending = Some((0.06 * self.sr) as u32);
+        self.drone.squeeze = 1.0;
+    }
+
+    /// What runs every frame: HAZE's cloud and TUNNEL's drone.
+    fn frame(&mut self, seg: f64) {
+        match self.fx {
+            Fx::Haze => self.frame_haze(),
+            Fx::Tunnel => self.frame_tunnel(seg),
+            _ => {}
+        }
+    }
+
+    /// HAZE: grains at a rate (ACTIVITY: 3 to 60 a second, and how far back they reach
+    /// and how wide they spread).
+    fn frame_haze(&mut self) {
+        let (v, act, sr) = (self.variation, self.activity, self.sr);
+        let density = 3.0 * libm::powf(20.0, act) * if v == 1 { 1.5 } else { 1.0 };
+        self.cloud += density / sr;
+        while self.cloud >= 1.0 {
+            self.cloud -= 1.0;
+            let r = &mut self.rng;
+            let len_s = match v {
+                0 => 0.08,
+                1 => 0.02 + 0.18 * r.f(),
+                _ => 0.1,
+            };
+            let speed = match v {
+                2 if r.f() < 0.5 => 2.0,
+                3 if r.f() < 0.5 => 0.5,
+                _ => 1.0,
+            };
+            let back = (0.03 + 1.2 * act * r.f()) * sr;
+            let rev = self.reverse ^ (v == 1 && r.f() < 0.3);
+            let p = (r.f() - 0.5) * 2.0 * act;
+            let len = len_s * sr;
+            let seg = (len * speed) as f64;
+            let overlap = (density * len_s).max(1.0);
+            let start = self.hist.w as f64 - back as f64 - seg - 4.0;
+            self.spawn(Grain::new(
+                start,
+                seg,
+                speed,
+                1,
+                HANN,
+                pan(p, 1.0 / libm::sqrtf(overlap)),
+                rev,
+            ));
+        }
+    }
+
+    /// TUNNEL: a micro-loop (an eighth of the step, 15 to 250 ms) of the last note, played
+    /// on as a drone that fades over REPEATS (0.3 to 19 s). ACTIVITY is each variation's
+    /// depth: A the loop breathing over a bar, B a sub-octave whose low-pass sweeps, C
+    /// narrow band-passes, D the loop squeezed by each onset.
+    fn frame_tunnel(&mut self, seg: f64) {
+        let sr = self.sr;
+        let (v, act) = (self.variation, self.activity);
+        let base = (seg as f32 / 8.0).clamp(0.015 * sr, 0.25 * sr);
+        let bar = 4.0 * 60.0 / self.bpm();
+        self.drone.phase = (self.drone.phase + 1.0 / (bar * sr)) % 1.0;
+        let wave = libm::sinf(2.0 * PI * self.drone.phase);
+        self.drone.squeeze *= libm::expf(-1.0 / (0.4 * sr));
+        self.drone.len = match v {
+            0 => base * libm::exp2f(0.8 * act * wave),
+            3 => base * (1.0 - 0.7 * act * self.drone.squeeze),
+            _ => base,
+        };
+        let tc = 0.3 * libm::exp2f(6.0 * self.repeats);
+        self.drone.level *= libm::expf(-1.0 / (tc * sr));
+        if let Some(n) = self.drone.pending {
+            if n == 0 {
+                self.drone.pending = None;
+                self.drone.start = self.hist.w as f64 - 0.25 * sr as f64 - 4.0;
+                self.drone.level = 1.0;
+            } else {
+                self.drone.pending = Some(n - 1);
+            }
+        }
+        self.drone.hop -= 1.0;
+        if self.drone.hop > 0.0 || self.drone.level < 1e-6 {
+            return;
+        }
+        let speed = if v == 1 { 0.5 } else { 1.0 };
+        let len = self.drone.len;
+        self.drone.hop += 0.5 * len / speed;
+        // The piece's last stretch (the note as it sounds, not its attack).
+        let end = self.drone.start + 0.25 * sr as f64;
+        for (k, p) in [(0, -0.5f32), (1, 0.5)] {
+            let seg = len as f64 * if k == 0 { 1.0 } else { 1.013 };
+            let mut g = Grain::new(
+                end - seg,
+                seg,
+                speed,
+                1,
+                HANN,
+                pan(p, self.drone.level),
+                self.reverse,
+            );
+            g = match v {
+                1 => {
+                    let fc = 300.0 * libm::exp2f(5.0 * act * (0.5 + 0.5 * wave));
+                    g.filter(GFilter::Low, fc, fc, 1.2)
+                }
+                2 => {
+                    let fc = 200.0 * libm::powf(15.0, self.rng.f());
+                    g.filter(GFilter::Band, fc, fc, 1.0 - 0.9 * act)
+                }
+                _ => g,
+            };
+            self.spawn(g);
+        }
+    }
+
+    /// STRUM: each tick, while REPEATS lasts after an onset, the recent notes again: A the
+    /// last one, ACTIVITY times a tick; B many slightly detuned copies of it; C a chain of
+    /// the last notes; D that chain with every other note at double speed.
+    fn tick_strum(&mut self, seg: f64) {
+        if self.onset_n == 0 || self.strum_left == 0 {
+            return;
+        }
+        self.strum_left -= 1;
+        let (v, act, sr) = (self.variation, self.activity, self.sr);
+        let note = seg.min(0.25 * sr as f64);
+        let last = |e: &Self, j: usize| e.onset_at[(e.onset_n - 1 - j) % ONSETS];
+        let (count, chain) = match v {
+            0 => (1 + libm::roundf(act * 3.0) as usize, false),
+            1 => (2 + libm::roundf(act * 6.0) as usize, false),
+            _ => (
+                (2 + libm::roundf(act * 5.0) as usize).min(self.onset_n.min(ONSETS)),
+                true,
+            ),
+        };
+        let norm = 1.0 / libm::sqrtf(count as f32);
+        for j in 0..count {
+            let r = &mut self.rng;
+            let (start, delay, speed, gain, p) = match (v, chain) {
+                (0, _) => (last(self, 0), j as f64 * seg / count as f64, 1.0, 1.0, 0.0),
+                (_, false) => {
+                    let d = r.f() as f64 * 0.03 * sr as f64;
+                    let speed = 1.0 + 0.008 * (r.f() - 0.5);
+                    let p = r.f() - 0.5;
+                    (last(self, 0), d, speed, 1.0, p)
+                }
+                _ => {
+                    let speed = if v == 3 && j % 2 == 1 { 2.0 } else { 1.0 };
+                    let p = if j % 2 == 1 { -0.5 } else { 0.5 };
+                    let g = libm::powf(0.85, j as f32);
+                    (last(self, j), j as f64 * seg / count as f64, speed, g, p)
+                }
+            };
+            let seg = note * speed as f64;
+            let mut g = Grain::new(
+                start,
+                seg,
+                speed,
+                1,
+                self.shape,
+                pan(p, gain * norm),
+                self.reverse,
+            );
+            g.delay = delay as u32;
+            self.spawn(g);
+        }
+    }
+
+    /// A recent piece: the last step's (`back` 0) or one up to 8 steps back.
+    fn piece(&self, seg: f64, back: usize) -> f64 {
+        self.hist.w as f64 - (back as f64 + 1.0) * seg - 4.0
+    }
+
+    /// BLOCKS: while the input sounds (and REPEATS steps after), each step plays a recent
+    /// step: the last one, or with ACTIVITY's chance one further back, and A bursts of
+    /// recent notes, B other speeds, C overlapping filtered fades, D speeds and crushing.
+    fn tick_blocks(&mut self, seg: f64) {
+        if self.blocks_left == 0 {
+            return;
+        }
+        self.blocks_left -= 1;
+        let (v, act, rev, shape) = (self.variation, self.activity, self.reverse, self.shape);
+        let r = &mut self.rng;
+        let back = if r.f() < act {
+            (r.f() * 8.0) as usize
+        } else {
+            0
+        };
+        let shifted = r.f() < act;
+        let speed = if (v == 1 || v == 3) && shifted {
+            [0.5, 2.0, 1.5][(r.f() * 3.0) as usize % 3]
+        } else {
+            1.0
+        };
+        let crush = v == 3 && r.f() < act;
+        let (bits, hold) = (4.0 + 5.0 * r.f(), 1 + (r.f() * 3.0) as u32);
+        let cut = 400.0 * libm::powf(10.0, r.f());
+        let burst = v == 0 && r.f() < 0.5 * act;
+        let p = (r.f() - 0.5) * act;
+        let start = self.piece(seg, back);
+        let mut g = if v == 2 {
+            Grain::new(start - seg, 2.0 * seg, 1.0, 1, 0.1, pan(p, 0.8), rev).filter(
+                GFilter::Low,
+                cut,
+                cut,
+                1.2,
+            )
+        } else {
+            let mut g = Grain::new(start, seg, speed, u32::MAX, shape, pan(p, 1.0), rev);
+            g.min_len = seg as u32;
+            g
+        };
+        if crush {
+            g = g.crush(bits, hold);
+        }
+        self.spawn(g);
+        if burst && self.onset_n > 0 {
+            let n = 2 + (self.rng.f() * 3.0) as usize;
+            let note = (seg / n as f64).min(0.2 * self.sr as f64);
+            for j in 0..n.min(self.onset_n) {
+                let at = self.onset_at[(self.onset_n - 1 - j) % ONSETS];
+                let mut g = Grain::new(at, note, 1.0, 1, 0.2, pan(0.0, 0.7), rev);
+                g.delay = (j as f64 * seg / n as f64) as u32;
+                self.spawn(g);
+            }
+        }
+    }
+
+    /// INTERRUPT: each step, with REPEATS' chance, a glitch takes the live input's place
+    /// for the step (the input runs through the effect path otherwise, so at MIX 100 % it
+    /// is truly cut): A stuttered pieces, B pitch-shifted, C swept and echoed, D crushed,
+    /// reversed and shifted. ACTIVITY widens each.
+    fn tick_interrupt(&mut self, seg: f64) {
+        let (v, act, rev) = (self.variation, self.activity, self.reverse);
+        let chance = 0.08 + 0.85 * self.repeats;
+        let r = &mut self.rng;
+        if r.f() >= chance {
+            self.duck = 0.0;
+            return;
+        }
+        self.duck = 1.0;
+        let back = (r.f() * (1.0 + 7.0 * act)) as usize;
+        let (a, b, c) = (r.f(), r.f(), r.f());
+        let start = self.piece(seg, back);
+        let g = match v {
+            0 => {
+                let n = [1u32, 2, 4, 8][((a * (1.0 + 3.0 * act)) as usize).min(3)];
+                Grain::new(start, seg / n as f64, 1.0, n, 0.5, pan(0.0, 1.0), rev)
+            }
+            1 | 3 => {
+                let speed = [0.5, 2.0, 1.5, 0.75][(a * 4.0) as usize % 4];
+                let mut g = Grain::new(
+                    start,
+                    seg,
+                    speed,
+                    u32::MAX,
+                    0.5,
+                    pan(0.0, 1.0),
+                    rev ^ (v == 3 && b < 0.5),
+                );
+                g.min_len = seg as u32;
+                if v == 3 {
+                    g = g.crush(3.0 + 6.0 * (1.0 - act) * c, 1 + (c * 4.0) as u32);
+                }
+                g
+            }
+            _ => {
+                let (f0, f1) = if b < 0.5 {
+                    (300.0, 6000.0)
+                } else {
+                    (6000.0, 300.0)
+                };
+                let g = Grain::new(start, seg, 1.0, 1, 0.5, pan(-0.3, 1.0), rev).filter(
+                    GFilter::Low,
+                    f0,
+                    f1,
+                    1.0,
+                );
+                let mut echo = g;
+                echo.gain = pan(0.3, 0.5);
+                echo.delay = (seg * 0.5) as u32;
+                self.spawn(echo);
+                g
+            }
+        };
+        self.spawn(g);
+    }
+
+    /// ARP: the last notes in turn, a step each, ACTIVITY's 2 to 8 of them; REPEATS is how
+    /// many times round after the last note. B gives each step a speed, C a filter, D a
+    /// crush.
+    fn tick_arp(&mut self, seg: f64) {
+        if self.onset_n == 0 || self.arp_left == 0 {
+            return;
+        }
+        let steps = 2 + libm::roundf(self.activity * 6.0) as usize;
+        let avail = steps.min(self.onset_n).min(ONSETS);
+        let j = self.arp_i % avail;
+        self.arp_i += 1;
+        if j == avail - 1 {
+            self.arp_left -= 1;
+        }
+        let at = self.onset_at[(self.onset_n - avail + j) % ONSETS];
+        let note = seg.min(0.25 * self.sr as f64);
+        let v = self.variation;
+        let speed = if v == 1 { self.arp_speed[j] } else { 1.0 };
+        let p = if j % 2 == 1 { -0.3 } else { 0.3 };
+        let mut g = Grain::new(
+            at,
+            note * speed as f64,
+            speed,
+            1,
+            self.shape,
+            pan(p, 1.0),
+            self.reverse,
+        );
+        if v == 2 {
+            let kind = if j.is_multiple_of(2) {
+                GFilter::Low
+            } else {
+                GFilter::Band
+            };
+            g = g.filter(kind, self.arp_cut[j], self.arp_cut[j], 0.7);
+        }
+        if v == 3 {
+            g = g.crush(self.arp_bits[j], 1 + j as u32 % 3);
+        }
+        self.spawn(g);
+    }
+
+    /// MULTIDELAY's taps on one frame: ACTIVITY's 1 to 8 of the variation's pattern
+    /// (PATTERN), or of the plain one each changed (WARP: A a low-pass opening with the
+    /// input's level, B a resonant band-pass, C a pitch shift, D a fade to double speed).
+    fn frame_taps(&mut self, step: f64) -> [f32; 2] {
+        let sr = self.sr;
+        let n = 1 + (self.activity * 7.99) as usize;
+        let (warp, v) = (self.fx == Fx::Warp, self.variation);
+        let pattern = if warp { &PATTERNS[0] } else { &PATTERNS[v] };
+        let now = self.hist.w as f64 - 1.0;
+        let max_d = self.hist.cap() - 0.5 * sr as f64;
+        let kd = 1.0 / (0.05 * sr as f64);
+        let win = SHIFT_SEC * sr;
+        let level = (4.0 * self.onsets.slow).min(1.0);
+        let mut out = [0.0f32; 2];
+        for k in 0..n {
+            let target = (pattern[k] as f64 * step).min(max_d);
+            if self.tap_d[k] < 0.0 {
+                self.tap_d[k] = target;
+            }
+            self.tap_d[k] += (target - self.tap_d[k]) * kd;
+            let d = self.tap_d[k];
+            let gain = libm::powf(0.8, k as f32);
+            let g = pan(if k % 2 == 0 { 0.4 } else { -0.4 }, gain);
+            let t = &mut self.tap_st[k];
+            let mut x = if warp && (v == 2 || v == 3) {
+                let ratio = if v == 2 { WARP_RATIOS[k] } else { 2.0 };
+                let ph = t.ph + (1.0 - ratio) / win;
+                t.ph = ph - libm::floorf(ph);
+                let mut y = [0.0f32; 2];
+                for h in 0..2 {
+                    let ph = (t.ph + 0.5 * h as f32) % 1.0;
+                    let e = libm::sinf(PI * ph);
+                    let s = self.hist.read(now - d - (win * ph) as f64);
+                    y[0] += s[0] * e * e;
+                    y[1] += s[1] * e * e;
+                }
+                if v == 3 {
+                    t.xf += (0.3 + 0.1 * k as f32) / sr;
+                    let m = 0.5 + 0.5 * libm::sinf(2.0 * PI * t.xf);
+                    let plain = self.hist.read(now - d);
+                    [
+                        plain[0] + (y[0] - plain[0]) * m,
+                        plain[1] + (y[1] - plain[1]) * m,
+                    ]
+                } else {
+                    y
+                }
+            } else {
+                self.hist.read(now - d)
+            };
+            if warp && v == 0 {
+                let fc = 300.0 * libm::exp2f(5.5 * level);
+                let a = 1.0 - libm::expf(-2.0 * PI * (fc / sr).min(0.45));
+                for (lp, xc) in t.lp.iter_mut().zip(x.iter_mut()) {
+                    *lp += (*xc - *lp) * a;
+                    *xc = *lp;
+                }
+            }
+            if warp && v == 1 {
+                let fc = 300.0 * libm::exp2f(0.6 * k as f32);
+                let xx = PI * fc / sr;
+                let gg = xx * (1.0 + xx * xx / 3.0);
+                let kq = 0.3;
+                let a1 = 1.0 / (1.0 + gg * (gg + kq));
+                let (a2, a3) = (gg * a1, gg * gg * a1);
+                for c in 0..2 {
+                    let [ic1, ic2] = &mut t.st[c];
+                    let v3 = x[c] - *ic2;
+                    let v1 = a1 * *ic1 + a2 * v3;
+                    let v2 = *ic2 + a2 * *ic1 + a3 * v3;
+                    *ic1 = 2.0 * v1 - *ic1;
+                    *ic2 = 2.0 * v2 - *ic2;
+                    x[c] = v1 * kq * 3.0;
+                }
+            }
+            out[0] += x[0] * g[0];
+            out[1] += x[1] * g[1];
+        }
+        out
+    }
+
+    /// The taps' gains added up (feedback is scaled by it, so the loop stays under 1).
+    fn taps_gain(&self) -> f32 {
+        let n = 1 + (self.activity * 7.99) as usize;
+        (0..n).map(|k| libm::powf(0.8, k as f32)).sum()
     }
 
     fn set_reverb(&mut self) {
@@ -437,6 +1343,29 @@ impl Pedal for Effect {
             hist: History::new((HIST_SEC * sample_rate) as usize),
             grains: [Grain::default(); GRAINS],
             loopers: [Looper::default(); LOOPERS],
+            seq: Seq {
+                slices: [0.0; SEQ_STEPS],
+                cells: [[CELL; SEQ_STEPS]; SEQ_LAYERS],
+                step: 0,
+                left: 0,
+            },
+            drone: Drone::default(),
+            started: 0,
+            cloud: 0.0,
+            last_wet: [0.0; 2],
+            onset_at: [0.0; ONSETS],
+            onset_n: 0,
+            strum_left: 0,
+            blocks_left: 0,
+            duck: 0.0,
+            duck_sm: 0.0,
+            arp_i: 0,
+            arp_left: 0,
+            arp_speed: [1.0; ONSETS],
+            arp_cut: [0.0; ONSETS],
+            arp_bits: [0.0; ONSETS],
+            tap_st: [Tap::default(); TAPS],
+            tap_d: [-1.0; TAPS],
             onsets: Onsets::default(),
             fx: Fx::Mosaic,
             variation: 0,
@@ -564,6 +1493,8 @@ impl Pedal for Effect {
         }
         let step = self.step_beats();
         let beats_per_frame = bpm as f64 / 60.0 / sr as f64;
+        let step_frames = step * 60.0 / bpm as f64 * sr as f64;
+        let k_duck = 1.0 - libm::expf(-1.0 / (0.003 * sr));
         let seg = (step * 60.0 / bpm as f64 * sr as f64)
             .clamp((SEG_MIN_SEC * sr) as f64, (SEG_MAX_SEC * sr) as f64);
         // HOLD: the history stops at the last bar (what has been written of it).
@@ -600,7 +1531,26 @@ impl Pedal for Effect {
                 o.count += 1;
                 o.quiet = quiet;
                 o.spent = true;
+                self.onset();
             }
+            // BLOCKS plays while the input sounds, and REPEATS steps after.
+            if self.onsets.slow > 0.003 {
+                self.blocks_left = self.passes() + 1;
+            }
+            // HAZE feeds its wash back in, MULTIDELAY its taps (REPEATS), kept within bounds.
+            let fb = match self.fx {
+                Fx::Haze => 0.9 * self.repeats,
+                Fx::Pattern | Fx::Warp => 0.85 * self.repeats / self.taps_gain(),
+                _ => 0.0,
+            };
+            let x = if fb > 0.0 {
+                [
+                    x[0] + (fb * self.last_wet[0]).clamp(-1.0, 1.0),
+                    x[1] + (fb * self.last_wet[1]).clamp(-1.0, 1.0),
+                ]
+            } else {
+                x
+            };
             self.hist.write(x);
             let b = self.beat + beats_per_frame;
             if libm::floor(b / step) != libm::floor(self.beat / step) || self.frames == 0 {
@@ -608,26 +1558,34 @@ impl Pedal for Effect {
             }
             self.beat = b;
             self.frames += 1;
+            self.frame(seg);
             let mut acc = [0.0f32; 2];
+            let glide = if self.fx == Fx::Glide {
+                let [a, b] = self.glide_octave();
+                [libm::exp2f(a), libm::exp2f(b)]
+            } else {
+                [1.0; 2]
+            };
             for g in self.grains.iter_mut().filter(|g| g.on) {
-                let t = g.age as f64;
-                let c = libm::floor(t / g.len);
-                if c >= g.cycles as f64 {
-                    g.on = false;
-                    continue;
-                }
-                let u = ((t - c * g.len) / g.len) as f32;
-                let pos = if g.rev {
-                    g.start + g.seg * (1.0 - u as f64)
-                } else {
-                    g.start + g.seg * u as f64
-                };
-                let s = self.hist.read(pos);
-                let e = contour(u, g.shape);
-                acc[0] += s[0] * e * g.gain[0];
-                acc[1] += s[1] * e * g.gain[1];
-                g.age += 1;
+                let y = g.next(&self.hist, glide, sr);
+                acc[0] += y[0];
+                acc[1] += y[1];
             }
+            match self.fx {
+                Fx::Pattern | Fx::Warp => {
+                    let y = self.frame_taps(step_frames);
+                    acc[0] += y[0];
+                    acc[1] += y[1];
+                }
+                Fx::Interrupt => {
+                    self.duck_sm += (self.duck - self.duck_sm) * k_duck;
+                    let live = 1.0 - self.duck_sm;
+                    acc[0] += inp[0][i] * live;
+                    acc[1] += inp[1][i] * live;
+                }
+                _ => {}
+            }
+            self.last_wet = acc;
             self.wet[0][i] = acc[0];
             self.wet[1][i] = acc[1];
         }

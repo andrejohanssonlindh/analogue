@@ -314,3 +314,745 @@ fn it_is_reproducible_and_stays_finite() {
     assert_eq!(a, b);
     assert!(a.iter().all(|v| v.is_finite() && v.abs() < 8.0));
 }
+
+// ---- DK9.2: SEQ and GLIDE ----
+
+/// Effect `fx` (its index) with variation `v`, all wet, ACTIVITY `act`, a half-beat step
+/// (12000 frames at 120 BPM).
+fn fx(fx: f32, v: f32, act: f32) -> Effect {
+    let mut s = new();
+    set(&mut s, "effect", fx);
+    set(&mut s, "variation", v);
+    set(&mut s, "activity", act);
+    set(&mut s, "mix", 1.0);
+    set(&mut s, "time", 0.6);
+    s
+}
+
+/// The frequency of a clean tone from its zero crossings, or None where it is quiet.
+fn pitch(x: &[f32]) -> Option<f32> {
+    if rms(x) < 0.02 {
+        return None;
+    }
+    // Rising zero crossings, placed between frames; the span from the first to the last.
+    let ups: Vec<f32> = x
+        .windows(2)
+        .enumerate()
+        .filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0)
+        .map(|(i, w)| i as f32 + w[0] / (w[0] - w[1]))
+        .collect();
+    if ups.len() < 3 {
+        return None;
+    }
+    Some((ups.len() - 1) as f32 / ((ups[ups.len() - 1] - ups[0]) / SR))
+}
+
+/// Pitches of 40 ms windows.
+fn pitches(x: &[f32]) -> Vec<f32> {
+    x.chunks(1920).filter_map(pitch).collect()
+}
+
+/// The `f` Hz tone's level in 100 ms windows, averaged (grains at random phases do not
+/// add up over a long window).
+fn tone_avg(x: &[f32], f: f32) -> f32 {
+    let (w, _) = x.as_chunks::<4800>();
+    let w: Vec<f32> = w.iter().map(|c| tone(c, f)).collect();
+    w.iter().sum::<f32>() / w.len().max(1) as f32
+}
+
+/// The energy of the tones from `lo` to `hi` Hz (5 Hz apart).
+fn band(x: &[f32], lo: f32, hi: f32) -> f32 {
+    let mut e = 0.0;
+    let mut f = lo;
+    while f <= hi {
+        e += tone(x, f).powi(2);
+        f += 5.0;
+    }
+    libm::sqrtf(e)
+}
+
+/// The high band's share: the first difference's energy against the signal's.
+fn bright(x: &[f32]) -> f32 {
+    let d: f32 = x.windows(2).map(|w| (w[1] - w[0]).powi(2)).sum();
+    d / x.iter().map(|v| v * v).sum::<f32>().max(1e-12)
+}
+
+/// An input that holds each of eight tones for one step (12000 frames).
+const STEP: usize = 12000;
+const TONES: [f32; 8] = [200.0, 250.0, 300.0, 350.0, 400.0, 450.0, 500.0, 550.0];
+fn stepped(i: usize) -> f32 {
+    sine(TONES[(i / STEP) % 8])(i)
+}
+
+/// The nearest of TONES to `f`, if within 4 %.
+fn which(f: f32) -> Option<usize> {
+    TONES.iter().position(|t| (f / t - 1.0).abs() < 0.04)
+}
+
+#[test]
+fn seq_a_shuffles_recent_steps_into_new_orders() {
+    let mut s = fx(1.0, 0.0, 0.0);
+    set(&mut s, "repeats", 1.0);
+    let (l, _) = run(&mut s, 8.0, stepped);
+    // Steps 16..32 (a sequence well under way): each plays one of the input's steps, or rests.
+    let mut got = vec![];
+    for k in 16..32 {
+        // The middle of the step, clear of the contour's edges.
+        let x = &l[k * STEP + 2000..(k + 1) * STEP - 2000];
+        got.push(
+            pitch(x)
+                .map(|f| which(f).unwrap_or_else(|| panic!("step {k}: {f} Hz is no input tone"))),
+        );
+    }
+    let played: Vec<usize> = got.iter().flatten().copied().collect();
+    assert!(played.len() >= 10, "{got:?}");
+    // Not the input's order: neighbours are not simply the next tone.
+    let next = played.windows(2).filter(|w| w[1] == (w[0] + 1) % 8).count();
+    assert!(next < played.len() / 2, "{got:?}");
+    // The same 8-step sequence repeats (REPEATS up).
+    assert_eq!(got[..8], got[8..], "{got:?}");
+}
+
+/// The spread of the high band's share (above 2 kHz) across steps, on noise.
+fn filter_spread(act: f32) -> f32 {
+    let mut s = fx(1.0, 0.0, act);
+    // White noise from a hash of the frame index.
+    let n = |i: usize| {
+        let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+        let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+        (x as f32 / u32::MAX as f32 - 0.5) * 0.8
+    };
+    let (l, _) = run(&mut s, 6.0, n);
+    let mut shares = vec![];
+    for k in 12..24 {
+        let x = &l[k * STEP + 2000..(k + 1) * STEP - 2000];
+        if rms(x) < 0.01 {
+            continue;
+        }
+        shares.push(bright(x));
+    }
+    let mean = shares.iter().sum::<f32>() / shares.len() as f32;
+    libm::sqrtf(shares.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / shares.len() as f32) / mean
+}
+
+#[test]
+fn seq_a_activity_brings_filter_variations() {
+    let (still, varied) = (filter_spread(0.0), filter_spread(1.0));
+    assert!(
+        still < 0.05 && varied > 0.3,
+        "spread {still} at 0, {varied} at 1"
+    );
+}
+
+#[test]
+fn seq_b_activity_bounces_to_half_speed() {
+    let low = |act: f32| {
+        let mut s = fx(1.0, 1.0, act);
+        let (l, _) = run(&mut s, 6.0, sine(220.0));
+        let x = &l[96000..];
+        tone_avg(x, 110.0) / tone_avg(x, 220.0).max(1e-6)
+    };
+    let (none, some) = (low(0.0), low(0.7));
+    assert!(
+        none < 0.05 && some > 0.2,
+        "110/220 at 0: {none}, at 0.7: {some}"
+    );
+}
+
+#[test]
+fn seq_b_full_activity_adds_a_pad_under_the_sequence() {
+    let quiet_steps = |act: f32| {
+        let mut s = fx(1.0, 1.0, act);
+        let (l, _) = run(&mut s, 8.0, sine(220.0));
+        (16..32)
+            .filter(|k| rms(&l[k * STEP + 2000..(k + 1) * STEP - 2000]) < 0.01)
+            .count()
+    };
+    assert!(quiet_steps(0.9) >= 1, "the sequence rests somewhere");
+    assert_eq!(quiet_steps(1.0), 0, "the pad fills the rests");
+}
+
+#[test]
+fn seq_c_activity_adds_layers() {
+    let layers = |act: f32| {
+        let mut s = fx(1.0, 2.0, act);
+        let mut most = 0;
+        for _ in 0..40 {
+            run(&mut s, 0.1, sine(220.0));
+            most = most.max(s.grains_playing());
+        }
+        most
+    };
+    let (one, all) = (layers(0.0), layers(1.0));
+    assert!(one <= 2 && all >= 5, "{one} then {all}");
+}
+
+#[test]
+fn seq_d_crushes_and_full_activity_adds_a_sub_octave() {
+    let go = |v: f32, act: f32| {
+        let mut s = fx(1.0, v, act);
+        let (l, _) = run(&mut s, 6.0, sine(220.0));
+        l[96000..].to_vec()
+    };
+    // Bit-crushing brightens a plain tone.
+    let (plain, crushed) = (bright(&go(0.0, 0.0)), bright(&go(3.0, 0.5)));
+    assert!(crushed > 3.0 * plain, "plain {plain}, crushed {crushed}");
+    let half = go(3.0, 0.5);
+    let full = go(3.0, 1.0);
+    assert!(
+        tone(&half, 110.0) < 0.01,
+        "no sub-octave below full: {}",
+        tone(&half, 110.0)
+    );
+    assert!(
+        tone(&full, 110.0) > 0.03,
+        "sub-octave at full: {}",
+        tone(&full, 110.0)
+    );
+}
+
+#[test]
+fn glide_moves_between_its_speeds() {
+    for (v, lo, hi) in [
+        (0.0, 110.0, 220.0),
+        (1.0, 110.0, 440.0),
+        (2.0, 220.0, 440.0),
+    ] {
+        let mut s = fx(2.0, v, 0.6);
+        let (l, _) = run(&mut s, 8.0, sine(220.0));
+        let p = pitches(&l[48000..]);
+        let (min, max) = p
+            .iter()
+            .fold((f32::MAX, 0.0f32), |(a, b), &f| (a.min(f), b.max(f)));
+        assert!(
+            (min / lo - 1.0).abs() < 0.08,
+            "{v}: lowest {min}, want {lo}"
+        );
+        assert!(
+            (max / hi - 1.0).abs() < 0.08,
+            "{v}: highest {max}, want {hi}"
+        );
+        // And in between: it glides.
+        let mid = p
+            .iter()
+            .filter(|&&f| f > lo * 1.15 && f < hi / 1.15)
+            .count();
+        assert!(mid * 5 > p.len(), "{v}: {mid} of {} between", p.len());
+    }
+}
+
+#[test]
+fn glide_d_moves_both_ways_at_once() {
+    let mut s = fx(2.0, 3.0, 0.6);
+    let mut opposite = 0;
+    let mut seen = 0;
+    for _ in 0..80 {
+        run(&mut s, 0.1, sine(220.0));
+        let (up, down) = s.glide_speeds();
+        assert!((up * down - 1.0).abs() < 1e-3, "{up} × {down}");
+        seen += 1;
+        opposite += ((up - 1.0) * (down - 1.0) <= 0.0) as usize;
+    }
+    assert_eq!(opposite, seen);
+    // Both are heard: over a run the output holds tones above and below the input's.
+    let (l, _) = run(&mut s, 6.0, sine(220.0));
+    let x = &l[48000..];
+    let (above, below) = (band(x, 240.0, 440.0), band(x, 110.0, 200.0));
+    assert!(
+        above > 0.4 * below && below > 0.4 * above,
+        "above {above}, below {below}"
+    );
+}
+
+#[test]
+fn glide_activity_is_its_rate_and_shape_its_contour() {
+    let turns = |act: f32, shape: f32| {
+        let mut s = fx(2.0, 1.0, act);
+        set(&mut s, "shape", shape);
+        let mut last = s.glide_speeds().0;
+        let mut dir = 0.0f32;
+        let (mut n, mut ends, mut total) = (0, 0, 0);
+        for _ in 0..800 {
+            run(&mut s, 0.01, |_| 0.0);
+            let now = s.glide_speeds().0;
+            let d = now - last;
+            if d.abs() > 1e-6 {
+                if dir != 0.0 && d.signum() != dir {
+                    n += 1;
+                }
+                dir = d.signum();
+            }
+            total += 1;
+            ends += (now < 0.55 || now > 1.9) as usize;
+            last = now;
+        }
+        (n, ends as f32 / total as f32)
+    };
+    let (slow, _) = turns(0.3, 0.5);
+    let (fast, _) = turns(0.9, 0.5);
+    assert!(fast > 3 * slow.max(1), "turns {slow} then {fast}");
+    let (_, tri) = turns(0.6, 0.5);
+    let (_, square) = turns(0.6, 0.0);
+    assert!(
+        square > 0.9 && tri < 0.4,
+        "time at the ends: square {square}, triangle {tri}"
+    );
+}
+
+// ---- DK9.3: HAZE, TUNNEL and STRUM ----
+
+/// Plucks of a 220 Hz tone, `per_s` a second, each 200 ms long.
+fn plucks(per_s: f32) -> impl Fn(usize) -> f32 {
+    let every = (SR / per_s) as usize;
+    move |i| {
+        let t = i % every;
+        if t < 9600 {
+            0.6 * libm::expf(-(t as f32) / 4000.0)
+                * libm::sinf(core::f32::consts::TAU * 220.0 * t as f32 / SR)
+        } else {
+            0.0
+        }
+    }
+}
+
+#[test]
+fn haze_density_follows_activity_and_c_d_add_speeds() {
+    let rate = |act: f32| {
+        let mut s = fx(3.0, 1.0, act);
+        run(&mut s, 1.0, sine(220.0));
+        let a = s.grains_started();
+        run(&mut s, 2.0, sine(220.0));
+        (s.grains_started() - a) as f32 / 2.0
+    };
+    let (sparse, dense) = (rate(0.0), rate(1.0));
+    assert!(
+        sparse >= 2.0 && dense > 5.0 * sparse,
+        "{sparse} then {dense} grains a second"
+    );
+    // A stretches without changing the pitch; C adds an octave up, D an octave down.
+    let at = |v: f32| {
+        let mut s = fx(3.0, v, 0.6);
+        let (l, _) = run(&mut s, 4.0, sine(220.0));
+        l[96000..].to_vec()
+    };
+    let a = at(0.0);
+    let (a1, a2) = (tone_avg(&a, 220.0), tone_avg(&a, 440.0));
+    assert!(a1 > 0.1 && a2 < 0.1 * a1, "A {a1} {a2}");
+    let c = at(2.0);
+    assert!(tone_avg(&c, 440.0) > 0.25 * tone_avg(&c, 220.0), "C 2x");
+    let d = at(3.0);
+    assert!(tone_avg(&d, 110.0) > 0.25 * tone_avg(&d, 220.0), "D 1/2x");
+}
+
+#[test]
+fn haze_repeats_lengthen_the_wash() {
+    let tail = |rep: f32| {
+        let mut s = fx(3.0, 1.0, 0.5);
+        set(&mut s, "repeats", rep);
+        run(&mut s, 2.0, sine(220.0));
+        let (l, _) = run(&mut s, 3.0, |_| 0.0);
+        rms(&l[96000..])
+    };
+    let (short, long) = (tail(0.0), tail(1.0));
+    assert!(short < 1e-3 && long > 0.01, "{short} then {long}");
+}
+
+#[test]
+fn tunnel_drones_decay_by_repeats() {
+    let tail = |rep: f32| {
+        let mut s = fx(4.0, 0.0, 0.3);
+        set(&mut s, "repeats", rep);
+        run(&mut s, 0.5, plucks(2.0));
+        let (l, _) = run(&mut s, 4.0, |_| 0.0);
+        (rms(&l[24000..48000]), rms(&l[168000..]))
+    };
+    let (early, late) = tail(1.0);
+    assert!(
+        early > 0.05 && late > 0.3 * early,
+        "long drone: {early} then {late}"
+    );
+    let (early, late) = tail(0.0);
+    assert!(late < 0.01 * early, "short drone: {early} then {late}");
+}
+
+#[test]
+fn tunnel_a_breathes_its_length_and_d_shrinks_it_on_onsets() {
+    let span = |v: f32, act: f32, input: &dyn Fn(usize) -> f32| {
+        let mut s = fx(4.0, v, act);
+        set(&mut s, "repeats", 1.0);
+        let (mut lo, mut hi) = (f32::MAX, 0.0f32);
+        for k in 0..200 {
+            run(&mut s, 0.025, |i| input(i + k * 1200));
+            // After the first onset has died away.
+            if k < 80 {
+                continue;
+            }
+            let n = s.drone_len();
+            lo = lo.min(n);
+            hi = hi.max(n);
+        }
+        hi / lo
+    };
+    let still = span(0.0, 0.0, &sine(220.0));
+    let breathing = span(0.0, 1.0, &sine(220.0));
+    assert!(
+        still < 1.01 && breathing > 1.5,
+        "A: {still} then {breathing}"
+    );
+    let steady = span(3.0, 1.0, &sine(220.0));
+    let struck = span(3.0, 1.0, &plucks(2.0));
+    assert!(steady < 1.05 && struck > 1.5, "D: {steady} then {struck}");
+}
+
+#[test]
+fn tunnel_b_is_a_sub_octave() {
+    let mut s = fx(4.0, 1.0, 0.3);
+    let (l, _) = run(&mut s, 3.0, sine(220.0));
+    let x = &l[48000..];
+    assert!(
+        tone(x, 110.0) > 0.5 * tone(x, 220.0),
+        "{} vs {}",
+        tone(x, 110.0),
+        tone(x, 220.0)
+    );
+}
+
+#[test]
+fn tunnel_c_band_passes_resonantly() {
+    let mut s = fx(4.0, 2.0, 1.0);
+    let n = |i: usize| {
+        let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+        let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+        (x as f32 / u32::MAX as f32 - 0.5) * 0.8
+    };
+    let (l, _) = run(&mut s, 3.0, n);
+    // Noise through narrow band-passes: far less high band than the noise itself.
+    assert!(bright(&l[48000..]) < 0.3 * bright(&(0..48000).map(n).collect::<Vec<_>>()));
+}
+
+#[test]
+fn strum_plays_onsets_only() {
+    // A steady tone has one onset, at its start: with one pass, STRUM falls quiet after.
+    let mut s = fx(5.0, 0.0, 0.5);
+    set(&mut s, "repeats", 0.0);
+    let (l, _) = run(&mut s, 4.0, sine(220.0));
+    assert!(rms(&l[96000..]) < 1e-3, "steady: {}", rms(&l[96000..]));
+    // Plucks keep it going.
+    let mut s = fx(5.0, 0.0, 0.5);
+    set(&mut s, "repeats", 0.0);
+    let (l, _) = run(&mut s, 4.0, plucks(2.0));
+    assert!(rms(&l[96000..]) > 0.02);
+}
+
+#[test]
+fn strum_density_follows_activity() {
+    let rate = |v: f32, act: f32| {
+        let mut s = fx(5.0, v, act);
+        run(&mut s, 1.0, plucks(2.0));
+        let a = s.grains_started();
+        run(&mut s, 2.0, plucks(2.0));
+        s.grains_started() - a
+    };
+    for v in 0..4 {
+        let (few, many) = (rate(v as f32, 0.0), rate(v as f32, 1.0));
+        assert!(many >= 2 * few.max(1), "{v}: {few} then {many}");
+    }
+}
+
+#[test]
+fn strum_d_adds_double_speed() {
+    let at = |v: f32| {
+        let mut s = fx(5.0, v, 0.8);
+        let (l, _) = run(&mut s, 4.0, plucks(3.0));
+        let x = &l[48000..];
+        tone(x, 440.0) / tone(x, 220.0).max(1e-6)
+    };
+    assert!(at(3.0) > 3.0 * at(2.0), "C {} D {}", at(2.0), at(3.0));
+}
+
+// ---- DK9.4: BLOCKS, INTERRUPT and ARP ----
+
+/// Per-step pitches (the middle of each 12000-frame step) from step `from` to `to`.
+fn step_pitches(l: &[f32], from: usize, to: usize) -> Vec<Option<f32>> {
+    (from..to)
+        .map(|k| pitch(&l[k * STEP + 2000..(k + 1) * STEP - 2000]))
+        .collect()
+}
+
+#[test]
+fn blocks_plays_recent_steps_predictably_then_rearranged() {
+    // How often a step plays the input's previous step.
+    let follow = |v: f32, act: f32| {
+        let mut s = fx(6.0, v, act);
+        let (l, _) = run(&mut s, 8.0, stepped);
+        let got = step_pitches(&l, 12, 32);
+        let (mut prev, mut n, mut shifted) = (0, 0, 0);
+        for (j, p) in got.iter().enumerate() {
+            let Some(f) = p else { continue };
+            n += 1;
+            match which(*f) {
+                Some(t) => prev += (t == (12 + j + 7) % 8) as usize,
+                None => shifted += 1,
+            }
+        }
+        (
+            prev as f32 / n.max(1) as f32,
+            shifted as f32 / n.max(1) as f32,
+        )
+    };
+    let (steady, _) = follow(0.0, 0.0);
+    let (scrambled, _) = follow(0.0, 1.0);
+    assert!(
+        steady > 0.8 && scrambled < 0.5,
+        "A: {steady} then {scrambled}"
+    );
+    let (_, plain) = follow(1.0, 0.0);
+    let (_, shifted) = follow(1.0, 1.0);
+    assert!(
+        plain < 0.05 && shifted > 0.2,
+        "B pitch-shifted: {plain} then {shifted}"
+    );
+}
+
+#[test]
+fn blocks_follows_the_input_and_stops_after_it() {
+    let mut s = fx(6.0, 0.0, 0.5);
+    set(&mut s, "repeats", 0.0);
+    run(&mut s, 2.0, sine(220.0));
+    let (l, _) = run(&mut s, 3.0, |_| 0.0);
+    assert!(rms(&l[96000..]) < 1e-3, "{}", rms(&l[96000..]));
+}
+
+#[test]
+fn interrupt_cuts_into_the_input_as_often_as_repeats_says() {
+    let cut = |rep: f32| {
+        let mut s = fx(7.0, 1.0, 0.8);
+        set(&mut s, "repeats", rep);
+        let (l, _) = run(&mut s, 10.0, sine(220.0));
+        let got = step_pitches(&l, 4, 40);
+        let live = got
+            .iter()
+            .filter(|p| p.is_some_and(|f| (f / 220.0 - 1.0).abs() < 0.02))
+            .count();
+        (got.len() - live) as f32 / got.len() as f32
+    };
+    let (rare, often) = (cut(0.0), cut(1.0));
+    assert!(
+        rare > 0.0 && rare < 0.35 && often > 0.6,
+        "{rare} then {often}"
+    );
+}
+
+#[test]
+fn interrupt_at_full_mix_mutes_the_input_while_it_interrupts() {
+    let mut s = fx(7.0, 1.0, 0.8);
+    set(&mut s, "repeats", 0.6);
+    let (l, _) = run(&mut s, 10.0, sine(220.0));
+    let mut seen = 0;
+    for k in 4..40 {
+        let x = &l[k * STEP + 2000..(k + 1) * STEP - 2000];
+        if pitch(x).is_some_and(|f| (f / 220.0 - 1.0).abs() > 0.05) {
+            seen += 1;
+            // No 220 Hz left beside the glitch.
+            assert!(tone(x, 220.0) < 0.05, "step {k}: {}", tone(x, 220.0));
+        }
+    }
+    assert!(seen > 3);
+}
+
+/// Plucks of the eight TONES in turn, `per_s` a second.
+fn note_run(per_s: f32) -> impl Fn(usize) -> f32 {
+    let every = (SR / per_s) as usize;
+    move |i| {
+        let (k, t) = (i / every, i % every);
+        let f = TONES[k % 8];
+        if t < 9600 {
+            0.6 * libm::expf(-(t as f32) / 6000.0)
+                * libm::sinf(core::f32::consts::TAU * f * t as f32 / SR)
+        } else {
+            0.0
+        }
+    }
+}
+
+#[test]
+fn arp_steps_follow_activity() {
+    let period = |act: f32| {
+        let mut s = fx(8.0, 0.0, act);
+        set(&mut s, "repeats", 1.0);
+        set(&mut s, "shape", 0.0);
+        // Eight notes, one a step, then silence: the arpeggio goes on over the last notes.
+        run(&mut s, 2.0, note_run(4.0));
+        let (l, _) = run(&mut s, 6.0, |_| 0.0);
+        let got: Vec<Option<usize>> = (0..20)
+            .map(|k| pitch(&l[k * STEP + 600..k * STEP + 6000]).and_then(which))
+            .collect();
+        assert!(got.iter().all(|p| p.is_some()), "{act}: {got:?}");
+        (1..=8)
+            .find(|&p| (0..20 - p).all(|k| got[k] == got[k + p]))
+            .unwrap_or(0)
+    };
+    assert_eq!([period(0.0), period(0.5), period(1.0)], [2, 5, 8]);
+}
+
+#[test]
+fn arp_b_shifts_c_filters_d_crushes() {
+    let at = |v: f32, input: &dyn Fn(usize) -> f32| {
+        let mut s = fx(8.0, v, 0.7);
+        let (l, _) = run(&mut s, 6.0, input);
+        l[96000..].to_vec()
+    };
+    let notes = note_run(4.0);
+    // Noise plucks for the filters (a filter cannot brighten or darken a pure tone).
+    let hiss = |i: usize| {
+        let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+        let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+        let t = i % 12000;
+        if t < 4800 {
+            (x as f32 / u32::MAX as f32 - 0.5) * libm::expf(-(t as f32) / 1500.0)
+        } else {
+            0.0
+        }
+    };
+    let (a, b, d) = (at(0.0, &notes), at(1.0, &notes), at(3.0, &notes));
+    let (an, c) = (at(0.0, &hiss), at(2.0, &hiss));
+    let off = |x: &[f32]| {
+        let p = pitches(x);
+        p.iter().filter(|f| which(**f).is_none()).count() as f32 / p.len().max(1) as f32
+    };
+    assert!(
+        off(&a) < 0.1 && off(&b) > 0.2,
+        "B speeds: {} then {}",
+        off(&a),
+        off(&b)
+    );
+    assert!(
+        bright(&c) < 0.7 * bright(&an),
+        "C filters: {} vs {}",
+        bright(&c),
+        bright(&an)
+    );
+    assert!(
+        bright(&d) > 3.0 * bright(&a),
+        "D crushes: {} vs {}",
+        bright(&d),
+        bright(&a)
+    );
+}
+
+// ---- DK9.5: PATTERN and WARP ----
+
+/// The frames after a click at frame 0 where the output peaks above `floor`.
+fn taps(s: &mut Effect, floor: f32) -> Vec<usize> {
+    let (l, _) = run(s, 4.0, |i| if i == 0 { 1.0 } else { 0.0 });
+    let mut out = vec![];
+    let mut i = 1;
+    while i < l.len() - 1 {
+        if l[i].abs() > floor && l[i].abs() >= l[i - 1].abs() && l[i].abs() >= l[i + 1].abs() {
+            out.push(i);
+            i += 2000;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+#[test]
+fn pattern_a_is_a_linear_delay_with_activity_taps() {
+    for (act, n) in [(0.0, 1), (0.5, 4), (1.0, 8)] {
+        let mut s = fx(9.0, 0.0, act);
+        set(&mut s, "repeats", 0.0);
+        let t = taps(&mut s, 0.05);
+        let want: Vec<usize> = (1..=n).map(|k| k * STEP).collect();
+        assert_eq!(t.len(), n, "{act}: {t:?}");
+        for (a, b) in t.iter().zip(&want) {
+            assert!(a.abs_diff(*b) <= 3, "{act}: {t:?} vs {want:?}");
+        }
+    }
+}
+
+#[test]
+fn the_patterns_differ_and_repeats_feed_back() {
+    let mut seen = vec![];
+    for v in 0..4 {
+        let mut s = fx(9.0, v as f32, 0.5);
+        set(&mut s, "repeats", 0.0);
+        seen.push(taps(&mut s, 0.05));
+    }
+    for a in 0..4 {
+        for b in a + 1..4 {
+            assert_ne!(seen[a], seen[b], "patterns {a} and {b}");
+        }
+    }
+    // REPEATS: the taps come round again.
+    let tail = |rep: f32| {
+        let mut s = fx(9.0, 0.0, 0.0);
+        set(&mut s, "repeats", rep);
+        let (l, _) = run(&mut s, 4.0, |i| if i < 480 { 0.5 } else { 0.0 });
+        rms(&l[3 * STEP..])
+    };
+    assert!(
+        tail(0.0) < 1e-4 && tail(0.8) > 1e-3,
+        "{} then {}",
+        tail(0.0),
+        tail(0.8)
+    );
+}
+
+#[test]
+fn warp_taps_follow_activity() {
+    for v in 0..4 {
+        let energy = |act: f32| {
+            let mut s = fx(10.0, v as f32, act);
+            set(&mut s, "repeats", 0.0);
+            let n = |i: usize| {
+                let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+                let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+                if i < 2400 {
+                    (x as f32 / u32::MAX as f32 - 0.5) * 0.8
+                } else {
+                    0.0
+                }
+            };
+            let (l, _) = run(&mut s, 3.0, n);
+            // Bursts heard in each step after the first.
+            (1..10)
+                .filter(|k| rms(&l[k * STEP..k * STEP + 4000]) > 0.002)
+                .count()
+        };
+        assert!(
+            energy(1.0) >= 2 * energy(0.0).max(1),
+            "{v}: {} then {}",
+            energy(0.0),
+            energy(1.0)
+        );
+    }
+}
+
+#[test]
+fn warp_c_shifts_pitch_and_a_follows_the_input_level() {
+    let mut s = fx(10.0, 2.0, 0.5);
+    // One pass (fed back, a 2x tap through a 1/2x one is 220 Hz again).
+    set(&mut s, "repeats", 0.0);
+    let (l, _) = run(&mut s, 3.0, sine(220.0));
+    let x = &l[48000..];
+    // The shifted taps (a shifter's crossfades spread each a little either side).
+    let other = band(x, 400.0, 480.0) + band(x, 300.0, 360.0) + band(x, 90.0, 130.0);
+    let plain = band(x, 210.0, 230.0);
+    assert!(other > 2.0 * plain, "{other} vs {plain}");
+    // A: an envelope-controlled filter, brighter when the input is louder.
+    let n = |g: f32| {
+        move |i: usize| {
+            let x = (i as u32).wrapping_mul(2654435761) ^ 0x5bd1e995;
+            let x = x.wrapping_mul(0x27d4eb2d) ^ (x >> 15);
+            (x as f32 / u32::MAX as f32 - 0.5) * g
+        }
+    };
+    let b = |g: f32| {
+        let mut s = fx(10.0, 0.0, 0.5);
+        let (l, _) = run(&mut s, 2.0, n(g));
+        bright(&l[48000..])
+    };
+    assert!(b(0.9) > 1.5 * b(0.05), "loud {} quiet {}", b(0.9), b(0.05));
+}
