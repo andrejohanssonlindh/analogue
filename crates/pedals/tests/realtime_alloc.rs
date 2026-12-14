@@ -48,6 +48,11 @@ fn exercise<I: Instrument>(name: &str) {
                 e.process_audio([&inp, &inp], [&mut l, &mut r]);
                 let _ = e.sample(k);
             }
+            // Every port (DK7.1: REEL's channels).
+            let ports = [[&inp[..], &inp[..]]; kit::instrument_wasm::MAX_PORTS];
+            for _ in 0..10 {
+                e.process_ports(&ports[..I::AUDIO_IN / 2], [&mut l, &mut r]);
+            }
             let mut m = [0.0f32; 300];
             e.process(&mut m);
         });
@@ -71,4 +76,5 @@ fn realtime_paths_do_not_allocate() {
     exercise::<pedals::tangle::Tangle>("tangle");
     exercise::<pedals::spool::Spool>("spool");
     exercise::<pedals::tape::Tape>("tape");
+    exercise::<pedals::reel::Reel>("reel");
 }

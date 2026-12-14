@@ -7,18 +7,20 @@
 // up or down for 0–200 % (Shift: fine), or arrow keys, Home and End; double-click, Delete,
 // or a tap and a second tap unplug it. They are kept in desk.audio.v1 and sent to the host as
 // kit AudioCables (to = OUTPUT for the Output item, from = INPUT for the Input item, DK6.1).
+// An item may have several audio ins (DK7.1: REEL's channels), each a port of its engine:
+// a cable names the port it plugs into, and its label names the port.
 
-import { audioOrder, INPUT, MAX_GAIN, OUTPUT, type AudioCable } from "../kit/audio/graph";
+import { audioOrder, INPUT, MAX_GAIN, MAX_PORTS, OUTPUT, portOf, type AudioCable } from "../kit/audio/graph";
 
 const SVG = "http://www.w3.org/2000/svg";
 export type End = "in" | "out";
 
 export interface AudioHost {
-  /** An item's audio jack (slot OUTPUT: the Output item; INPUT: the Input item), or null
-   * if it has none. */
-  jack(slot: number, end: End): HTMLElement | null;
-  /** An item's name, for lists and messages. */
-  name(slot: number): string;
+  /** An item's audio jack (slot OUTPUT: the Output item; INPUT: the Input item; `port`
+   * for an in of several), or null if it has none. */
+  jack(slot: number, end: End, port?: number): HTMLElement | null;
+  /** An item's name, for lists and messages (with `port`: the name of that audio in). */
+  name(slot: number, port?: number): string;
   /** Called with the cables whenever they change (to the host). */
   changed(cables: readonly AudioCable[]): void;
 }
@@ -34,9 +36,13 @@ const valid = (c: unknown, slots: number): c is AudioCable => {
     (x.to === OUTPUT || (x.to >= 0 && x.to < slots)) &&
     Number.isFinite(x.gain) &&
     x.gain >= 0 &&
-    x.gain <= MAX_GAIN
+    x.gain <= MAX_GAIN &&
+    (x.port === undefined || (Number.isInteger(x.port) && x.port >= 0 && x.port < MAX_PORTS && (x.port === 0 || x.to !== OUTPUT)))
   );
 };
+/** A cable as kept: its port only when it is not 0. */
+const norm = (c: AudioCable): AudioCable => (portOf(c) ? { from: c.from, to: c.to, gain: c.gain, port: portOf(c) } : { from: c.from, to: c.to, gain: c.gain });
+type JackAt = { slot: number; end: End; port: number };
 
 export class DeskAudio {
   readonly layer: SVGSVGElement;
@@ -50,8 +56,10 @@ export class DeskAudio {
   private cables: AudioCable[];
   private readonly summary: HTMLElement;
   private readonly items: HTMLUListElement;
-  private armed?: { slot: number; end: End; el: HTMLElement };
-  private drag?: { slot: number; end: End; el: HTMLElement; x: number; y: number; moved: boolean; path?: SVGPathElement };
+  private armed?: JackAt & { el: HTMLElement };
+  private drag?: JackAt & { el: HTMLElement; x: number; y: number; moved: boolean; path?: SVGPathElement };
+  /** Every jack made with `bind` (dropped once out of the page). */
+  private readonly bound = new Map<HTMLElement, JackAt>();
   /** A drag that ended on a jack: the click that follows is not a second pick. */
   private swallowClick = false;
 
@@ -87,16 +95,19 @@ export class DeskAudio {
     return this.cables.filter((c) => sounding(c.from) && (c.to === OUTPUT || sounding(c.to))).map((c) => ({ ...c }));
   }
 
-  /** Make `el` an item's audio jack: a click (or Enter) picks it, a drag patches. */
-  bind(el: HTMLElement, slot: number, end: End): void {
+  /** Make `el` an item's audio jack (`port`: which of its audio ins): a click (or Enter)
+   * picks it, a drag patches. */
+  bind(el: HTMLElement, slot: number, end: End, port = 0): void {
     el.dataset.audioJack = end;
+    el.dataset.port = String(port);
+    this.bound.set(el, { slot, end, port });
     el.setAttribute("aria-pressed", "false");
     el.addEventListener("click", () => {
       if (this.swallowClick) {
         this.swallowClick = false;
         return;
       }
-      this.pick(slot, end, el);
+      this.pick({ slot, end, port }, el);
     });
     el.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.armed) {
@@ -107,7 +118,7 @@ export class DeskAudio {
     el.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.stopPropagation(); // not a desk pan, not an item raise's drag
-      this.drag = { slot, end, el, x: e.clientX, y: e.clientY, moved: false };
+      this.drag = { slot, end, port, el, x: e.clientX, y: e.clientY, moved: false };
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
@@ -137,7 +148,7 @@ export class DeskAudio {
       if (!drop) return;
       const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-audio-jack]");
       const to = under ? this.find(under) : undefined;
-      if (to) this.attempt({ slot: d.slot, end: d.end }, to);
+      if (to) this.attempt(d, to);
     };
     el.addEventListener("pointerup", (e) => end_(e, true));
     el.addEventListener("pointercancel", (e) => end_(e, false));
@@ -152,6 +163,19 @@ export class DeskAudio {
     if (this.cables.length !== n) this.commit();
   }
 
+  /** Drop the cables into one audio in of an item (a REEL channel taken away, DK7.3). */
+  freePort(slot: number, port: number): void {
+    const n = this.cables.length;
+    this.cables = this.cables.filter((c) => !(c.to === slot && portOf(c) === port));
+    if (this.armed?.slot === slot && this.armed.port === port) this.disarm();
+    if (this.cables.length !== n) this.commit();
+  }
+
+  /** The slots patched into one audio in of an item. */
+  sources(slot: number, port: number): number[] {
+    return this.cables.filter((c) => c.to === slot && portOf(c) === port).map((c) => c.from);
+  }
+
   /** Redraw the cables, the list and every jack's state (after a move or a zoom). */
   draw(): void {
     const k = this.opts.scale() || 1;
@@ -160,7 +184,7 @@ export class DeskAudio {
     const dragging = this.layer.querySelector(".desk-audio-dragging");
     const paths = this.cables.flatMap((c, n) => {
       const a = this.host.jack(c.from, "out");
-      const b = this.host.jack(c.to, "in");
+      const b = this.host.jack(c.to, "in", portOf(c));
       if (!a || !b) return [];
       return [this.path("desk-audio-cable", n, this.curve(this.centre(a), this.centre(b)))];
     });
@@ -170,7 +194,7 @@ export class DeskAudio {
     this.cables.forEach((c, i) => {
       const t = this.tags[i];
       const a = this.host.jack(c.from, "out");
-      const b = this.host.jack(c.to, "in");
+      const b = this.host.jack(c.to, "in", portOf(c));
       if (!t) return;
       if (!a || !b) {
         t.hidden = true;
@@ -191,7 +215,7 @@ export class DeskAudio {
     const lis = this.cables.map((c, i) => {
       const li = document.createElement("li");
       li.dataset.audioCable = String(i);
-      const label = `${this.host.name(c.from)} → ${this.host.name(c.to)}`;
+      const label = this.label(c);
       const text = document.createElement("span");
       text.textContent = label;
       const rm = document.createElement("button");
@@ -214,14 +238,20 @@ export class DeskAudio {
     this.items.replaceChildren(...lis);
     this.tags = this.cables.map((c) => this.tag(c));
     this.tagLayer.replaceChildren(...this.tags);
-    for (const slot of [OUTPUT, INPUT, ...Array(this.opts.slots).keys()])
-      for (const end of ["in", "out"] as const) {
-        const el = this.host.jack(slot, end);
-        if (!el) continue;
-        const on = this.cables.some((c) => (end === "out" ? c.from : c.to) === slot);
-        el.dataset.patched = String(on);
+    for (const [el, j] of this.bound) {
+      if (!el.isConnected) {
+        this.bound.delete(el);
+        continue;
       }
+      const on = this.cables.some((c) => (j.end === "out" ? c.from === j.slot : c.to === j.slot && portOf(c) === j.port));
+      el.dataset.patched = String(on);
+    }
     this.draw();
+  }
+
+  /** A cable's name: "Kettle 1 → Reel 3 · Bass". */
+  private label(c: AudioCable): string {
+    return `${this.host.name(c.from)} → ${this.host.name(c.to, portOf(c))}`;
   }
 
   /** A cable's send tag: a slider in %, 0..200. */
@@ -230,7 +260,7 @@ export class DeskAudio {
     t.className = "desk-send-tag";
     t.tabIndex = 0;
     t.setAttribute("role", "slider");
-    t.setAttribute("aria-label", `Send level, ${this.host.name(c.from)} → ${this.host.name(c.to)}`);
+    t.setAttribute("aria-label", `Send level, ${this.label(c)}`);
     t.setAttribute("aria-valuemin", "0");
     t.setAttribute("aria-valuemax", String(MAX_GAIN * 100));
     let confirm = 0;
@@ -260,7 +290,7 @@ export class DeskAudio {
       const k = this.cables.indexOf(c);
       if (k < 0) return;
       this.cables.splice(k, 1);
-      this.say(`${this.host.name(c.from)} → ${this.host.name(c.to)} unplugged.`);
+      this.say(`${this.label(c)} unplugged.`);
       this.commit();
     };
     const tap = () => {
@@ -336,17 +366,17 @@ export class DeskAudio {
     this.host.changed(this.cables);
   }
 
-  private pick(slot: number, end: End, el: HTMLElement): void {
+  private pick(j: JackAt, el: HTMLElement): void {
     const a = this.armed;
     if (!a) {
-      this.armed = { slot, end, el };
+      this.armed = { ...j, el };
       el.setAttribute("aria-pressed", "true");
-      this.say(`${this.host.name(slot)}: now pick an audio ${end === "out" ? "in" : "out"} (Escape lets go).`);
+      this.say(`${this.host.name(j.slot, j.end === "in" ? j.port : undefined)}: now pick an audio ${j.end === "out" ? "in" : "out"} (Escape lets go).`);
       return;
     }
     this.disarm();
     if (a.el === el) return;
-    this.attempt(a, { slot, end });
+    this.attempt(a, j);
   }
 
   private disarm(): void {
@@ -354,15 +384,15 @@ export class DeskAudio {
     this.armed = undefined;
   }
 
-  private attempt(a: { slot: number; end: End }, b: { slot: number; end: End }): void {
+  private attempt(a: JackAt, b: JackAt): void {
     if (a.end === b.end) {
       this.say("Patch an audio out to an audio in.");
       return;
     }
     const [o, i] = a.end === "out" ? [a, b] : [b, a];
-    const c: AudioCable = { from: o.slot, to: i.slot, gain: 1 };
-    const label = `${this.host.name(c.from)} → ${this.host.name(c.to)}`;
-    if (this.cables.some((x) => x.from === c.from && x.to === c.to)) {
+    const c: AudioCable = norm({ from: o.slot, to: i.slot, gain: 1, port: i.port });
+    const label = this.label(c);
+    if (this.cables.some((x) => x.from === c.from && x.to === c.to && portOf(x) === portOf(c))) {
       this.say(`${label} is already patched.`);
       return;
     }
@@ -372,15 +402,12 @@ export class DeskAudio {
       return;
     }
     this.cables.push(c);
-    this.say(`${label} patched.`);
+    this.say(`${this.label(c)} patched.`); // named now it is in (a channel takes its source's name)
     this.commit();
   }
 
-  private find(el: HTMLElement): { slot: number; end: End } | undefined {
-    const end = el.dataset.audioJack as End | undefined;
-    if (!end) return undefined;
-    for (const slot of [OUTPUT, INPUT, ...Array(this.opts.slots).keys()]) if (this.host.jack(slot, end) === el) return { slot, end };
-    return undefined;
+  private find(el: HTMLElement): JackAt | undefined {
+    return this.bound.get(el);
   }
 
   private say(text: string): void {
@@ -396,7 +423,7 @@ export class DeskAudio {
   /** Replace every cable (a desk scene, DK2.4); invalid cables or a loop set are dropped
    * as at load. */
   replace(list: readonly AudioCable[]): void {
-    const ok = list.filter((c) => valid(c, this.opts.slots)).map((c) => ({ from: c.from, to: c.to, gain: c.gain }));
+    const ok = list.filter((c) => valid(c, this.opts.slots)).map(norm);
     this.cables = "refused" in audioOrder(this.opts.slots, ok) ? [] : ok;
     this.commit();
   }
@@ -405,7 +432,7 @@ export class DeskAudio {
     try {
       const raw = JSON.parse(localStorage.getItem(this.opts.key) ?? "[]") as unknown;
       if (!Array.isArray(raw)) return [];
-      const ok = raw.filter((c): c is AudioCable => valid(c, this.opts.slots)).map((c) => ({ from: c.from, to: c.to, gain: c.gain }));
+      const ok = raw.filter((c): c is AudioCable => valid(c, this.opts.slots)).map(norm);
       return "refused" in audioOrder(this.opts.slots, ok) ? [] : ok;
     } catch {
       return [];

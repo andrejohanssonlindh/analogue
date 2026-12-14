@@ -1,0 +1,78 @@
+/* REEL's face (DK7.3): TAPE's display and footswitch (tape-face.css), and the channel list:
+   a row per channel with its IN jack, number, name, arm switch, meter and ×. Our own
+   styling. */
+.panel.look-pedal.pedal-face-reel {
+  --pedal-width: 380px;
+  width: var(--pedal-width);
+  flex-wrap: nowrap;
+}
+.pedal-face-reel > .panel-section {
+  flex: 0 0 auto;
+}
+.reel-channels {
+  display: grid;
+  gap: 6px;
+}
+.reel-rows {
+  display: grid;
+  gap: 4px;
+}
+.reel-ch {
+  display: grid;
+  grid-template-columns: auto 14px 1fr 28px 8px 28px;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+.reel-ch .reel-meter {
+  height: 26px;
+}
+.reel-no {
+  font: 600 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-align: right;
+  opacity: 0.8;
+}
+.reel-name {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid rgb(0 0 0 / 0.55);
+  border-radius: 4px;
+  background: #121a12;
+  color: #c4f0b6;
+  font: 12px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.reel-name::placeholder {
+  color: #c4f0b6;
+  opacity: 0.55;
+}
+.reel-arm,
+.reel-rm {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.55);
+  border-radius: 4px;
+  background: #24201c;
+  color: #8a8478;
+  font: 600 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.reel-arm[aria-pressed="true"] {
+  color: #ff3b2f;
+}
+.reel-rm:disabled,
+.reel-add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.reel-name:focus-visible,
+.reel-arm:focus-visible,
+.reel-rm:focus-visible {
+  outline: 3px solid #f3ead6;
+  outline-offset: 1px;
+}
+.pedal-face-reel .pedal-foot {
+  display: flex;
+  justify-content: center;
+}

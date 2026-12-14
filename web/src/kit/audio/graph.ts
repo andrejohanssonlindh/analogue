@@ -12,14 +12,21 @@ export const OUTPUT = -1;
 export const INPUT = -2;
 /** Highest send level of an audio cable (200 %). */
 export const MAX_GAIN = 2;
+/** Most stereo audio inputs (ports) an engine may have (DK7.1, kit::instrument_wasm::MAX_PORTS). */
+export const MAX_PORTS = 8;
 
 /** Audio from engine `from`'s output into engine `to`'s audio input (or OUTPUT), at
- * `gain` (0..MAX_GAIN, linear). */
+ * `gain` (0..MAX_GAIN, linear). `port`: which of `to`'s stereo inputs (DK7.1; absent is
+ * 0, the only one most engines have; OUTPUT has only 0). */
 export interface AudioCable {
   from: number;
   to: number;
   gain: number;
+  port?: number;
 }
+
+/** A cable's port (absent: 0). */
+export const portOf = (c: AudioCable): number => c.port ?? 0;
 
 export type AudioOrder = { order: number[] } | { refused: string };
 
@@ -31,6 +38,8 @@ export function audioOrder(slots: number, cables: readonly AudioCable[]): AudioO
     if (!Number.isInteger(c.from) || (c.from !== INPUT && (c.from < 0 || c.from >= slots))) return { refused: `no engine ${c.from}` };
     if (!Number.isInteger(c.to) || (c.to !== OUTPUT && (c.to < 0 || c.to >= slots))) return { refused: `no engine ${c.to}` };
     if (!Number.isFinite(c.gain) || c.gain < 0 || c.gain > MAX_GAIN) return { refused: `send level ${c.gain} outside 0..${MAX_GAIN}` };
+    const p = portOf(c);
+    if (!Number.isInteger(p) || p < 0 || p >= MAX_PORTS || (c.to === OUTPUT && p !== 0)) return { refused: `no audio port ${p} on ${c.to === OUTPUT ? "OUTPUT" : `engine ${c.to}`}` };
     if (c.from === c.to) return { refused: `engine ${c.from} cannot feed itself: an audio loop` };
   }
   const indeg = new Array<number>(slots).fill(0);

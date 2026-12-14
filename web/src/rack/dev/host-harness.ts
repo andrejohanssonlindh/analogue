@@ -223,5 +223,37 @@ async function inputRender(
   };
 }
 
-Object.assign(window, { hostRender: render, deskRender, pedalRender, delayRender, inputRender, INPUT, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
+/** DK7.1: audio ports. Probes with DC 0.25 (slot 0), -0.5 (slot 1) and 0.0625 (slot 2)
+ * into REEL (slot 3) on its ports 0, 1 and 7 (the last at a send of 2), REEL to the mix;
+ * REEL records a FREE take, so its per-port peaks show what reached each port. Then the
+ * refusals: a port past the kit's eight, and a second port on an engine with one. */
+async function portsRender(): Promise<{ mix: number[]; peaks: number[]; taken: AudioCable[]; refusals: (string | null)[] }> {
+  const ctx = new OfflineAudioContext(2, 2048, RATE);
+  const host = await EngineHost.create(ctx, 4);
+  host.node.connect(ctx.destination);
+  for (const [slot, dc] of [[0, 0.25], [1, -0.5], [2, 0.0625]]) {
+    const s = await host.engine(slot, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+    s.set("dc", dc);
+    await s.flush();
+  }
+  const reel = await host.engine(3, { wasmUrl: `${import.meta.env.BASE_URL}wasm/pedal-reel.wasm`, settleSeconds: 0 });
+  reel.set("sync", false);
+  reel.action("rec");
+  await reel.flush();
+  const cables: AudioCable[] = [
+    { from: 0, to: 3, gain: 1, port: 0 },
+    { from: 1, to: 3, gain: 1, port: 1 },
+    { from: 2, to: 3, gain: 2, port: 7 },
+    { from: 3, to: OUTPUT, gain: 1 },
+  ];
+  const refusals = [await host.setAudio(cables)];
+  refusals.push(await host.setAudio([...cables, { from: 2, to: 3, gain: 1, port: 8 }]));
+  refusals.push(await host.setAudio([...cables, { from: 2, to: 0, gain: 1, port: 1 }]));
+  const taken = await host.audioState();
+  const buf = await ctx.startRendering();
+  await reel.flush();
+  return { mix: Array.from(buf.getChannelData(0).subarray(1024, 1032)), peaks: [...reel.indicators].slice(5, 13), taken, refusals };
+}
+
+Object.assign(window, { hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

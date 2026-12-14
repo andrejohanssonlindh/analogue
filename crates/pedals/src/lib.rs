@@ -19,6 +19,7 @@ pub mod bitcrush;
 pub mod chorus;
 pub mod delay;
 pub mod fray;
+pub mod reel;
 pub mod reverb;
 pub mod sieve;
 pub mod spool;
@@ -27,7 +28,7 @@ pub mod tape;
 pub mod thru;
 
 use kit::Instrument;
-use kit::instrument_wasm::MAX_FRAMES;
+use kit::instrument_wasm::{MAX_FRAMES, MAX_PORTS};
 use kit::params::{ControlInfo, quantise};
 use kit::transport::Transport;
 
@@ -54,6 +55,9 @@ pub trait Pedal: Sized {
     const INDICATORS: &'static [&'static str] = &[];
     /// Sample slots (kit::Instrument::SAMPLES, DK4.2).
     const SAMPLES: &'static [&'static str] = &[];
+    /// Stereo audio inputs (DK7.1): 1, or more for a pedal that takes several (REEL's
+    /// channels), at most kit's `MAX_PORTS`.
+    const PORTS: usize = 1;
     fn new(sample_rate: f32, seed: u64) -> Option<Self>;
     /// Patch control `i` is now `v` (panel units, clamped and quantised). Not called for
     /// bypass.
@@ -78,6 +82,11 @@ pub trait Pedal: Sized {
     /// The effect on one block: `inp` and `out` are the same length (at most
     /// [`MAX_FRAMES`]). No allocation.
     fn process(&mut self, inp: [&[f32]; 2], out: [&mut [f32]; 2]);
+    /// The effect with every port (`PORTS` of them, each `n` frames). Default: the first
+    /// port through [`Pedal::process`].
+    fn process_ports(&mut self, inp: &[[&[f32]; 2]], out: [&mut [f32]; 2]) {
+        self.process(inp[0], out);
+    }
 }
 
 /// A pedal as a kit instrument, with its bypass.
@@ -122,11 +131,11 @@ impl<P: Pedal> Instrument for Engine<P> {
     const SETTINGS: &'static [&'static str] = &[];
     const INDICATORS: &'static [&'static str] = P::INDICATORS;
     const SAMPLES: &'static [&'static str] = P::SAMPLES;
-    const AUDIO_IN: usize = 2;
+    const AUDIO_IN: usize = 2 * P::PORTS;
     const AUDIO_OUT: usize = 2;
 
     fn new(sample_rate: f32, seed: u64) -> Option<Self> {
-        if P::PATCH.len() > MAX_CONTROLS {
+        if P::PATCH.len() > MAX_CONTROLS || P::PORTS == 0 || P::PORTS > MAX_PORTS {
             return None;
         }
         let bypass = P::PATCH
@@ -214,28 +223,32 @@ impl<P: Pedal> Instrument for Engine<P> {
         }
     }
     fn process_audio(&mut self, inp: [&[f32]; 2], out: [&mut [f32]; 2]) {
+        self.process_ports(&[inp], out);
+    }
+    /// Every port (DK7.1); a missing or short port is silence, so the pedal always sees
+    /// `PORTS` ports of n frames. Bypassed, the first port passes untouched.
+    fn process_ports(&mut self, inp: &[[&[f32]; 2]], out: [&mut [f32]; 2]) {
         let [l, r] = out;
         let n = l.len().min(r.len()).min(MAX_FRAMES);
-        // A missing or short input is silence (the pedal always sees n frames).
         let zero = [0.0f32; MAX_FRAMES];
-        let side = |x: &'_ [f32]| -> bool { x.len() >= n };
-        let (il, ir) = (
-            if side(inp[0]) {
-                &inp[0][..n]
-            } else {
-                &zero[..n]
-            },
-            if side(inp[1]) {
-                &inp[1][..n]
-            } else {
-                &zero[..n]
-            },
-        );
+        let mut ports: [[&[f32]; 2]; MAX_PORTS] = [[&zero[..n], &zero[..n]]; MAX_PORTS];
+        for (p, port) in ports.iter_mut().enumerate().take(P::PORTS) {
+            for side in 0..2 {
+                if let Some(x) = inp.get(p).map(|q| q[side])
+                    && x.len() >= n
+                {
+                    port[side] = &x[..n];
+                }
+            }
+        }
         if self.bypassed {
-            l[..n].copy_from_slice(il);
-            r[..n].copy_from_slice(ir);
+            l[..n].copy_from_slice(ports[0][0]);
+            r[..n].copy_from_slice(ports[0][1]);
+        } else if P::PORTS == 1 {
+            self.pedal.process(ports[0], [&mut l[..n], &mut r[..n]]);
         } else {
-            self.pedal.process([il, ir], [&mut l[..n], &mut r[..n]]);
+            self.pedal
+                .process_ports(&ports[..P::PORTS], [&mut l[..n], &mut r[..n]]);
         }
     }
 }

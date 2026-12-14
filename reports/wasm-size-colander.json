@@ -1,5 +1,5 @@
 {
-  "bytes": 134442,
+  "bytes": 134440,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "colander_wasm.wasm",
   "sections": {
     "1": 296,
-    "10": 82464,
+    "10": 82462,
     "11": 43239,
     "3": 139,
     "4": 5,

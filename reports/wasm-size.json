@@ -1,5 +1,5 @@
 {
-  "bytes": 245121,
+  "bytes": 245119,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "wasm.wasm",
   "sections": {
     "1": 348,
-    "10": 116880,
+    "10": 116878,
     "11": 118712,
     "3": 156,
     "4": 5,

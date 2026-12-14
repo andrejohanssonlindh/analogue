@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "notes": "REEL: a multitrack recorder (DK7.2, D-170). Up to 8 channels, each its own stereo audio input (a port); its face adds channels with + and names them. Every input also passes on: the output is the sum of the channels. One REC, SYNC and BARS for all channels, on TAPE's state machine, so every channel's take starts and ends on the same sample: REC starts a take and REC again ends it; with SYNC on a take waits for the next bar line of the desk transport and ends on one; with SYNC off (FREE) it starts at once. BARS: OPEN runs until REC; 1 to 16 bars stop by themselves. Each armed channel's take goes into the desk's sample library as 32-bit float stereo, named after its channel, and the take downloads as one ZIP of WAVs. It has no bypass: its footswitch is REC.",
+  "pedal": {
+    "tagline": "multitrack recorder",
+    "color": "#4a2f3a"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Reel"
+    }
+  ],
+  "controls": [
+    {
+      "id": "sync",
+      "label": "Sync",
+      "label_hw": "SYNC",
+      "section": "main",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: takes start and end on bar lines of the desk transport (FXboard's CLOCK); off: they start at once (FREE)"
+    },
+    {
+      "id": "bars",
+      "label": "Bars",
+      "label_hw": "BARS",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 5,
+        "default": 0
+      },
+      "value": {
+        "unit": "take length",
+        "choices": [
+          "Open",
+          "1 bar",
+          "2 bars",
+          "4 bars",
+          "8 bars",
+          "16 bars"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 5,
+        "note": "OPEN records until REC is pressed again; otherwise the take stops by itself after this many bars (4 beats each)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 6,
+        "note": "6-position selector: Open, 1, 2, 4, 8, 16 bars"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "rec",
+      "label": "Rec",
+      "label_hw": "REC",
+      "section": "main",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "hidden": true,
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "starts or arms a take on every channel, or ends it (SYNC: at the next bar line); drawn as the footswitch on REEL's own face"
+    }
+  ]
+}

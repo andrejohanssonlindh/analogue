@@ -28,7 +28,11 @@ fn check<I: Instrument>(id: &str) {
         .filter(|c| c.get("footswitch").is_some())
         .map(|c| c["id"].as_str().unwrap())
         .collect();
-    let want: &[&str] = if id == "tape" { &[] } else { &["bypass"] };
+    let want: &[&str] = if id == "tape" || id == "reel" {
+        &[]
+    } else {
+        &["bypass"]
+    };
     assert_eq!(feet, want, "{id}");
     assert_eq!(I::ID, id);
 }
@@ -45,4 +49,5 @@ fn tables_match_controls_json() {
     check::<pedals::tangle::Tangle>("tangle");
     check::<pedals::spool::Spool>("spool");
     check::<pedals::tape::Tape>("tape");
+    check::<pedals::reel::Reel>("reel");
 }

@@ -512,3 +512,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK5.4 verifier run 1 FAIL: TANGLE's history list rebuilt on every indicator post (a slow click lost, scroll snapped back); fixed in DK5.1a
 2026-12-14 DK5.1a [x] TANGLE's history redrawn only when it changes: slow click recalls, scroll held (was snapped to 205); plus SPOOL playhead test (C2 = C6, SPEED 0.5 halves), sample loads in the alloc guard, SPOOL restore onto a running engine
 2026-12-14 DK5.4 [x] Phase DK5 verifier PASS on re-run (c6e2a4c): history list rebuilt 0 times/s (was 11), slow click recalls, scroll held
+2026-12-14 DK7.1 [x] audio ports: an engine takes up to 8 stereo ins, cables name their port; host test: three probes into REEL ports 0/1/7 seen apart, mix = their sum; port 8 and a second port on a probe refused
+2026-12-14 DK7.2 [x] REEL engine on TAPE's shared state machine: 8 channels from the same frame, 1 bar = 96000 frames at 48 kHz, out = sum; TAPE's 17 tests unchanged; pedals 81 lib tests pass
+2026-12-14 DK7.3 [x] REEL face: + / × channels, names (blank = source's), arm, meters; takes per armed channel to Samples; one ZIP of named WAVs; desk-reel 3 + audio 2 tests; desk + pedal suite 108 passed (Chromium), 13 in WebKit

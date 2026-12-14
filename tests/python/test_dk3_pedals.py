@@ -38,7 +38,7 @@ def test_controls_lint(pid):
     assert not errors, "\n".join(errors)
     assert data["pedal"]["tagline"] and data["pedal"]["color"].startswith("#")
     feet = [c for c in data["controls"] if "footswitch" in c]
-    assert [c["id"] for c in feet] == ([] if pid == "tape" else ["bypass"])
+    assert [c["id"] for c in feet] == ([] if pid in ("tape", "reel") else ["bypass"])
     for b in feet:
         assert b["kind"] == "switch" and b["scope"] == "patch" and b["programmable"] and b["default_on"] is False
     for c in data["controls"]:
@@ -55,4 +55,4 @@ def test_generated_files_are_current(pid):
         assert path.read_text(encoding="utf-8") == text, f"{path} is stale: run py -3 tools/gen_patch.py"
     ts = p.controls_ts.read_text(encoding="utf-8")
     assert "export const PEDAL: PedalDef" in ts
-    assert ('"footswitch"' in ts) == (pid != "tape"), "every pedal but TAPE has its bypass footswitch"
+    assert ('"footswitch"' in ts) == (pid not in ("tape", "reel")), "every pedal but the recorders has its bypass footswitch"

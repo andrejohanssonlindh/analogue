@@ -74,7 +74,7 @@ is an optional last phase.
   - **Send tags:** a tag at each cable's midpoint sets 0–200 % by vertical drag (Shift for fine) and unplugs on double-click.
 - **Boxes** (`engine/src/kinds.rs`, `ui/src/pedals.ts`):
   - **Descriptions:** each kind lists params (key, name, range, curve, UI hint `big` / `knob` / `small` / `toggle` / `select` / `stepper`, options, unit) and actions.
-  - **Drawing:** the UI draws a generic face from this list, and has custom faces for INPUT, TANGLE, SPOOL, TAPE and FRAY. A face may keep state of its own (TANGLE's pattern history), saved with the item's sound and in scenes (DK5.1, D-168).
+  - **Drawing:** the UI draws a generic face from this list, and has custom faces for INPUT, TANGLE, SPOOL, TAPE, REEL and FRAY. A face may keep state of its own (TANGLE's pattern history), saved with the item's sound and in scenes (DK5.1, D-168).
   - **Chassis:** screws, a name plate with a tagline, a close button, a **?** guide, and jacks (in on the left, out on the right).
   - **Bypass:** a footswitch with a red lamp.
 - **DSP** (`engine/src/nodes/*.rs`):
@@ -184,6 +184,21 @@ TASKS.md as written.
 ```
 ## Desk — Phase DK6: browser input (optional)
 - [ ] DK6.1 INPUT item: a getUserMedia device (mic, line in) into the desk host's worklet input, channel picking, a gain knob and meters; off until chosen (no feedback by default) (deps: DK2.5) — Playwright with a fake media stream: the input reaches a pedal; permission refusal shows a message
+```
+
+### DK7 — Multitrack recording
+The user asked (2026-12-14) for one recorder with several named channels, added with +, so the parts of a piece come out as separate files for mastering. REEL is that recorder (D-170):
+- one desk item with up to 8 channels, each an audio input of its own (a kit "port": an engine may take several stereo inputs, and an audio cable names the port it plugs into);
+- one REC, SYNC and BARS for all channels: they share TAPE's state machine, so every channel's take starts and ends on the same sample;
+- each armed channel's take goes to Samples named after the channel (a blank name takes the name of what is patched in), and the whole take downloads as one ZIP of WAVs;
+- its output is the sum of its channels, so it can sit before OUTPUT as a submix (a TAPE after it records the mix).
+```
+## Desk — Phase DK7: multitrack recording
+- [ ] DK7.1 (feature, kit) Audio ports (deps: DK6.1)
+- [ ] DK7.2 (feature) REEL's engine on TAPE's state machine (deps: DK7.1)
+- [ ] DK7.3 (feature) REEL's face: channels, names, arm, ZIP download (deps: DK7.2)
+- [ ] DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (deps: DK7.3)
+- [ ] DK7.4 Phase DK7 verifier sign-off, feature mode (deps: DK7.1, DK7.2, DK7.3)
 ```
 
 ## 5. Risks and decisions to expect

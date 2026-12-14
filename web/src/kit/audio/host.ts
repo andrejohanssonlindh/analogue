@@ -9,7 +9,7 @@
 // - One transport (DK0.3): a tempo or MIDI clock, given to every engine each block.
 
 import type { HostCommand, HostReply, ProcessorOptions } from "../worklet/processor";
-import { audioOrder, type AudioCable } from "./graph";
+import { audioOrder, portOf, type AudioCable } from "./graph";
 import type { ClockSource, TransportState } from "./transport";
 import { loadWorklet, Synth, type SynthOptions } from "./synth";
 
@@ -82,7 +82,7 @@ export class EngineHost {
    * refused them (a loop, or a cable into an engine without audio in; the cables before
    * stay). Cables to an empty slot are kept and carry nothing until an engine arrives. */
   async setAudio(cables: readonly AudioCable[]): Promise<string | null> {
-    const r = await this.send({ type: "audio", cables: cables.flatMap((c) => [c.from, c.to, c.gain]) });
+    const r = await this.send({ type: "audio", cables: cables.flatMap((c) => [c.from, c.to, c.gain, portOf(c)]) });
     return r.type === "refused" ? r.message : null;
   }
 
@@ -98,7 +98,11 @@ export class EngineHost {
     const r = await this.send({ type: "audio-state" });
     if (r.type !== "audio") throw new Error(`engine host: ${r.type}`);
     const out: AudioCable[] = [];
-    for (let i = 0; i + 2 < r.cables.length; i += 3) out.push({ from: r.cables[i], to: r.cables[i + 1], gain: r.cables[i + 2] });
+    for (let i = 0; i + 3 < r.cables.length; i += 4) {
+      const c: AudioCable = { from: r.cables[i], to: r.cables[i + 1], gain: r.cables[i + 2] };
+      if (r.cables[i + 3]) c.port = r.cables[i + 3];
+      out.push(c);
+    }
     return out;
   }
 

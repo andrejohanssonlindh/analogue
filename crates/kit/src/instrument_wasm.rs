@@ -20,9 +20,10 @@
 //!   `inst_get_data(k)` (copies the block there, returns its length; ABI 8, J5)
 //! - `inst_jack_out(k)` (volts now, NaN = none), `inst_set_jack_external(inp, v)`,
 //!   `inst_clear_jack_external(inp)` (an input driven from outside; ABI 9, R2a)
-//! - `inst_audio_in_channels()` (0 or 2), `inst_audio_out_channels()` (1 or 2),
-//!   `inst_audio_in_ptr()` (ABI 10, DK0.1): the input's left channel at the pointer, the
-//!   right one `MAX_FRAMES` floats after it; the output is laid out the same way
+//! - `inst_audio_in_channels()` (0, or 2 per port: DK7.1), `inst_audio_out_channels()`
+//!   (1 or 2), `inst_audio_in_ptr()` (ABI 10, DK0.1): the input's left channel at the
+//!   pointer, the right one `MAX_FRAMES` floats after it, then each further port's two
+//!   (channel c at c × `MAX_FRAMES`); the output is laid out as one port
 //! - `inst_transport(bpm, beat, running)` (the host's transport for the next block; beat
 //!   is an f64; ABI 10, DK0.3)
 //! - `inst_sample_count()`, `inst_sample_room(k, frames, ch)` (a pointer into the
@@ -36,6 +37,8 @@
 pub const ABI_VERSION: u32 = 11;
 /// Frames per `inst_process` call at most (one Web Audio render quantum).
 pub const MAX_FRAMES: usize = 128;
+/// Most stereo audio inputs (ports) an engine may have (DK7.1).
+pub const MAX_PORTS: usize = 8;
 /// Most global settings an instrument may have.
 pub const MAX_SETTINGS: usize = 16;
 
@@ -66,7 +69,12 @@ macro_rules! export_wasm {
             const _: () = assert!(NS <= $crate::instrument_wasm::MAX_SETTINGS);
             const AIN: usize = <$ty as $crate::Instrument>::AUDIO_IN;
             const AOUT: usize = <$ty as $crate::Instrument>::AUDIO_OUT;
-            const _: () = assert!(AIN == 0 || AIN == 2, "AUDIO_IN is 0 or 2");
+            const _: () = assert!(
+                AIN % 2 == 0 && AIN <= 2 * $crate::instrument_wasm::MAX_PORTS,
+                "AUDIO_IN is 0 or 2 per port, at most MAX_PORTS ports"
+            );
+            /// Input channels in the buffer: at least one port's, so the pointer is valid.
+            const AINB: usize = if AIN == 0 { 2 } else { AIN };
             const _: () = assert!(AOUT == 1 || AOUT == 2, "AUDIO_OUT is 1 or 2");
             const MAXF: usize = $crate::instrument_wasm::MAX_FRAMES;
             const ND: usize =
@@ -76,8 +84,8 @@ macro_rules! export_wasm {
                 pub engine: Option<$ty>,
                 /// Left (or mono) output, then the right one (`MAXF` each).
                 pub out: [f32; 2 * MAXF],
-                /// Left input, then the right one (`MAXF` each).
-                pub audio_in: [f32; 2 * MAXF],
+                /// Each port's left input, then its right one (`MAXF` each).
+                pub audio_in: [f32; AINB * MAXF],
                 pub patch_in: [f32; NP],
                 pub settings_in: [f32; NS],
                 pub data: [f32; ND],
@@ -89,7 +97,7 @@ macro_rules! export_wasm {
             static STATE: Global = Global(UnsafeCell::new(State {
                 engine: None,
                 out: [0.0; 2 * MAXF],
-                audio_in: [0.0; 2 * MAXF],
+                audio_in: [0.0; AINB * MAXF],
                 patch_in: [0.0; NP],
                 settings_in: [0.0; NS],
                 data: [0.0; ND],
@@ -122,7 +130,7 @@ macro_rules! export_wasm {
                 let s = state();
                 s.engine = <$ty as $crate::Instrument>::new(rate, seed);
                 s.out = [0.0; 2 * MAXF];
-                s.audio_in = [0.0; 2 * MAXF];
+                s.audio_in = [0.0; AINB * MAXF];
                 u32::from(s.engine.is_some())
             }
             #[unsafe(no_mangle)]
@@ -421,15 +429,15 @@ macro_rules! export_wasm {
                 let (ol, or) = s.out.split_at_mut(MAXF);
                 match s.engine.as_mut() {
                     Some(e) => {
-                        let (il, ir) = s.audio_in.split_at(MAXF);
-                        let inp: [&[f32]; 2] = if AIN == 2 {
-                            [&il[..n], &ir[..n]]
-                        } else {
-                            [&[], &[]]
-                        };
-                        <$ty as $crate::Instrument>::process_audio(
+                        let mut ports: [[&[f32]; 2]; $crate::instrument_wasm::MAX_PORTS] =
+                            [[&[], &[]]; $crate::instrument_wasm::MAX_PORTS];
+                        for (p, port) in ports.iter_mut().enumerate().take(AIN / 2) {
+                            let c = 2 * p * MAXF;
+                            *port = [&s.audio_in[c..c + n], &s.audio_in[c + MAXF..c + MAXF + n]];
+                        }
+                        <$ty as $crate::Instrument>::process_ports(
                             e,
-                            inp,
+                            &ports[..AIN / 2],
                             [&mut ol[..n], &mut or[..n]],
                         );
                         if AOUT == 1 {

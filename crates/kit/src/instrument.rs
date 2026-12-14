@@ -34,8 +34,9 @@ pub trait Instrument: Sized {
     const JACKS_IN: &'static [&'static str] = &[];
     const JACKS_OUT: &'static [&'static str] = &[];
     /// Audio inputs (ABI 10, DK0.1): 0 for an instrument, 2 for an engine that takes
-    /// stereo audio in (a pedal). Hosts that patch audio between engines (the desk) fill
-    /// them; elsewhere they are silent.
+    /// stereo audio in (a pedal), or 2 × ports for one with several stereo inputs (DK7.1,
+    /// at most [`MAX_PORTS`](crate::instrument_wasm::MAX_PORTS) ports). Hosts that patch
+    /// audio between engines (the desk) fill them; elsewhere they are silent.
     const AUDIO_IN: usize = 0;
     /// Audio outputs: 1 (mono; hosts play it on both sides) or 2 (stereo).
     const AUDIO_OUT: usize = 1;
@@ -176,5 +177,12 @@ pub trait Instrument: Sized {
         let _ = inp;
         let [l, _] = out;
         self.process(l);
+    }
+    /// Render with every audio port (DK7.1): `inp` holds one left and right pair per port
+    /// (`AUDIO_IN` / 2 of them; none when 0). Default: [`Instrument::process_audio`] with
+    /// the first port, so an engine with one port or none renders exactly as before.
+    fn process_ports(&mut self, inp: &[[&[f32]; 2]], out: [&mut [f32]; 2]) {
+        let first = inp.first().copied().unwrap_or([&[], &[]]);
+        self.process_audio(first, out);
     }
 }

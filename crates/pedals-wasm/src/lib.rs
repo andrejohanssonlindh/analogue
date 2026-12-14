@@ -24,6 +24,8 @@ kit::export_wasm!(pedals::tangle::Tangle);
 kit::export_wasm!(pedals::spool::Spool);
 #[cfg(feature = "tape")]
 kit::export_wasm!(pedals::tape::Tape);
+#[cfg(feature = "reel")]
+kit::export_wasm!(pedals::reel::Reel);
 
 #[cfg(all(test, feature = "thru"))]
 mod tests {

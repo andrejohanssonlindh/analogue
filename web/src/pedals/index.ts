@@ -9,6 +9,8 @@ import type { Synth } from "../kit/audio/synth";
 import type { SampleLibrary } from "../kit/samples/library";
 import * as tape from "./tape/controls.generated";
 import { tapeFace } from "./tape-face";
+import * as reel from "./reel/controls.generated";
+import { reelFace, reelStateProblem } from "./reel-face";
 import * as bitcrush from "./bitcrush/controls.generated";
 import * as chorus from "./chorus/controls.generated";
 import * as delay from "./delay/controls.generated";
@@ -44,6 +46,13 @@ export interface FaceHost {
   /** Play a note from the face (SPOOL's strip, DK5.2), through the item's note router
    * like its MIDI and the computer keys; a pedal without notes ignores it. */
   play(note: number, on: boolean): void;
+  /** A pedal with several audio ins (DK7.1, `ports`): make `el` the jack of in `port`;
+   * unplug every cable into a port; the names of the items patched into a port. */
+  jack(el: HTMLElement, port: number): void;
+  unplug(port: number): void;
+  sources(port: number): string[];
+  /** The names of its audio ins changed: the desk relabels their cables. */
+  relabel(): void;
 }
 /** A pedal's own face: drawn into its panel; told of control changes and the engine's
  * indicators (kit::Instrument::INDICATORS order). */
@@ -56,6 +65,10 @@ export interface Face {
   state?(): unknown;
   /** Put a saved state back, after the controls (undefined: there was none). */
   restore?(s: unknown): void;
+  /** The desk's audio cables changed (DK7.3: a channel named after what is patched in). */
+  cables?(): void;
+  /** The name of an audio in, for cable labels ("Bass"; DK7.3). */
+  portName?(port: number): string;
 }
 
 export interface PedalInfo {
@@ -72,13 +85,16 @@ export interface PedalInfo {
   /** It plays notes (SPOOL, DK5.2): the desk gives it a MIDI channel and the computer
    * keys, as an instrument. */
   notes?: boolean;
+  /** Its audio ins (DK7.1; default 1). With more than one, its face draws them (REEL's
+   * channels) and the item's header has only an OUT. */
+  ports?: number;
 }
 
 function pedal(
   id: string,
   name: string,
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
-  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes"> = {},
+  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes" | "ports"> = {},
 ): PedalInfo {
   return {
     id,
@@ -87,6 +103,7 @@ function pedal(
     face: opts.face,
     faceState: opts.faceState,
     notes: opts.notes ?? false,
+    ports: opts.ports ?? 1,
     def: {
       id,
       name,
@@ -113,6 +130,8 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("fray", "Fray", fray, { face: frayFace }),
   // DK4.3: a recorder into the sample library; its face has REC and the takes.
   pedal("tape", "Tape", tape, { face: tapeFace }),
+  // DK7.2: a multitrack recorder: channels with their own inputs and names (D-170).
+  pedal("reel", "Reel", reel, { face: reelFace, faceState: reelStateProblem, ports: 8 }),
   // DK5.1: a capture looper; its face keeps the pattern history (D-168).
   pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem }),
   // DK5.2: a MIDI stretch sampler; it takes notes like an instrument.

@@ -425,7 +425,15 @@ export class PedalModule implements SlotModule {
     readonly info: PedalInfo,
     readonly slot: number,
     /** What a pedal's own face may use of the desk (DK4.3). */
-    env: { library?: () => SampleLibrary; name?: () => string } = {},
+    env: {
+      library?: () => SampleLibrary;
+      name?: () => string;
+      /** Its audio ins (DK7.1): a jack of the face's, cables into a port, their sources. */
+      jack?: (el: HTMLElement, port: number) => void;
+      unplug?: (port: number) => void;
+      sources?: (port: number) => string[];
+      relabel?: () => void;
+    } = {},
   ) {
     this.panel = new Panel({
       def: info.def,
@@ -444,7 +452,21 @@ export class PedalModule implements SlotModule {
       library: () => env.library?.(),
       name: () => env.name?.() ?? info.name,
       play: (note, on) => (on ? this.router?.on(note, 100, "screen") : this.router?.off(note, "screen")),
+      jack: (el, port) => env.jack?.(el, port),
+      unplug: (port) => env.unplug?.(port),
+      sources: (port) => env.sources?.(port) ?? [],
+      relabel: () => env.relabel?.(),
     });
+  }
+
+  /** The desk's audio cables changed (the face may name its ins after them). */
+  cablesChanged(): void {
+    this.face?.cables?.();
+  }
+
+  /** The name of audio in `port` (a pedal with several), or undefined. */
+  portName(port: number): string | undefined {
+    return (this.info.ports ?? 1) > 1 ? this.face?.portName?.(port) : undefined;
   }
 
   get id(): string {

@@ -95,6 +95,7 @@ const kindOk = (kind: unknown, slot: number) =>
 function audioEnds(m: SlotModule | undefined): End[] {
   if (m instanceof OutputModule) return ["in"];
   if (m instanceof InputModule) return ["out"];
+  if (m instanceof PedalModule && (m.info.ports ?? 1) > 1) return ["out"]; // its face has the ins (DK7.3)
   if (m instanceof ProbeModule || m instanceof PedalModule) return ["in", "out"];
   return playable(m) ? ["out"] : [];
 }
@@ -441,11 +442,25 @@ function meterOutput(): void {
 }
 
 // ---- Audio cables between items (DK2.1). ----
-const audioJack = (slot: number, end: End) =>
-  cells[deskSlot(slot)]?.querySelector<HTMLElement>(`[data-audio-jack="${end}"]`) ?? null;
+const audioJack = (slot: number, end: End, port = 0) =>
+  cells[deskSlot(slot)]?.querySelector<HTMLElement>(`[data-audio-jack="${end}"][data-port="${port}"]`) ?? null;
+/** An item's name, or with `port` the name of that audio in of an item with several
+ * ("Reel 3 · Bass", DK7.3). */
+const portedName = (slot: number, port?: number) => {
+  const m = filled[deskSlot(slot)];
+  const p = port !== undefined && m instanceof PedalModule ? m.portName(port) : undefined;
+  return p ? `${nameOf(slot)} · ${p}` : nameOf(slot);
+};
 const audio = new DeskAudio(
   surface,
-  { jack: audioJack, name: nameOf, changed: () => sendAudio() },
+  {
+    jack: audioJack,
+    name: portedName,
+    changed: () => {
+      sendAudio();
+      for (const m of filled) if (m instanceof PedalModule) m.cablesChanged();
+    },
+  },
   { slots: SLOTS, key: "desk.audio.v1", scale: () => view.view.zoom },
 );
 /** Give the host the audio cables between running engines; a refusal (which the page's
@@ -525,7 +540,18 @@ function make(id: string, slot: number): SlotModule {
     });
   if (id === "probe") return new ProbeModule(slot);
   const pedal = pedalById(id);
-  if (pedal) return new PedalModule(pedal, slot, { library: () => library, name: () => nameOf(slot) });
+  if (pedal)
+    return new PedalModule(pedal, slot, {
+      library: () => library,
+      name: () => nameOf(slot),
+      jack: (el, port) => {
+        audio.bind(el, slot, "in", port);
+        queueMicrotask(() => audio.refresh());
+      },
+      unplug: (port) => audio.freePort(slot, port),
+      sources: (port) => audio.sources(slot, port).map((s) => nameOf(s)),
+      relabel: () => audio.refresh(),
+    });
   if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
@@ -715,6 +741,8 @@ const sceneRules: SceneRules = {
       if (c.to === INPUT) return `${what} ends on no audio in`;
       if (from === undefined || !kindEnds(from).includes("out")) return `${what} starts on no audio out`;
       if (to === undefined || !kindEnds(to).includes("in")) return `${what} ends on no audio in`;
+      const port = c.port ?? 0;
+      if (!Number.isInteger(port) || port < 0 || port >= (pedalById(to)?.ports ?? 1)) return `${what} ends on no audio in ${port}`;
       if (!(c.gain >= 0 && c.gain <= 2)) return `${what} has a send level outside 0–200 %`;
     }
     const r = audioOrder(SLOTS, list);

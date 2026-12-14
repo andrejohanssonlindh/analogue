@@ -103,7 +103,8 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
   const audio = audioRaw.map((c, k) => {
     if (!isObj(c) || !Number.isInteger(c.from) || !Number.isInteger(c.to) || typeof c.gain !== "number") no(`audio cable ${k + 1} is broken`);
     const x = c as unknown as AudioCable;
-    return { from: x.from, to: x.to, gain: x.gain };
+    if (x.port !== undefined && !Number.isInteger(x.port)) no(`audio cable ${k + 1} is broken`);
+    return x.port ? { from: x.from, to: x.to, gain: x.gain, port: x.port } : { from: x.from, to: x.to, gain: x.gain };
   });
   const bad = rules.audio(audio, kindAt);
   if (bad) no(`audio cables: ${bad}`);

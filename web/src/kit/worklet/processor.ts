@@ -15,7 +15,7 @@
 // Rare, non-real-time commands (program change, settings) come over the port.
 
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
-import { audioOrder, INPUT, OUTPUT, type AudioCable } from "../audio/graph";
+import { audioOrder, INPUT, OUTPUT, portOf, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
 import { DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 
@@ -138,9 +138,9 @@ class EngineCore {
   private readonly apply: (kind: number, a: number, b: number) => void;
   /** Left output then right output, BLOCK frames each (a view into linear memory). */
   out: Float32Array;
-  /** Left input then right input (empty for an engine without audio in). */
+  /** Each port's left input then its right one (empty for an engine without audio in). */
   private inBuf: Float32Array;
-  /** Audio input channels: 0 or 2. */
+  /** Audio input channels: 0, or 2 per port (DK7.1). */
   readonly audioIn: number;
   private inSilent = true;
   private meterMs = 0;
@@ -223,7 +223,7 @@ class EngineCore {
   }
 
   private inView(): Float32Array {
-    return this.audioIn > 0 ? new Float32Array(this.x.memory.buffer, this.x.inst_audio_in_ptr(), 2 * BLOCK) : new Float32Array(0);
+    return this.audioIn > 0 ? new Float32Array(this.x.memory.buffer, this.x.inst_audio_in_ptr(), this.audioIn * BLOCK) : new Float32Array(0);
   }
 
   /** The engine's input buffer, to fill before `render` (left at 0, right at BLOCK);
@@ -417,7 +417,7 @@ export type HostCommand =
   | { type: "remove"; slot: number }
   /** CV cables between engines: [from slot, output jack, to slot, input jack] per cable. */
   | { type: "cables"; cables: number[] }
-  /** Audio cables (graph.ts): [from slot, to slot or OUTPUT, gain] per cable. */
+  /** Audio cables (graph.ts): [from slot, to slot or OUTPUT, gain, port] per cable. */
   | { type: "audio"; cables: number[] }
   /** The transport (DK0.3): any of source, internal tempo, a MIDI real-time byte (clock,
    * start, continue, stop) and a song position in sixteenths, applied in that order at
@@ -435,7 +435,7 @@ export type HostReply =
   | { type: "ack"; what: string }
   | { type: "refused"; message: string }
   | { type: "transport"; state: TransportState }
-  /** The audio cables in play: [from, to, gain] per cable, as last taken. */
+  /** The audio cables in play: [from, to, gain, port] per cable, as last taken. */
   | { type: "audio"; cables: number[] }
   | { type: "error"; message: string };
 
@@ -450,7 +450,7 @@ class HostProcessor extends AudioWorkletProcessor {
   /** CV cables as quadruples (from, out, to, in); set off the audio path. */
   private cables = new Int32Array(0);
   /** Audio, built off the audio path from the cables: the render order; for each slot
-   * its incoming cables (inStart[k]..inStart[k + 1] into inFrom / inGain); the cables
+   * its incoming cables (inStart[k]..inStart[k + 1] into inFrom / inGain / inPort); the cables
    * into OUTPUT; and whether a slot plays straight into OUTPUT (no audio cable out). */
   private order: Int32Array;
   /** The audio cables in play, as taken (for "audio-state"). */
@@ -458,6 +458,8 @@ class HostProcessor extends AudioWorkletProcessor {
   private inStart: Int32Array;
   private inFrom = new Int32Array(0);
   private inGain = new Float32Array(0);
+  /** Each incoming cable's offset in its engine's input buffer (2 × port × BLOCK). */
+  private inAt = new Int32Array(0);
   private outFrom = new Int32Array(0);
   private outGain = new Float32Array(0);
   private direct: Uint8Array;
@@ -504,19 +506,29 @@ class HostProcessor extends AudioWorkletProcessor {
         }
         case "audio": {
           const cables: AudioCable[] = [];
-          for (let i = 0; i + 2 < c.cables.length; i += 3) cables.push({ from: c.cables[i], to: c.cables[i + 1], gain: c.cables[i + 2] });
-          // Only the worklet knows which engines take audio in (DK0.5).
+          for (let i = 0; i + 3 < c.cables.length; i += 4) cables.push({ from: c.cables[i], to: c.cables[i + 1], gain: c.cables[i + 2], port: c.cables[i + 3] });
+          // Only the worklet knows which engines take audio in (DK0.5), and on how many
+          // ports (DK7.1).
           const deaf = cables.find((x) => x.to !== OUTPUT && this.cores[x.to]?.audioIn === 0);
+          const r0 = audioOrder(this.cores.length, cables);
+          const portless = cables.find((x) => {
+            const core = x.to === OUTPUT ? undefined : this.cores[x.to];
+            return !!core && portOf(x) >= core.audioIn / 2;
+          });
           const r: ReturnType<typeof audioOrder> = deaf
             ? { refused: `engine ${deaf.to} has no audio in` }
-            : audioOrder(this.cores.length, cables);
+            : "refused" in r0
+              ? r0
+              : portless
+                ? { refused: `engine ${portless.to} has no audio port ${portOf(portless)}` }
+                : r0;
           if ("refused" in r) {
             // The old cables stay.
             this.port.postMessage({ type: "refused", message: r.refused } satisfies HostReply);
             return;
           }
           this.route(r.order, cables);
-          this.audioTaken = c.cables.slice(0, cables.length * 3);
+          this.audioTaken = c.cables.slice(0, cables.length * 4);
           break;
         }
         case "transport":
@@ -555,10 +567,12 @@ class HostProcessor extends AudioWorkletProcessor {
     const fill = inStart.slice(0, n);
     const inFrom = new Int32Array(into.length);
     const inGain = new Float32Array(into.length);
+    const inAt = new Int32Array(into.length);
     for (const c of into) {
       const j = fill[c.to]++;
       inFrom[j] = c.from;
       inGain[j] = c.gain;
+      inAt[j] = 2 * portOf(c) * BLOCK;
     }
     const toOut = cables.filter((c) => c.to === OUTPUT);
     const direct = new Uint8Array(n).fill(1);
@@ -567,6 +581,7 @@ class HostProcessor extends AudioWorkletProcessor {
     this.inStart = inStart;
     this.inFrom = inFrom;
     this.inGain = inGain;
+    this.inAt = inAt;
     this.outFrom = Int32Array.from(toOut.map((c) => c.from));
     this.outGain = Float32Array.from(toOut.map((c) => c.gain));
     this.direct = direct;
@@ -626,9 +641,10 @@ class HostProcessor extends AudioWorkletProcessor {
           const so = this.source(this.inFrom[i]);
           if (!so) continue;
           const g = this.inGain[i];
+          const at = this.inAt[i];
           for (let f = 0; f < frames; f++) {
-            b[f] += g * so[f];
-            b[BLOCK + f] += g * so[BLOCK + f];
+            b[at + f] += g * so[f];
+            b[at + BLOCK + f] += g * so[BLOCK + f];
           }
         }
       }

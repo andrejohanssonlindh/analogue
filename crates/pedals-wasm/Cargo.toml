@@ -22,6 +22,7 @@ fray = []
 tangle = []
 spool = []
 tape = []
+reel = []
 
 [dependencies]
 kit = { path = "../kit" }

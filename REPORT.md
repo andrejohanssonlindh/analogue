@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 169 design decisions recorded with alternatives and evidence (section 4).
+- 170 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -266,6 +266,7 @@ measured evidence and the reason for the choice.
 | D-167 | The desk's tempo reaches 10 000 BPM, the instruments' own clock ranges (DK4.3c, 2026-12-14) |
 | D-168 | TANGLE: the pattern history on its face, kept with the item's sound; seeds from a fixed hash; captures through sample slots (DK5.1, 2026-12-14) |
 | D-169 | SPOOL: pedals that play notes; FXboard's MIDI CH is the desk item's MIDI channel; ROOT as note choices (DK5.2, 2026-12-14) |
+| D-170 | Multitrack recording: one REEL pedal with channels as audio ports (DK7.1–DK7.3, 2026-12-14) |
 
 ## 5. Open items
 
@@ -286,6 +287,8 @@ measured evidence and the reason for the choice.
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
+- DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
+- DK7.4 Phase DK7 verifier sign-off, feature mode (open)
 
 ## 6. Known differences from the hardware
 
