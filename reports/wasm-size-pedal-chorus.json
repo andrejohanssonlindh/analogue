@@ -1,5 +1,5 @@
 {
-  "bytes": 68518,
+  "bytes": 68519,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "pedal-chorus.wasm",
   "sections": {
     "1": 216,
-    "10": 50810,
+    "10": 50811,
     "11": 8670,
     "3": 127,
     "4": 5,

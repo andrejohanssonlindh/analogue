@@ -103,7 +103,7 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
     Instruments: ["Fivefold", "Kettle", "Skillet", "Colander", "Whisk"],
     Effects: ["Sieve", "Bitcrush", "Chorus", "Reverb", "Delay", "Fray"],
     Recorders: ["Tape", "Reel"],
-    "Loopers and samplers": ["Tangle", "Spool"],
+    "Loopers and samplers": ["Tangle", "Spool", "Crumb"],
     Desk: ["Output", "Input"],
   };
   const groups = menu.getByRole("group");

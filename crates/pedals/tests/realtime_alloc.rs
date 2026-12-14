@@ -75,6 +75,7 @@ fn realtime_paths_do_not_allocate() {
     exercise::<pedals::fray::Fray>("fray");
     exercise::<pedals::tangle::Tangle>("tangle");
     exercise::<pedals::spool::Spool>("spool");
+    exercise::<pedals::crumb::Crumb>("crumb");
     exercise::<pedals::tape::Tape>("tape");
     exercise::<pedals::reel::Reel>("reel");
 }

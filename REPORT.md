@@ -292,7 +292,6 @@ measured evidence and the reason for the choice.
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
-- DK9.1 (feature) CRUMB's core: spec/pedals/crumb/controls.json (11 effects × A–D, the 8 knobs and their SHIFT functions, SUBDIV/TEMPO, FWD/REV, HOLD), a stereo history ring, a grain pool (speed ±, envelope, pan, filter, crush), an onset detector, the post chain (pitch mod, resonant low-pass, reverb in 4 modes, effect volume, MIX), tempo from the desk or TAP, HOLD (toggle or momentary), FWD/REV, and MOSAIC A–D (open)
 - DK9.2 (feature) MICRO LOOP: SEQ A–D (shuffled filtered slices; ½/1× bounce with a pad layer at full ACTIVITY; layers with filter sweeps; rhythmic layers with crush and a sub-octave at full ACTIVITY) and GLIDE A–D (½↔1, 2↔½, 1↔2, both ways at once; SHAPE the glide's curve, ACTIVITY its rate) (open)
 - DK9.3 (feature) GRANULES: HAZE A–D (grain density and spread by ACTIVITY; 1×, 1×+2×, 1×+½×), TUNNEL A–D (drones: the length breathing, a sub-octave with filter sweeps, resonant band-passes, onset-driven breathing; REPEATS the decay), STRUM A–D (the last onset repeated, many phasing copies, cascading chains, cascades with 2× grains) (open)
 - DK9.4 (feature) GLITCH: BLOCKS A–D, INTERRUPT A–D (REPEATS how often; at MIX 100 % the dry is muted while it interrupts) and ARP A–D (ACTIVITY the steps; speeds, random filters, crush) (open)

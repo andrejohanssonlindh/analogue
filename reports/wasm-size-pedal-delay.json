@@ -1,5 +1,5 @@
 {
-  "bytes": 72406,
+  "bytes": 72407,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "pedal-delay.wasm",
   "sections": {
     "1": 216,
-    "10": 54296,
+    "10": 54297,
     "11": 8930,
     "3": 131,
     "4": 5,

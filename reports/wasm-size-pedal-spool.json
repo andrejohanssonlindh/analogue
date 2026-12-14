@@ -1,5 +1,5 @@
 {
-  "bytes": 87736,
+  "bytes": 87737,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "pedal-spool.wasm",
   "sections": {
     "1": 251,
-    "10": 66871,
+    "10": 66872,
     "11": 10658,
     "3": 153,
     "4": 5,

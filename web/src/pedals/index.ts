@@ -21,6 +21,7 @@ import { tangleFace, tangleStateProblem } from "./tangle-face";
 import * as spool from "./spool/controls.generated";
 import { spoolFace, spoolStateProblem } from "./spool-face";
 import * as reverb from "./reverb/controls.generated";
+import * as crumb from "./crumb/controls.generated";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
 
@@ -139,6 +140,9 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem, group: "looper" }),
   // DK5.2: a MIDI stretch sampler; it takes notes like an instrument.
   pedal("spool", "Spool", spool, { face: spoolFace, faceState: spoolStateProblem, notes: true, group: "looper" }),
+  // DK9: a granular looper after the user's pedal (D-173); the generated panel until its
+  // own face (DK9.7).
+  pedal("crumb", "Crumb", crumb, { group: "looper" }),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

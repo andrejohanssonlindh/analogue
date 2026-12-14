@@ -1,5 +1,5 @@
 {
-  "bytes": 71411,
+  "bytes": 71412,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "pedal-reel.wasm",
   "sections": {
     "1": 209,
-    "10": 46873,
+    "10": 46874,
     "11": 15282,
     "3": 133,
     "4": 5,

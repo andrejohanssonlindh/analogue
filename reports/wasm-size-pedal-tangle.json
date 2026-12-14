@@ -1,5 +1,5 @@
 {
-  "bytes": 117410,
+  "bytes": 117411,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "pedal-tangle.wasm",
   "sections": {
     "1": 262,
-    "10": 86871,
+    "10": 86872,
     "11": 19114,
     "3": 170,
     "4": 5,

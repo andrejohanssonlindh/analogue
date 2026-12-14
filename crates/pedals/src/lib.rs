@@ -17,6 +17,7 @@ extern crate alloc;
 
 pub mod bitcrush;
 pub mod chorus;
+pub mod crumb;
 pub mod delay;
 pub mod fray;
 pub mod reel;
@@ -300,6 +301,7 @@ mod tests {
         check::<super::tangle::Effect>();
         check::<super::spool::Effect>();
         check::<super::tape::Effect>();
+        check::<super::crumb::Effect>();
     }
 
     /// DK4.2: Thru's sample slot keeps a 4 s sample bit for bit; too long or another slot

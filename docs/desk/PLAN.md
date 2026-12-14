@@ -256,7 +256,7 @@ Engine (crates/pedals/src/crumb):
 - a pool of grains (start, speed ±, length, envelope, gain, pan, optional filter and bit-crush) read from the history with interpolation;
 - an onset detector;
 - one scheduler per effect, which places grains on the tempo grid, at onsets or at random from a seeded stream;
-- then pitch modulation, the resonant low-pass, the reverb (four tunings of the REVERB pedal's design), effect volume and MIX;
+- then pitch modulation, the reverb (four tunings of the REVERB pedal's network), the resonant low-pass (the manual puts it at the end of the chain), effect volume and MIX;
 - the looper before or after all of it.
 Tempo: the desk transport, or TAP (FRAY's SYNC pattern). No allocation in process().
 

@@ -1,0 +1,28 @@
+{
+  "format": "crumb-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "effect": 0.0,
+    "variation": 0.0,
+    "activity": 0.5,
+    "repeats": 0.5,
+    "shape": 0.5,
+    "filter": 1.0,
+    "mix": 0.5,
+    "time": 0.4,
+    "space": 0.25,
+    "loop_level": 0.8,
+    "mod_depth": 0.0,
+    "mod_rate": 0.3,
+    "resonance": 0.2,
+    "fx_volume": 0.5,
+    "reverb_mode": 0.0,
+    "fade_time": 0.2,
+    "time_mode": false,
+    "sync": true,
+    "reverse": false,
+    "hold": false,
+    "bypass": false
+  }
+}

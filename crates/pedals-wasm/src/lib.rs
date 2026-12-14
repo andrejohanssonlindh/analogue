@@ -22,6 +22,8 @@ kit::export_wasm!(pedals::fray::Fray);
 kit::export_wasm!(pedals::tangle::Tangle);
 #[cfg(feature = "spool")]
 kit::export_wasm!(pedals::spool::Spool);
+#[cfg(feature = "crumb")]
+kit::export_wasm!(pedals::crumb::Crumb);
 #[cfg(feature = "tape")]
 kit::export_wasm!(pedals::tape::Tape);
 #[cfg(feature = "reel")]
