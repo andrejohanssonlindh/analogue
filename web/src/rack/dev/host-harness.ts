@@ -6,7 +6,8 @@
 //   one-sample impulse), as window.deskRender.
 // - DK0.3: the transport, as window.transportRender, and the clock itself (DeskClock).
 // - DK3.1: a pedal in the chain, as window.pedalRender: Kettle straight to the mix, or
-//   through the test pedal (Thru) with its footswitch either way.
+//   through the test pedal (Thru) with its footswitch either way, or (DK3.2) through any
+//   pedal with the given control values.
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
@@ -132,15 +133,23 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
 
 /** DK3.1: Kettle (slot 0, one trigger) straight into the mix, or through the test pedal
  * (slot 1) at `level` with `bypass`; the mix, left and right, for `frames`. */
-async function pedalRender(through: boolean, bypass = false, level = 1, frames = 8192): Promise<{ left: number[]; right: number[] }> {
+async function pedalRender(
+  through: boolean,
+  bypass = false,
+  level = 1,
+  frames = 8192,
+  pedal = "thru",
+  values: Record<string, number | boolean> = {},
+): Promise<{ left: number[]; right: number[] }> {
   const ctx = new OfflineAudioContext(2, frames, RATE);
   const host = await EngineHost.create(ctx, 2);
   host.node.connect(ctx.destination);
   const k = await host.engine(0, { def: KETTLE, settleSeconds: 0 });
   if (through) {
-    const p = await host.engine(1, { def: pedalById("thru")!.def, settleSeconds: 0 });
+    const p = await host.engine(1, { def: pedalById(pedal)!.def, settleSeconds: 0 });
     p.set("bypass", bypass);
-    p.set("level", level);
+    if (pedal === "thru") p.set("level", level);
+    for (const [id, v] of Object.entries(values)) p.set(id, v);
     await p.flush();
     await host.setAudio([
       { from: 0, to: 1, gain: 1 },

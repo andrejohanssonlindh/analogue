@@ -699,6 +699,11 @@
 .look-pedal .ctl-value {
   color: var(--ink);
 }
+/* A switch keeps its own dark face, so its legend stays light on any enclosure. */
+.look-pedal .ctl.toggle,
+.look-pedal .ctl.toggle .ctl-label {
+  color: #f2f0ea;
+}
 .look-pedal .knob.big {
   flex: 1 0 40%;
 }

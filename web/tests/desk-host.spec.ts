@@ -217,3 +217,41 @@ test("DK3.1: the test pedal passes a desk chain bit for bit, engaged and bypasse
   expect(out.left.every((v, i) => v === direct.left[i])).toBe(true);
 });
 
+test("DK3.2: SIEVE and BITCRUSH in a desk chain (their own WASM modules)", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type R = { left: number[]; right: number[] };
+  const run = (pedal: string, values: Record<string, number | boolean>, bypass = false) =>
+    page.evaluate(
+      ([p, v, b]) =>
+        (window as unknown as { pedalRender(t: boolean, b: boolean, l: number, f: number, p: string, v: object): Promise<R> }).pedalRender(
+          true,
+          b as boolean,
+          1,
+          8192,
+          p as string,
+          v as object,
+        ),
+      [pedal, values, bypass] as const,
+    );
+  const direct = await page.evaluate(() => (window as unknown as { pedalRender(t: boolean): Promise<R> }).pedalRender(false));
+  const rms = (v: number[]) => Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length);
+  const diff = (a: R) => a.left.filter((v, i) => v !== direct.left[i]).length;
+  // Bypassed, and at MIX 0, either passes the chain bit for bit.
+  for (const p of ["sieve", "bitcrush"]) {
+    expect(diff(await run(p, {}, true)), `${p} bypassed`).toBe(0);
+    expect(diff(await run(p, { mix: 0 })), `${p} at MIX 0`).toBe(0);
+  }
+  // SIEVE low-pass at its lowest CUTOFF takes most of the sound away; at its highest it
+  // leaves it all but whole.
+  const low = rms((await run("sieve", { cutoff: 0 })).left);
+  const open = rms((await run("sieve", { cutoff: 1 })).left);
+  expect(low / rms(direct.left)).toBeLessThan(0.3);
+  expect(open / rms(direct.left)).toBeGreaterThan(0.95);
+  // BITCRUSH RAW at 6 bits: every sample a multiple of 1/32 (full-scale steps).
+  const raw = await run("bitcrush", { raw: true, bits: 6, rate: 1 });
+  expect(raw.left.every((v) => Math.abs(v * 32 - Math.round(v * 32)) < 1e-5)).toBe(true);
+  expect(new Set(raw.left.map((v) => Math.round(v * 32))).size).toBeGreaterThan(2);
+  expect(diff(raw)).toBeGreaterThan(1000);
+});
+

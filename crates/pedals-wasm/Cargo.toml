@@ -13,6 +13,8 @@ crate-type = ["cdylib", "rlib"]
 # One pedal per build; the default lets the workspace build and test the crate.
 default = ["thru"]
 thru = []
+sieve = []
+bitcrush = []
 
 [dependencies]
 kit = { path = "../kit" }

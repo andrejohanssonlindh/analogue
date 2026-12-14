@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "notes": "SIEVE: a resonant state-variable filter (topology-preserving transform), FXboard's filter node (engine/src/nodes/filter.rs, kinds.rs `filter`) ported to the desk (DK3.2). CUTOFF is smoothed over about 10 ms; DRIVE saturates the input (tanh) before the filter.",
+  "pedal": {
+    "tagline": "resonant filter",
+    "color": "#7a2630"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Sieve"
+    }
+  ],
+  "controls": [
+    {
+      "id": "cutoff",
+      "label": "Cutoff",
+      "label_hw": "CUTOFF",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.592717
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 20000,
+        "note": "FXboard: 20 Hz to 20 kHz, log, 1200 Hz by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "reso",
+      "label": "Reso",
+      "label_hw": "RESO",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.3
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "damping k = 2 − 1.95·RESO (0.3: a Butterworth response, −3 dB at CUTOFF)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "drive",
+      "label": "Drive",
+      "label_hw": "DRIVE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "input gain 1 + 8·DRIVE into tanh, scaled back by its square root"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry to filtered"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mode",
+      "label": "Mode",
+      "label_hw": "MODE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 0
+      },
+      "value": {
+        "unit": "filter mode",
+        "choices": [
+          "LP",
+          "BP",
+          "HP"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
+        "note": "low-pass, band-pass (unity at CUTOFF), high-pass"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 3,
+        "note": "3-position selector: LP, BP, HP"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact); the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

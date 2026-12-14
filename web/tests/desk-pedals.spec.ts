@@ -66,6 +66,49 @@ test("the test pedal: its face, footswitch and lamp; not offered in the Add menu
   await expect(page.locator('[data-add="thru"]')).toHaveCount(0);
 });
 
+test("DK3.2: SIEVE and BITCRUSH come from the Add menu with FXboard's controls", async ({ page }) => {
+  await open(page);
+  for (const [, name, tagline, color, big, ctls] of [
+    ["sieve", "Sieve", "resonant filter", "rgb(122, 38, 48)", "cutoff", ["Reso", "Drive", "Mix", "Mode"]],
+    ["bitcrush", "Bitcrush", "bits and aliasing", "rgb(143, 154, 60)", "bits", ["Rate", "Mix"]],
+  ] as const) {
+    await page.locator("details.desk-add > summary").click();
+    await page.getByRole("button", { name: `Add ${name}` }).click();
+    const item = page.locator(".desk-item").filter({ has: page.getByRole("heading", { name: new RegExp(`^${name} \\d+$`) }) });
+    const panel = item.locator(".panel.look-pedal");
+    await expect(panel.locator(".pedal-name")).toHaveText(name);
+    await expect(panel.locator(".pedal-tagline")).toHaveText(tagline);
+    expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(color);
+    await expect(panel.locator(`[data-control="${big}"]`)).toHaveClass(/\bbig\b/);
+    for (const c of ctls) await expect(panel.getByRole("slider", { name: new RegExp(`${c}$`) })).toBeVisible();
+    await expect(panel.getByRole("button", { name: /Bypass$/ })).toHaveAttribute("aria-pressed", "false");
+  }
+  // Readouts in the pedal's units: SIEVE's CUTOFF in Hz (1.2 kHz by default), its MODE by
+  // name; BITCRUSH's RATE in kHz, RAW a switch.
+  const sieve = page.locator(".panel.look-pedal").filter({ hasText: "Sieve" });
+  await expect(sieve.locator('[data-control="cutoff"] .ctl-value')).toHaveText(/^1\.20? kHz$/);
+  await expect(sieve.locator('[data-control="mode"] .ctl-value')).toHaveText("LP");
+  await sieve.locator('[data-control="mode"]').focus();
+  await page.keyboard.press("End");
+  await expect(sieve.locator('[data-control="mode"] .ctl-value')).toHaveText("HP");
+  const crush = page.locator(".panel.look-pedal").filter({ hasText: "Bitcrush" });
+  await expect(crush.locator('[data-control="rate"] .ctl-value')).toHaveText(/^8\.00? kHz$/);
+  await expect(crush.locator('[data-control="raw"]')).toBeVisible();
+  // RAW's legend is legible on the switch's own face (WCAG contrast ≥ 4.5), on a light
+  // enclosure whose other legends are dark.
+  const ratio = await crush.locator('[data-control="raw"] .ctl-label').evaluate((el) => {
+    const rgb = (s: string) => s.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const fg = lum(rgb(getComputedStyle(el).color));
+    const bg = lum(rgb(getComputedStyle(el.parentElement!).backgroundColor));
+    return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
 test("the pedal's knobs and footswitch are kept over a reload and in a scene", async ({ page }) => {
   await open(page);
   const panel = () => page.locator('.desk-item[data-slot="0"] .panel.look-pedal');

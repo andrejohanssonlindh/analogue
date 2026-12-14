@@ -11,6 +11,10 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
 
 #[cfg(feature = "thru")]
 kit::export_wasm!(pedals::thru::Thru);
+#[cfg(feature = "sieve")]
+kit::export_wasm!(pedals::sieve::Sieve);
+#[cfg(feature = "bitcrush")]
+kit::export_wasm!(pedals::bitcrush::Bitcrush);
 
 #[cfg(all(test, feature = "thru"))]
 mod tests {

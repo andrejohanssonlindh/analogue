@@ -299,7 +299,9 @@ test("no protected names; axe clean", async ({ page }) => {
   await expect(page.getByRole("slider", { name: "Send level, Kettle 1 → Output" })).toBeVisible();
   // A pedal's face (DK3.1).
   await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("thru"));
-  await expect(page.locator(".panel.look-pedal")).toBeVisible();
+  // DK3.2: a light enclosure with a switch on it (dark ink, the switch's own legend).
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("bitcrush"));
+  await expect(page.locator(".panel.look-pedal")).toHaveCount(2);
   // The Scenes panel, open (DK2.4).
   await page.getByRole("button", { name: /^Scene:/ }).click();
   await expect(page.getByRole("group", { name: "Scenes" })).toBeVisible();

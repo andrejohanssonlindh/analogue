@@ -1,0 +1,13 @@
+{
+  "format": "sieve-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "cutoff": 0.5927,
+    "reso": 0.3,
+    "drive": 0.0,
+    "mix": 1.0,
+    "mode": 0.0,
+    "bypass": false
+  }
+}

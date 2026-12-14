@@ -4,6 +4,8 @@
 // no settings, programs or patch bay; the desk patches their audio.
 
 import type { EngineSettings, InstrumentDef } from "../kit/instrument";
+import * as bitcrush from "./bitcrush/controls.generated";
+import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
 
 const NO_SETTINGS: EngineSettings<Record<string, never>> = {
@@ -43,6 +45,11 @@ function pedal(
   };
 }
 
-export const PEDALS: readonly PedalInfo[] = [pedal("thru", "Thru", thru, true)];
+export const PEDALS: readonly PedalInfo[] = [
+  pedal("thru", "Thru", thru, true),
+  // DK3.2, from FXboard.
+  pedal("sieve", "Sieve", sieve),
+  pedal("bitcrush", "Bitcrush", bitcrush),
+];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

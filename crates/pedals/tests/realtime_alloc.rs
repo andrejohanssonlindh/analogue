@@ -43,4 +43,6 @@ fn realtime_paths_do_not_allocate() {
         "guard allocator not active: the test would prove nothing"
     );
     exercise::<pedals::thru::Thru>("thru");
+    exercise::<pedals::sieve::Sieve>("sieve");
+    exercise::<pedals::bitcrush::Bitcrush>("bitcrush");
 }

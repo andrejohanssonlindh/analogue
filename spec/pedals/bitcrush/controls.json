@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "notes": "BITCRUSH: fewer bits and a lower sample rate, FXboard's bitcrush node (engine/src/nodes/bitcrush.rs, kinds.rs `bitcrush` and `rawcrush`) ported to the desk (DK3.2). The steps follow the input's level (a peak follower) so quiet parts are crushed rather than cut out; RAW fixes them to full scale (FXboard's RAW CRUSH, the same node). RATE holds samples with no filtering, so high notes alias.",
+  "pedal": {
+    "tagline": "bits and aliasing",
+    "color": "#8f9a3c"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Bitcrush"
+    }
+  ],
+  "controls": [
+    {
+      "id": "bits",
+      "label": "Bits",
+      "label_hw": "BITS",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 1,
+        "max": 16,
+        "default": 8
+      },
+      "value": {
+        "unit": "bit",
+        "curve": "linear",
+        "at_min": 1,
+        "at_max": 16,
+        "note": "2^(BITS−1) steps each side of zero; fractional settings sweep smoothly"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "rate",
+      "label": "Rate",
+      "label_hw": "RATE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.709779
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 100,
+        "at_max": 48000,
+        "note": "FXboard: 100 Hz to 48 kHz, log, 8 kHz by default; never above the desk's rate"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry to crushed"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "raw",
+      "label": "Raw",
+      "label_hw": "RAW",
+      "section": "main",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: steps fixed to full scale (FXboard's RAW CRUSH): harsher, and at low BITS quiet parts round to silence"
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact); the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

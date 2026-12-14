@@ -10,6 +10,8 @@
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod bitcrush;
+pub mod sieve;
 pub mod thru;
 
 use kit::Instrument;

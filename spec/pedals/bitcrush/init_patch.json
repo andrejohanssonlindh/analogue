@@ -1,0 +1,12 @@
+{
+  "format": "bitcrush-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "bits": 8.0,
+    "rate": 0.7098,
+    "mix": 1.0,
+    "raw": false,
+    "bypass": false
+  }
+}
