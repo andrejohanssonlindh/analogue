@@ -452,3 +452,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK2.5 verifier re-run (DK2.4 + f97d53a) PASS: 8 earlier probe files and 16 new ones refused or rolled back cleanly; 4 non-blocking → DK2.5a
 2026-12-14 DK2.4a done: each item's sound kept over a reload (desk.sounds.v1), broken entries ignored per item; mutant caught (D-156)
 2026-12-14 DK2.5a done: scene values typed by control, automatic scene kept only after a successful load, byte-exact rollback; 109 desk tests green in Chromium and WebKit
+2026-12-14 DK3.1 done: pedal kit (crates/pedals, pedals-wasm per feature, PEDALS table, pedal look, desk pedal item); Thru passes Kettle bit-exact engaged and bypassed (0 differing samples of 16384); pedal-thru.wasm 39.7 KB (D-157)

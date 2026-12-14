@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "notes": "Thru: the desk's test pedal (DK3.1). It passes its input through at LEVEL (unity by default, so bit-exact) and is bypassed by its footswitch; it proves the pedal kit (crates/pedals, the pedal look, the desk item kind). Not offered in the Add menu: tests add it.",
+  "pedal": { "tagline": "test pass-through", "color": "#5e6e78" },
+  "sections": [{ "id": "main", "label": "Thru" }],
+  "controls": [
+    {
+      "id": "level",
+      "label": "Level",
+      "label_hw": "LEVEL",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": { "min": 0, "max": 2, "default": 1 },
+      "value": { "unit": "x", "curve": "linear", "at_min": 0, "at_max": 2, "note": "gain on both sides; 1 is unity" },
+      "taper": "linear",
+      "resolution": { "stored_levels": null, "note": "continuous" },
+      "sources": ["DK"],
+      "unverified": false
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": { "lamp": "when_off" },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": ["FX", "DK"],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact); the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

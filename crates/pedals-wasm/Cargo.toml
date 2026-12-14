@@ -1,0 +1,22 @@
+[package]
+name = "pedals-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "One desk pedal as a WASM module: build with --no-default-features --features <pedal id> (tools/build_wasm.py builds each into web/public/wasm/pedal-<id>.wasm)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# One pedal per build; the default lets the workspace build and test the crate.
+default = ["thru"]
+thru = []
+
+[dependencies]
+kit = { path = "../kit" }
+pedals = { path = "../pedals" }
+
+[lints]
+workspace = true

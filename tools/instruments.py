@@ -90,6 +90,27 @@ INSTRUMENTS: dict[str, Instrument] = {
 ENGINES: dict[str, Instrument] = {k: v for k, v in INSTRUMENTS.items() if v.engine}
 
 
+def pedal(id: str, name: str, root: Path = ROOT) -> Instrument:
+    """A desk pedal (DK3.1, docs/desk/PLAN.md): spec/pedals/<id>/controls.json, its module
+    in crates/pedals, one WASM per pedal from pedals-wasm built with the feature `id`.
+    Pedals have no factory bank, renders or fuzzing: their tests live in crates/pedals."""
+    return Instrument(
+        id=id,
+        name=name,
+        controls=root / "spec" / "pedals" / id / "controls.json",
+        params_rs=root / "crates" / "pedals" / "src" / id / "params.rs",
+        init_patch=root / "spec" / "pedals" / id / "init_patch.json",
+        controls_ts=root / "web" / "src" / "pedals" / id / "controls.generated.ts",
+        crate="pedals",
+        wasm_crate="pedals-wasm",
+        wasm_out=root / "web" / "public" / "wasm" / f"pedal-{id}.wasm",
+    )
+
+
+# The desk's pedals (DK3-DK5). "thru" is the test pedal (DK3.1).
+PEDALS: dict[str, Instrument] = {p.id: p for p in (pedal("thru", "Thru"),)}
+
+
 @dataclass(frozen=True)
 class Preview:
     """A panel-only instrument (no engine yet, D-075): its controls.json in the preview
@@ -115,4 +136,6 @@ def get(id: str) -> Instrument:
     try:
         return INSTRUMENTS[id]
     except KeyError:
+        if id in PEDALS:
+            return PEDALS[id]
         raise SystemExit(f"unknown instrument {id!r} (known: {', '.join(INSTRUMENTS)})") from None

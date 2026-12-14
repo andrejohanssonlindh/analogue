@@ -628,3 +628,140 @@
 .param-button[data-latch="hold"] {
   outline-style: solid;
 }
+
+/* DK3.1 the pedal look: a desk pedal's enclosure in its own colour (--body), screws, a
+   name plate, a row of big knobs over the others, and the footswitch with its lamp at
+   the foot. Our own styling. */
+.panel.look-pedal {
+  --ink: #fbf8f1;
+  --legend: var(--ink);
+  --legend-dim: var(--ink);
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 260px;
+  padding: 22px 18px 18px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(0 0 0 / 0.16)),
+    var(--body, #5e6e78);
+  border: 1px solid rgb(0 0 0 / 0.45);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 18px rgb(0 0 0 / 0.45);
+}
+.panel.look-pedal.ink-dark {
+  --ink: #1a1814;
+}
+.pedal-screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e9e6df, #77736b);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+.pedal-screw.tl { top: 7px; left: 7px; }
+.pedal-screw.tr { top: 7px; right: 7px; }
+.pedal-screw.bl { bottom: 7px; left: 7px; }
+.pedal-screw.br { bottom: 7px; right: 7px; }
+.pedal-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink);
+}
+.pedal-name {
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.pedal-tagline {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.look-pedal .panel-section {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.look-pedal .panel-section > h2 {
+  display: none;
+}
+.look-pedal .panel-controls {
+  justify-content: center;
+  gap: 10px;
+}
+.look-pedal .ctl,
+.look-pedal .ctl-label,
+.look-pedal .ctl-value {
+  color: var(--ink);
+}
+.look-pedal .knob.big {
+  flex: 1 0 40%;
+}
+.look-pedal .knob.big svg {
+  width: 72px;
+  height: 72px;
+}
+.look-pedal .knob-body {
+  fill: #15130f;
+}
+.pedal-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+.ctl.footswitch {
+  gap: 8px;
+}
+.pedal-lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #4a1512;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.pedal-lamp[data-lit="true"] {
+  background: radial-gradient(circle at 40% 35%, #ffb3a6, #e3271b 60%);
+  box-shadow: 0 0 10px 2px rgb(227 39 27 / 0.6);
+}
+.stomp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.stomp-cap {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #f1f0ec, #8d8a83 55%, #4b4943);
+  box-shadow: 0 3px 0 #2b2a26, 0 5px 8px rgb(0 0 0 / 0.5);
+  transition: transform 60ms;
+}
+.stomp:active .stomp-cap {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2b2a26, 0 2px 4px rgb(0 0 0 / 0.5);
+}
+.stomp:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.stomp .ctl-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}

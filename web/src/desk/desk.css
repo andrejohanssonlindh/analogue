@@ -373,3 +373,15 @@ body {
 .desk-scene-msg:empty {
   display: none;
 }
+
+/* DK3.1 pedals: as wide as their enclosure, painted in its own colour (the rack's panel
+   background and padding are for instruments). */
+.desk-item .slot-body > .panel.look-pedal {
+  width: 280px;
+  padding: 22px 18px 18px;
+  gap: 8px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(0 0 0 / 0.16)),
+    var(--body, #5e6e78);
+}

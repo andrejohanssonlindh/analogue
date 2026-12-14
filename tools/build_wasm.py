@@ -23,23 +23,26 @@ KIT_TEST_MODULES = {"probe-wasm": "probe.wasm"}
 WASM_DIR = ROOT / "target" / "wasm32-unknown-unknown" / "wasm-release"
 
 
-def build_crate(crate: str, artifact: Path, out: Path) -> None:
+def build_crate(crate: str, artifact: Path, out: Path, features: list[str] | None = None) -> None:
+    # A pedal is one feature of pedals-wasm (DK3.1): built alone, then copied.
+    extra = ["--no-default-features", "--features", ",".join(features)] if features else []
     subprocess.run(["cargo", "build", "-p", crate, "--target", "wasm32-unknown-unknown",
-                    "--profile", "wasm-release"], cwd=ROOT, check=True)
+                    "--profile", "wasm-release", *extra], cwd=ROOT, check=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(artifact, out)
     print(f"{artifact.name} ({artifact.stat().st_size} bytes) -> {out.relative_to(ROOT)}")
 
 
 def build(inst: instruments.Instrument) -> None:
-    build_crate(inst.wasm_crate, inst.wasm_artifact, inst.wasm_out)
+    pedal = inst.id in instruments.PEDALS
+    build_crate(inst.wasm_crate, inst.wasm_artifact, inst.wasm_out, [inst.id] if pedal else None)
 
 
 def main(argv: list[str]) -> int:
     if "--instrument" in argv:
         insts = [instruments.get(argv[argv.index("--instrument") + 1])]
     else:
-        insts = list(instruments.ENGINES.values())
+        insts = [*instruments.ENGINES.values(), *instruments.PEDALS.values()]
     for inst in insts:
         build(inst)
     if "--instrument" not in argv:

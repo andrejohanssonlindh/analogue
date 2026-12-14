@@ -16,7 +16,8 @@ import { NoteRouter } from "../kit/input/notes";
 import { RackCables, type RackCable } from "../rack/cables";
 import { FivefoldModule } from "../rack/fivefold";
 import { DeskAudio, type End } from "./audio";
-import { levelGain, OutputModule, PROBE_CONTROLS, ProbeModule } from "./items";
+import { levelGain, OutputModule, PedalModule, PROBE_CONTROLS, ProbeModule } from "./items";
+import { PEDALS, pedalById } from "../pedals";
 import { OUTPUT } from "../kit/audio/graph";
 import { KettleModule } from "../rack/kettle";
 import { SkilletModule } from "../rack/skillet";
@@ -69,13 +70,13 @@ const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all
 const OUT_SLOT = SLOTS;
 /** Desk items that are not instruments (DK2.1). */
 const EXTRA: Record<string, string> = { output: "Output", probe: "Test pass-through" };
-const kindName = (kind: string) => byId(kind)?.name ?? EXTRA[kind] ?? kind;
+const kindName = (kind: string) => byId(kind)?.name ?? pedalById(kind)?.name ?? EXTRA[kind] ?? kind;
 const kindOk = (kind: unknown, slot: number) =>
-  typeof kind === "string" && (kind === "output" ? slot === OUT_SLOT : slot < SLOTS && (!!byId(kind) || kind === "probe"));
+  typeof kind === "string" && (kind === "output" ? slot === OUT_SLOT : slot < SLOTS && (!!byId(kind) || !!pedalById(kind) || kind === "probe"));
 /** An item's audio jacks: instruments have an out, Output an in, the pass-through both. */
 function audioEnds(m: SlotModule | undefined): End[] {
   if (m instanceof OutputModule) return ["in"];
-  if (m instanceof ProbeModule) return ["in", "out"];
+  if (m instanceof ProbeModule || m instanceof PedalModule) return ["in", "out"];
   return playable(m) ? ["out"] : [];
 }
 const themeOk = (v: unknown, extra?: string): v is string => typeof v === "string" && (v === extra || !!themeById(v));
@@ -198,6 +199,19 @@ for (const info of MODULES) {
   });
   addList.append(b);
 }
+// Pedals (DK3.1): those the Add menu offers (not the test pedal).
+for (const info of PEDALS.filter((p) => !p.hidden)) {
+  const b = button("", "", `Add ${info.name}`);
+  b.dataset.add = info.id;
+  b.innerHTML = `<span class="pick-name"></span><span class="pick-kind"></span>`;
+  b.querySelector(".pick-name")!.textContent = info.name;
+  b.querySelector(".pick-kind")!.textContent = `pedal: ${info.def.pedal?.tagline ?? ""}`;
+  b.addEventListener("click", () => {
+    add.open = false;
+    addItem(info.id);
+  });
+  addList.append(b);
+}
 const addOutput = button("", "", "Add Output");
 addOutput.dataset.add = "output";
 addOutput.innerHTML = `<span class="pick-name">Output</span><span class="pick-kind">the desk's mix (one per desk)</span>`;
@@ -275,7 +289,8 @@ const nameOf = (slot: number) => {
 function paint(slot: number): void {
   const m = filled[slot];
   const it = items.get(slot);
-  if (!m || !it) return;
+  // A pedal keeps its own enclosure colour (DK3.1).
+  if (!m || !it || m instanceof PedalModule) return;
   const id = it.theme === "desk" ? desk.theme : it.theme;
   applyTheme(themeById(id) ?? THEMES[0], m.panel.root, m.bay?.root);
 }
@@ -339,7 +354,7 @@ kbdToggle.addEventListener("click", () => showKeyboard(!kbdOn));
 /** An engine is running in `slot` (cables to it go to the host). */
 const sounding = (slot: number) => {
   const m = filled[slot];
-  return (playable(m) || m instanceof ProbeModule) && !!m.synth;
+  return (playable(m) || m instanceof ProbeModule || m instanceof PedalModule) && !!m.synth;
 };
 const cables = new RackCables(
   surface,
@@ -437,6 +452,8 @@ function make(id: string, slot: number): SlotModule {
       applyOutput();
     });
   if (id === "probe") return new ProbeModule(slot);
+  const pedal = pedalById(id);
+  if (pedal) return new PedalModule(pedal, slot);
   if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
@@ -549,10 +566,11 @@ function removeItem(slot: number): void {
 const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK };
 /** An item kind's controls (for a scene's values) and CV jacks (for its desk cables). */
 const controlsOf = (kind: string): Map<string, ControlDef> =>
-  new Map((DEFS[kind]?.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => [c.id, c]));
+  new Map((DEFS[kind]?.controls ?? pedalById(kind)?.def.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => [c.id, c]));
 const cvJacks = (kind: string): readonly JackDef[] => DEFS[kind]?.jacks ?? byId(kind)?.def?.jacks ?? [];
 /** An item kind's audio jacks (audioEnds, by kind). */
-const kindEnds = (kind: string): End[] => (kind === "output" ? ["in"] : kind === "probe" ? ["in", "out"] : byId(kind)?.playable ? ["out"] : []);
+const kindEnds = (kind: string): End[] =>
+  kind === "output" ? ["in"] : kind === "probe" || pedalById(kind) ? ["in", "out"] : byId(kind)?.playable ? ["out"] : [];
 /** How far from the origin an item may be placed (desk units). */
 const REACH = 1e6;
 const sceneRules: SceneRules = {
@@ -586,8 +604,9 @@ const sceneRules: SceneRules = {
       for (const [id, v] of Object.entries(s.values)) {
         const c = controls.get(id);
         if (!c) return `no control ${id}`;
-        // Buttons hold on/off (or a step); every other control a number (DK2.5a).
-        const ok = (typeof v === "number" && Number.isFinite(v)) || (typeof v === "boolean" && c.kind === "button");
+        // Knobs and wheels hold numbers, switches on/off, buttons either (a step) (DK2.5a).
+        const num = typeof v === "number" && Number.isFinite(v);
+        const ok = c.kind === "knob" || c.kind === "wheel" ? num : c.kind === "button" ? num || typeof v === "boolean" : typeof v === "boolean";
         if (!ok) return `a broken value for ${id}`;
       }
     }
@@ -822,13 +841,14 @@ function build(slot: number): void {
   title.textContent = nameOf(slot);
   head.append(handle, title);
   if (playable(m)) head.append(midiSelect(slot));
-  head.append(
-    themeSelect(`Theme for ${nameOf(slot)}`, it.theme, true, (v) => {
-      it.theme = v;
-      save();
-      paint(slot);
-    }),
-  );
+  if (!(m instanceof PedalModule))
+    head.append(
+      themeSelect(`Theme for ${nameOf(slot)}`, it.theme, true, (v) => {
+        it.theme = v;
+        save();
+        paint(slot);
+      }),
+    );
   head.append(...m.header);
   const ends = audioEnds(m);
   if (ends.length) {

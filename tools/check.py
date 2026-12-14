@@ -322,6 +322,25 @@ def all_steps() -> list[Step]:
             )
             for inst in instruments.ENGINES.values()
         ),
+        # Each pedal's module (DK3.1): all share pedals-wasm's artifact, so the report reads
+        # the copy build_wasm made of each.
+        *(
+            Step(
+                f"wasm-report-pedal-{p.id}",
+                [
+                    py,
+                    "tools/wasm_report.py",
+                    str(p.wasm_out.relative_to(ROOT)),
+                    "--report",
+                    f"reports/wasm-size-pedal-{p.id}.json",
+                    "--no-imports",
+                    *(x for name in INST_EXPORTS for x in ("--require-export", name)),
+                    "--require-export",
+                    "memory",
+                ],
+            )
+            for p in instruments.PEDALS.values()
+        ),
         # Preset renders for the listening page (P14.1), into web/public/audition/presets/.
         Step("audition-build", [py, "tools/build_audition.py"]),
         # REPORT.md and its plots from the records (P14.3); commit what it changes.

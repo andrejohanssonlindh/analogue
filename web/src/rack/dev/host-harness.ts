@@ -5,11 +5,14 @@
 // - DK0.2: audio cables between probe engines (kit::probe: input × gain + dc, plus a
 //   one-sample impulse), as window.deskRender.
 // - DK0.3: the transport, as window.transportRender, and the clock itself (DeskClock).
+// - DK3.1: a pedal in the chain, as window.pedalRender: Kettle straight to the mix, or
+//   through the test pedal (Thru) with its footswitch either way.
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
 import { OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import { DeskClock, type TransportState } from "../../kit/audio/transport";
+import { pedalById } from "../../pedals";
 
 const outs = (KETTLE.jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
 const ins = (KETTLE.jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
@@ -127,5 +130,28 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
   return { host: state, probe: [...s.indicators] };
 }
 
-Object.assign(window, { hostRender: render, deskRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
+/** DK3.1: Kettle (slot 0, one trigger) straight into the mix, or through the test pedal
+ * (slot 1) at `level` with `bypass`; the mix, left and right, for `frames`. */
+async function pedalRender(through: boolean, bypass = false, level = 1, frames = 8192): Promise<{ left: number[]; right: number[] }> {
+  const ctx = new OfflineAudioContext(2, frames, RATE);
+  const host = await EngineHost.create(ctx, 2);
+  host.node.connect(ctx.destination);
+  const k = await host.engine(0, { def: KETTLE, settleSeconds: 0 });
+  if (through) {
+    const p = await host.engine(1, { def: pedalById("thru")!.def, settleSeconds: 0 });
+    p.set("bypass", bypass);
+    p.set("level", level);
+    await p.flush();
+    await host.setAudio([
+      { from: 0, to: 1, gain: 1 },
+      { from: 1, to: OUTPUT, gain: 1 },
+    ]);
+  }
+  k.action("trigger");
+  await k.flush();
+  const buf = await ctx.startRendering();
+  return { left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
+}
+
+Object.assign(window, { hostRender: render, deskRender, pedalRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

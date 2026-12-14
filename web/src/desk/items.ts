@@ -4,12 +4,14 @@
 // - Test pass-through: the kit's probe engine (audio in × GAIN, kit::probe), with an
 //   audio IN and OUT, so audio chains can be tried before the pedals exist (DK3). Only
 //   tests add it (window.desk.add("probe")); the Add menu does not offer it.
+// - Pedals (DK3.1): any pedal of web/src/pedals, in the kit panel's pedal look.
 
 import type { EngineHost } from "../kit/audio/host";
 import type { Synth } from "../kit/audio/synth";
 import type { ControlDef, SectionDef } from "../kit/instrument";
 import { Panel } from "../kit/ui/panel";
 import type { SlotModule } from "../rack/slot";
+import type { PedalInfo } from "../pedals";
 
 const OUTPUT_SECTIONS: readonly SectionDef[] = [{ id: "out", label: "Output" }];
 const OUTPUT_CONTROLS: readonly ControlDef[] = [
@@ -116,6 +118,46 @@ export class ProbeModule implements SlotModule {
     if (this.synth) return;
     this.host = host;
     const s = await host.engine(this.slot, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm` });
+    for (const [id, v] of this.panel.values()) s.set(id, v);
+    this.synth = s;
+  }
+
+  dispose(): void {
+    if (this.synth) void this.host?.remove(this.slot);
+    this.synth = undefined;
+  }
+}
+
+/** A pedal on the desk (DK3.1): its face in the pedal look, its engine in the desk's host
+ * (audio in and out), no programs or patch bay. */
+export class PedalModule implements SlotModule {
+  readonly jacks = [];
+  /** No patch bay: the desk patches a pedal's audio. */
+  readonly bay = undefined;
+  readonly panel: Panel;
+  readonly header: HTMLElement[] = [];
+  synth?: Synth;
+  private host?: EngineHost;
+
+  constructor(
+    readonly info: PedalInfo,
+    readonly slot: number,
+  ) {
+    this.panel = new Panel({
+      def: info.def,
+      look: "pedal",
+      onChange: (id, v) => this.synth?.set(id, v),
+    });
+  }
+
+  get id(): string {
+    return this.info.id;
+  }
+
+  async attach(host: EngineHost): Promise<void> {
+    if (this.synth) return;
+    this.host = host;
+    const s = await host.engine(this.slot, { def: this.info.def });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     this.synth = s;
   }

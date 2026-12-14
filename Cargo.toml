@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alloc-guard", "crates/colander", "crates/colander-wasm", "crates/dsp", "crates/engine", "crates/kettle", "crates/kettle-wasm", "crates/kit", "crates/probe-wasm", "crates/render", "crates/skillet", "crates/skillet-wasm", "crates/wasm", "crates/whisk", "crates/whisk-wasm"]
+members = ["crates/alloc-guard", "crates/colander", "crates/colander-wasm", "crates/dsp", "crates/engine", "crates/kettle", "crates/kettle-wasm", "crates/kit", "crates/pedals", "crates/pedals-wasm", "crates/probe-wasm", "crates/render", "crates/skillet", "crates/skillet-wasm", "crates/wasm", "crates/whisk", "crates/whisk-wasm"]
 
 [workspace.package]
 version = "0.1.0"

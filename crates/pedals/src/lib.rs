@@ -1,0 +1,257 @@
+//! The desk's pedals (docs/desk/PLAN.md, DK3–DK5), ported from the user's FXboard
+//! (refs/fxboard, spec/pedals/sources.md). Each pedal implements [`Pedal`]: its controls
+//! from its generated `params.rs`, and its effect on a stereo block. [`Engine`] makes any
+//! pedal a kit [`Instrument`] with two audio inputs and outputs (ABI 10) and a bypass
+//! footswitch: while bypassed the input passes untouched, bit for bit, and the pedal is
+//! not run.
+//!
+//! Every control of a pedal is a patch control (stored in programs and desk scenes); the
+//! footswitch is the control with id `bypass`, a switch.
+
+#![cfg_attr(not(test), no_std)]
+
+pub mod thru;
+
+use kit::Instrument;
+use kit::instrument_wasm::MAX_FRAMES;
+use kit::params::{ControlInfo, quantise};
+use kit::transport::Transport;
+
+/// The most controls a pedal may have.
+pub const MAX_CONTROLS: usize = 48;
+
+/// One pedal's effect. Its controls are `PATCH` (the generated `params::PATCH_CONTROLS`),
+/// one of them `bypass`, which the [`Engine`] keeps to itself.
+pub trait Pedal: Sized {
+    const ID: &'static str;
+    const PATCH: &'static [ControlInfo];
+    const PATCH_VERSION: u32;
+    /// Buttons that run something (after the patch controls in index order).
+    const ACTIONS: &'static [&'static str] = &[];
+    const INDICATORS: &'static [&'static str] = &[];
+    fn new(sample_rate: f32, seed: u64) -> Option<Self>;
+    /// Patch control `i` is now `v` (panel units, clamped and quantised). Not called for
+    /// bypass.
+    fn set(&mut self, i: usize, v: f32);
+    fn action(&mut self, _k: usize) {}
+    fn transport(&mut self, _t: &Transport) {}
+    fn indicator(&self, _k: usize) -> f32 {
+        f32::NAN
+    }
+    /// The effect on one block: `inp` and `out` are the same length (at most
+    /// [`MAX_FRAMES`]). No allocation.
+    fn process(&mut self, inp: [&[f32]; 2], out: [&mut [f32]; 2]);
+}
+
+/// A pedal as a kit instrument, with its bypass.
+pub struct Engine<P: Pedal> {
+    pedal: P,
+    values: [f32; MAX_CONTROLS],
+    bypass: usize,
+    bypassed: bool,
+}
+
+impl<P: Pedal> Engine<P> {
+    /// True while the footswitch has the pedal out of the signal.
+    pub fn bypassed(&self) -> bool {
+        self.bypassed
+    }
+    /// The pedal itself (tests).
+    pub fn pedal(&self) -> &P {
+        &self.pedal
+    }
+    fn apply(&mut self, i: usize, v: f32) {
+        let c = &P::PATCH[i];
+        let v = v.clamp(c.min, c.max);
+        let v = if c.is_switch() {
+            if v > 0.5 { 1.0 } else { 0.0 }
+        } else {
+            quantise(c, v)
+        };
+        self.values[i] = v;
+        if i == self.bypass {
+            self.bypassed = v > 0.5;
+        } else {
+            self.pedal.set(i, v);
+        }
+    }
+}
+
+impl<P: Pedal> Instrument for Engine<P> {
+    const ID: &'static str = P::ID;
+    const PATCH: &'static [ControlInfo] = P::PATCH;
+    const PATCH_VERSION: u32 = P::PATCH_VERSION;
+    const SETTINGS: &'static [&'static str] = &[];
+    const INDICATORS: &'static [&'static str] = P::INDICATORS;
+    const AUDIO_IN: usize = 2;
+    const AUDIO_OUT: usize = 2;
+
+    fn new(sample_rate: f32, seed: u64) -> Option<Self> {
+        if P::PATCH.len() > MAX_CONTROLS {
+            return None;
+        }
+        let bypass = P::PATCH
+            .iter()
+            .position(|c| c.id == "bypass" && c.is_switch())?;
+        let mut e = Engine {
+            pedal: P::new(sample_rate, seed)?,
+            values: [0.0; MAX_CONTROLS],
+            bypass,
+            bypassed: false,
+        };
+        for i in 0..P::PATCH.len() {
+            e.apply(i, P::PATCH[i].default);
+        }
+        Some(e)
+    }
+    fn param_count() -> usize {
+        P::PATCH.len() + P::ACTIONS.len()
+    }
+    fn param_id(i: usize) -> Option<&'static str> {
+        if i < P::PATCH.len() {
+            Some(P::PATCH[i].id)
+        } else {
+            P::ACTIONS.get(i - P::PATCH.len()).copied()
+        }
+    }
+    fn is_action(i: usize) -> bool {
+        i >= P::PATCH.len() && i < Self::param_count()
+    }
+    fn settle(&mut self, _seconds: f64) {}
+    fn set(&mut self, i: usize, value: f32) -> bool {
+        if i < P::PATCH.len() {
+            self.apply(i, value);
+            true
+        } else if Self::is_action(i) {
+            self.pedal.action(i - P::PATCH.len());
+            true
+        } else {
+            false
+        }
+    }
+    fn get(&self, i: usize) -> f32 {
+        if i < P::PATCH.len() {
+            self.values[i]
+        } else {
+            f32::NAN
+        }
+    }
+    fn load_patch(&mut self, values: &[f32]) {
+        for (i, &v) in values.iter().enumerate().take(P::PATCH.len()) {
+            self.apply(i, v);
+        }
+    }
+    fn note_on(&mut self, _note: u8, _velocity: u8) {}
+    fn note_off(&mut self, _note: u8) {}
+    fn transport(&mut self, t: &Transport) {
+        self.pedal.transport(t);
+    }
+    fn indicator(&self, k: usize) -> f32 {
+        self.pedal.indicator(k)
+    }
+    fn set_settings(&mut self, _values: &[f32]) {}
+    fn setting(&self, _k: usize) -> f32 {
+        f32::NAN
+    }
+    /// Without an audio host: the pedal on silence, left side only.
+    fn process(&mut self, out: &mut [f32]) {
+        let mut r = [0.0f32; MAX_FRAMES];
+        for chunk in out.chunks_mut(MAX_FRAMES) {
+            let m = chunk.len();
+            self.process_audio([&[], &[]], [chunk, &mut r[..m]]);
+        }
+    }
+    fn process_audio(&mut self, inp: [&[f32]; 2], out: [&mut [f32]; 2]) {
+        let [l, r] = out;
+        let n = l.len().min(r.len()).min(MAX_FRAMES);
+        // A missing or short input is silence (the pedal always sees n frames).
+        let zero = [0.0f32; MAX_FRAMES];
+        let side = |x: &'_ [f32]| -> bool { x.len() >= n };
+        let (il, ir) = (
+            if side(inp[0]) {
+                &inp[0][..n]
+            } else {
+                &zero[..n]
+            },
+            if side(inp[1]) {
+                &inp[1][..n]
+            } else {
+                &zero[..n]
+            },
+        );
+        if self.bypassed {
+            l[..n].copy_from_slice(il);
+            r[..n].copy_from_slice(ir);
+        } else {
+            self.pedal.process([il, ir], [&mut l[..n], &mut r[..n]]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::thru::Thru;
+    use kit::Instrument;
+
+    fn signal(n: usize, k: f32) -> Vec<f32> {
+        (0..n)
+            .map(|i| (i as f32 * k).sin() * 0.8 + (i as f32 * k * 3.1).cos() * 0.15)
+            .collect()
+    }
+
+    /// DK3.1: the test pedal at unity and the bypassed pedal both pass the input bit for bit.
+    #[test]
+    fn thru_is_bit_exact_engaged_and_bypassed() {
+        let mut e = Thru::new(48_000.0, 1).unwrap();
+        let bypass = Thru::index_of("bypass").unwrap();
+        let (il, ir) = (signal(128, 0.031), signal(128, 0.0173));
+        for b in [0.0, 1.0, 0.0] {
+            assert!(Instrument::set(&mut e, bypass, b));
+            assert_eq!(e.bypassed(), b > 0.5);
+            let (mut l, mut r) = ([9.0f32; 128], [9.0f32; 128]);
+            e.process_audio([&il, &ir], [&mut l, &mut r]);
+            for i in 0..128 {
+                assert_eq!(l[i].to_bits(), il[i].to_bits());
+                assert_eq!(r[i].to_bits(), ir[i].to_bits());
+            }
+        }
+    }
+
+    /// Bypass skips the pedal: with LEVEL at 0.5 engaged halves, bypassed passes.
+    #[test]
+    fn bypass_takes_the_pedal_out() {
+        let mut e = Thru::new(48_000.0, 1).unwrap();
+        Instrument::set(&mut e, Thru::index_of("level").unwrap(), 0.5);
+        let il = signal(64, 0.05);
+        let (mut l, mut r) = ([0.0f32; 64], [0.0f32; 64]);
+        e.process_audio([&il, &il], [&mut l, &mut r]);
+        assert!(l.iter().zip(&il).all(|(a, b)| *a == b * 0.5));
+        e.load_patch(&[0.5, 1.0]);
+        e.process_audio([&il, &il], [&mut l, &mut r]);
+        assert!(l.iter().zip(&il).all(|(a, b)| a == b));
+    }
+
+    /// Controls clamp to their panel range; the bypass switch reads as 0 or 1; an unknown
+    /// index is refused; a short input is silence; mono processing is silence.
+    #[test]
+    fn controls_clamp_and_inputs_are_safe() {
+        let mut e = Thru::new(48_000.0, 1).unwrap();
+        Instrument::set(&mut e, 0, 9.0);
+        assert_eq!(e.get(0), 2.0);
+        Instrument::set(&mut e, 1, 0.7);
+        assert_eq!(e.get(1), 1.0);
+        assert!(!Instrument::set(&mut e, 99, 1.0));
+        assert!(e.get(99).is_nan());
+        Instrument::set(&mut e, 1, 0.0);
+        let (mut l, mut r) = ([5.0f32; 32], [5.0f32; 32]);
+        e.process_audio([&[], &[1.0; 4]], [&mut l, &mut r]);
+        assert!(l.iter().chain(&r).all(|v| *v == 0.0));
+        let mut m = [5.0f32; 300];
+        e.process(&mut m);
+        assert!(m.iter().all(|v| *v == 0.0));
+        assert_eq!(
+            (Thru::AUDIO_IN, Thru::AUDIO_OUT, Thru::param_count()),
+            (2, 2, 2)
+        );
+    }
+}

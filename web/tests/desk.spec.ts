@@ -297,6 +297,9 @@ test("no protected names; axe clean", async ({ page }) => {
   await page.getByRole("button", { name: "Audio out of Kettle 1", exact: true }).click();
   await page.getByRole("button", { name: "Audio in of Output", exact: true }).click();
   await expect(page.getByRole("slider", { name: "Send level, Kettle 1 → Output" })).toBeVisible();
+  // A pedal's face (DK3.1).
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("thru"));
+  await expect(page.locator(".panel.look-pedal")).toBeVisible();
   // The Scenes panel, open (DK2.4).
   await page.getByRole("button", { name: /^Scene:/ }).click();
   await expect(page.getByRole("group", { name: "Scenes" })).toBeVisible();

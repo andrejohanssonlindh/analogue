@@ -192,3 +192,28 @@ test("DK2.3 (verifier DK2.5): the limiter holds any signal under -1 dBFS, level 
   expect(r.offInf).toEqual([0, 0, 0.5]);
 });
 
+test("DK3.1: the test pedal passes a desk chain bit for bit, engaged and bypassed", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type R = { left: number[]; right: number[] };
+  const run = (through: boolean, bypass = false, level = 1) =>
+    page.evaluate(
+      ([t, b, l]) => (window as unknown as { pedalRender(t: boolean, b: boolean, l: number): Promise<R> }).pedalRender(t as boolean, b as boolean, l as number),
+      [through, bypass, level] as const,
+    );
+  const direct = await run(false);
+  const peak = Math.max(...direct.left.map(Math.abs));
+  expect(peak).toBeGreaterThan(0.01); // Kettle's trigger sounds
+  for (const bypass of [false, true]) {
+    const r = await run(true, bypass);
+    // Bit for bit: as many differing samples as none.
+    const diff = r.left.filter((v, i) => v !== direct.left[i]).length + r.right.filter((v, i) => v !== direct.right[i]).length;
+    expect(diff, `bypass ${bypass}`).toBe(0);
+  }
+  // Engaged at LEVEL 0.5 it halves exactly; bypassed, LEVEL is out of the signal.
+  const half = await run(true, false, 0.5);
+  expect(half.left.every((v, i) => v === direct.left[i] * 0.5)).toBe(true);
+  const out = await run(true, true, 0.5);
+  expect(out.left.every((v, i) => v === direct.left[i])).toBe(true);
+});
+

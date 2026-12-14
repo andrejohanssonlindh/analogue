@@ -6,7 +6,7 @@
 //
 // Interaction here is the basic set; P11.2 extends and tests it.
 
-import { instrument, type ControlDef, type PanelLayout, type SectionDef } from "../instrument";
+import { instrument, type ControlDef, type PanelLayout, type PedalDef, type SectionDef } from "../instrument";
 import { formatValue } from "./format";
 import "./panel.css";
 
@@ -17,10 +17,13 @@ export interface PanelOptions {
   onAction?: (id: string) => void;
   /** The controls to show; default the page's instrument. A page with several
    * instruments (the rack) passes each its own. */
-  def?: { sections: readonly SectionDef[]; controls: readonly ControlDef[]; layout?: PanelLayout };
+  def?: PanelDef;
   /** Knob face: "arc" (a coloured arc follows the value) or "scale" (fixed white scale
-   * marks round a dark skirted knob with a pointer line, D-075). Default "arc". */
-  look?: "arc" | "scale";
+   * marks round a dark skirted knob with a pointer line, D-075). Default "arc". "pedal"
+   * (DK3.1): a desk pedal's enclosure in its colour (the def's `pedal`), with screws, a
+   * name plate (the def's `name` and tagline), big knobs in a row and its footswitch
+   * with a lamp at the foot. */
+  look?: "arc" | "scale" | "pedal";
   /** Show each value under its control (default true); hidden values still show in the
    * readout bubble on hover, focus and drag. */
   values?: boolean;
@@ -30,6 +33,25 @@ export interface PanelOptions {
    * `layout`): a media query, default the desktop one; false never. Otherwise sections
    * flow in rows (and become swipe pages on phones). */
   place?: string | false;
+}
+
+/** What a panel draws: an instrument's tables (and, for the pedal look, its name and
+ * enclosure). */
+export type PanelDef = {
+  sections: readonly SectionDef[];
+  controls: readonly ControlDef[];
+  layout?: PanelLayout;
+  name?: string;
+  pedal?: PedalDef;
+};
+
+/** Legend ink for an enclosure colour: dark on light paint, light on dark (WCAG
+ * relative luminance). */
+function inkFor(hex: string): "dark" | "light" {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  // Above about 0.18 dark ink has the better contrast.
+  return lum > 0.18 ? "dark" : "light";
 }
 
 /** The desktop media query (the kit's phone layout is below it, P11.5). */
@@ -97,6 +119,28 @@ export class Panel {
     this.root = document.createElement("div");
     this.root.className = `panel look-${opts.look ?? "arc"}`;
     this.def = opts.def ?? instrument();
+    const pedal = opts.look === "pedal" ? this.def.pedal : undefined;
+    if (pedal) {
+      // DK3.1: the enclosure, its screws and the name plate.
+      this.root.style.setProperty("--body", pedal.color);
+      this.root.classList.add(`ink-${inkFor(pedal.color)}`);
+      for (const pos of ["tl", "tr", "bl", "br"]) {
+        const s = document.createElement("span");
+        s.className = `pedal-screw ${pos}`;
+        s.setAttribute("aria-hidden", "true");
+        this.root.append(s);
+      }
+      const plate = document.createElement("div");
+      plate.className = "pedal-plate";
+      const nm = document.createElement("span");
+      nm.className = "pedal-name";
+      nm.textContent = this.def.name ?? "";
+      const tag = document.createElement("span");
+      tag.className = "pedal-tagline";
+      tag.textContent = pedal.tagline;
+      plate.append(nm, tag);
+      this.root.append(plate);
+    }
     this.tip = new Tip(this.root, (c) => `${c.label}: ${this.text(c, this.get(c.id) as number)}`);
     this.showValues(opts.values ?? true);
     this.nav = document.createElement("nav");
@@ -202,6 +246,13 @@ export class Panel {
       }
       holder(s).append(sec);
     }
+    if (pedal) {
+      // The footswitches leave their sections for the foot of the enclosure.
+      const foot = document.createElement("div");
+      foot.className = "pedal-foot";
+      foot.append(...this.root.querySelectorAll<HTMLElement>(".ctl.footswitch"));
+      if (foot.childElementCount) this.root.append(foot);
+    }
     if (placing) {
       // Controls the original's panel lacks (clone extras) are drawn in a strip under
       // the original's face, in a row; they stay in their sections (D-077).
@@ -221,7 +272,7 @@ export class Panel {
     }
   }
 
-  private readonly def: { sections: readonly SectionDef[]; controls: readonly ControlDef[]; layout?: PanelLayout };
+  private readonly def: PanelDef;
 
   /** Show or hide the values under the controls. */
   showValues(on: boolean): void {
@@ -336,6 +387,7 @@ export class Panel {
         return this.wheel(c, sectionLabel);
       case "switch":
       case "pedal":
+        if (c.footswitch) return this.footswitch(c, sectionLabel);
         return c.lever ? this.lever(c, sectionLabel) : this.toggle(c, sectionLabel);
       case "button":
         return c.button ? this.paramButton(c, sectionLabel) : this.action(c, sectionLabel);
@@ -453,7 +505,7 @@ export class Panel {
 
   private knob(c: ControlDef, label: string): HTMLElement {
     const el = document.createElement("div");
-    el.className = `ctl knob${c.size === "small" ? " small" : ""}`;
+    el.className = `ctl knob${c.size ? ` ${c.size}` : ""}`;
     el.innerHTML =
       this.opts.look === "scale"
         ? `<svg viewBox="0 0 48 48" aria-hidden="true">${scaleMarks(c)}
@@ -623,6 +675,30 @@ export class Panel {
       el.setAttribute("aria-pressed", String(this.get(c.id)));
     });
     return el;
+  }
+
+  /** A pedal's footswitch (DK3.1): a round stomp button (a toggle) under its lamp. The
+   * lamp is lit while the switch is off (a bypass: the pedal is in) or on. */
+  private footswitch(c: ControlDef, label: string): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "ctl footswitch";
+    const lamp = document.createElement("span");
+    lamp.className = "pedal-lamp";
+    lamp.setAttribute("aria-hidden", "true");
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "stomp";
+    el.setAttribute("aria-label", `${label} ${c.label}`);
+    el.innerHTML = `<span class="stomp-cap" aria-hidden="true"></span><span class="ctl-label"></span>`;
+    el.querySelector(".ctl-label")!.textContent = c.label;
+    el.addEventListener("click", () => this.set(c.id, !this.get(c.id), true));
+    wrap.append(lamp, el);
+    this.register(c, el, () => {
+      const on = this.get(c.id) === true;
+      el.setAttribute("aria-pressed", String(on));
+      lamp.dataset.lit = String(c.footswitch!.lamp === "when_off" ? !on : on);
+    });
+    return wrap;
   }
 
   /** A button that is a parameter (J6): momentary, cycling with a light row, or

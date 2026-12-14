@@ -42,7 +42,10 @@ export interface ControlDef {
    * legends top to bottom, and which state the lever's top position is. */
   lever?: { labels: string[]; top: "on" | "off" | "min" | "max" };
   /** A small knob (attenuators and the like on the original's panel). */
-  size?: "small";
+  size?: "small" | "big";
+  /** A pedal's footswitch (DK3.1): a switch drawn as a stomp button with a lamp, lit
+   * while the switch is off (`when_off`, a bypass) or on. */
+  footswitch?: { lamp: "when_off" | "when_on" };
   /** Centre-zero scale. */
   bipolar?: boolean;
   /** Centre on the original's panel, [x, y] in mm from the top left (D-077). */
@@ -132,6 +135,13 @@ export interface EngineSettings<S> {
   lower?(s: S): S | undefined;
 }
 
+/** A desk pedal's enclosure (controls.json `pedal`, DK3.1): the name plate's tagline and
+ * the enclosure colour, drawn by the panel's `pedal` look. */
+export interface PedalDef {
+  tagline: string;
+  color: string;
+}
+
 export interface InstrumentDef<S = unknown> {
   /** Short id: storage keys, patch format, worklet messages. */
   id: string;
@@ -150,6 +160,8 @@ export interface InstrumentDef<S = unknown> {
   settings: EngineSettings<S>;
   /** Factory programs, read-only (optional). */
   factory?(): FactoryEntry[];
+  /** A desk pedal's enclosure (DK3.1). */
+  pedal?: PedalDef;
 }
 
 let current: InstrumentDef<unknown> | undefined;

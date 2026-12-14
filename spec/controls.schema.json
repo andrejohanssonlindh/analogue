@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "version": {"type": "integer", "minimum": 1},
+    "pedal": {"type": "object", "required": ["tagline", "color"], "additionalProperties": false, "properties": {"tagline": {"type": "string"}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}}, "description": "A desk pedal (DK3.1): its name plate's tagline and enclosure colour, drawn by the pedal look."},
     "notes": {"type": "string"},
     "layout": {
       "description": "The original's panel in millimetres (D-077): its size, and where the patch bay starts (x). Controls with `at` are drawn at their places.",
@@ -152,7 +153,8 @@
         "label_hw": {"type": "string", "minLength": 1},
         "lever": {"$ref": "#/$defs/lever"},
         "at": {"$ref": "#/$defs/at"},
-        "size": {"enum": ["small"], "description": "A small knob on the original's panel (D-075)."},
+        "size": {"enum": ["small", "big"], "description": "A small knob on the original's panel (D-075); a big knob in a pedal's top row (DK3.1)."},
+        "footswitch": {"type": "object", "required": ["lamp"], "additionalProperties": false, "properties": {"lamp": {"enum": ["when_off", "when_on"]}}, "description": "A pedal's footswitch (DK3.1): a switch drawn as a stomp button with a lamp, lit while the switch is off (when_off) or on (when_on)."},
         "bipolar": {"type": "boolean", "description": "Centre-zero scale (D-075)."},
         "button": {"$ref": "#/$defs/button"},
         "hold": {"$ref": "#/$defs/hold"},

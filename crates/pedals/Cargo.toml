@@ -1,0 +1,19 @@
+[package]
+name = "pedals"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The desk's pedals (docs/desk/PLAN.md DK3-DK5): each a kit Instrument with stereo audio in and out and a bypass footswitch."
+
+[dependencies]
+kit = { path = "../kit" }
+libm = "0.2"
+
+[dev-dependencies]
+kit = { path = "../kit", features = ["check"] }
+alloc-guard = { path = "../alloc-guard" }
+serde_json = "1"
+
+[lints]
+workspace = true
