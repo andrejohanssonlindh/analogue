@@ -65,3 +65,17 @@ HUMAN tasks.
   web/src/input/midi.ts. It does not cover the browser's MIDI stack.
 - A real device is checked by the user (H3 / P14.4).
 
+## DK3.5 Desk CPU budget not met (2026-12-14)
+Acceptance: WASM real-time factor ≥ 3 for 4 instruments + 5 pedals at 48 kHz (docs/desk/PLAN.md).
+Measured by web/bench/desk-bench.spec.ts (`npm --prefix web run test:cpu -- desk-bench`, dev PC, desktop Chromium, one engine host, offline render, best of 3 × 5 s). Each instrument plays its first factory program (Fivefold five held notes, Kettle and Whisk their sequencers, Colander PLAY, Skillet a held note); all five pedals in one chain at their wet defaults.
+Alone: Fivefold 5.2x (19 % of real time), Kettle 20.4x, Skillet 16.2x, Colander 15.2x, Whisk 14.6x (6–7 % each), the five pedals together 77.9x (1.3 %). The parts add up to the whole: the host adds nothing measurable.
+Approaches tried:
+1. The plan's desk at default settings (the four costliest: Fivefold, Whisk, Colander, Skillet + 5 pedals) -> 2.56x (39 % of the audio thread). Every instrument + 5 pedals: 2.27x; with Fivefold on its P10.5 stress patch: 2.26x.
+2. Every instrument on its CPU fallback settings (InstrumentDef.settings.lower; only Fivefold has one, 4x -> 2x filter oversampling, D-043) -> 2.94x.
+3. The plan's own fallback, a second host for the pedals -> not worth building: the pedals are 1.3 % of the load, and every worklet node of one AudioContext runs on the same render thread, so a second host adds latency without adding a thread. Also checked for a cheaper setting on the other four: none; each runs fixed 4x oversampling at 48 kHz (crates/<id>/src, `Factor::X4` below 50 kHz).
+Diagnosis: the budget is spent by the instruments (a mono instrument costs more than one Fivefold voice), not by the pedals or the host. 3x is not reachable without changing instruments.
+Needed to unblock (the user's decision):
+(a) Set the desk budget to what a full desk measures, e.g. 2.5x (40 % of the audio thread on the dev PC), as P9.5 was re-based (D-043): a threshold in tests/thresholds.toml enforced by the bench. Smallest change; a full desk already plays with headroom here.
+(b) Give Kettle, Skillet, Colander and Whisk a quality setting (4x or 2x oversampling) with a CPU fallback, as Fivefold has: about 2x cheaper each by Fivefold's 28 % figure scaled up, likely > 3x for the desk; changes their sound at 2x and touches their aliasing tests (four model tasks).
+(c) Profile and optimise the instruments' engines: open-ended; renders must stay identical or goldens change.
+Recommendation: (a) now, (b) later if a slower machine drops out.

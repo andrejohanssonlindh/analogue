@@ -456,3 +456,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.2 done: SIEVE and BITCRUSH ported from FXboard; bitcrush tests 3/3 unchanged; SIEVE LP −3 dB at 99.8/999.6/4997.6 Hz for 100/1k/5k, HP 200.1/2001.1 for 200/2k; WASM 51.0 KB and 45.3 KB; 117 desk tests in Chromium and WebKit (D-158)
 2026-12-14 DK3.3 done: CHORUS and REVERB ported from FXboard (delay lines allocated in new, pedals-wasm on std); REVERB mid-band RT60 within 9.6 % of DECAY at 0.5/2.5/10 s (was −13.5 % ported as is); WASM 68.1 and 73.6 KB; 118 desk tests in Chromium and WebKit (D-159)
 2026-12-14 DK3.4 done: DELAY ported from FXboard (2/2 tests unchanged); CLOCK follows the desk transport (120→90 BPM: echo at 0.667 s, browser within 0.005 s); WASM 71.9 KB (D-160)
+2026-12-14 DK3.5 [!] blocked: full desk 2.56x (4 instruments + 5 pedals), 2.94x on fallback settings, under the plan's 3x; pedals 1.3 % of the load; options in BLOCKERS.md
