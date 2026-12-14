@@ -118,6 +118,42 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
   expect((await items(page)).map((i) => i.kind)).toEqual(["reel"]);
 });
 
+test("DK8.9: every kind in the Add menu adds itself", async ({ page }) => {
+  await fresh(page);
+  const kinds = await page.locator(".desk-add-list button[data-add]").evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.add!));
+  expect(kinds.length).toBeGreaterThan(15);
+  for (const kind of kinds) {
+    await page.locator(".desk-add summary").click();
+    await page.locator(`.desk-add-list button[data-add="${kind}"]`).click();
+    await expect.poll(async () => (await items(page)).some((i) => i.kind === kind), kind).toBe(true);
+  }
+  expect((await items(page)).map((i) => i.kind).sort()).toEqual([...kinds].sort());
+});
+
+test("DK8.9: a desk saved before panels grew is spread out once, keeping its order; a newer desk is left as it is", async ({ page }) => {
+  const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+  const old = [it(0, "kettle", 0, 0), it(1, "skillet", 900, 0), it(2, "colander", 0, 450), it(3, "whisk", 900, 450)];
+  const overlaps = (r: { x: number; y: number; w: number; h: number }[]) =>
+    r.flatMap((a, i) => r.slice(i + 1).filter((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).length;
+  await fresh(page, { "desk.v1": { items: old, theme: "black" } });
+  await expect.poll(async () => overlaps(await rects(page))).toBe(0);
+  const after = await items(page);
+  // Order kept: the left column stays left of the right one, the top row above the bottom.
+  const at = (k: string) => after.find((i) => i.kind === k)!;
+  expect(at("kettle").x).toBeLessThan(at("skillet").x);
+  expect(at("colander").x).toBeLessThan(at("whisk").x);
+  expect(at("kettle").y).toBeLessThan(at("colander").y);
+  expect(at("skillet").y).toBeLessThan(at("whisk").y);
+  // Once: saved as the new version, and a reload leaves it.
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("desk.v1")!));
+  expect(saved.v).toBe(2);
+  await page.reload();
+  expect(await items(page)).toEqual(after);
+  // A newer desk keeps its overlap (the user put them there).
+  await fresh(page, { "desk.v1": { v: 2, items: old, theme: "black" } });
+  expect((await items(page)).map((i) => [i.x, i.y])).toEqual(old.map((i) => [i.x, i.y]));
+});
+
 test("−, +, 100 % and Fit; Fit frames every item; the view is kept over a reload", async ({ page }) => {
   await fresh(page);
   for (const k of ["kettle", "skillet", "whisk"]) {

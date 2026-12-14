@@ -63,6 +63,8 @@ export interface ItemState {
   bay?: "left";
 }
 interface Saved {
+  /** 2 from DK8.5 on (panels at one scale); older desks are spread out once (DK8.9). */
+  v?: 2;
   items: ItemState[];
   theme: string;
 }
@@ -114,9 +116,13 @@ function readJson(key: string): unknown {
 /** True when the desk came from a saved rack this load: its items are arranged 2 × 2 once
  * their sizes are known. */
 let migrated = false;
+/** True when the saved desk predates DK8.5: its panels have grown since, so items that
+ * now overlap are spread out once (DK8.9). */
+let grown = false;
 function loadDesk(): Saved {
   const raw = readJson(KEY) as Partial<Saved> | null;
   if (raw && Array.isArray(raw.items)) {
+    grown = raw.v !== 2;
     const used = new Set<number>();
     const items = raw.items.filter((it): it is ItemState => {
       const ok =
@@ -163,7 +169,7 @@ function rackCables(): RackCable[] {
 
 const desk = loadDesk();
 const items = new Map<number, ItemState>(desk.items.map((it) => [it.slot, it]));
-const save = () => localStorage.setItem(KEY, JSON.stringify({ items: [...items.values()], theme: desk.theme } satisfies Saved));
+const save = () => localStorage.setItem(KEY, JSON.stringify({ v: 2, items: [...items.values()], theme: desk.theme } satisfies Saved));
 
 // ---- Page. ----
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -347,6 +353,13 @@ function paint(slot: number): void {
   if (!m || !it || m instanceof PedalModule) return;
   const id = it.theme === "desk" ? desk.theme : it.theme;
   applyTheme(themeById(id) ?? THEMES[0], m.panel.root, m.bay?.root);
+  // The header's audio jacks take the bay's socket colour (DK8.9).
+  const cell = cells[slot];
+  const socket = m.bay ? getComputedStyle(m.bay.root).getPropertyValue("--pb-socket").trim() : "";
+  if (cell) {
+    if (socket) cell.style.setProperty("--pb-socket", socket);
+    else cell.style.removeProperty("--pb-socket");
+  }
 }
 
 // MIDI in per item (R3): "off", "all" or a channel "1".."16".
@@ -1078,7 +1091,29 @@ function arrange(): void {
   save();
 }
 
+/** Spread out items that overlap, once, for a desk saved before its panels grew (DK8.9):
+ * top to bottom, left to right, an item moves below one it overlaps that starts above
+ * it, else to the right of it, so rows and columns keep their order. */
+function spread(): void {
+  const placed: { it: ItemState; w: number; h: number }[] = [];
+  const list = [...items.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const it of list) {
+    const w = cells[it.slot]?.offsetWidth ?? 0;
+    const h = cells[it.slot]?.offsetHeight ?? 0;
+    for (let k = 0; k < 64; k++) {
+      const o = placed.find((p) => it.x < p.it.x + p.w && p.it.x < it.x + w && it.y < p.it.y + p.h && p.it.y < it.y + h);
+      if (!o) break;
+      if (o.it.y + o.h / 2 <= it.y) it.y = o.it.y + o.h + GAP;
+      else it.x = o.it.x + o.w + GAP;
+    }
+    placed.push({ it, w, h });
+    place(it.slot);
+  }
+  save();
+}
+
 for (const slot of [...items.keys()].sort((a, b) => a - b)) build(slot);
+if (grown) spread();
 if (migrated) {
   arrange();
   cables.refresh();

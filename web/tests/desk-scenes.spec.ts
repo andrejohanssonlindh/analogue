@@ -121,6 +121,18 @@ test("save as, clear, load: the desk comes back whole, kept in IndexedDB over a 
   await expect(scenes(page).getByRole("combobox", { name: "Scenes" }).locator("option", { hasText: "Night set" })).toHaveCount(0);
 });
 
+test("DK8.9: a scene keeps each item's bay side", async ({ page }) => {
+  await open(page);
+  const flip = (side: string) => page.locator('.desk-item[data-slot="0"]').getByRole("button", { name: `Patch bay to the ${side}` }).click();
+  await flip("left");
+  await saveAs(page, "Bay left");
+  await flip("right");
+  await load(page, "Bay left");
+  await expect(page.locator('.desk-item[data-slot="0"]').getByRole("button", { name: "Patch bay to the right" })).toBeVisible();
+  await expect(page.locator('.desk-item[data-slot="0"] .slot-body')).toHaveClass(/bay-left/);
+  await expect(page.locator('.desk-item[data-slot="1"] .slot-body')).toHaveClass(/bay-right/);
+});
+
 test("load, then load the previous desk (auto): the first desk comes back", async ({ page }) => {
   await open(page);
   await saveAs(page, "Plain");

@@ -76,6 +76,17 @@ test("DK8.3: audio jacks are drawn as the bay's sockets, named beside; a cable e
   for (const c of centres) expect(Math.min(...ends.map((e) => Math.hypot(e.x - c.x, e.y - c.y)))).toBeLessThan(1.5);
 });
 
+test("DK8.9: a header socket takes its item's theme, as its bay's sockets do", async ({ page }) => {
+  await open(page, [{ ...item(0, "kettle", 0, 0), theme: "navy" }, item(1, "kettle", 0, 900), item(OUT, "output", 0, 1800)]);
+  const image = (l: Locator) => l.evaluate((e) => getComputedStyle(e).backgroundImage);
+  for (const slot of [0, 1]) {
+    const cell = page.locator(`.desk-item[data-slot="${slot}"]`);
+    expect(await image(cell.locator(".desk-jack-socket")), `slot ${slot}`).toBe(await image(cell.locator(".pb-socket").first()));
+  }
+  // Navy's socket is not the desk's.
+  expect(await image(page.locator('.desk-item[data-slot="0"] .desk-jack-socket'))).not.toBe(await image(page.locator('.desk-item[data-slot="1"] .desk-jack-socket')));
+});
+
 test("click an out, then an in: an audio cable, listed, drawn thicker than CV cables, kept, unplugged", async ({ page }) => {
   await open(page, [item(0, "kettle", 0, 0), item(OUT, "output", 0, 1400)]);
   await expect(jack(page, "Audio in of Output")).toBeVisible();

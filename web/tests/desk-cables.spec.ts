@@ -106,6 +106,25 @@ test("DK8.4: an item's patch bay flips to the left and back; cables follow; kept
   expect((await page.evaluate(() => window.desk.items()))[0].bay).toBeUndefined();
 });
 
+test("DK8.9: on a narrow screen each item keeps its bay's side", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const it = (slot: number, x: number, bay?: string) => ({ slot, kind: "kettle", x, y: 0, midi: "off", theme: "desk", ...(bay ? { bay } : {}) });
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 2, items: [it(0, 0, "left"), it(1, 2400)], theme: "black" }));
+  });
+  await page.reload();
+  for (const [i, want] of [[0, "left"], [1, "right"]] as const) {
+    const got = await slot(page, i).evaluate((c) => {
+      const panel = c.querySelector(".slot-body > .panel")!.getBoundingClientRect();
+      const bay = c.querySelector(".slot-body > .patchbay")!.getBoundingClientRect();
+      return bay.right <= panel.left + 1 ? "left" : bay.left >= panel.right - 1 ? "right" : "other";
+    });
+    expect(got, `slot ${i}`).toBe(want);
+  }
+});
+
 test("output to output and an input without a cable are refused", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "out_trigger"));

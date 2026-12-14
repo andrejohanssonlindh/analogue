@@ -220,11 +220,11 @@ body {
   height: var(--socket-size, 28px);
   border-radius: 50%;
   box-shadow: 0 0 0 2px #3f4143;
-  background: radial-gradient(circle, #050505 0 30%, #9a9a96 32% 40%, #5d5f60 42% 100%);
+  background: radial-gradient(circle, var(--pb-socket, #050505) 0 30%, #9a9a96 32% 40%, #5d5f60 42% 100%);
 }
 /* Patched: the ring takes the audio cables' colour, as a bay socket's takes its accent. */
 .desk-audio-jack[data-patched="true"] .desk-jack-socket {
-  background: radial-gradient(circle, #050505 0 30%, hsl(190 55% 55%) 32% 40%, #5d5f60 42% 100%);
+  background: radial-gradient(circle, var(--pb-socket, #050505) 0 30%, hsl(190 55% 55%) 32% 40%, #5d5f60 42% 100%);
 }
 .desk-audio-jack[aria-pressed="true"] .desk-jack-socket {
   outline: 3px solid #f3ead6;
