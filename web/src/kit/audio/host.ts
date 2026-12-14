@@ -89,6 +89,15 @@ export class EngineHost {
     return this.send({ type: "transport", ...t }).then(() => undefined);
   }
 
+  /** The audio cables the host plays, as it took them (a debug read, DK2.2). */
+  async audioState(): Promise<AudioCable[]> {
+    const r = await this.send({ type: "audio-state" });
+    if (r.type !== "audio") throw new Error(`engine host: ${r.type}`);
+    const out: AudioCable[] = [];
+    for (let i = 0; i + 2 < r.cables.length; i += 3) out.push({ from: r.cables[i], to: r.cables[i + 1], gain: r.cables[i + 2] });
+    return out;
+  }
+
   /** The transport now. */
   async transportState(): Promise<TransportState> {
     const r = await this.send({ type: "transport-state" });

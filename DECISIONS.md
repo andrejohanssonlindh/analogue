@@ -158,6 +158,7 @@ and golden-file regenerations need an entry here first.
 - D-150 The desk's surface: one CSS-transformed layer of DOM items, scroll folded into pan, cables between item and drag layers (DK1.1–DK1.3)
 - D-151 Fivefold on the desk: panel and programs, engine defaults, no settings sheet; every engine maps cables by its own instrument (DK1.4)
 - D-152 Audio cables on the desk: jacks in item headers, pick-pick or drag, refused on the page in item names, an Output item at a reserved slot (DK2.1)
+- D-153 Send tags: linear 0–200 %, 1 % a pixel (Shift 0.2 %), a tap asks before unplugging (DK2.2)
 
 ---
 
@@ -2693,3 +2694,8 @@ Choice and reason: panel and programs only; its page keeps the full set. The set
 Options considered: audio jacks inside each patch bay, or one OUT/IN pair in each item's header; patching by drag only, or also by picking two jacks (click or Enter on each); refusing loops in the host only, or on the page first.
 Evidence: web/tests/desk-audio-cables.spec.ts (click, keyboard and drag patching; fan-out and summing kept as four cables; loop, self, out-to-out and duplicate refusals with their messages; cables on their jacks within 1 px after a move, a zoom and a viewport scroll), desk-cables-audio.spec.ts (Fivefold patched only into a pass-through at gain 0 is silent, under 1e-4, and sounds again at gain 1), Chromium and WebKit.
 Choice and reason: header jacks, since bays are the instruments' own CV and Fivefold has none; picking two jacks gives a keyboard path, and drag stays for the mouse. The page checks a new cable with the kit's `audioOrder` and says why in item names, so the host's refusal is a last guard. The Output item takes the slot after the 16 engine slots and sends as kit `OUTPUT`; it is optional, since an item with no audio cable out plays to the mix anyway. A test-only pass-through (the kit probe engine) has an audio in until the pedals come; only `window.desk.add("probe")` adds it.
+
+## D-153 Send tags (DK2.2, 2026-12-14)
+Options considered: the level in dB or in linear %; a tag that unplugs on one tap, or asks first.
+Evidence: web/tests/desk-send-tags.spec.ts (drag +50 px → 150 %, Shift −50 px → −10 %, clamped at 200 %; arrows ±5 %, Shift ±1 %, Home/End; Delete, double-click and tap-tap unplug; kept over a reload), desk-cables-audio.spec.ts (the host's read-back follows the tag: 50 % → gain 0.5; an offline render of that chain measures −6.02 dB within 0.1 dB against 100 %), Chromium and WebKit.
+Choice and reason: linear %, as FXboard's send levels and the kit's `AudioCable.gain` are; 100 % is unity and 200 % is +6 dB. A first tap (or click) shows "Unplug?" for 3 s and a second unplugs, so a touch screen has no accidental unplug and needs no double-tap; Escape or leaving the tag lets it go. `host.audioState()` reads back the cables the worklet plays.

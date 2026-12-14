@@ -292,6 +292,11 @@ test("a saved rack opens as four items two by two, with MIDI channels, themes an
 test("no protected names; axe clean", async ({ page }) => {
   await fresh(page, { "rack.slots.v1": ["kettle", "skillet", "colander", "whisk"] });
   await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("fivefold"));
+  // An audio cable with its send tag (DK2.1, DK2.2).
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("output"));
+  await page.getByRole("button", { name: "Audio out of Kettle 1", exact: true }).click();
+  await page.getByRole("button", { name: "Audio in of Output", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Send level, Kettle 1 → Output" })).toBeVisible();
   const text = (await page.locator("body").innerText()).toLowerCase();
   for (const w of ["prophet", "sequential", "moog", "behringer", "dfam", "mother", "subharmonicon", "labyrinth"]) expect(text).not.toContain(w);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

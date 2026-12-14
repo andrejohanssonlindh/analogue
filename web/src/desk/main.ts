@@ -724,6 +724,8 @@ declare global {
       hostCables: () => ReturnType<RackCables["forHost"]>;
       audio: DeskAudio;
       hostAudio: () => ReturnType<DeskAudio["forHost"]>;
+      /** The audio cables the host plays (DK2.2 debug read). */
+      hostState: () => Promise<{ from: number; to: number; gain: number }[]>;
     };
   }
 }
@@ -742,4 +744,5 @@ window.desk = {
   hostCables: () => cables.forHost(sounding),
   audio,
   hostAudio: () => audio.forHost(sounding),
+  hostState: () => host?.audioState() ?? Promise.resolve([]),
 };

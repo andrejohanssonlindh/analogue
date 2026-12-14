@@ -390,13 +390,17 @@ export type HostCommand =
    * the next block. */
   | { type: "transport"; source?: ClockSource; bpm?: number; realtime?: number; songPosition?: number }
   /** Read the transport back (a "transport" reply). */
-  | { type: "transport-state" };
+  | { type: "transport-state" }
+  /** Read the audio cables the host plays back (an "audio" reply, DK2.2). */
+  | { type: "audio-state" };
 
 export type HostReply =
   | { type: "added"; slot: number }
   | { type: "ack"; what: string }
   | { type: "refused"; message: string }
   | { type: "transport"; state: TransportState }
+  /** The audio cables in play: [from, to, gain] per cable, as last taken. */
+  | { type: "audio"; cables: number[] }
   | { type: "error"; message: string };
 
 /** The desk host (R2b, DK0.2, DK0.3): several engines in one worklet with one stereo output.
@@ -413,6 +417,8 @@ class HostProcessor extends AudioWorkletProcessor {
    * its incoming cables (inStart[k]..inStart[k + 1] into inFrom / inGain); the cables
    * into OUTPUT; and whether a slot plays straight into OUTPUT (no audio cable out). */
   private order: Int32Array;
+  /** The audio cables in play, as taken (for "audio-state"). */
+  private audioTaken: number[] = [];
   private inStart: Int32Array;
   private inFrom = new Int32Array(0);
   private inGain = new Float32Array(0);
@@ -470,6 +476,7 @@ class HostProcessor extends AudioWorkletProcessor {
             return;
           }
           this.route(r.order, cables);
+          this.audioTaken = c.cables.slice(0, cables.length * 3);
           break;
         }
         case "transport":
@@ -480,6 +487,9 @@ class HostProcessor extends AudioWorkletProcessor {
           break;
         case "transport-state":
           this.port.postMessage({ type: "transport", state: this.clock.state() } satisfies HostReply);
+          return;
+        case "audio-state":
+          this.port.postMessage({ type: "audio", cables: this.audioTaken } satisfies HostReply);
           return;
       }
       this.port.postMessage({ type: "ack", what: c.type } satisfies HostReply);

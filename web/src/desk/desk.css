@@ -238,3 +238,38 @@ body {
   margin: 0;
   font-size: 13px;
 }
+
+/* DK2.2 send tags: at each audio cable's middle, over cables and items. */
+.desk-surface > .desk-audio-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+}
+.desk-send-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 28px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  border: 2px solid hsl(185 55% 50%);
+  border-radius: 6px;
+  background: #0f1a1c;
+  color: #e6f2f4;
+  font: 600 13px/1.4 system-ui, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  cursor: ns-resize;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.desk-send-tag:focus-visible {
+  outline: 3px solid #f3ead6;
+  outline-offset: 2px;
+}
+.desk-send-tag[data-confirm="true"] {
+  border-color: #e0a23a;
+  background: #2a1d0c;
+}

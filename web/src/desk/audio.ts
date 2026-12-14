@@ -3,7 +3,9 @@
 // many ins and an in sums everything patched into it. A cable that would close a loop is
 // refused here, before the host sees it, with a message in the items' names.
 // Cables are drawn on their own layer over the desk, thicker than CV cables, and listed in
-// the top bar (where they unplug). They are kept in desk.audio.v1 and sent to the host as
+// the top bar (where they unplug). Each carries a send tag at its middle (DK2.2): drag it
+// up or down for 0–200 % (Shift: fine), or arrow keys, Home and End; double-click, Delete,
+// or a tap and a second tap unplug it. They are kept in desk.audio.v1 and sent to the host as
 // kit AudioCables (to = OUTPUT for the Output item).
 
 import { audioOrder, MAX_GAIN, OUTPUT, type AudioCable } from "../kit/audio/graph";
@@ -38,6 +40,9 @@ const valid = (c: unknown, slots: number): c is AudioCable => {
 
 export class DeskAudio {
   readonly layer: SVGSVGElement;
+  /** The send tags, over the cables (HTML, so they take focus and keys). */
+  readonly tagLayer: HTMLElement;
+  private tags: HTMLElement[] = [];
   /** The top-bar list (details) of audio cables. */
   readonly list: HTMLDetailsElement;
   /** Messages: what was patched, or why a cable was refused. */
@@ -58,7 +63,9 @@ export class DeskAudio {
     this.layer = document.createElementNS(SVG, "svg");
     this.layer.classList.add("desk-audio-layer");
     this.layer.setAttribute("aria-hidden", "true");
-    surface.append(this.layer);
+    this.tagLayer = document.createElement("div");
+    this.tagLayer.className = "desk-audio-tags";
+    surface.append(this.layer, this.tagLayer);
     this.list = document.createElement("details");
     this.list.className = "desk-audio-cables";
     this.summary = document.createElement("summary");
@@ -157,6 +164,23 @@ export class DeskAudio {
       return [this.path("desk-audio-cable", n, this.curve(this.centre(a), this.centre(b)))];
     });
     this.layer.replaceChildren(...paths, ...(dragging ? [dragging] : []));
+    // Each tag at its cable's middle, in desk units.
+    let n = 0;
+    this.cables.forEach((c, i) => {
+      const t = this.tags[i];
+      const a = this.host.jack(c.from, "out");
+      const b = this.host.jack(c.to, "in");
+      if (!t) return;
+      if (!a || !b) {
+        t.hidden = true;
+        return;
+      }
+      const path = paths[n++];
+      const q = path.getPointAtLength(path.getTotalLength() / 2);
+      t.hidden = false;
+      t.style.left = `${q.x}px`;
+      t.style.top = `${q.y}px`;
+    });
   }
 
   /** Rebuild the list and redraw (after items are built). */
@@ -187,6 +211,8 @@ export class DeskAudio {
       lis.push(li);
     }
     this.items.replaceChildren(...lis);
+    this.tags = this.cables.map((c) => this.tag(c));
+    this.tagLayer.replaceChildren(...this.tags);
     for (const slot of [OUTPUT, ...Array(this.opts.slots).keys()])
       for (const end of ["in", "out"] as const) {
         const el = this.host.jack(slot, end);
@@ -195,6 +221,118 @@ export class DeskAudio {
         el.dataset.patched = String(on);
       }
     this.draw();
+  }
+
+  /** A cable's send tag: a slider in %, 0..200. */
+  private tag(c: AudioCable): HTMLElement {
+    const t = document.createElement("div");
+    t.className = "desk-send-tag";
+    t.tabIndex = 0;
+    t.setAttribute("role", "slider");
+    t.setAttribute("aria-label", `Send level, ${this.host.name(c.from)} → ${this.host.name(c.to)}`);
+    t.setAttribute("aria-valuemin", "0");
+    t.setAttribute("aria-valuemax", String(MAX_GAIN * 100));
+    let confirm = 0;
+    const show = () => {
+      const pct = Math.round(c.gain * 1000) / 10;
+      t.setAttribute("aria-valuenow", String(pct));
+      t.setAttribute("aria-valuetext", `${pct} %`);
+      if (!confirm) t.textContent = `${Math.round(pct)} %`;
+    };
+    const calm = () => {
+      if (!confirm) return;
+      window.clearTimeout(confirm);
+      confirm = 0;
+      delete t.dataset.confirm;
+      show();
+    };
+    const set = (pct: number) => {
+      const g = Math.round(Math.min(MAX_GAIN * 100, Math.max(0, pct)) * 10) / 1000;
+      if (g === c.gain) return;
+      c.gain = g;
+      calm();
+      show();
+      this.levelChanged();
+    };
+    const unplug = () => {
+      calm();
+      const k = this.cables.indexOf(c);
+      if (k < 0) return;
+      this.cables.splice(k, 1);
+      this.say(`${this.host.name(c.from)} → ${this.host.name(c.to)} unplugged.`);
+      this.commit();
+    };
+    const tap = () => {
+      if (confirm) {
+        unplug();
+        return;
+      }
+      t.dataset.confirm = "true";
+      t.textContent = "Unplug?";
+      confirm = window.setTimeout(calm, 3000);
+    };
+    let drag: { y: number; pct: number; moved: boolean } | undefined;
+    t.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      t.focus();
+      try {
+        t.setPointerCapture(e.pointerId);
+      } catch {
+        // a synthetic pointer
+      }
+      drag = { y: e.clientY, pct: c.gain * 100, moved: false };
+    });
+    t.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dy = drag.y - e.clientY;
+      if (!drag.moved && Math.abs(dy) < 3) return;
+      drag.moved = true;
+      // 1 % a pixel (Shift: 0.2 %), counted from where the drag started.
+      set(drag.pct + dy * (e.shiftKey ? 0.2 : 1));
+    });
+    const up = (e: PointerEvent, tapped: boolean) => {
+      if (!drag) return;
+      const d = drag;
+      drag = undefined;
+      if (!d.moved && tapped && e.type === "pointerup") tap();
+    };
+    t.addEventListener("pointerup", (e) => up(e, true));
+    t.addEventListener("pointercancel", (e) => up(e, false));
+    t.addEventListener("dblclick", unplug);
+    t.addEventListener("blur", calm);
+    t.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 1 : 5;
+      const pct = c.gain * 100;
+      const keys: Record<string, () => void> = {
+        ArrowUp: () => set(pct + step),
+        ArrowRight: () => set(pct + step),
+        ArrowDown: () => set(pct - step),
+        ArrowLeft: () => set(pct - step),
+        PageUp: () => set(pct + 20),
+        PageDown: () => set(pct - 20),
+        Home: () => set(0),
+        End: () => set(MAX_GAIN * 100),
+        Delete: unplug,
+        Backspace: unplug,
+        Escape: calm,
+      };
+      const f = keys[e.key];
+      if (!f) return;
+      e.preventDefault();
+      e.stopPropagation(); // not the computer keyboard's notes, not the item's arrows
+      f();
+    });
+    show();
+    return t;
+  }
+
+  /** A send level changed: keep it and tell the host, without rebuilding the tags (one may
+   * be in the middle of a drag). */
+  private levelChanged(): void {
+    localStorage.setItem(this.opts.key, JSON.stringify(this.cables));
+    this.host.changed(this.cables);
   }
 
   private pick(slot: number, end: End, el: HTMLElement): void {

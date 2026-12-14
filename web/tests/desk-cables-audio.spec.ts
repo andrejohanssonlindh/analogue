@@ -115,3 +115,51 @@ test("DK2.1: the host plays the audio cables: an instrument patched only into a 
   await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
   await page.evaluate(() => (window as unknown as R).desk.midiIn([0x80, 60, 0]));
 });
+
+test("DK2.2: the send level the tag sets is what the host plays, and an offline render measures it", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "probe", 0, 0), it(1, "probe", 0, 900)], theme: "black" }));
+    localStorage.setItem("desk.audio.v1", JSON.stringify([{ from: 0, to: 1, gain: 1 }]));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  type R = { desk: { slots: { synth?: unknown }[]; hostState: () => Promise<{ from: number; to: number; gain: number }[]> } };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).desk.slots[0]?.synth && !!(window as unknown as R).desk.slots[1]?.synth), { timeout: 10_000 }).toBe(true);
+  const host = () => page.evaluate(() => (window as unknown as R).desk.hostState());
+  await expect.poll(host).toEqual([{ from: 0, to: 1, gain: 1 }]);
+  // −6 dB on the tag: 50 %.
+  const tag = page.getByRole("slider", { name: "Send level, Test pass-through 1 → Test pass-through 2" });
+  await tag.focus();
+  await page.keyboard.press("Shift+Home"); // 0
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowUp"); // 50
+  await expect(tag).toHaveAttribute("aria-valuenow", "50");
+  await expect.poll(host).toEqual([{ from: 0, to: 1, gain: 0.5 }]);
+  const levels = await page.evaluate(() => (window as unknown as R).desk.hostState());
+  // The same chain rendered offline at 100 % and at the tag's level.
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type P = { slot: number; dc?: number };
+  type C = { from: number; to: number; gain: number };
+  type Run = { left: number[] };
+  const rms = (g: number) =>
+    page.evaluate(
+      async ([g]) => {
+        const r = await (window as unknown as { deskRender(p: P[], s: C[][], frames: number, keep: number, first: boolean): Promise<Run> }).deskRender(
+          [{ slot: 0, dc: 0.5 }, { slot: 1 }],
+          [[{ from: 0, to: 1, gain: g }, { from: 1, to: -1, gain: 1 }]],
+          1024,
+          512,
+          true,
+        );
+        return Math.sqrt(r.left.reduce((s, v) => s + v * v, 0) / r.left.length);
+      },
+      [g],
+    );
+  const db = 20 * Math.log10((await rms(levels[0].gain)) / (await rms(1)));
+  expect(Math.abs(db - 20 * Math.log10(0.5))).toBeLessThan(0.1);
+});
