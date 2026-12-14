@@ -2822,7 +2822,7 @@ Choice and reason: the ?raw import, so the list follows TASKS.md on every build 
 
 ## D-173 CRUMB: the user's granular looper as our own pedal (DK9 plan, 2026-12-14)
 Options considered: the original's name; a new name with the original's effect words; new names for everything. Algorithms: guess the original's, or write our own to the manual's one-line descriptions.
-Evidence: the owner's manual (docs/MC_manual_WEB.pdf, gitignored, source GL in spec/pedals/sources.md) names the controls and says what each effect does in a line; it gives no algorithms, and the pedal is digital, so there is no circuit to model.
+Evidence: the owner's manual (the user's PDF in docs/, gitignored, source GL in spec/pedals/sources.md) names the controls and says what each effect does in a line; it gives no algorithms, and the pedal is digital, so there is no circuit to model.
 Choice and reason: the pedal is CRUMB (kitchen names, like the instruments) and the maker's and product's names appear nowhere; the eleven effect names (MOSAIC, SEQ, GLIDE, HAZE, TUNNEL, STRUM, BLOCKS, INTERRUPT, ARP, PATTERN, WARP) and the knob names are plain words for what they do, so they stay, as the panel layout may follow an original. It is a feature, not a model: every algorithm is ours, tested against what the manual says it does, not against the hardware. Left out, as the desk has no such thing: input mono/stereo and level, the expression input, true bypass, MIDI thru and firmware, the selector's scroll style.
 
 ## D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)

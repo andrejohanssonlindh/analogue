@@ -1483,6 +1483,7 @@ impl Effect {
     fn loop_finish_undo(&mut self) {
         if let Some(from) = self.lp.zero_at.take() {
             let len = self.lp.len;
+            let from = from.min(len);
             for c in 0..2 {
                 self.lp.dub[c][from..len].fill(0);
             }
@@ -1510,6 +1511,7 @@ impl Effect {
         let lp = &mut self.lp;
         // An undo clears the overdubs a slice a block.
         if let Some(from) = lp.zero_at {
+            let from = from.min(lp.len);
             let to = (from + UNDO_CHUNK).min(lp.len);
             for c in 0..2 {
                 lp.dub[c][from..to].fill(0);
@@ -1812,10 +1814,14 @@ impl Pedal for Effect {
             }
             6 => self.loop_flatten(),
             5 => {
+                // Erased: nothing left to clear either (DK9.10a), the next phrase starts
+                // with an empty overdub layer.
                 self.lp.state = Loop::Empty;
                 self.lp.len = 0;
                 self.lp.rec = 0;
                 self.lp.stopping = false;
+                self.lp.zero_at = None;
+                self.lp.dub_on = true;
             }
             _ => {}
         }
@@ -1834,6 +1840,7 @@ impl Pedal for Effect {
         }
         self.lp.state = Loop::Empty;
         self.lp.len = 0;
+        self.lp.zero_at = None;
         let [l, r] = &mut self.lp.base;
         Some([&mut l[..frames], &mut r[..frames]])
     }

@@ -296,6 +296,8 @@ measured evidence and the reason for the choice.
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
 - DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
 - DK9.10 Phase DK9 verifier sign-off, feature mode (open)
+- DK9.11 (feature) Verifier follow-ups to CRUMB's tests: SEQ's speeds and filters also on a click train, as DK9.2 says; PATTERN B–D's tap positions asserted on their grids (open)
+- DK9.12 (feature) Verifier follow-up: CRUMB's level stays bounded; a seeded random-control fuzz peaked at 5.0 (+14 dBFS) from a 0.6 input through overdub build-up and feedback; a level test, and a soft limit where it builds up (open)
 
 ## 6. Known differences from the hardware
 

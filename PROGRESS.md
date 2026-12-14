@@ -551,3 +551,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK9.6 [x] phrase looper: plays the phrase back within 2e-4 (16-bit), overdubs add within 5e-4 and undo returns to the phrase, stop/replay/erase, reverse, 2x halves the period, SUBDIV rounds and TEMPO glides, quantize 1.1 s → 1.0 s at 120 BPM, burst and rec>dub>play, closes at 60 s, pre/post/looper-only routing, fades by shape; WASM 141 kB, ~31 MB memory at 48 kHz
 2026-12-14 DK9.7 [x] CRUMB's face: 60-place selector, SHIFT second functions, looper footswitch roles and options, 16 user presets with their loop through the sample library (saved, erased, reloaded, recalled sample-exact); 4+1 Playwright tests pass in Chromium and WebKit (audio Chromium)
 2026-12-14 DK9.8 [x] CRUMB's MIDI: CC map (knobs, switches, looper actions, SUBDIV and loop-speed steps, reverb mode in quarters, bypass 0–63) and PC 1–60; MIDI-only pedals get a channel but not the computer keys; 1 Playwright test
+2026-12-14 DK9.10 verifier FAIL: 1 blocking (erase during the overdub clearing panics), 4 non-blocking → DK9.10a, DK9.11, DK9.12, DK9.13
+2026-12-14 DK9.10a [x] erase and a loaded loop end the overdub clearing, clamped to the loop; regression test passes (undo/flatten × looper on/off-on, load mid-clear)
+2026-12-14 DK9.13 [x] the manual cited as source GL only

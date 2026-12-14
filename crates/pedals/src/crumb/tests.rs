@@ -1327,3 +1327,44 @@ fn the_loop_is_a_sample_slot_and_flatten_mixes_the_overdubs_down() {
     assert!(close(&r, &want[..12000]) < 1e-6);
     assert!(t.sample_room(0, 61 * 48000).is_none());
 }
+
+#[test]
+fn erase_while_the_overdubs_are_still_clearing_is_safe() {
+    // DK9.10a: an undo or flatten clears the overdub layer a slice a block; an erase (or a
+    // loaded loop) meanwhile must not leave the clearing past the loop's end.
+    for first in ["undo", "flatten"] {
+        for looper_off in [false, true] {
+            let mut s = looper();
+            record(&mut s, 5.0, phrase);
+            act(&mut s, "rec");
+            run(&mut s, 0.03, sine(440.0));
+            act(&mut s, first);
+            run(&mut s, 0.01, |_| 0.0);
+            if looper_off {
+                set(&mut s, "looper", 0.0);
+            }
+            act(&mut s, "erase");
+            if looper_off {
+                set(&mut s, "looper", 1.0);
+            }
+            let (l, _) = run(&mut s, 0.5, |_| 0.0);
+            assert!(l.iter().all(|v| *v == 0.0), "{first} {looper_off}");
+            // And it records and plays again.
+            record(&mut s, 0.25, phrase);
+            let (l, _) = run(&mut s, 0.25, |_| 0.0);
+            let want: Vec<f32> = (0..12000).map(phrase).collect();
+            assert!(close(&l, &want) < 2e-4, "{first} {looper_off}");
+        }
+    }
+    // A loop loaded from the page while an undo is still clearing.
+    let mut s = looper();
+    record(&mut s, 5.0, phrase);
+    act(&mut s, "undo");
+    run(&mut s, 0.01, |_| 0.0);
+    let room = s.sample_room(0, 4800).unwrap();
+    room[0].fill(0.1);
+    room[1].fill(0.1);
+    s.sample_loaded(0, 4800, SR);
+    let (l, _) = run(&mut s, 0.2, |_| 0.0);
+    assert!(l.iter().all(|v| (v - 0.1).abs() < 1e-6));
+}
