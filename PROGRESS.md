@@ -517,3 +517,10 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK7.3 [x] REEL face: + / × channels, names (blank = source's), arm, meters; takes per armed channel to Samples; one ZIP of named WAVs; desk-reel 3 + audio 2 tests; desk + pedal suite 108 passed (Chromium), 13 in WebKit
 2026-12-14 DK7.4 [x] Phase DK7 verifier PASS on run 1 (387a6e7): no blocking findings; 6 non-blocking → DK7.6
 2026-12-14 DK7.6 [x] REEL follow-ups: meters before REC, stale port cables dropped at load, no-armed-channel message, host port guard; 6 s take past the 5 s ring with nothing lost; ZIP read via its directory with CRCs; DK7.1 host test reads rings (fixes CI WebKit 1 failed / 105 passed on 387a6e7); desk + pedal 108 passed
+2026-12-14 DK8.1 [x] desk grid pans with the view; Shift + wheel zoom step 1/5 (deltaX or deltaY)
+2026-12-14 DK8.2 [x] Add menu in 5 groups with headings; pedal descriptions without the "pedal:" prefix
+2026-12-14 DK8.3 [x] audio jacks drawn as bay sockets (silver ring, cyan when patched), cables end at the socket centre (< 1.5 px)
+2026-12-14 DK8.4 [x] patch bay left or right per item, one click, saved and in scenes; desk cables follow (< 2 px)
+2026-12-14 DK8.5 [x] placed panels at 4.2 px/mm on the desk at any window size (Skillet had been 406 px wide at the pane's height); extras strip 17 → 22 mm; no legend off its face on desk or pages
+2026-12-14 DK8.6 [x] button legends ≥ max(2 px, 0.6 mm) below their caps on all four synths (were 0 px)
+2026-12-14 DK8.7 [x] Colander frames as measured (to 0.3 mm; were 2.4 mm wide each); VCO WAVE middle legend within its room; no legend over another face or across a frame line on all four

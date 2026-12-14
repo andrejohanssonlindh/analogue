@@ -62,6 +62,50 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(0);
 });
 
+test("DK8.4: an item's patch bay flips to the left and back; cables follow; kept over a reload", async ({ page }) => {
+  await start(page, ["kettle", "kettle", null, null]);
+  await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
+  const side = (i: number) =>
+    slot(page, i).evaluate((c) => {
+      const panel = c.querySelector(".slot-body > .panel")!.getBoundingClientRect();
+      const bay = c.querySelector(".slot-body > .patchbay")!.getBoundingClientRect();
+      return bay.right <= panel.left + 1 ? "left" : bay.left >= panel.right - 1 ? "right" : "overlap";
+    });
+  const ends = () =>
+    page
+      .locator(".rack-cable-layer path")
+      .first()
+      .evaluate((el) => {
+        const p = el as SVGPathElement;
+        const m = p.getScreenCTM()!;
+        return [0, p.getTotalLength()].map((l) => {
+          const q = p.getPointAtLength(l);
+          return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f };
+        });
+      });
+  const onJack = async () => {
+    const b = (await jack(page, 0, "out_trigger").boundingBox())!;
+    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    return Math.min(...(await ends()).map((e) => Math.hypot(e.x - c.x, e.y - c.y)));
+  };
+  expect(await side(0)).toBe("right");
+  const flip = slot(page, 0).getByRole("button", { name: "Patch bay to the left" });
+  await flip.click();
+  expect(await side(0)).toBe("left");
+  expect(await side(1)).toBe("right");
+  await expect(slot(page, 0).getByRole("button", { name: "Patch bay to the right" })).toBeVisible();
+  await expect.poll(onJack).toBeLessThan(2);
+  expect((await page.evaluate(() => window.desk.items())).map((i) => i.bay)).toEqual(["left", undefined]);
+  await page.reload();
+  expect(await side(0)).toBe("left");
+  await expect.poll(onJack).toBeLessThan(2);
+  // One button per item with a bay.
+  await expect(page.getByRole("button", { name: /^Patch bay to the/ })).toHaveCount(2);
+  await slot(page, 0).getByRole("button", { name: "Patch bay to the right" }).click();
+  expect(await side(0)).toBe("right");
+  expect((await page.evaluate(() => window.desk.items()))[0].bay).toBeUndefined();
+});
+
 test("output to output and an input without a cable are refused", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "out_trigger"));

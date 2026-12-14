@@ -201,6 +201,21 @@ The user asked (2026-12-14) for one recorder with several named channels, added 
 - [ ] DK7.4 Phase DK7 verifier sign-off, feature mode (deps: DK7.1, DK7.2, DK7.3)
 ```
 
+### DK8 — The user's desk and panel notes
+The user's notes (2026-12-14) after using the desk: the view should pan as a whole (the grid stays put today); a finer wheel zoom; the Add menu in groups; audio jacks that look like the bay's sockets; each instrument's patch bay on either side; text spilling out of Skillet on the desk; button legends too close to their caps; Colander's VCO WAVE legend under a knob and its frames overlapping.
+
+```
+## Desk — Phase DK8: the user's desk and panel notes
+- [ ] DK8.1 (feature) Desk view: the grid pans; Shift + wheel zooms finely (deps: DK7.4)
+- [ ] DK8.2 (feature) Add menu in groups (deps: DK7.4)
+- [ ] DK8.3 (feature) Audio jacks drawn as bay sockets (deps: DK7.4)
+- [ ] DK8.4 (feature) Patch bay on the left or right, per item (deps: DK7.4)
+- [ ] DK8.5 (feature) Placed panels at a fixed scale on the desk (deps: DK7.4)
+- [ ] DK8.6 (feature) Button legends clear of their caps (deps: DK8.5)
+- [ ] DK8.7 (feature) Colander's lever legends and frame lines (deps: DK8.5)
+- [ ] DK8.8 Phase DK8 verifier sign-off, feature mode (deps: DK8.1–DK8.7)
+```
+
 ## 5. Risks and decisions to expect
 
 - **One worklet for everything.**

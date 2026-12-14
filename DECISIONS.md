@@ -176,6 +176,7 @@ and golden-file regenerations need an entry here first.
 - D-168 TANGLE: the pattern history on its face, kept with the item's sound; seeds from a fixed hash; captures through sample slots (DK5.1)
 - D-169 SPOOL: pedals that play notes; FXboard's MIDI CH is the desk item's MIDI channel; ROOT as note choices (DK5.2)
 - D-170 Multitrack recording: one REEL pedal with channels as audio ports (DK7.1–DK7.3)
+- D-171 Desk and panel notes: one panel scale on the desk, legends kept in their room (DK8.1–DK8.7, 2026-12-14)
 
 ---
 
@@ -2804,4 +2805,9 @@ Choice and reason: the kit's note calls (the same path as every instrument: the 
 Options considered: (a) several TAPEs with an arm-all and a download-all; (b) one recorder item whose channels are separate TAPE engines (each a host slot); (c) a kit change so that an engine may take several stereo audio inputs ("ports", the cable naming its port) and one REEL engine with a port per channel. Downloads: one WAV per channel, or one ZIP of them.
 Evidence: the user's request (one recorder, named channels, + to add). Slots: the desk host holds 16 engines, which (b) would spend on channels. Memory: 8 channels × 2 sides × a 5 s ring is 15 MB at 48 kHz (TAPE's ring is 10 s for one channel).
 Choice and reason: (c). One engine means one state machine (TAPE's, shared), so every channel starts and ends on the same sample by construction; it costs one slot; ports are kit-level, with no instrument named (a mixer could use them later). Up to 8 ports, a 5 s ring each (the page reads them out as TAPE's does, and frames lost behind it become silence and are reported). The face owns the channel list (port, name, arm) as face state (D-168); the engine records all 8 ports and the face keeps the armed channels. REEL's output is the sum of its ports. One ZIP (stored, not compressed, written in the page) so a take arrives as one file with its channels named; each channel is also in Samples.
+
+## D-171 Desk and panel notes: one panel scale on the desk, legends kept in their room (DK8.1–DK8.7, 2026-12-14)
+Options considered: for the panel scale on the desk, keep the rack's rule (face width from the window's height), a fixed 3.2 px/mm, or the instrument pages' 4.2 px/mm; for legends that collide, smaller fonts, or room measured per control.
+Evidence: at the pane's height the rack rule drew Skillet 406 px wide (1.64 px/mm), and its legends, with their 8–9 px minimum size, spilled up to 13.5 px off the face. At 3.2 px/mm, Skillet, Colander and Whisk still had legends over neighbouring faces (7 cases). At 4.2 px/mm none did, and the desk matches the pages. web/tests/panel-layout.spec.ts DK8.5 checks the desk at 1280 × 720 and 3440 × 1392 and the four pages at 1280 × 800: no legend off its face, over another face or across a frame line; button gaps ≥ max(2 px, 0.6 mm); frames within 0.3 mm of their measured boxes.
+Choice and reason: 4.2 px/mm on the desk (it zooms, so an item no longer changes size with the window), as the pages are drawn. Room is measured per control: a legend's width comes from its row, and a lever's middle legend runs to the next face or frame line, wrapping. Colander's frames are drawn border-box, so their measured boxes are their outlines; the others' drawings have no printed frames. The bay side and the Add groups are saved or derived plainly, with no design choice beyond the user's request.
 

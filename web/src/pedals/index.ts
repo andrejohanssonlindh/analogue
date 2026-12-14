@@ -88,13 +88,15 @@ export interface PedalInfo {
   /** Its audio ins (DK7.1; default 1). With more than one, its face draws them (REEL's
    * channels) and the item's header has only an OUT. */
   ports?: number;
+  /** Its group in the desk's Add menu (DK8.2; default "effect"). */
+  group?: "effect" | "recorder" | "looper";
 }
 
 function pedal(
   id: string,
   name: string,
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
-  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes" | "ports"> = {},
+  opts: Pick<PedalInfo, "hidden" | "face" | "faceState" | "notes" | "ports" | "group"> = {},
 ): PedalInfo {
   return {
     id,
@@ -104,6 +106,7 @@ function pedal(
     faceState: opts.faceState,
     notes: opts.notes ?? false,
     ports: opts.ports ?? 1,
+    group: opts.group ?? "effect",
     def: {
       id,
       name,
@@ -129,13 +132,13 @@ export const PEDALS: readonly PedalInfo[] = [
   // DK4.1, from FXboard: its own face (lamps, a display, DICE and UNDO).
   pedal("fray", "Fray", fray, { face: frayFace }),
   // DK4.3: a recorder into the sample library; its face has REC and the takes.
-  pedal("tape", "Tape", tape, { face: tapeFace }),
+  pedal("tape", "Tape", tape, { face: tapeFace, group: "recorder" }),
   // DK7.2: a multitrack recorder: channels with their own inputs and names (D-170).
-  pedal("reel", "Reel", reel, { face: reelFace, faceState: reelStateProblem, ports: 8 }),
+  pedal("reel", "Reel", reel, { face: reelFace, faceState: reelStateProblem, ports: 8, group: "recorder" }),
   // DK5.1: a capture looper; its face keeps the pattern history (D-168).
-  pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem }),
+  pedal("tangle", "Tangle", tangle, { face: tangleFace, faceState: tangleStateProblem, group: "looper" }),
   // DK5.2: a MIDI stretch sampler; it takes notes like an instrument.
-  pedal("spool", "Spool", spool, { face: spoolFace, faceState: spoolStateProblem, notes: true }),
+  pedal("spool", "Spool", spool, { face: spoolFace, faceState: spoolStateProblem, notes: true, group: "looper" }),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

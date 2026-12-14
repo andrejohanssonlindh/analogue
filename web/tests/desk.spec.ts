@@ -66,6 +66,58 @@ test("the wheel zooms about the pointer; dragging the empty desk pans", async ({
   expect(v1.y - v0.y).toBeCloseTo(-70, 0);
 });
 
+test("DK8.1: the grid pans with the view; Shift + wheel zooms in small steps", async ({ page }) => {
+  await fresh(page);
+  const p = await emptySpot(page);
+  const grid = () => page.locator(".desk-viewport").evaluate((e) => getComputedStyle(e).backgroundPosition);
+  const g0 = await grid();
+  // The grid moves with the desk: dragging the empty desk moves both.
+  await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 0, y: 0, zoom: 1 }));
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x - 13, p.y - 7, { steps: 3 });
+  await page.mouse.up();
+  expect(await grid()).toBe("-13px -7px");
+  expect(g0).not.toBe("");
+  // A plain wheel notch against a Shift one (Chromium on Windows sends Shift + wheel as
+  // deltaX; others as deltaY): the Shift step is under a quarter of the plain one.
+  const step = async (shift: boolean, dx: number, dy: number) => {
+    await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.view.set({ x: 0, y: 0, zoom: 1 }));
+    await page.locator(".desk-viewport").dispatchEvent("wheel", { deltaX: dx, deltaY: dy, deltaMode: 0, shiftKey: shift, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true });
+    return Math.abs(Math.log((await view(page)).zoom));
+  };
+  const plain = await step(false, 0, -100);
+  expect(plain).toBeGreaterThan(0.1);
+  for (const [dx, dy] of [[0, -100], [-100, 0]] as const) {
+    const fine = await step(true, dx, dy);
+    expect(fine).toBeGreaterThan(0);
+    expect(fine).toBeLessThan(plain / 4);
+  }
+});
+
+test("DK8.2: the Add menu is in groups, each with its heading", async ({ page }) => {
+  await fresh(page);
+  await page.locator(".desk-add summary").click();
+  const menu = page.getByRole("group", { name: "Add to the desk" });
+  const want: Record<string, string[]> = {
+    Instruments: ["Fivefold", "Kettle", "Skillet", "Colander", "Whisk"],
+    Effects: ["Sieve", "Bitcrush", "Chorus", "Reverb", "Delay", "Fray"],
+    Recorders: ["Tape", "Reel"],
+    "Loopers and samplers": ["Tangle", "Spool"],
+    Desk: ["Output", "Input"],
+  };
+  const groups = menu.getByRole("group");
+  await expect(groups).toHaveCount(Object.keys(want).length);
+  for (const [name, kinds] of Object.entries(want)) {
+    const g = menu.getByRole("group", { name });
+    await expect(g.getByRole("heading", { name })).toBeVisible();
+    await expect(g.getByRole("button")).toHaveText(kinds.map((k) => new RegExp(`^${k}`)));
+  }
+  await menu.getByRole("button", { name: "Add Reel" }).click();
+  await expect(page.locator(".desk-add")).not.toHaveAttribute("open", "");
+  expect((await items(page)).map((i) => i.kind)).toEqual(["reel"]);
+});
+
 test("−, +, 100 % and Fit; Fit frames every item; the view is kept over a reload", async ({ page }) => {
   await fresh(page);
   for (const k of ["kettle", "skillet", "whisk"]) {

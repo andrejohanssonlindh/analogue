@@ -37,6 +37,42 @@ async function drag(page: Page, a: Locator, b: Locator): Promise<void> {
   await page.mouse.up();
 }
 
+test("DK8.3: audio jacks are drawn as the bay's sockets, named beside; a cable ends at the socket's centre", async ({ page }) => {
+  await open(page, [item(0, "kettle", 0, 0), item(OUT, "output", 0, 1400)]);
+  const out = jack(page, "Audio out of Kettle 1");
+  const bay = page.locator(".pb-socket").first();
+  const look = (l: Locator) =>
+    l.evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { radius: s.borderTopLeftRadius, image: s.backgroundImage, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height };
+    });
+  const socket = out.locator(".desk-jack-socket");
+  const [a, b] = [await look(socket), await look(bay)];
+  expect(a.radius).toBe("50%");
+  expect(a.image).toBe(b.image);
+  expect(a.w).toBeCloseTo(a.h, 0);
+  await expect(out.locator(".desk-jack-name")).toHaveText("OUT");
+  await expect(jack(page, "Audio in of Output").locator(".desk-jack-name")).toHaveText("IN");
+  await out.click();
+  await jack(page, "Audio in of Output").click();
+  // The drawn cable ends at the sockets' centres (within a pixel and a half on screen), not
+  // at the names'.
+  const ends = await page.locator(".desk-audio-layer path.desk-audio-cable").first().evaluate((p) => {
+    const path = p as SVGPathElement;
+    const m = path.getScreenCTM()!;
+    return [0, path.getTotalLength()].map((at) => {
+      const pt = path.getPointAtLength(at);
+      return { x: pt.x * m.a + m.e, y: pt.y * m.d + m.f };
+    });
+  });
+  const centres = [];
+  for (const s of [socket, jack(page, "Audio in of Output").locator(".desk-jack-socket")]) {
+    const box = (await s.boundingBox())!;
+    centres.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
+  for (const c of centres) expect(Math.min(...ends.map((e) => Math.hypot(e.x - c.x, e.y - c.y)))).toBeLessThan(1.5);
+});
+
 test("click an out, then an in: an audio cable, listed, drawn thicker than CV cables, kept, unplugged", async ({ page }) => {
   await open(page, [item(0, "kettle", 0, 0), item(OUT, "output", 0, 1400)]);
   await expect(jack(page, "Audio in of Output")).toBeVisible();
@@ -147,7 +183,8 @@ test("audio cables follow a moved item and the zoom", async ({ page }) => {
         return [at(0), at(p.getTotalLength())];
       });
   const centre = async (name: string) => {
-    const b = (await jack(page, name).boundingBox())!;
+    // A cable ends at the jack's socket (DK8.3).
+    const b = (await jack(page, name).locator(".desk-jack-socket").boundingBox())!;
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
   const off = async () => {

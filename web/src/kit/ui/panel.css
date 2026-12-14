@@ -480,6 +480,8 @@
 .panel.placed .panel-frame {
   display: block;
   position: absolute;
+  /* The measured box is the frame's outline (DK8.7): frames that meet share a line. */
+  box-sizing: border-box;
   left: calc(var(--fx) * var(--mm));
   top: calc(var(--fy) * var(--mm));
   width: calc(var(--fw) * var(--mm));
@@ -570,6 +572,12 @@
 .panel.placed .panel-face .lever-bottom {
   top: 100%;
 }
+/* DK8.6: a button's legend clear of its cap. Two-line legends set solid, so a row of
+ * buttons under another (Skillet's, 12 mm apart) still has room for the gap. */
+.panel.placed .panel-face .push .ctl-label {
+  margin-top: max(2px, calc(var(--mm) * 0.62));
+  line-height: 1;
+}
 .panel.placed .panel-face .lever .ctl-label {
   top: calc(100% + max(8px, calc(var(--mm) * 1.9)));
 }
@@ -577,6 +585,12 @@
   left: calc(100% + 0.2em);
   top: 50%;
   transform: translateY(-50%);
+  /* DK8.7: within the room beside the lever (up to the next face or frame line),
+   * wrapping when the legend is longer. */
+  width: max-content;
+  max-width: calc(var(--mid-room, 40) * var(--mm));
+  white-space: normal;
+  line-height: 1.05;
 }
 .panel.placed .panel-face .push-cap {
   position: absolute;

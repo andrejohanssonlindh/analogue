@@ -21,6 +21,8 @@ export interface SceneItem {
   y: number;
   midi: string;
   theme: string;
+  /** Its patch bay on the left (DK8.4). */
+  bay?: "left";
 }
 
 /** One item's sound: an instrument's program snapshot, or plain control values. */
@@ -82,7 +84,7 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
     if (why) no(`item ${k + 1} (${String(it.kind)}): ${why}`);
     if (used.has(it.slot)) no(`two items in slot ${it.slot}`);
     used.add(it.slot);
-    return { slot: it.slot, kind: it.kind, x: it.x, y: it.y, midi: it.midi, theme: it.theme };
+    return { slot: it.slot, kind: it.kind, x: it.x, y: it.y, midi: it.midi, theme: it.theme, ...(it.bay === "left" ? { bay: "left" as const } : {}) };
   });
   const kindAt = new Map(items.map((it) => [it.slot, it.kind]));
   const cables = Array.isArray(r.cables) ? r.cables : no("it has no desk cables");

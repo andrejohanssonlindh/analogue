@@ -112,3 +112,123 @@ test("the desk draws all four modules at their places", async ({ page }) => {
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(h).toBeLessThanOrEqual(1392);
 });
+
+/** Each placed face on the page: its width and scale, and the legends (labels, lever
+ * legends, LED rows) that reach outside it or over another control's face, in px. */
+async function legends(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".panel.placed .panel-face")].map((face) => {
+      const fb = face.getBoundingClientRect();
+      const mm = fb.width / Number(getComputedStyle(face).getPropertyValue("--pw"));
+      const id = (e: Element) => {
+        const c = e.closest<HTMLElement>(".ctl");
+        return (c?.matches("[data-control]") ? c : c?.querySelector<HTMLElement>("[data-control]"))?.dataset.control ?? "?";
+      };
+      const faces = [...face.querySelectorAll<HTMLElement>(".ctl")].map((c) => ({
+        id: id(c),
+        r: (c.querySelector(".lever-body, .push-cap, svg") ?? c).getBoundingClientRect(),
+      }));
+      const out: string[] = [];
+      const over: string[] = [];
+      for (const el of face.querySelectorAll<HTMLElement>(".ctl-label, .lever-legend, .led-row")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const o = Math.max(fb.left - r.left, r.right - fb.right, fb.top - r.top, r.bottom - fb.bottom);
+        if (o > 0.5) out.push(`${id(el)} ${el.className} ${o.toFixed(1)} px`);
+        for (const f of faces) {
+          if (f.id === id(el)) continue;
+          const x = Math.min(r.right, f.r.right) - Math.max(r.left, f.r.left);
+          const y = Math.min(r.bottom, f.r.bottom) - Math.max(r.top, f.r.top);
+          if (x > 1 && y > 1) over.push(`${id(el)} ${el.className} over ${f.id}`);
+        }
+      }
+      // A button's legend under its cap: the gap between them, px (DK8.6).
+      const gaps = [...face.querySelectorAll<HTMLElement>(".ctl.push")].flatMap((c) => {
+        const cap = c.querySelector(".push-cap")?.getBoundingClientRect();
+        const l = c.querySelector(".ctl-label")?.getBoundingClientRect();
+        return cap && l && l.height ? [{ id: id(c), gap: l.top - cap.bottom }] : [];
+      });
+      // Printed frames (DK8.7): where each is drawn against its measured box (mm), and the
+      // legends that cross one of its lines.
+      const frames = [...face.querySelectorAll<HTMLElement>(".panel-frame")].map((e) => {
+        const r = e.getBoundingClientRect();
+        const s = e.style;
+        const want = ["--fx", "--fy", "--fw", "--fh"].map((k) => Number(s.getPropertyValue(k)));
+        const got = [(r.left - fb.left) / mm, (r.top - fb.top) / mm, r.width / mm, r.height / mm];
+        return { name: e.textContent ?? "", off: Math.max(...got.map((g, i) => Math.abs(g - want[i]))), r };
+      });
+      const crossing: string[] = [];
+      for (const el of face.querySelectorAll<HTMLElement>(".ctl-label, .lever-legend")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        for (const f of frames) {
+          const inside = r.left >= f.r.left && r.right <= f.r.right && r.top >= f.r.top && r.bottom <= f.r.bottom;
+          const apart = r.right <= f.r.left || r.left >= f.r.right || r.bottom <= f.r.top || r.top >= f.r.bottom;
+          if (!inside && !apart) crossing.push(`${id(el)} ${el.className} across ${f.name}`);
+        }
+      }
+      return {
+        module: face.closest<HTMLElement>(".desk-item")?.dataset.module ?? document.title,
+        width: fb.width,
+        mm,
+        out,
+        over,
+        gaps,
+        frames: frames.map((f) => ({ name: f.name, off: f.off })),
+        crossing,
+      };
+    }),
+  );
+}
+
+/** DK8.6: every button's legend clear of its cap by 0.6 mm and at least 2 px. */
+function gapsOk(f: { module: string; mm: number; gaps: { id: string; gap: number }[] }): void {
+  expect(f.gaps.length, `${f.module}: buttons measured`).toBeGreaterThan(0);
+  const close = f.gaps.filter((g) => g.gap < Math.max(2, 0.6 * f.mm)).map((g) => `${g.id} ${g.gap.toFixed(1)} px`);
+  expect(close, `${f.module}: button legends too close to their caps`).toEqual([]);
+}
+
+/** DK8.7: no legend over another control's face or across a frame line; frames drawn
+ * where they were measured (to 0.3 mm), so the ones that meet share a line. */
+function clearOk(f: { module: string; over: string[]; crossing: string[]; frames: { name: string; off: number }[] }): void {
+  expect(f.over, `${f.module}: legends over other controls`).toEqual([]);
+  expect(f.crossing, `${f.module}: legends across frame lines`).toEqual([]);
+  for (const fr of f.frames) expect(fr.off, `${f.module}: frame ${fr.name} as measured`).toBeLessThan(0.3);
+}
+
+test("DK8.5: on the desk a placed panel has one scale at any window size, and its legends stay on it", async ({ page }) => {
+  const at = async (w: number, h: number) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("./desk/");
+    await page.evaluate(() => {
+      localStorage.clear();
+      const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+      localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "kettle", 0, 0), it(1, "skillet", 0, 800), it(2, "colander", 1800, 0), it(3, "whisk", 1800, 800)], theme: "black" }));
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Zoom to 100 %" }).click();
+    return legends(page);
+  };
+  const small = await at(1280, 720);
+  const big = await at(3440, 1392);
+  expect(small.map((f) => f.module).sort()).toEqual(["colander", "kettle", "skillet", "whisk"]);
+  for (const [i, f] of small.entries()) {
+    expect(f.mm, `${f.module} scale`).toBeCloseTo(4.2, 2);
+    expect(Math.abs(f.width - big[i].width), `${f.module} width at both sizes`).toBeLessThan(0.5);
+    expect(f.out, `${f.module}: legends outside the face`).toEqual([]);
+    gapsOk(f);
+    clearOk(f);
+  }
+});
+
+test("DK8.5: on each instrument's page the legends stay on the face", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const id of ["kettle", "skillet", "colander", "whisk"]) {
+    await page.goto(`./${id}/`);
+    const [f] = await legends(page);
+    expect(f.out, `${id}: legends outside the face`).toEqual([]);
+    gapsOk(f);
+    clearOk(f);
+  }
+});
+

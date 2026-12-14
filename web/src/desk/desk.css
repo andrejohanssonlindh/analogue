@@ -89,13 +89,29 @@ body {
   position: absolute;
   z-index: 40;
   margin-top: 4px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: 6px;
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 8px 10px 10px;
   background: #1d1d1b;
   border: 1px solid #4a4a46;
   border-radius: 6px;
+}
+/* DK8.2: a heading over each group's buttons. */
+.desk-add-group h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8a59b;
+}
+.desk-add-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 6px;
 }
 .desk-add-list button {
   display: flex;
@@ -135,6 +151,15 @@ body {
 .desk-item .slot-body.bay-right {
   flex-direction: row;
 }
+/* DK8.5: a placed panel at one scale on the desk (the desk zooms), not the rack's rule
+ * that sized it from the window's height, which drew it too small for its legends. */
+.rack.desk-surface .panel.placed .panel-face {
+  width: calc(var(--pw) * var(--desk-mm, 4.2px));
+}
+/* DK8.4: the bay on the panel's left. */
+.desk-item .slot-body.bay-left {
+  flex-direction: row-reverse;
+}
 
 /* Cables over every item (items take z-index 1..16, main.ts); the item a jack drag starts
  * from paints over the cables while the drag lasts, so the loose plug stays in sight. */
@@ -171,23 +196,44 @@ body {
   gap: 6px;
   margin-left: auto;
 }
+/* DK8.3: an audio jack is drawn as the patch bay's socket (kit/ui/patchbay.css), with its
+ * ring in the audio cables' colour and its name beside it. */
 .desk-audio-jack {
-  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 32px;
-  padding: 2px 8px;
-  border: 2px solid hsl(190 55% 50%);
-  border-radius: 16px;
-  background: #101418;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: #e6f2f4;
   font: 600 11px/1 system-ui, sans-serif;
   letter-spacing: 0.06em;
   cursor: pointer;
   touch-action: none;
 }
-.desk-audio-jack[data-patched="true"] {
-  background: hsl(190 45% 22%);
+.desk-jack-socket {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #3f4143;
+  background: radial-gradient(circle, #050505 0 30%, #9a9a96 32% 40%, #5d5f60 42% 100%);
 }
-.desk-audio-jack[aria-pressed="true"] {
+/* Patched: the ring takes the audio cables' colour, as a bay socket's takes its accent. */
+.desk-audio-jack[data-patched="true"] .desk-jack-socket {
+  background: radial-gradient(circle, #050505 0 30%, hsl(190 55% 55%) 32% 40%, #5d5f60 42% 100%);
+}
+.desk-audio-jack[aria-pressed="true"] .desk-jack-socket {
+  outline: 3px solid #f3ead6;
+  outline-offset: 2px;
+}
+.desk-audio-jack:focus-visible {
+  outline: none;
+}
+.desk-audio-jack:focus-visible .desk-jack-socket {
   outline: 3px solid #f3ead6;
   outline-offset: 2px;
 }

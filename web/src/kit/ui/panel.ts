@@ -72,10 +72,35 @@ function faceSizes(controls: readonly ControlDef[]): { knob: number; small: numb
 }
 
 /** Distance in mm to a control's nearest neighbour: room for its label (D-077). */
+/** Room for a lever's middle legend, beside it on the right (mm): up to the nearest face
+ * in its row or the line of the printed frame it sits in (DK8.7). */
+function midRoom(
+  c: ControlDef,
+  controls: readonly ControlDef[],
+  frames: readonly (readonly number[])[],
+  f: { knob: number; small: number; cap: number; lever: number },
+): number {
+  const [x, y] = c.at!;
+  const half = (o: ControlDef) => (o.lever ? f.lever : o.kind === "knob" ? (o.size === "small" ? f.small : f.knob) : f.cap) / 2;
+  let edge = Infinity;
+  for (const o of controls)
+    if (o !== c && o.at && o.at[0] > x && Math.abs(o.at[1] - y) < half(o) + 3) edge = Math.min(edge, o.at[0] - half(o));
+  for (const [fx, fy, fw, fh] of frames) if (x > fx && x < fx + fw && y > fy && y < fy + fh) edge = Math.min(edge, fx + fw);
+  return edge - x - f.lever / 2 - 1;
+}
+
+/** How wide a control's legend may be (mm): the distance to the nearest control in its
+ * row. A control straight above or below does not narrow it (DK8.7: a narrower legend
+ * wraps to more lines and reaches down into the one below). */
 function room(c: ControlDef, controls: readonly ControlDef[]): number {
   let d = Infinity;
-  for (const o of controls) if (o !== c && o.at) d = Math.min(d, Math.hypot(o.at[0] - c.at![0], o.at[1] - c.at![1]));
-  return d;
+  for (const o of controls) {
+    if (o === c || !o.at) continue;
+    const [dx, dy] = [Math.abs(o.at[0] - c.at![0]), Math.abs(o.at[1] - c.at![1])];
+    if (dx < 4 && dy > 4) continue;
+    d = Math.min(d, Math.hypot(dx, dy));
+  }
+  return Math.min(d, 24);
 }
 
 const SWEEP = 270; // knob travel, degrees
@@ -219,6 +244,8 @@ export class Panel {
       return r;
     };
     const unplaced: [HTMLElement, ControlDef][] = [];
+    const sizes = faceSizes(CONTROLS);
+    const frames = SECTIONS.flatMap((s) => (s.frame ? [s.frame] : []));
     for (const s of SECTIONS) {
       const sec = document.createElement("section");
       sec.className = `panel-section sec-${s.id}`;
@@ -239,6 +266,8 @@ export class Panel {
           el.style.setProperty("--x", String(c.at[0]));
           el.style.setProperty("--y", String(c.at[1]));
           el.style.setProperty("--room", String(Math.round(room(c, CONTROLS) * 10) / 10));
+          if (c.lever?.labels.length === 3)
+            el.style.setProperty("--mid-room", String(Math.round(midRoom(c, CONTROLS, frames, sizes) * 10) / 10));
           // Drawn as the original prints it (capitals, the shorter legend).
           el.querySelector(".ctl-label")?.setAttribute("data-legend", c.legend ?? c.label);
         } else if (placing) unplaced.push([el, c]);
@@ -255,12 +284,13 @@ export class Panel {
     }
     if (placing) {
       // Controls the original's panel lacks (clone extras) are drawn in a strip under
-      // the original's face, in a row; they stay in their sections (D-077).
-      const STRIP = 17;
+      // the original's face, in a row; they stay in their sections (D-077). The strip
+      // leaves room under its knobs for two-line legends (DK8.5).
+      const STRIP = 22;
       unplaced.forEach(([el, c], i) => {
         el.classList.add("extra");
         el.style.setProperty("--x", String(10 + i * 18));
-        el.style.setProperty("--y", String(layout.height_mm + STRIP / 2));
+        el.style.setProperty("--y", String(layout.height_mm + 8.5));
         el.style.setProperty("--room", "17");
         el.querySelector(".ctl-label")?.setAttribute("data-legend", c.legend ?? c.label);
       });

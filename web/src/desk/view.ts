@@ -3,7 +3,7 @@
 // shows at offset + s × zoom in the viewport.
 // - Drag the empty desk to pan (mouse or one finger); two fingers on the empty desk pan
 //   and pinch-zoom together.
-// - The wheel zooms about the pointer, unless a control under it used the wheel (a knob
+// - The wheel zooms about the pointer (Shift: finer steps), unless a control under it used the wheel (a knob
 //   turns: it prevents the default).
 // - −, +, 100 % and Fit; the view is kept in localStorage.
 
@@ -142,6 +142,8 @@ export class DeskView {
     const { x, y, zoom } = this.state;
     this.surface.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
     this.viewport.style.setProperty("--zoom", String(zoom));
+    // The grid is the desk's own: it pans with the items (DK8.1).
+    this.viewport.style.backgroundPosition = `${x}px ${y}px`;
     this.viewport.dataset.zoom = zoom.toFixed(3);
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => localStorage.setItem(VIEW_KEY, JSON.stringify(this.state)), 150);
@@ -169,7 +171,11 @@ export class DeskView {
     if (e.defaultPrevented) return; // a knob turned
     e.preventDefault();
     const lines = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1;
-    this.zoomAt(e.clientX, e.clientY, this.state.zoom * Math.exp(-e.deltaY * lines * 0.0015));
+    // Shift zooms in steps a fifth the size (DK8.1). Windows browsers send Shift + wheel
+    // as a sideways scroll, so the larger of the two deltas counts.
+    const d = e.shiftKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const rate = e.shiftKey ? 0.0003 : 0.0015;
+    this.zoomAt(e.clientX, e.clientY, this.state.zoom * Math.exp(-d * lines * rate));
   }
 
   /** The empty desk: the viewport or the surface itself, not an item on it (the cable

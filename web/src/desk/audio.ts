@@ -98,6 +98,18 @@ export class DeskAudio {
   /** Make `el` an item's audio jack (`port`: which of its audio ins): a click (or Enter)
    * picks it, a drag patches. */
   bind(el: HTMLElement, slot: number, end: End, port = 0): void {
+    // Drawn as the bay's sockets (DK8.3): its text becomes a name beside the socket.
+    const text = el.textContent ?? "";
+    el.textContent = "";
+    const socket = document.createElement("span");
+    socket.className = "desk-jack-socket";
+    if (text) {
+      const name = document.createElement("span");
+      name.className = "desk-jack-name";
+      name.textContent = text;
+      el.append(name);
+    }
+    el.append(socket);
     el.dataset.audioJack = end;
     el.dataset.port = String(port);
     this.bound.set(el, { slot, end, port });
@@ -447,11 +459,11 @@ export class DeskAudio {
     }
   }
 
-  /** A jack's centre in desk units. */
+  /** A jack's centre (its socket's) in desk units. */
   private centre(el: HTMLElement): { x: number; y: number } {
     const k = this.opts.scale() || 1;
     const box = this.surface.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
+    const r = (el.querySelector(".desk-jack-socket") ?? el).getBoundingClientRect();
     return { x: (r.left + r.width / 2 - box.left) / k, y: (r.top + r.height / 2 - box.top) / k };
   }
 

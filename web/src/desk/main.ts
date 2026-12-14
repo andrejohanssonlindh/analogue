@@ -59,6 +59,8 @@ export interface ItemState {
   y: number;
   midi: string;
   theme: string;
+  /** Its patch bay on the left of its panel (DK8.4); absent: on the right. */
+  bay?: "left";
 }
 interface Saved {
   items: ItemState[];
@@ -133,6 +135,7 @@ function loadDesk(): Saved {
     for (const it of items) {
       if (!midiOk(it.midi)) it.midi = "off";
       if (!themeOk(it.theme, "desk")) it.theme = "desk";
+      if (it.bay !== "left") delete it.bay;
     }
     return { items, theme: themeOk(raw.theme) ? raw.theme : "black" };
   }
@@ -194,11 +197,11 @@ const kbdToggle = button("kbd-toggle", "Keyboard");
 const help = document.createElement("p");
 help.className = "help";
 help.textContent =
-  "Drag the empty desk to move around; the wheel zooms (over a knob it turns the knob). Add instruments, drag them by their grip. " +
+  "Drag the empty desk to move around; the wheel zooms, Shift + wheel in small steps (over a knob it turns the knob). Add instruments, drag them by their grip. " +
   "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped. Drag from a jack to a jack on another instrument to patch between them. " +
   "Audio: click an OUT, then an IN (or drag between them); an instrument with no audio cable plays straight to the mix.";
 
-// Add menu: every module, placed in the middle of the view.
+// Add menu: every module, placed in the middle of the view, in groups (DK8.2).
 const add = document.createElement("details");
 add.className = "desk-add";
 const addSummary = document.createElement("summary");
@@ -207,6 +210,26 @@ const addList = document.createElement("div");
 addList.className = "desk-add-list";
 addList.setAttribute("role", "group");
 addList.setAttribute("aria-label", "Add to the desk");
+const addGroup = (name: string): HTMLElement => {
+  const g = document.createElement("div");
+  g.className = "desk-add-group";
+  g.setAttribute("role", "group");
+  g.setAttribute("aria-label", name);
+  const h = document.createElement("h3");
+  h.textContent = name;
+  const list = document.createElement("div");
+  list.className = "desk-add-buttons";
+  g.append(h, list);
+  addList.append(g);
+  return list;
+};
+const addInstruments = addGroup("Instruments");
+const addPedals = {
+  effect: addGroup("Effects"),
+  recorder: addGroup("Recorders"),
+  looper: addGroup("Loopers and samplers"),
+};
+const addDesk = addGroup("Desk");
 for (const info of MODULES) {
   const b = button("", "", `Add ${info.name}`);
   b.dataset.add = info.id;
@@ -217,7 +240,7 @@ for (const info of MODULES) {
     add.open = false;
     addItem(info.id);
   });
-  addList.append(b);
+  addInstruments.append(b);
 }
 // Pedals (DK3.1): those the Add menu offers (not the test pedal).
 for (const info of PEDALS.filter((p) => !p.hidden)) {
@@ -225,12 +248,12 @@ for (const info of PEDALS.filter((p) => !p.hidden)) {
   b.dataset.add = info.id;
   b.innerHTML = `<span class="pick-name"></span><span class="pick-kind"></span>`;
   b.querySelector(".pick-name")!.textContent = info.name;
-  b.querySelector(".pick-kind")!.textContent = `pedal: ${info.def.pedal?.tagline ?? ""}`;
+  b.querySelector(".pick-kind")!.textContent = info.def.pedal?.tagline ?? "";
   b.addEventListener("click", () => {
     add.open = false;
     addItem(info.id);
   });
-  addList.append(b);
+  addPedals[info.group ?? "effect"].append(b);
 }
 const addOutput = button("", "", "Add Output");
 addOutput.dataset.add = "output";
@@ -246,7 +269,7 @@ addInput.addEventListener("click", () => {
   add.open = false;
   addItem("input");
 });
-addList.append(addOutput, addInput);
+addDesk.append(addOutput, addInput);
 const showAddOutput = () => {
   addOutput.disabled = items.has(OUT_SLOT);
   addInput.disabled = items.has(IN_SLOT);
@@ -996,9 +1019,33 @@ function build(slot: number): void {
     }
     head.append(box);
   }
-  head.append(removeButton(slot));
   const body = document.createElement("div");
-  body.className = "slot-body bay-right";
+  const side = () => {
+    body.className = `slot-body ${it.bay === "left" ? "bay-left" : "bay-right"}`;
+  };
+  side();
+  if (m.bay) {
+    // DK8.4: the bay on either side of the panel, one click.
+    const flip = button("desk-bay-side", "", "");
+    const label = () => {
+      const to = it.bay === "left" ? "right" : "left";
+      flip.textContent = to === "left" ? "⇤ Bay" : "Bay ⇥";
+      flip.setAttribute("aria-label", `Patch bay to the ${to}`);
+      flip.title = `Move the patch bay to the ${to} of the panel`;
+    };
+    label();
+    flip.addEventListener("click", () => {
+      if (it.bay === "left") delete it.bay;
+      else it.bay = "left";
+      side();
+      label();
+      save();
+      m.bay?.draw();
+      drawCables();
+    });
+    head.append(flip);
+  }
+  head.append(removeButton(slot));
   body.append(m.panel.root);
   if (m.bay) body.append(m.bay.root);
   cell.append(head, body);

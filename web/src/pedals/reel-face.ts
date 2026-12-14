@@ -127,8 +127,8 @@ export function reelFace(host: FaceHost): Face {
       el.dataset.port = String(c.port);
       const jack = document.createElement("button");
       jack.type = "button";
+      // A socket only: the row's number names it (DK8.3).
       jack.className = "desk-audio-jack reel-jack";
-      jack.textContent = "IN";
       jack.setAttribute("aria-label", `Audio in of ${host.name()}, channel ${c.port + 1}`);
       host.jack(jack, c.port);
       const no = document.createElement("span");
