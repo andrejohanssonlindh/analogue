@@ -287,9 +287,12 @@ export class ScenesView {
     else if (this.current && names.includes(this.current)) this.select.value = this.current;
   }
 
-  /** Keep the desk as it is now as the automatic scene. */
-  private async keepPrevious(): Promise<void> {
-    await this.store.put(this.host.capture(AUTO));
+  /** Put `s` on the desk, then keep the desk as it was as the automatic scene: only once
+   * the new one is on (a failed load keeps the old automatic scene, DK2.5a). */
+  private async swap(s: Scene): Promise<void> {
+    const previous = this.host.capture(AUTO);
+    this.host.apply(s);
+    await this.store.put(previous);
   }
 
   private async load(): Promise<void> {
@@ -298,8 +301,7 @@ export class ScenesView {
     const raw = await this.store.get(name);
     if (raw === undefined) return this.say(`“${name}” is gone.`);
     const s = parseScene(raw, this.host.rules);
-    await this.keepPrevious();
-    this.host.apply(s);
+    await this.swap(s);
     this.setCurrent(name);
     await this.list(name);
     this.say(`Loaded “${name}”.`);
@@ -324,8 +326,7 @@ export class ScenesView {
   }
 
   private async clear(): Promise<void> {
-    await this.keepPrevious();
-    this.host.apply(this.host.empty());
+    await this.swap(this.host.empty());
     this.setCurrent(undefined);
     await this.list();
     this.say(`Cleared the desk (“${AUTO}” has it).`);
@@ -369,8 +370,7 @@ export class ScenesView {
     }
     const s = parseScene(raw, this.host.rules);
     if (s.name === AUTO) s.name = "Imported desk";
-    await this.keepPrevious();
-    this.host.apply(s);
+    await this.swap(s);
     await this.store.put(s);
     this.setCurrent(s.name);
     await this.list(s.name);

@@ -174,6 +174,15 @@ test("export and import as a file; a bad file is refused", async ({ page }) => {
       JSON.stringify({ ...file, cables: [{ from: 0, out: "out_trigger", to: 1, inp: "in_run_stop" }, { from: 0, out: "out_pitch", to: 1, inp: "in_run_stop" }] }),
       /^Not a desk scene: .*desk cable/,
     ],
+    // DK2.5a: a value of the wrong type for its control (a boolean on a knob).
+    [
+      JSON.stringify({
+        ...file,
+        desk: { items: [...(file as unknown as { desk: { items: Item[] } }).desk.items, item(2, "probe", 0, 2400)], theme: "black" },
+        states: { ...(file as unknown as { states: object }).states, 2: { values: { gain: true } } },
+      }),
+      /^Not a desk scene: .*gain/,
+    ],
     // A sound under a slot key that is not plain ("02"); an item out of reach.
     [JSON.stringify({ ...file, states: { "02": { values: {} } } }), /^Not a desk scene: .*02/],
     [JSON.stringify({ ...file, desk: { items: [item(0, "kettle", 1e300, 0)], theme: "black" }, cables: [], audio: [], states: {} }), /^Not a desk scene: .*place/],
@@ -190,3 +199,76 @@ test("export and import as a file; a bad file is refused", async ({ page }) => {
   await expect(page.locator(".desk-item")).toHaveCount(3);
   await expect(scenes(page).getByRole("combobox", { name: "Scenes" }).locator("option")).toHaveText([AUTO, "Trip"]);
 });
+
+test("DK2.5a: a scene that throws part way leaves the desk exactly as it was, and the automatic scene too", async ({ page }) => {
+  await open(page);
+  await dress(page);
+  await saveAs(page, "Good");
+  await load(page, "Good"); // the automatic scene now holds this desk
+  // A key the desk never wrote stays unwritten.
+  await page.evaluate(() => localStorage.removeItem("desk.output.v1"));
+  const raw = () =>
+    page.evaluate(() => Object.fromEntries(["desk.v1", "desk.cables.v1", "desk.audio.v1", "desk.output.v1"].map((k) => [k, localStorage.getItem(k)])));
+  const before = await state(page);
+  const keys = await raw();
+  // Straight to the desk, past the checks: a sound for a control the item lacks throws
+  // once the items are rebuilt.
+  type A = { desk: { applyScene(s: unknown): void } };
+  const err = await page.evaluate(() => {
+    const ls = (k: string) => JSON.parse(localStorage.getItem(k) ?? "null") as unknown;
+    const s = {
+      format: "desk-scene",
+      version: 1,
+      name: "Throws",
+      desk: { items: [{ slot: 0, kind: "probe", x: 0, y: 0, midi: "off", theme: "desk" }], theme: "black" },
+      cables: [],
+      audio: [],
+      output: { level: -20 },
+      states: { 0: { values: { bogus: 1 } } },
+    };
+    void ls;
+    try {
+      (window as unknown as A).desk.applyScene(s);
+      return "applied";
+    } catch (e) {
+      return String(e);
+    }
+  });
+  expect(err).toContain("bogus");
+  expect(await state(page)).toEqual(before);
+  expect(await raw()).toEqual(keys);
+  await expect(page.locator(".desk-item")).toHaveCount(3);
+  // Through the Scenes control: a load whose apply fails keeps the old automatic scene.
+  type V = { desk: { scenes: { host: { apply(s: unknown): void } } } };
+  const auto = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open("desk");
+      q.onsuccess = () => r(q.result);
+    });
+    return new Promise<unknown>((r) => {
+      const q = db.transaction("scenes").objectStore("scenes").get("previous desk (auto)");
+      q.onsuccess = () => r(q.result);
+    });
+  });
+  await page.evaluate(() => {
+    (window as unknown as V).desk.scenes.host.apply = () => {
+      throw new Error("apply failed on purpose");
+    };
+  });
+  await openScenes(page);
+  await scenes(page).getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Good" });
+  await scenes(page).getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("apply failed on purpose");
+  const after = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open("desk");
+      q.onsuccess = () => r(q.result);
+    });
+    return new Promise<unknown>((r) => {
+      const q = db.transaction("scenes").objectStore("scenes").get("previous desk (auto)");
+      q.onsuccess = () => r(q.result);
+    });
+  });
+  expect(after).toEqual(auto);
+});
+

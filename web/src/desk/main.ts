@@ -8,7 +8,7 @@
 // one (the last instrument module imported) is not used.
 import { ensureIsolation } from "../kit/app/coi";
 import { EngineHost } from "../kit/audio/host";
-import type { JackDef } from "../kit/instrument";
+import type { ControlDef, JackDef } from "../kit/instrument";
 import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../kit/input/keyboard";
 import { loadKeyMap } from "../kit/input/keymap";
 import { handleMidi, MidiInput } from "../kit/input/midi";
@@ -548,8 +548,8 @@ function removeItem(slot: number): void {
 /** Each instrument's definition, to check a scene's patches before the desk changes. */
 const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK };
 /** An item kind's controls (for a scene's values) and CV jacks (for its desk cables). */
-const controlIds = (kind: string): Set<string> =>
-  new Set((DEFS[kind]?.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => c.id));
+const controlsOf = (kind: string): Map<string, ControlDef> =>
+  new Map((DEFS[kind]?.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => [c.id, c]));
 const cvJacks = (kind: string): readonly JackDef[] => DEFS[kind]?.jacks ?? byId(kind)?.def?.jacks ?? [];
 /** An item kind's audio jacks (audioEnds, by kind). */
 const kindEnds = (kind: string): End[] => (kind === "output" ? ["in"] : kind === "probe" ? ["in", "out"] : byId(kind)?.playable ? ["out"] : []);
@@ -582,10 +582,13 @@ const sceneRules: SceneRules = {
     }
     if (s.values !== undefined) {
       if (typeof s.values !== "object" || s.values === null || Array.isArray(s.values)) return "broken control values";
-      const ids = controlIds(kind);
+      const controls = controlsOf(kind);
       for (const [id, v] of Object.entries(s.values)) {
-        if (!ids.has(id)) return `no control ${id}`;
-        if (typeof v !== "boolean" && !(typeof v === "number" && Number.isFinite(v))) return `a broken value for ${id}`;
+        const c = controls.get(id);
+        if (!c) return `no control ${id}`;
+        // Buttons hold on/off (or a step); every other control a number (DK2.5a).
+        const ok = (typeof v === "number" && Number.isFinite(v)) || (typeof v === "boolean" && c.kind === "button");
+        if (!ok) return `a broken value for ${id}`;
       }
     }
     if (s.program !== undefined && typeof s.program !== "string") return "a broken program id";
@@ -616,12 +619,51 @@ const sceneRules: SceneRules = {
     return "refused" in r ? r.refused : null;
   },
 };
+/** An item's sound: its program snapshot, or its control values. */
+function soundOf(m: SlotModule): ItemSound {
+  return m.programs ? m.programs.snapshot() : { values: Object.fromEntries(m.panel.values()) };
+}
+/** Put a (checked) sound back on the item in `slot`. */
+function restoreSound(slot: number, st: ItemSound): void {
+  const m = filled[slot];
+  if (!m) return;
+  if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
+  else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
+}
+
+// ---- Each item's sound over a reload (DK2.4a): saved when the page is hidden or left,
+// put back at start through the same checks as a scene. ----
+const SOUNDS_KEY = "desk.sounds.v1";
+function saveSounds(): void {
+  const all: Record<string, ItemSound> = {};
+  for (const slot of items.keys()) {
+    const m = filled[slot];
+    if (m && !(m instanceof OutputModule)) all[slot] = soundOf(m);
+  }
+  localStorage.setItem(SOUNDS_KEY, JSON.stringify(all));
+}
+function loadSounds(): void {
+  const raw = readJson(SOUNDS_KEY);
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return;
+  for (const [key, st] of Object.entries(raw as Record<string, unknown>)) {
+    const slot = Number(key);
+    const kind = items.get(slot)?.kind;
+    if (String(slot) !== key || !kind || typeof st !== "object" || st === null) continue;
+    if (sceneRules.sound(kind, st as ItemSound) !== null) continue; // broken: that item starts from Init
+    try {
+      restoreSound(slot, st as ItemSound);
+    } catch {
+      // as above
+    }
+  }
+}
+
 function capture(name: string): Scene {
   const states: Record<string, ItemSound> = {};
   for (const slot of items.keys()) {
     const m = filled[slot];
     if (!m || m instanceof OutputModule) continue;
-    states[slot] = m.programs ? m.programs.snapshot() : { values: Object.fromEntries(m.panel.values()) };
+    states[slot] = soundOf(m);
   }
   return scene(name, {
     desk: { items: [...items.values()].map((it) => ({ ...it })), theme: desk.theme },
@@ -636,10 +678,14 @@ function capture(name: string): Scene {
  * anything fail part way, the desk as it was goes back. */
 function applyScene(sc: Scene): void {
   const before = capture("");
+  const keys = [KEY, "desk.cables.v1", "desk.audio.v1", LEVEL_KEY];
+  const raw = keys.map((k) => localStorage.getItem(k));
   try {
     putScene(sc);
   } catch (e) {
     putScene(before);
+    // Byte for byte: a key the desk had not written stays unwritten (DK2.5a).
+    keys.forEach((k, i) => (raw[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, raw[i]!)));
     throw e;
   }
 }
@@ -654,11 +700,7 @@ function putScene(sc: Scene): void {
     build(it.slot);
     raise(it.slot);
     const st = sc.states[it.slot];
-    const m = filled[it.slot];
-    if (st && m) {
-      if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
-      else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
-    }
+    if (st) restoreSound(it.slot, st);
   }
   save();
   grow();
@@ -844,6 +886,7 @@ if (migrated) {
   cables.refresh();
   grow();
 }
+loadSounds();
 audio.refresh();
 showAddOutput();
 showZoom();
@@ -890,7 +933,13 @@ function show(c: AudioContext): void {
   status.textContent = `Audio: ${c.state} · ${c.sampleRate / 1000} kHz`;
   status.dataset.state = c.state;
 }
-window.addEventListener("pagehide", () => view.save());
+window.addEventListener("pagehide", () => {
+  view.save();
+  saveSounds();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveSounds();
+});
 
 declare global {
   interface Window {
@@ -911,6 +960,9 @@ declare global {
       hostCables: () => ReturnType<RackCables["forHost"]>;
       audio: DeskAudio;
       hostAudio: () => ReturnType<DeskAudio["forHost"]>;
+      /** Put a scene on the desk, unchecked (tests: the rollback, DK2.5a). */
+      applyScene: typeof applyScene;
+      scenes: ScenesView;
       /** The audio cables the host plays (DK2.2 debug read). */
       hostState: () => Promise<{ from: number; to: number; gain: number }[]>;
     };
@@ -933,4 +985,6 @@ window.desk = {
   audio,
   hostAudio: () => audio.forHost(sounding),
   hostState: () => host?.audioState() ?? Promise.resolve([]),
+  applyScene,
+  scenes: scenesView,
 };

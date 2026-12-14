@@ -449,3 +449,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK2.3 done: Output LEVEL and stereo meters; limiter at −1 dBFS with soft clip in the host worklet; worst case 4 × 1.0 peaks ≤ 1.0 (holds 0.891); LEVEL −6 dB measured −6 ± 0.2 (D-154)
 2026-12-14 DK2.4 done: desk scenes in IndexedDB (save, save as, load, clear, delete, previous desk (auto), export/import); whole-desk round trip exact; 5 bad files refused; 2 mutants caught (D-155)
 2026-12-14 DK2.5 verifier FAIL (blocking: scene values with unknown control ids half-changed the desk); fixed: full checks on sounds, cable ends, keys and places, all-or-nothing load, import stored after apply; limiter silences non-finite samples, tested with 5 signals × mono/stereo × level changes (≤ −1 dBFS)
+2026-12-14 DK2.5 verifier re-run (DK2.4 + f97d53a) PASS: 8 earlier probe files and 16 new ones refused or rolled back cleanly; 4 non-blocking → DK2.5a
+2026-12-14 DK2.4a done: each item's sound kept over a reload (desk.sounds.v1), broken entries ignored per item; mutant caught (D-156)
+2026-12-14 DK2.5a done: scene values typed by control, automatic scene kept only after a successful load, byte-exact rollback; 109 desk tests green in Chromium and WebKit
