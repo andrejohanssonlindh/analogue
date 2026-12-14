@@ -74,7 +74,7 @@ is an optional last phase.
   - **Send tags:** a tag at each cable's midpoint sets 0–200 % by vertical drag (Shift for fine) and unplugs on double-click.
 - **Boxes** (`engine/src/kinds.rs`, `ui/src/pedals.ts`):
   - **Descriptions:** each kind lists params (key, name, range, curve, UI hint `big` / `knob` / `small` / `toggle` / `select` / `stepper`, options, unit) and actions.
-  - **Drawing:** the UI draws a generic face from this list, and has custom faces for INPUT, TANGLE, SPOOL, TAPE and FRAY.
+  - **Drawing:** the UI draws a generic face from this list, and has custom faces for INPUT, TANGLE, SPOOL, TAPE and FRAY. A face may keep state of its own (TANGLE's pattern history), saved with the item's sound and in scenes (DK5.1, D-168).
   - **Chassis:** screws, a name plate with a tagline, a close button, a **?** guide, and jacks (in on the left, out on the right).
   - **Bypass:** a footswitch with a red lamp.
 - **DSP** (`engine/src/nodes/*.rs`):

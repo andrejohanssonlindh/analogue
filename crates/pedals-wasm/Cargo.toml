@@ -19,6 +19,7 @@ chorus = []
 reverb = []
 delay = []
 fray = []
+tangle = []
 tape = []
 
 [dependencies]

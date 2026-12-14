@@ -18,6 +18,8 @@ kit::export_wasm!(pedals::reverb::Reverb);
 kit::export_wasm!(pedals::delay::Delay);
 #[cfg(feature = "fray")]
 kit::export_wasm!(pedals::fray::Fray);
+#[cfg(feature = "tangle")]
+kit::export_wasm!(pedals::tangle::Tangle);
 #[cfg(feature = "tape")]
 kit::export_wasm!(pedals::tape::Tape);
 

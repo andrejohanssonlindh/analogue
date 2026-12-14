@@ -49,5 +49,6 @@ fn realtime_paths_do_not_allocate() {
     exercise::<pedals::reverb::Reverb>("reverb");
     exercise::<pedals::delay::Delay>("delay");
     exercise::<pedals::fray::Fray>("fray");
+    exercise::<pedals::tangle::Tangle>("tangle");
     exercise::<pedals::tape::Tape>("tape");
 }

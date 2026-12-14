@@ -454,6 +454,16 @@ export class PedalModule implements SlotModule {
     this.synth = s;
   }
 
+  /** The face's own state (DK5.1), if it keeps one. */
+  faceState(): unknown {
+    return this.face?.state?.();
+  }
+
+  /** Give the face its saved state back, after the controls (undefined: none saved). */
+  restoreFace(s: unknown): void {
+    this.face?.restore?.(s);
+  }
+
   dispose(): void {
     if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;

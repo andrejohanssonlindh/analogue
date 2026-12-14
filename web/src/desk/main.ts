@@ -682,6 +682,12 @@ const sceneRules: SceneRules = {
       }
     }
     if (s.program !== undefined && typeof s.program !== "string") return "a broken program id";
+    if (s.face !== undefined) {
+      const check = pedalById(kind)?.faceState;
+      if (!check) return "a face state for an item without one";
+      const why = check(s.face);
+      if (why) return why;
+    }
     return null;
   },
   cable: (c, kindAt) => {
@@ -711,9 +717,14 @@ const sceneRules: SceneRules = {
     return "refused" in r ? r.refused : null;
   },
 };
-/** An item's sound: its program snapshot, or its control values. */
+/** An item's sound: its program snapshot, or its control values (and a pedal face's own
+ * state, DK5.1). */
 function soundOf(m: SlotModule): ItemSound {
-  return m.programs ? m.programs.snapshot() : { values: Object.fromEntries(m.panel.values()) };
+  if (m.programs) return m.programs.snapshot();
+  const s: ItemSound = { values: Object.fromEntries(m.panel.values()) };
+  const face = m instanceof PedalModule ? m.faceState() : undefined;
+  if (face !== undefined) s.face = face;
+  return s;
 }
 /** Put a (checked) sound back on the item in `slot`. */
 function restoreSound(slot: number, st: ItemSound): void {
@@ -721,6 +732,7 @@ function restoreSound(slot: number, st: ItemSound): void {
   if (!m) return;
   if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
   else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
+  if (m instanceof PedalModule) m.restoreFace(st.face);
 }
 
 // ---- Each item's sound over a reload (DK2.4a): saved when the page is hidden or left,

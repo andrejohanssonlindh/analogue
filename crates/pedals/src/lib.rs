@@ -21,6 +21,7 @@ pub mod delay;
 pub mod fray;
 pub mod reverb;
 pub mod sieve;
+pub mod tangle;
 pub mod tape;
 pub mod thru;
 
@@ -274,6 +275,7 @@ mod tests {
         check::<super::reverb::Effect>();
         check::<super::delay::Effect>();
         check::<super::fray::Effect>();
+        check::<super::tangle::Effect>();
         check::<super::tape::Effect>();
     }
 

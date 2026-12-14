@@ -1,0 +1,855 @@
+{
+  "version": 1,
+  "notes": "TANGLE: a chance-driven capture looper. It keeps listening to its input; CAPTURE freezes a few seconds into one of three slots. Each slot plays its capture through a 16-step pattern of slices (RHYTHM) or overlapping grains (TEXTURE). The pattern comes from a seed plus WEAVE: at 0 a plain loop; as WEAVE rises, steps jump to other slices, reverse, repitch, ratchet, rest and spread across the stereo field. Turning WEAVE across its detents rolls new seeds, kept in a history (BACK, FORWARD, recall) on TANGLE's face. Captures go into the desk's sample library and samples come back from it into a slot. FXboard's tangle node (engine/src/nodes/tangle.rs, control/tangle.rs, kinds.rs `tangle`) ported to the desk (DK5.1).",
+  "pedal": {
+    "tagline": "chance capture looper",
+    "color": "#8a7a52"
+  },
+  "sections": [
+    {
+      "id": "loop",
+      "label": "Tangle"
+    },
+    {
+      "id": "capture",
+      "label": "Capture"
+    },
+    {
+      "id": "clock",
+      "label": "Clock"
+    },
+    {
+      "id": "levels",
+      "label": "Levels"
+    }
+  ],
+  "controls": [
+    {
+      "id": "weave",
+      "label": "Weave",
+      "label_hw": "WEAVE",
+      "section": "loop",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "how far the selected slot's pattern strays from a plain loop: slices jump, reverse, repitch, ratchet, rest and spread; each of its 16 detents rolls a new pattern into the history (the face keeps it; the engine plays the slot's own value)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "slot",
+      "label": "Slot",
+      "label_hw": "SLOT",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 2,
+        "default": 0
+      },
+      "value": {
+        "unit": "slot",
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 2,
+        "note": "which slot CAPTURE, CLEAR, WEAVE, MODE, PITCH and the history act on (drawn as the slot buttons on TANGLE's face)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 3,
+        "note": "3-position selector: 1, 2, 3"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "mode",
+      "label": "Rhythm",
+      "label_hw": "RHYTHM",
+      "section": "loop",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "the selected slot plays slices in steps (on, FXboard's RHYTHM) or overlapping grains (off, TEXTURE); the face writes it into the slot"
+    },
+    {
+      "id": "pitch",
+      "label": "Scale",
+      "label_hw": "SCALE",
+      "section": "loop",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "WEAVE repitches the selected slot by scale intervals (on, SCALE) or by any amount (off, RANDOM); the face writes it into the slot"
+    },
+    {
+      "id": "length",
+      "label": "Length",
+      "label_hw": "LENGTH",
+      "section": "capture",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.75
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.25,
+        "at_max": 4.0,
+        "note": "how much CAPTURE takes: the last LENGTH of the input (PAST), or the next (NEXT); with SYNC on a capture is one pattern cycle of 16 steps"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "when",
+      "label": "Next",
+      "label_hw": "NEXT",
+      "section": "capture",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "CAPTURE takes what comes next (on, NEXT) or what already played (off, PAST)"
+    },
+    {
+      "id": "listen",
+      "label": "Listen",
+      "label_hw": "LISTEN",
+      "section": "capture",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "the input passes at full level whatever MIX is, so it can be played over the loops"
+    },
+    {
+      "id": "sync",
+      "label": "Sync",
+      "label_hw": "SYNC",
+      "section": "clock",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: steps follow the desk transport at DIV (FXboard's CLOCK), and captures land on steps; off: a slot's 16 steps span its capture at RATE (FREE)"
+    },
+    {
+      "id": "div",
+      "label": "Div",
+      "label_hw": "DIV",
+      "section": "clock",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 3,
+        "default": 1
+      },
+      "value": {
+        "unit": "step length",
+        "choices": [
+          "1/32",
+          "1/16",
+          "1/8",
+          "1/4"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 3,
+        "note": "the length of a step in the desk transport's beats (SYNC on)"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "4-position selector: 1/32, 1/16, 1/8, 1/4"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "rate",
+      "label": "Rate",
+      "label_hw": "RATE",
+      "section": "clock",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "x",
+        "curve": "exp",
+        "at_min": 0.25,
+        "at_max": 4.0,
+        "note": "how fast the steps run through a capture (SYNC off): 1 plays it in its own time"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "play",
+      "label": "Play",
+      "label_hw": "PLAY",
+      "section": "clock",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "off: the loops pause (capturing still works); on again: they start from the top of the pattern"
+    },
+    {
+      "id": "level1",
+      "label": "Level 1",
+      "label_hw": "LEVEL 1",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.8
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 1's level"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "level2",
+      "label": "Level 2",
+      "label_hw": "LEVEL 2",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.8
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 2's level"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "level3",
+      "label": "Level 3",
+      "label_hw": "LEVEL 3",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.8
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 3's level"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "levels",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry against the loops"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "s1_seed",
+      "label": "Slot 1 seed",
+      "label_hw": "SLOT 1 SEED",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 16777215,
+        "default": 1
+      },
+      "value": {
+        "unit": "seed",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 16777215,
+        "note": "slot 1's pattern seed (the face rolls it from WEAVE's detents and the history)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "an integer 0 to 2^24 - 1 (exact in a float)"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s1_weave",
+      "label": "Slot 1 weave",
+      "label_hw": "SLOT 1 WEAVE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 1's WEAVE"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s1_mode",
+      "label": "Slot 1 mode",
+      "label_hw": "SLOT 1 MODE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "mode",
+        "choices": [
+          "Texture",
+          "Rhythm"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 1: TEXTURE or RHYTHM"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Texture, Rhythm"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s1_pitch",
+      "label": "Slot 1 pitch",
+      "label_hw": "SLOT 1 PITCH",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "pitch",
+        "choices": [
+          "Random",
+          "Scale"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 1: RANDOM or SCALE intervals"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Random, Scale"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s2_seed",
+      "label": "Slot 2 seed",
+      "label_hw": "SLOT 2 SEED",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 16777215,
+        "default": 2
+      },
+      "value": {
+        "unit": "seed",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 16777215,
+        "note": "slot 2's pattern seed (the face rolls it from WEAVE's detents and the history)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "an integer 0 to 2^24 - 1 (exact in a float)"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s2_weave",
+      "label": "Slot 2 weave",
+      "label_hw": "SLOT 2 WEAVE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 2's WEAVE"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s2_mode",
+      "label": "Slot 2 mode",
+      "label_hw": "SLOT 2 MODE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "mode",
+        "choices": [
+          "Texture",
+          "Rhythm"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 2: TEXTURE or RHYTHM"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Texture, Rhythm"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s2_pitch",
+      "label": "Slot 2 pitch",
+      "label_hw": "SLOT 2 PITCH",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "pitch",
+        "choices": [
+          "Random",
+          "Scale"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 2: RANDOM or SCALE intervals"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Random, Scale"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s3_seed",
+      "label": "Slot 3 seed",
+      "label_hw": "SLOT 3 SEED",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 16777215,
+        "default": 3
+      },
+      "value": {
+        "unit": "seed",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 16777215,
+        "note": "slot 3's pattern seed (the face rolls it from WEAVE's detents and the history)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "an integer 0 to 2^24 - 1 (exact in a float)"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s3_weave",
+      "label": "Slot 3 weave",
+      "label_hw": "SLOT 3 WEAVE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 3's WEAVE"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s3_mode",
+      "label": "Slot 3 mode",
+      "label_hw": "SLOT 3 MODE",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "mode",
+        "choices": [
+          "Texture",
+          "Rhythm"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 3: TEXTURE or RHYTHM"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Texture, Rhythm"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "s3_pitch",
+      "label": "Slot 3 pitch",
+      "label_hw": "SLOT 3 PITCH",
+      "section": "loop",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "value": {
+        "unit": "pitch",
+        "choices": [
+          "Random",
+          "Scale"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "slot 3: RANDOM or SCALE intervals"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 2,
+        "note": "2-position selector: Random, Scale"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "hidden": true
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "loop",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact) and TANGLE stops; the red lamp is lit while the pedal is engaged"
+    },
+    {
+      "id": "capture",
+      "label": "Capture",
+      "label_hw": "CAPTURE",
+      "section": "loop",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "freezes the input into the selected slot (PAST: at once, or on the next step with SYNC; NEXT: records LENGTH, or one pattern cycle with SYNC); pressed again while recording NEXT: stops now (FREE) or cancels (SYNC). The capture goes into the sample library (drawn on TANGLE's own face: the CAPTURE footswitch)",
+      "hidden": true
+    },
+    {
+      "id": "clear",
+      "label": "Clear",
+      "label_hw": "CLEAR",
+      "section": "loop",
+      "kind": "button",
+      "scope": "action",
+      "programmable": false,
+      "taper": "momentary",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "empties the selected slot (drawn on TANGLE's own face: the display's CLEAR)",
+      "hidden": true
+    }
+  ]
+}

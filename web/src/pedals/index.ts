@@ -14,6 +14,8 @@ import * as chorus from "./chorus/controls.generated";
 import * as delay from "./delay/controls.generated";
 import * as fray from "./fray/controls.generated";
 import { frayFace } from "./fray-face";
+import * as tangle from "./tangle/controls.generated";
+import { tangleFace, tangleStateProblem } from "./tangle-face";
 import * as reverb from "./reverb/controls.generated";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
@@ -44,6 +46,11 @@ export interface Face {
   changed(id: string): void;
   indicators(values: readonly number[]): void;
   dispose(): void;
+  /** State of the face's own (TANGLE's pattern history, DK5.1), kept with the item's
+   * sound over a reload and in scenes (JSON). */
+  state?(): unknown;
+  /** Put a saved state back, after the controls (undefined: there was none). */
+  restore?(s: unknown): void;
 }
 
 export interface PedalInfo {
@@ -54,6 +61,9 @@ export interface PedalInfo {
   def: InstrumentDef<Record<string, never>>;
   /** Its own face over the generic pedal look (DK4.1). */
   face?: (host: FaceHost) => Face;
+  /** Why a saved face state (Face.state) is broken, or null; a pedal whose face keeps
+   * state has one. */
+  faceState?: (s: unknown) => string | null;
 }
 
 function pedal(
@@ -62,12 +72,14 @@ function pedal(
   table: { SECTIONS: InstrumentDef["sections"]; CONTROLS: InstrumentDef["controls"]; PEDAL: NonNullable<InstrumentDef["pedal"]> },
   hidden = false,
   face?: PedalInfo["face"],
+  faceState?: PedalInfo["faceState"],
 ): PedalInfo {
   return {
     id,
     name,
     hidden,
     face,
+    faceState,
     def: {
       id,
       name,
@@ -94,6 +106,8 @@ export const PEDALS: readonly PedalInfo[] = [
   pedal("fray", "Fray", fray, false, frayFace),
   // DK4.3: a recorder into the sample library; its face has REC and the takes.
   pedal("tape", "Tape", tape, false, tapeFace),
+  // DK5.1: a capture looper; its face keeps the pattern history (D-168).
+  pedal("tangle", "Tangle", tangle, false, tangleFace, tangleStateProblem),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

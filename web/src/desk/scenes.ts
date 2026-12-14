@@ -28,6 +28,8 @@ export interface ItemSound {
   program?: string;
   patch?: unknown;
   values?: Record<string, number | boolean>;
+  /** A pedal face's own state (TANGLE's pattern history, DK5.1, D-168). */
+  face?: unknown;
 }
 
 export interface Scene {
