@@ -35,14 +35,16 @@ test("the clock: 120 BPM exact to a sample, START, STOP, CONTINUE, tempo range",
     d.realtime(0xfb);
     d.advance(12_000);
     const afterContinue = d.state().beat;
-    d.setBpm(1000);
+    d.setBpm(3000);
+    const mid = d.state().bpm;
+    d.setBpm(20_000);
     const hi = d.state().bpm;
     d.setBpm(1);
-    return { n, worst, stopped, afterStop, afterContinue, hi, lo: d.state().bpm };
+    return { n, worst, stopped, afterStop, afterContinue, mid, hi, lo: d.state().bpm };
   });
   expect(r.n).toBeGreaterThan(1_000_000);
   expect(r.worst).toBeLessThan(1);
-  expect(r).toMatchObject({ stopped: 0, afterStop: 1, afterContinue: 1.5, hi: 300, lo: 20 });
+  expect(r).toMatchObject({ stopped: 0, afterStop: 1, afterContinue: 1.5, mid: 3000, hi: 10_000, lo: 20 });
 });
 
 test("the clock follows MIDI clock: beats, tempo, START and SONG POSITION", async ({ page }) => {

@@ -1,11 +1,12 @@
 // DK0.3: the desk transport in the engine host, the same rules as kit::transport::Clock
 // (crates/kit/src/transport.rs; the browser test runs the Rust tests' cases): a tempo of
-// 20–300 BPM or MIDI clock (24 per beat), START (beat 0; with MIDI clock the next tick is
+// 20–10 000 BPM (D-167) or MIDI clock (24 per beat), START (beat 0; with MIDI clock the next tick is
 // the downbeat), STOP, CONTINUE, SONG POSITION while stopped. The host tells every engine
 // the transport at the start of each block, then advances it by the block.
 
 export const MIN_BPM = 20;
-export const MAX_BPM = 300;
+// Up to the instruments' own clock ranges (Kettle 10 000 BPM), not a song's (D-167).
+export const MAX_BPM = 10_000;
 export const PPQ = 24;
 
 export type ClockSource = "internal" | "midi";

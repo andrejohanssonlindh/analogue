@@ -1,5 +1,5 @@
 {
-  "bytes": 60788,
+  "bytes": 61088,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,15 +52,15 @@
   "module": "pedal-tape.wasm",
   "sections": {
     "1": 209,
-    "10": 43773,
+    "10": 44000,
     "11": 7978,
-    "3": 128,
+    "3": 130,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 845,
     "9": 28,
-    "custom:name": 7535,
+    "custom:name": 7606,
     "custom:producers": 78,
     "custom:target_features": 157
   },

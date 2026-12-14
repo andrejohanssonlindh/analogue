@@ -56,6 +56,8 @@ pub struct Effect {
     state: State,
     ring: [Vec<f32>; 2],
     last_bar: i64,
+    /// The transport ran in the last block: a START or a STOP shows as a change.
+    running: bool,
     peak: [f32; 2],
     /// Takes finished, takes started, and the frames of the current or last take.
     takes: u32,
@@ -107,6 +109,8 @@ impl Effect {
             State::Idle => self.start(self.last_bar),
             State::Armed => self.state = State::Idle,
             // CLOCK: finish at the next bar line so the take loops cleanly.
+            // CLOCK with the transport stopped: no bar line is coming, so end now.
+            State::Rec { .. } if self.sync && !self.running => self.stop(),
             State::Rec { done, stop_at, .. } if self.sync => {
                 self.state = State::Rec {
                     done,
@@ -145,6 +149,7 @@ impl Pedal for Effect {
             state: State::Idle,
             ring: [vec![0.0; cap], vec![0.0; cap]],
             last_bar: i64::MIN,
+            running: false,
             peak: [0.0; 2],
             takes: 0,
             take_no: 0,
@@ -175,6 +180,18 @@ impl Pedal for Effect {
         } else {
             0.0
         };
+        if t.running && !self.running {
+            // START or CONTINUE: the bar it starts in is the current one, and a start on a
+            // bar line (PLAY from beat 0) is that bar's downbeat, which an armed take takes.
+            let at = self.tick0 / TICKS_PER_BAR;
+            let bar = libm::floor(at) as i64;
+            self.last_bar = if at == bar as f64 { bar - 1 } else { bar };
+        }
+        if !t.running && self.running && self.sync && matches!(self.state, State::Rec { .. }) {
+            // STOP ends a synced take where it is (it would never reach its bar line).
+            self.stop();
+        }
+        self.running = t.running;
     }
 
     fn indicator(&self, k: usize) -> f32 {

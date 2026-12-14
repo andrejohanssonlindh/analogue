@@ -33,9 +33,14 @@ test("PLAY, STOP, tempo and source reach the host; kept over a reload", async ({
   await bpm.press("Enter");
   await expect(bpm).toHaveValue("97.5");
   await expect.poll(async () => (await state(page)).bpm).toBe(97.5);
-  await bpm.fill("500");
+  // Up to the instruments' own clock ranges (D-167): 3000 is kept, 20 000 clamps.
+  await bpm.fill("3000");
   await bpm.press("Enter");
-  await expect(bpm).toHaveValue("300");
+  await expect(bpm).toHaveValue("3000");
+  await expect.poll(async () => (await state(page)).bpm).toBe(3000);
+  await bpm.fill("20000");
+  await bpm.press("Enter");
+  await expect(bpm).toHaveValue("10000");
   await bpm.fill("90");
   await bpm.press("Enter");
   // PLAY: running from the start, the position moves on.

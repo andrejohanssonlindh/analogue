@@ -176,3 +176,76 @@ fn the_engine_has_no_bypass_and_rec_is_an_action() {
     assert!(!e.bypassed());
     assert_eq!(<Tape as Instrument>::SAMPLES, &["take"]);
 }
+
+/// Verifier DK4 (blocking 1): PLAY, STOP inside bar 1, arm, PLAY from beat 0: the take
+/// starts on PLAY's downbeat, not a bar later.
+#[test]
+fn an_armed_take_starts_on_plays_downbeat_after_a_stop_in_bar_one() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_BARS, 1.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    run(&mut t, &mut tick, &mut t0, 48_000, 120.0, true); // PLAY 1 s (beat 2)
+    run(&mut t, &mut tick, &mut t0, 4_800, 120.0, false); // STOP
+    t.trigger(A_REC);
+    assert_eq!(t.indicator(0), 1.0, "armed");
+    let start = t0;
+    tick = 0.0; // PLAY: START from beat 0
+    run(&mut t, &mut tick, &mut t0, 128, 120.0, true);
+    assert_eq!(t.indicator(0), 2.0, "recording from the downbeat");
+    run(&mut t, &mut tick, &mut t0, 120_000, 120.0, true);
+    let ([l, _], _) = t.sample(0).unwrap();
+    assert_eq!(l[0], start as f32, "began on the first frame after PLAY");
+    assert_eq!(take(&t), (1, 96_000, 1));
+}
+
+/// CONTINUE (the beat goes on from where it stopped) is not a downbeat: an armed take
+/// waits for the next bar line.
+#[test]
+fn after_continue_an_armed_take_waits_for_the_next_bar_line() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    let (mut tick, mut t0) = (0.0, 0);
+    run(&mut t, &mut tick, &mut t0, 48_000, 120.0, true); // beat 2 of bar 0
+    run(&mut t, &mut tick, &mut t0, 4_800, 120.0, false);
+    t.trigger(A_REC);
+    let at = t0;
+    run(&mut t, &mut tick, &mut t0, 60_000, 120.0, true); // CONTINUE
+    assert_eq!(t.indicator(0), 2.0);
+    let ([l, _], _) = t.sample(0).unwrap();
+    assert!(
+        (l[0] - (at + 48_000) as f32).abs() <= 1.0,
+        "began at bar 1: {}",
+        l[0]
+    );
+}
+
+/// Verifier DK4 (blocking 2): a synced take ends when the transport stops, and REC while
+/// it is stopped ends a take at once; nothing runs on into the next PLAY.
+#[test]
+fn a_synced_take_ends_when_the_transport_stops() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 3 * 48_000, 120.0, true);
+    assert_eq!(t.indicator(0), 2.0);
+    run(&mut t, &mut tick, &mut t0, 1_000, 120.0, false); // STOP
+    assert_eq!(t.indicator(0), 0.0, "ended with the transport");
+    assert_eq!(take(&t), (1, 3 * 48_000, 1));
+    t.trigger(A_REC);
+    tick = 0.0;
+    run(&mut t, &mut tick, &mut t0, 10 * 48_000, 120.0, true);
+    assert_eq!(take(&t).0, 1, "the old take did not come back");
+}
+
+/// FREE takes do not care about the transport.
+#[test]
+fn a_free_take_runs_on_through_a_stop() {
+    let mut t = Effect::new(SR, 0).unwrap();
+    t.set_param(P_SYNC, 0.0);
+    let (mut tick, mut t0) = (0.0, 0);
+    t.trigger(A_REC);
+    run(&mut t, &mut tick, &mut t0, 10_000, 120.0, true);
+    run(&mut t, &mut tick, &mut t0, 10_000, 120.0, false);
+    assert_eq!(t.indicator(0), 2.0);
+    t.trigger(A_REC);
+    assert_eq!(take(&t), (1, 20_000, 1));
+}

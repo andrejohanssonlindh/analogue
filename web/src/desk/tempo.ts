@@ -1,8 +1,8 @@
-// DK4.3a: the desk's transport in the top bar. PLAY / STOP, the tempo (20–300 BPM) and
+// DK4.3a: the desk's transport in the top bar. PLAY / STOP, the tempo (20–10 000 BPM, D-167) and
 // the clock source (the desk's own, or MIDI clock from the desk's MIDI input), with the
 // position as bar.beat. The engine host keeps the clock (kit transport, DK0.3); this bar
 // sets it and shows it. Tempo and source are kept with the desk and in scenes.
-import type { ClockSource, TransportState } from "../kit/audio/transport";
+import { MAX_BPM, MIN_BPM, type ClockSource, type TransportState } from "../kit/audio/transport";
 
 export interface Tempo {
   bpm: number;
@@ -10,8 +10,6 @@ export interface Tempo {
 }
 
 export const TEMPO_DEFAULT: Tempo = { bpm: 120, source: "internal" };
-export const MIN_BPM = 20;
-export const MAX_BPM = 300;
 
 /** A tempo from storage or a scene, or why it is not one. */
 export function tempoProblem(t: unknown): string | null {

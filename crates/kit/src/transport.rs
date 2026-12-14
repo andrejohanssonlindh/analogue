@@ -38,7 +38,8 @@ impl Default for Transport {
 }
 
 pub const MIN_BPM: f32 = 20.0;
-pub const MAX_BPM: f32 = 300.0;
+/// Up to the instruments' own clock ranges (Kettle 10 000 BPM), not a song's (D-167).
+pub const MAX_BPM: f32 = 10_000.0;
 /// MIDI clock ticks per beat.
 pub const PPQ: u32 = 24;
 
@@ -268,8 +269,15 @@ mod tests {
                 running: true
             }
         );
-        c.set_bpm(1000.0);
+        // The instruments' own clocks run far past a song's tempo (Kettle's to 10 000 BPM,
+        // Colander's to 3000), and the desk's clock reaches them (D-167).
+        c.set_bpm(3000.0);
+        assert_eq!(c.transport().bpm, 3000.0);
+        c.set_bpm(10_000.0);
+        assert_eq!(c.transport().bpm, 10_000.0);
+        c.set_bpm(20_000.0);
         assert_eq!(c.transport().bpm, MAX_BPM);
+        assert_eq!(MAX_BPM, 10_000.0);
         c.set_bpm(1.0);
         assert_eq!(c.transport().bpm, MIN_BPM);
         c.set_bpm(f32::NAN);

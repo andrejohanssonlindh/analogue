@@ -172,6 +172,7 @@ and golden-file regenerations need an entry here first.
 - D-164 The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2)
 - D-165 The desk transport: PLAY / STOP in the top bar, tempo and source kept with the desk and in scenes (DK4.3a)
 - D-166 TAPE: no bypass; takes read out of a ring by the page into the sample library (DK4.3)
+- D-167 The desk's tempo reaches 10 000 BPM, the instruments' own clock ranges (DK4.3c)
 
 ---
 
@@ -2779,5 +2780,10 @@ Choice and reason: explicit PLAY / STOP: a synced TAPE take, a FRAY repeat or a 
 ## D-166 TAPE: no bypass; takes read out of a ring by the page into the sample library (DK4.3, 2026-12-14)
 Options considered: a whole-take buffer in the engine (a 16-bar take at 20 BPM is 192 s, 74 MB at 48 kHz) / FXboard's tap ring streamed to disk (no disk here) / a ring of 10 s (3.8 MB at 48 kHz) the engine writes and the page reads out as the take's frame count (an indicator) grows, with ranged reads of the sample slot.
 Evidence: crates/pedals/src/tape/tests.rs (FXboard's two tests, with a tighter bound: ±1 frame; a FREE bar at 120 BPM is exactly 2 s at 44.1, 48 and 96 kHz; ARMED waits for a running transport; REC during a clocked take ends it at the bar line; frame k of a take at k mod the ring); a mutant moving the CLOCK stop a bar later fails; web/tests/desk-tape-audio.spec.ts (a 1-bar take at the desk's 120 BPM is 2 s ±1 frame and the input exactly; a FREE take as long as the engine counted; the WAV download).
-Choice and reason: the ring: no allocation, any take length (up to 2^24 frames, exact as an indicator), and a page that falls more than 10 s behind fills the gap with silence and says so. TAPE has no bypass (FXboard's has none: a recorder is always in); the pedal Engine now takes a pedal without a `bypass` control, and the rule is at most one footswitch, `bypass`. REC is an action, hidden from the generic panel and drawn as the footswitch on TAPE's own face.
+Choice and reason: the ring: no allocation, any take length (up to 2^24 frames, exact as an indicator), and a page that falls more than 10 s behind fills the gap with silence and says so. Any length up to 2^24 − 1 frames (an indicator is an f32, exact to there): 349 s at 48 kHz, 175 s at 96 kHz, where a 16-bar take below 22 BPM ends early (DK4.3b, verifier note). TAPE has no bypass (FXboard's has none: a recorder is always in); the pedal Engine now takes a pedal without a `bypass` control, and the rule is at most one footswitch, `bypass`. REC is an action, hidden from the generic panel and drawn as the footswitch on TAPE's own face.
+
+## D-167 The desk's tempo reaches 10 000 BPM, the instruments' own clock ranges (DK4.3c, 2026-12-14)
+Options considered: a song's range, 20–300 BPM (DK0.3) / the widest instrument clock: Kettle's 10 000 BPM at sixteenths, Colander's 3000 BPM (spec/kettle, spec/colander controls.json).
+Evidence: the user's note on reading DK4.3a ("the moog instruments go way way higher"); kit test `internal_stop_continue_start_and_tempo_range` and web/tests/desk-transport.spec.ts (3000 and 10 000 kept, 20 000 clamps to 10 000); desk-tempo.spec.ts (the field keeps 3000, clamps 20000 to 10000). The pedals' bar and beat lengths stay positive there (a bar is 24 ms at 10 000 BPM).
+Choice and reason: 20–10 000, one limit in the kit (`MAX_BPM` in transport.rs and its copy in transport.ts; the desk takes it from there), so a desk clock can drive an instrument's sequencer at audio-ish rates as the instrument's own clock does. The low end stays at 20: MIDI clock pause detection waits a tick at MIN_BPM. The DK0.3 acceptance test's 300 BPM clamp moves to 10 000 with this entry.
 

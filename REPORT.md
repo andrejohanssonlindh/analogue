@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 166 design decisions recorded with alternatives and evidence (section 4).
+- 167 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -263,6 +263,7 @@ measured evidence and the reason for the choice.
 | D-164 | The sample library: IndexedDB in the kit; samples reach engines through sample slots, not data blocks (DK4.2, 2026-12-14) |
 | D-165 | The desk transport: PLAY / STOP in the top bar, tempo and source kept with the desk and in scenes (DK4.3a, 2026-12-14) |
 | D-166 | TAPE: no bypass; takes read out of a ring by the page into the sample library (DK4.3, 2026-12-14) |
+| D-167 | The desk's tempo reaches 10 000 BPM, the instruments' own clock ranges (DK4.3c, 2026-12-14) |
 
 ## 5. Open items
 

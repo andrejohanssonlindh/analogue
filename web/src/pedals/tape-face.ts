@@ -111,17 +111,27 @@ export function tapeFace(host: FaceHost): Face {
     }
     const frames = Math.round(ind[6] ?? 0);
     const done = Math.round(ind[4] ?? 0) >= take;
+    if (!cap) {
+      // Learn the ring's length first, so even a first read more than a ring behind
+      // starts from the right place.
+      const s = await synth.getSample(0, 0, 1);
+      cap = s.frames;
+      rate = s.rate;
+      if (!cap) return;
+    }
+    // The engine writes on while a read is on its way: frames closer than half a second
+    // to being overwritten count as lost too.
+    const room = cap - Math.floor(cap / 20);
     while (have < frames) {
-      if (cap && frames - have > cap) {
-        const gap = frames - cap - have;
+      if (frames - have > room) {
+        const gap = frames - room - have;
         parts.push([new Float32Array(gap), new Float32Array(gap)]);
         lost += gap;
         have += gap;
       }
-      const from = cap ? have % cap : 0;
-      const count = cap ? Math.min(frames - have, cap - from) : frames - have;
+      const from = have % cap;
+      const count = Math.min(frames - have, cap - from);
       const s = await synth.getSample(0, from, count);
-      if (!cap) cap = s.frames;
       rate = s.rate;
       if (!s.l.length) break;
       parts.push([s.l, s.r]);

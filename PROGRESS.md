@@ -481,3 +481,6 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK4.2 [x] sample library: kit IndexedDB store + WAV (export float32 stereo, import PCM 8-32/float/extensible), SAMPLES list, sample slots ABI 11 (D-164); 4 s 48 kHz sample bit-exact in the engine; 480001 frames refused; desk/engine/data suites 148 passed
 2026-12-14 DK4.3a [x] desk transport bar: PLAY/STOP, tempo 20-300, desk/MIDI clock, MIDI realtime to the host, kept with the desk and in scenes (D-165); 2 Playwright tests
 2026-12-14 DK4.3 [x] TAPE ported: 7 Rust tests (FXboard's 2 at ±1 frame + 5), takes via a 10 s ring into the library (D-166), face with REC/lamp/meters/download; 1-bar take at 120 BPM = 2 s ±1 frame, input exact; desk+pedal suites green
+2026-12-14 DK4.4 verifier FAIL: DK4.1, DK4.2, DK4.3a pass; DK4.3 TAPE across STOP/START (2 blocking) -> DK4.3b; 4 non-blocking taken into DK4.3b
+2026-12-14 DK4.3b [x] TAPE follows START/STOP: armed take on PLAY's downbeat after a stop in bar 1, STOP ends a synced take; 11 tape tests, mutant fails 4; face ring reads fixed; WebKit download name fix in desk-tape-audio
+2026-12-14 DK4.3c [x] desk/kit tempo 20-10 000 BPM (user's note; D-167); kit, desk-transport and desk-tempo tests

@@ -79,7 +79,9 @@ test("a 1-bar take at 120 BPM is 2.000 s to a sample, on the bar, the input exac
   const dl = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Download last take" }).click();
   const d = await dl;
-  expect(d.suggestedFilename()).toMatch(new RegExp(`^${name} · \\d\\d_\\d\\d_\\d\\d\\.wav$`));
+  // WebKit writes the download's spaces as underscores; the name is the same.
+  const sp = (t: string) => t.replace(/ /g, "[ _]");
+  expect(d.suggestedFilename()).toMatch(new RegExp(`^${sp(`${name} · `)}\\d\\d_\\d\\d_\\d\\d\\.wav$`));
   const w = readFileSync(await d.path());
   expect([w.toString("latin1", 0, 4), w.toString("latin1", 8, 12), w.readUInt16LE(20), w.readUInt16LE(22), w.readUInt32LE(24), w.readUInt32LE(46)]).toEqual([
     "RIFF",
