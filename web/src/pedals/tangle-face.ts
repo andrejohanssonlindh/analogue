@@ -327,7 +327,7 @@ export function tangleFace(host: FaceHost): Face {
     const h = st.hist[a];
     const i = st.idx[a];
     const last = h[h.length - 1];
-    const key = `${a}:${i}:${h.length}:${last.time}:${last.seed}:${h[i].weave}:${h[i].cap ?? 0}`;
+    const key = `${a}:${i}:${h.length}:${last.time}:${last.seed}:${last.mode}:${last.pitch}:${h[i].weave}:${h[i].cap ?? 0}`;
     if (key === shown) return;
     shown = key;
     head.textContent = `SLOT ${a + 1}   PATTERN ${String(i + 1).padStart(3, "0")}/${String(h.length).padStart(3, "0")}`;

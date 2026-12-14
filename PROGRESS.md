@@ -3,6 +3,23 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-14, end of run after DK5.4: all of FXboard's pedals on the desk)
+- Done:
+  - Phase DK4 signed off (verifier PASS on its fourth run): the desk transport bar (PLAY / STOP, tempo 20 to 10 000 BPM, MIDI clock), the sample library, FRAY and TAPE (takes on bar lines, through DAW loops and MIDI clock bursts).
+  - Phase DK5 signed off (verifier PASS after one fix, DK5.1a):
+    - TANGLE: FXboard's 13 tests pass. Its face keeps the pattern history (WEAVE detents, BACK / FWD / a line), kept over a reload and in scenes (D-168). Captures go to the library and samples come back.
+    - SPOOL: FXboard's engine tests pass. It plays notes from its MIDI channel (FXboard's channel test runs on the desk), the computer keys and its own strip (D-169). Captures and samples go through the library.
+  - check.py green at HEAD; WebKit CI green.
+- Blocked:
+  - S4.4a and S5.7 still wait on S5.5 (Skillet listening).
+  - DK3.7b (the bypass tail of DELAY, REVERB and CHORUS) waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line):
+  - DK5.3: try FRAY, TAPE, TANGLE and SPOOL on the desk (new).
+  - DK3.6: listen to the pedals, dry against wet.
+  - DK1.5: the desk on a phone and a tablet.
+  - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
+  - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
+
 ## Run summary (2026-12-14, end of run after DK6.1: the desk through its first pedals and INPUT)
 - Done:
   - The desk (/desk/, the rack's successor) phases DK0–DK2 signed off: one engine host for every item, audio cables with send levels, the Output item with LEVEL, meters and a limiter, desk cables, scenes.
@@ -494,3 +511,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK5.2 [x] SPOOL ported: FXboard's tests (pitch not length < 3 %, freeze, release < 1e-3, live octave < 15 Hz, capture copy) + 4; notes to pedals from the desk's MIDI channel, the keys and its strip (D-169); 3 face + 2 audio Playwright tests
 2026-12-14 DK5.4 verifier run 1 FAIL: TANGLE's history list rebuilt on every indicator post (a slow click lost, scroll snapped back); fixed in DK5.1a
 2026-12-14 DK5.1a [x] TANGLE's history redrawn only when it changes: slow click recalls, scroll held (was snapped to 205); plus SPOOL playhead test (C2 = C6, SPEED 0.5 halves), sample loads in the alloc guard, SPOOL restore onto a running engine
+2026-12-14 DK5.4 [x] Phase DK5 verifier PASS on re-run (c6e2a4c): history list rebuilt 0 times/s (was 11), slow click recalls, scroll held
