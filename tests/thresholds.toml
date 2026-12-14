@@ -57,4 +57,5 @@ max_abs_diff = { max = 1e-5, unit = "linear", note = "Native vs WASM render, ide
 [cpu]
 native_realtime_factor = { min = 5.0, unit = "x real time", note = "5 voices, 4x filter oversampling, full modulation, one core of the dev PC (re-based from 40, D-043)" }
 wasm_desktop_realtime_factor = { min = 3.0, unit = "x real time", note = "Same patch, desktop Chromium (re-based from 15, D-043)" }
+wasm_desk_realtime_factor = { min = 2.2, unit = "x real time", note = "A full desk in one engine host: the four costliest instruments playing into the five pedals, desktop Chromium (DK3.5; the plan's 3x re-based, D-162)" }
 mobile_quantum_load_pct = { max = 50.0, unit = "% of quantum", note = "Time per 128-frame quantum on the user's phone at 2x oversampling (HUMAN H3)" }

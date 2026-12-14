@@ -6,9 +6,9 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 ## 1. Summary
 
-- 23 of 24 thresholds measured and passing; 1 not measurable here
+- 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 161 design decisions recorded with alternatives and evidence (section 4).
+- 162 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -49,7 +49,8 @@ its threshold. CPU figures are for one core of the development PC.
 |---|---|---|---|---|---|
 | `cpu.mobile_quantum_load_pct` | ≤ 50 | – | % of quantum | not measured | Time per 128-frame quantum on the user's phone at 2x oversampling (HUMAN H3) |
 | `cpu.native_realtime_factor` | ≥ 5 | 7.84 | x real time | pass | 5 voices, 4x filter oversampling, full modulation, one core of the dev PC (re-based from 40, D-043) |
-| `cpu.wasm_desktop_realtime_factor` | ≥ 3 | 3.9 | x real time | pass | Same patch, desktop Chromium (re-based from 15, D-043) |
+| `cpu.wasm_desk_realtime_factor` | ≥ 2.2 | 2.57 | x real time | pass | A full desk in one engine host: the four costliest instruments playing into the five pedals, desktop Chromium (DK3.5; the plan's 3x re-based, D-162) |
+| `cpu.wasm_desktop_realtime_factor` | ≥ 3 | 4.42 | x real time | pass | Same patch, desktop Chromium (re-based from 15, D-043) |
 | `drift.rms_cents_slop0` | ≤ 0 | 0 | cents | pass | Oscillator pitch drift at slop 0: none |
 | `drift.rms_cents_slop1` | ≥ 0.5 and ≤ 3 | 1.449 | cents | pass | Oscillator pitch drift at slop 1, RMS over 10 oscillators x 1 h: 'a few cents' (PLAN section 7, D-018) |
 | `drift.tracking_error_cents` | ≤ 0.05 | 0.001 | cents | pass | Rendered pitch per 1 s window vs the drift applied, 10 min at 440 Hz |
@@ -257,6 +258,7 @@ measured evidence and the reason for the choice.
 | D-159 | CHORUS and REVERB from FXboard (DK3.3, 2026-12-14) |
 | D-160 | DELAY on the desk transport (DK3.4, 2026-12-14) |
 | D-161 | The desk's browser INPUT: the host node's own input, chosen each load (DK6.1, 2026-12-14) |
+| D-162 | Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5, 2026-12-14) |
 
 ## 5. Open items
 
@@ -264,7 +266,7 @@ measured evidence and the reason for the choice.
 - BLOCKERS: P5.8 Real ngspice run (2026-12-11) — RESOLVED: user said yes to installing ngspice; now task P5.8a (resolved)
 - BLOCKERS: P9.5 Native CPU threshold not met (2026-12-11) — RESOLVED: user chose (a), thresholds re-based (D-043) (resolved)
 - BLOCKERS: P10.4 Web MIDI with a virtual input (2026-12-11) — NOTE, not blocking (note)
-- BLOCKERS: DK3.5 Desk CPU budget not met (2026-12-14) (open)
+- BLOCKERS: DK3.5 Desk CPU budget not met (2026-12-14) — RESOLVED: user chose (a), budget re-based to 2.2x (D-162) (resolved)
 - P1.8 Optional user skim of SPEC.md (waiting for the user)
 - P14.4 User tests on phone: audio start, touch UI, CPU meter ≤ 50% at 2x OS (waiting for the user)
 - P14.5 User final listening session (waiting for the user)
@@ -274,7 +276,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
-- DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (blocked)
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
 - DK3.7 Phase DK3 verifier sign-off, feature mode (open)
 - DK4.1 FRAY ported (chance, time/div/sync, smear, glitch, repeat with dice/undo, rate/depth/shape/mod, dissolve, filter, mix modes), its seed a control, its lamps as indicators; its custom face (open)

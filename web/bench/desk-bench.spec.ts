@@ -5,14 +5,21 @@
 // CPU fallback settings and Fivefold's stress patch. With FIVEFOLD_WRITE_METRICS=1 the
 // factor goes to reports/metrics/cpu_desk_wasm.json (machine-dependent: the dev PC).
 //
-// No budget is enforced yet: the plan's 3x is not met (2.56x on the dev PC, BLOCKERS.md
-// DK3.5) and the budget is the user's decision. This checks only that the desk plays.
-import { writeFileSync } from "node:fs";
+// It meets cpu.wasm_desk_realtime_factor (tests/thresholds.toml): the plan's 3x was
+// re-based to what a full desk measures, with a margin for run-to-run spread (D-162).
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { Desk } from "../src/desk/dev/bench";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+
+function threshold(): number {
+  const toml = readFileSync(`${root}tests/thresholds.toml`, "utf-8");
+  const m = toml.match(/wasm_desk_realtime_factor = \{ min = ([0-9.]+)/);
+  if (!m) throw new Error("threshold missing");
+  return Number(m[1]);
+}
 
 async function measure(page: Page, desk: Desk, seconds: number, runs: number) {
   await page.goto("./dev/desk-bench.html");
@@ -20,7 +27,7 @@ async function measure(page: Page, desk: Desk, seconds: number, runs: number) {
   return page.evaluate(([d, s, r]) => window.deskMeasure(d as Desk, s as number, r as number), [desk, seconds, runs] as const);
 }
 
-test("the plan's desk (four instruments, five pedals): its real-time factor", async ({ page }) => {
+test("the plan's desk (four instruments, five pedals) meets the desk real-time factor", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("./dev/desk-bench.html");
   await expect(page.locator("#ready")).toHaveText("ready");
@@ -46,6 +53,7 @@ test("the plan's desk (four instruments, five pedals): its real-time factor", as
     ].join("\n"),
   );
   expect(desk.rms).toBeGreaterThan(0.01);
+  expect(desk.factor).toBeGreaterThanOrEqual(threshold());
   if (process.env.FIVEFOLD_WRITE_METRICS === "1") {
     writeFileSync(
       `${root}reports/metrics/cpu_desk_wasm.json`,

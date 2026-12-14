@@ -122,8 +122,29 @@ test("a grid edit changes the engine's pattern block; the engine's pattern shows
   await page.getByRole("button", { name: "Done" }).click();
   type W = { skilletRuntime: { synth: { getData(k: number): Promise<number[]>; setData(k: number, v: number[]): Promise<void> } } };
   const block = () => page.evaluate(() => (window as unknown as W).skilletRuntime.synth.getData(0));
-  // Step 2 (values 11..17): note G4 (+7 semitones from 0 V), accent, ratchet 3.
+  // A slow machine (CI's WebKit): the pattern poll's answer, read before an edit, arrives
+  // after it. It must not undo the edit. Here the answers are held until released.
+  type H = { held: (() => void)[]; hold: boolean };
+  await page.evaluate(() => {
+    const h = window as unknown as H;
+    h.held = [];
+    h.hold = true;
+    const s = (window as unknown as W).skilletRuntime.synth;
+    const read = s.getData.bind(s);
+    s.getData = (k: number) =>
+      read(k).then((v) => (h.hold ? new Promise<number[]>((r) => h.held.push(() => r(v))) : v));
+  });
+  // A poll (every 500 ms) reads the pattern before the edit; its answer waits.
+  await expect.poll(() => page.evaluate(() => (window as unknown as H).held.length)).toBeGreaterThan(0);
+  // Step 2 (values 11..17): note G4 (+7 semitones from 0 V), then the stale answer lands,
+  // then accent and ratchet 3.
   await page.getByLabel("Step 2 note", { exact: true }).selectOption("7");
+  await page.evaluate(() => {
+    const h = window as unknown as H;
+    h.hold = false;
+    for (const go of h.held.splice(0)) go();
+  });
+  await page.waitForTimeout(50);
   await page.getByLabel("Step 2 accent", { exact: true }).check();
   await page.getByLabel("Step 2 ratchet", { exact: true }).selectOption("3");
   await expect.poll(async () => (await block()).slice(11, 18).map((x) => Math.round(x * 1000) / 1000)).toEqual([

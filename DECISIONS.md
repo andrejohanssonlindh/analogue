@@ -167,6 +167,7 @@ and golden-file regenerations need an entry here first.
 - D-159 CHORUS and REVERB: delay lines allocated in `new` (pedals-wasm on std), REVERB reads by Hermite and has no loop filter at DAMPING 0, RT60 measured mid-band (DK3.3)
 - D-160 DELAY: FXboard's DSP as is, its tempo from the desk transport each block (120 BPM when none), SYNC and PING-PONG as switches keeping FXboard's keys (DK3.4)
 - D-161 The desk's browser INPUT: the host node's own input, chosen each load (DK6.1)
+- D-162 Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5)
 
 ---
 
@@ -2749,4 +2750,10 @@ Choice and reason: the pedal takes the desk transport's tempo each block (a temp
 Options considered: an INPUT engine (a WASM module in a slot that plays a buffer fed over a port: a copy and a block of delay) / the host AudioWorkletNode's own input as a cable source, INPUT = -2 in kit graph.ts beside OUTPUT = -1 (no engine, no extra copy, rendered before every engine so it takes no place in the order).
 Evidence: web/tests/desk-host.spec.ts DK6.1 (INPUT → probe → mix is bit for bit the input with no delay; unpatched silent; a mono input on both sides; a cable into INPUT refused); web/tests/desk-input.spec.ts with Chromium's fake device (heard only when patched: a mutant that mixes the input straight in fails at 0.89 peak).
 Choice and reason: the host node's input. The device is never saved: each load starts Off, so nothing opens a microphone unasked, and unpatched it reaches nothing (no feedback by default). GAIN and the channel choice are this browser's (desk.input.v1), not a scene's: devices differ between machines.
+
+## D-162 Desk CPU budget re-based: a full desk ≥ 2.2× real time in WASM (DK3.5, 2026-12-14)
+Sets the plan's desk budget below its 3×, so it needs this entry. The user chose this (option (a) of BLOCKERS DK3.5, "rebudget") on 2026-12-14.
+Options considered: (a) re-base the budget on what a full desk measures; (b) a 2× oversampling setting with a CPU fallback for Kettle, Skillet, Colander and Whisk (changes their sound at 2×, four model tasks); (c) optimise the instrument engines (open-ended).
+Evidence (web/bench/desk-bench.spec.ts, dev PC, desktop Chromium, best of 3 × 5 s): the four costliest instruments + 5 pedals 2.56× and 2.54× in two runs; on fallback settings 2.94× / 2.93×; every instrument 2.27× / 2.29×; the pedals alone 78× (1.3 % of the load); Fivefold alone 5.2×. Tried first: the plan's desk at defaults, the instruments' fallback settings, and a second host for the pedals (ruled out: 1.3 % of the load, and one render thread either way).
+Choice and reason: (a). cpu.wasm_desk_realtime_factor min = 2.2: about 15 % under the measured 2.55×, as the single-instrument WASM bench has varied by about 12 % between runs here (3.9× and 4.38×); a 2.5× floor would fail on noise. At 2.2× a full desk uses 45 % of the audio thread on the dev PC.
 

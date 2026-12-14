@@ -65,7 +65,7 @@ HUMAN tasks.
   web/src/input/midi.ts. It does not cover the browser's MIDI stack.
 - A real device is checked by the user (H3 / P14.4).
 
-## DK3.5 Desk CPU budget not met (2026-12-14)
+## DK3.5 Desk CPU budget not met (2026-12-14) — RESOLVED: user chose (a), budget re-based to 2.2x (D-162)
 Acceptance: WASM real-time factor ≥ 3 for 4 instruments + 5 pedals at 48 kHz (docs/desk/PLAN.md).
 Measured by web/bench/desk-bench.spec.ts (`npm --prefix web run test:cpu -- desk-bench`, dev PC, desktop Chromium, one engine host, offline render, best of 3 × 5 s). Each instrument plays its first factory program (Fivefold five held notes, Kettle and Whisk their sequencers, Colander PLAY, Skillet a held note); all five pedals in one chain at their wet defaults.
 Alone: Fivefold 5.2x (19 % of real time), Kettle 20.4x, Skillet 16.2x, Colander 15.2x, Whisk 14.6x (6–7 % each), the five pedals together 77.9x (1.3 %). The parts add up to the whole: the host adds nothing measurable.

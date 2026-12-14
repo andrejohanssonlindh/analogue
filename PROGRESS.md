@@ -473,3 +473,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.4 done: DELAY ported from FXboard (2/2 tests unchanged); CLOCK follows the desk transport (120→90 BPM: echo at 0.667 s, browser within 0.005 s); WASM 71.9 KB (D-160)
 2026-12-14 DK3.5 [!] blocked: full desk 2.56x (4 instruments + 5 pedals), 2.94x on fallback settings, under the plan's 3x; pedals 1.3 % of the load; options in BLOCKERS.md
 2026-12-14 DK6.1 [x] Input item: fake device heard only when patched (Input → Thru → mix, peak > 0.01; unpatched 0), host INPUT bit-exact with no delay; 4 + 1 new tests, desk suite 124 passed
+2026-12-14 DK3.5 [x] re-based by the user to ≥ 2.2x (D-162): full desk 2.57x, fallback 2.98x; plus CI fixes: Skillet pattern poll race (stale answer undid grid edits), memory test waits for restore, WebKit project no longer picks up desk-input.spec

@@ -176,12 +176,16 @@ const showGrid = () => grid.show(active.pattern ?? defaultData(SKILLET).pattern 
 showGrid();
 grid.root.hidden = !loadExtended();
 
-/** Follows edits of the active pattern, so programs see it changed and save it. */
+/** Follows edits of the active pattern, so programs see it changed and save it. An answer
+ * read before the page changed the pattern itself (a grid edit, a program load) is older
+ * than that change and is dropped: taking it would undo the change (CI, WebKit). */
 async function pollPattern(): Promise<void> {
   const s = runtime.synth;
   if (!s || PATTERN_K < 0) return;
+  const before = active.pattern;
   const now = await s.getData(PATTERN_K);
   const was = active.pattern;
+  if (was !== before) return;
   if (!was || now.length !== was.length || now.some((x, i) => Math.abs(x - was[i]) > 1e-4)) {
     active = { ...active, pattern: now.map((x) => Math.round(x * 1e4) / 1e4) };
     programs?.changed();

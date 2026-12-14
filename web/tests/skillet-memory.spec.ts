@@ -45,7 +45,9 @@ test("a save to bank 2 pattern 5 is there after a reload", async ({ page }) => {
     .toBe(1.5);
   await page.reload();
   await start(page);
-  expect((await getData(page, 2))[4 * PATTERN_LEN + NOTE1], "bank 2 back in the engine").toBe(1.5);
+  // The page puts the memory back just after the engine starts: wait for it (CI's WebKit
+  // read it before it arrived).
+  await expect.poll(async () => (await getData(page, 2))[4 * PATTERN_LEN + NOTE1], { message: "bank 2 back in the engine" }).toBe(1.5);
   expect((await getData(page, 0))[NOTE1], "the active pattern is the program's").toBe(0);
   // SHIFT + PATTERN + step 2: bank 2; PATTERN + step 5: pattern 5. Same steps.
   await combo(page, ["shift", "pattern_bank", "step_2"]);
