@@ -1,5 +1,5 @@
 {
-  "bytes": 50998,
+  "bytes": 67873,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -46,15 +46,15 @@
   "module": "pedal-sieve.wasm",
   "sections": {
     "1": 203,
-    "10": 38835,
-    "11": 7510,
-    "3": 73,
+    "10": 50533,
+    "11": 8634,
+    "3": 121,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 727,
-    "9": 12,
-    "custom:name": 3347,
+    "9": 28,
+    "custom:name": 7336,
     "custom:producers": 78,
     "custom:target_features": 157
   },

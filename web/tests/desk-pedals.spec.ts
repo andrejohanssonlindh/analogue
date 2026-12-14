@@ -66,11 +66,13 @@ test("the test pedal: its face, footswitch and lamp; not offered in the Add menu
   await expect(page.locator('[data-add="thru"]')).toHaveCount(0);
 });
 
-test("DK3.2: SIEVE and BITCRUSH come from the Add menu with FXboard's controls", async ({ page }) => {
+test("DK3.2, DK3.3: SIEVE, BITCRUSH, CHORUS and REVERB come from the Add menu with FXboard's controls", async ({ page }) => {
   await open(page);
   for (const [, name, tagline, color, big, ctls] of [
     ["sieve", "Sieve", "resonant filter", "rgb(122, 38, 48)", "cutoff", ["Reso", "Drive", "Mix", "Mode"]],
     ["bitcrush", "Bitcrush", "bits and aliasing", "rgb(143, 154, 60)", "bits", ["Rate", "Mix"]],
+    ["chorus", "Chorus", "swirl and widen", "rgb(79, 127, 134)", "depth", ["Rate", "Mix", "Width"]],
+    ["reverb", "Reverb", "room to hall", "rgb(59, 58, 94)", "decay", ["Size", "Damping", "Mix"]],
   ] as const) {
     await page.locator("details.desk-add > summary").click();
     await page.getByRole("button", { name: `Add ${name}` }).click();
@@ -94,6 +96,9 @@ test("DK3.2: SIEVE and BITCRUSH come from the Add menu with FXboard's controls",
   const crush = page.locator(".panel.look-pedal").filter({ hasText: "Bitcrush" });
   await expect(crush.locator('[data-control="rate"] .ctl-value')).toHaveText(/^8\.00? kHz$/);
   await expect(crush.locator('[data-control="raw"]')).toBeVisible();
+  // CHORUS's RATE in Hz, REVERB's DECAY in seconds (FXboard's defaults).
+  await expect(page.locator(".panel.look-pedal").filter({ hasText: "Chorus" }).locator('[data-control="rate"] .ctl-value')).toHaveText(/^0\.60? Hz$/);
+  await expect(page.locator(".panel.look-pedal").filter({ hasText: "Reverb" }).locator('[data-control="decay"] .ctl-value')).toHaveText(/^2\.50? s$/);
   // RAW's legend is legible on the switch's own face (WCAG contrast ≥ 4.5), on a light
   // enclosure whose other legends are dark.
   const ratio = await crush.locator('[data-control="raw"] .ctl-label').evaluate((el) => {

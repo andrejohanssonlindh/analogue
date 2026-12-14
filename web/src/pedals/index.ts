@@ -5,6 +5,8 @@
 
 import type { EngineSettings, InstrumentDef } from "../kit/instrument";
 import * as bitcrush from "./bitcrush/controls.generated";
+import * as chorus from "./chorus/controls.generated";
+import * as reverb from "./reverb/controls.generated";
 import * as sieve from "./sieve/controls.generated";
 import * as thru from "./thru/controls.generated";
 
@@ -50,6 +52,9 @@ export const PEDALS: readonly PedalInfo[] = [
   // DK3.2, from FXboard.
   pedal("sieve", "Sieve", sieve),
   pedal("bitcrush", "Bitcrush", bitcrush),
+  // DK3.3, from FXboard.
+  pedal("chorus", "Chorus", chorus),
+  pedal("reverb", "Reverb", reverb),
 ];
 
 export const pedalById = (id: string) => PEDALS.find((p) => p.id === id);

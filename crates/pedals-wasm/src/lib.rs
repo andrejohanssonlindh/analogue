@@ -1,13 +1,8 @@
 //! One desk pedal as a WASM module (DK3.1): the cargo feature names the pedal. Built by
 //! tools/build_wasm.py, once per pedal, to web/public/wasm/pedal-<id>.wasm.
 
-#![cfg_attr(all(target_arch = "wasm32", not(test)), no_std)]
-
-#[cfg(all(not(test), target_arch = "wasm32"))]
-#[panic_handler]
-fn panic(_info: &core::panic::PanicInfo) -> ! {
-    core::arch::wasm32::unreachable()
-}
+// Built on std (DK3.3): its allocator serves the delay lines pedals allocate once, when
+// they are made (never in the real-time paths); the host re-reads memory if it grows.
 
 #[cfg(feature = "thru")]
 kit::export_wasm!(pedals::thru::Thru);
@@ -15,6 +10,10 @@ kit::export_wasm!(pedals::thru::Thru);
 kit::export_wasm!(pedals::sieve::Sieve);
 #[cfg(feature = "bitcrush")]
 kit::export_wasm!(pedals::bitcrush::Bitcrush);
+#[cfg(feature = "chorus")]
+kit::export_wasm!(pedals::chorus::Chorus);
+#[cfg(feature = "reverb")]
+kit::export_wasm!(pedals::reverb::Reverb);
 
 #[cfg(all(test, feature = "thru"))]
 mod tests {

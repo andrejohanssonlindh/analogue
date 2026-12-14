@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 158 design decisions recorded with alternatives and evidence (section 4).
+- 159 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -254,6 +254,7 @@ measured evidence and the reason for the choice.
 | D-156 | Item sounds over a reload (DK2.4a, 2026-12-14) |
 | D-157 | The pedal kit (DK3.1, 2026-12-14) |
 | D-158 | SIEVE and BITCRUSH from FXboard (DK3.2, 2026-12-14) |
+| D-159 | CHORUS and REVERB from FXboard (DK3.3, 2026-12-14) |
 
 ## 5. Open items
 
@@ -270,7 +271,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
-- DK3.3 CHORUS and REVERB ported with their tests (open)
 - DK3.4 DELAY ported, its CLOCK sync on the desk transport (open)
 - DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (open)
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)

@@ -10,7 +10,13 @@
 
 #![cfg_attr(not(test), no_std)]
 
+// Pedals with delay lines allocate them once, in `new` (DK3.3); the real-time paths do not
+// (tests/realtime_alloc.rs).
+extern crate alloc;
+
 pub mod bitcrush;
+pub mod chorus;
+pub mod reverb;
 pub mod sieve;
 pub mod thru;
 

@@ -36,4 +36,6 @@ fn tables_match_controls_json() {
     check::<pedals::thru::Thru>("thru");
     check::<pedals::sieve::Sieve>("sieve");
     check::<pedals::bitcrush::Bitcrush>("bitcrush");
+    check::<pedals::chorus::Chorus>("chorus");
+    check::<pedals::reverb::Reverb>("reverb");
 }

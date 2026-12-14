@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "notes": "CHORUS: each side runs two short delays (12 to 21 ms) swept by one slow LFO, half a cycle apart, mixed with the dry sound; WIDTH moves the right side's LFO up to a quarter cycle from the left's. FXboard's chorus node (engine/src/nodes/chorus.rs, kinds.rs `chorus`) ported to the desk (DK3.3).",
+  "pedal": {
+    "tagline": "swirl and widen",
+    "color": "#4f7f86"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Chorus"
+    }
+  ],
+  "controls": [
+    {
+      "id": "rate",
+      "label": "Rate",
+      "label_hw": "RATE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.48962
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.05,
+        "at_max": 8,
+        "note": "LFO rate; FXboard: 0.05 to 8 Hz, log, 0.6 Hz by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "depth",
+      "label": "Depth",
+      "label_hw": "DEPTH",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "sweep of the delays: up to 9 ms over the 12 ms base; smoothed over 20 ms"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry to wet"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "width",
+      "label": "Width",
+      "label_hw": "WIDTH",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "right LFO up to a quarter cycle from the left; 0 keeps the sides the same"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact); the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

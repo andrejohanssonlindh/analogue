@@ -45,4 +45,6 @@ fn realtime_paths_do_not_allocate() {
     exercise::<pedals::thru::Thru>("thru");
     exercise::<pedals::sieve::Sieve>("sieve");
     exercise::<pedals::bitcrush::Bitcrush>("bitcrush");
+    exercise::<pedals::chorus::Chorus>("chorus");
+    exercise::<pedals::reverb::Reverb>("reverb");
 }

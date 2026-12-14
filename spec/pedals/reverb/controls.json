@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "notes": "REVERB: a feedback delay network: three allpasses per side blur the input into eight delay lines (30 to 75 ms at SIZE noon) that feed back through a Hadamard matrix, each losing just enough per pass that the tail falls 60 dB in DECAY seconds whatever SIZE is; DAMPING is a low-pass in the loop. FXboard's reverb node (engine/src/nodes/reverb.rs, kinds.rs `reverb`) ported to the desk (DK3.3).",
+  "pedal": {
+    "tagline": "room to hall",
+    "color": "#3b3a5e"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Reverb"
+    }
+  ],
+  "controls": [
+    {
+      "id": "size",
+      "label": "Size",
+      "label_hw": "SIZE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "line lengths × 0.35 to × 2.2 (log); glides over 150 ms"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "decay",
+      "label": "Decay",
+      "label_hw": "DECAY",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.548455
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.2,
+        "at_max": 20,
+        "note": "time for the tail to fall 60 dB; FXboard: 0.2 to 20 s, log, 2.5 s by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "damping",
+      "label": "Damping",
+      "label_hw": "DAMPING",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.4
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "loop low-pass from 18 kHz (0) down to 540 Hz (1), log"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.35
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry to wet, equal power"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact); the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

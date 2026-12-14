@@ -1,0 +1,12 @@
+{
+  "format": "chorus-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "rate": 0.4896,
+    "depth": 0.5,
+    "mix": 0.5,
+    "width": 0.5,
+    "bypass": false
+  }
+}

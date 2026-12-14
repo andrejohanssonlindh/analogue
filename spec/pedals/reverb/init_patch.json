@@ -1,0 +1,12 @@
+{
+  "format": "reverb-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "size": 0.5,
+    "decay": 0.5485,
+    "damping": 0.4,
+    "mix": 0.35,
+    "bypass": false
+  }
+}

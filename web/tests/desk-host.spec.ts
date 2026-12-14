@@ -255,3 +255,38 @@ test("DK3.2: SIEVE and BITCRUSH in a desk chain (their own WASM modules)", async
   expect(diff(raw)).toBeGreaterThan(1000);
 });
 
+test("DK3.3: CHORUS and REVERB in a desk chain (their own WASM modules, delay lines made at start)", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type R = { left: number[]; right: number[] };
+  const frames = 48_000;
+  const run = (pedal: string, values: Record<string, number | boolean>, bypass = false, through = true) =>
+    page.evaluate(
+      ([p, v, b, t, f]) =>
+        (window as unknown as { pedalRender(t: boolean, b: boolean, l: number, f: number, p: string, v: object): Promise<R> }).pedalRender(
+          t as boolean,
+          b as boolean,
+          1,
+          f as number,
+          p as string,
+          v as object,
+        ),
+      [pedal, values, bypass, through, frames] as const,
+    );
+  const direct = await run("thru", {}, false, false);
+  const diff = (a: R) => a.left.filter((v, i) => v !== direct.left[i]).length + a.right.filter((v, i) => v !== direct.right[i]).length;
+  for (const p of ["chorus", "reverb"]) {
+    expect(diff(await run(p, {}, true)), `${p} bypassed`).toBe(0);
+    expect(diff(await run(p, { mix: 0 })), `${p} at MIX 0`).toBe(0);
+  }
+  const energy = (v: number[], from: number) => v.slice(from).reduce((s, x) => s + x * x, 0);
+  // CHORUS wet at full WIDTH: the sides differ.
+  const ch = await run("chorus", { mix: 1, width: 1, rate: 1 });
+  expect(ch.left.some((v, i) => Math.abs(v - ch.right[i]) > 1e-3)).toBe(true);
+  // REVERB at its longest DECAY: a tail long after the trigger has died away.
+  const rv = await run("reverb", { mix: 1, decay: 1 });
+  const late = Math.floor(frames * 0.7);
+  expect(energy(rv.left, late)).toBeGreaterThan(100 * energy(direct.left, late) + 1e-6);
+  expect(rv.left.every(Number.isFinite)).toBe(true);
+});
+
