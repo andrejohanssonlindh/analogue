@@ -1,0 +1,65 @@
+// DK2.3: the desk host's output stage, run on the mix in the worklet each block: a level,
+// then (when on) a peak limiter that keeps every sample at or under -1 dBFS, with a soft
+// clip behind it as a last guard so nothing passes 1.0. Below the threshold the mix passes
+// unchanged (no make-up gain). The limiter reduces gain at once on a peak (no look-ahead,
+// so no latency) and lets it recover over `releaseMs`. No allocation per block.
+
+/** -1 dBFS. */
+export const LIMIT_THRESHOLD = 10 ** (-1 / 20);
+
+/** Soft clip: unity up to 0.9, then a tanh knee towards 1.0 (never above). */
+export function softClip(v: number): number {
+  const a = Math.abs(v);
+  if (a <= 0.9) return v;
+  const y = 0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1);
+  return v < 0 ? -Math.min(y, 1) : Math.min(y, 1);
+}
+
+export class OutputStage {
+  /** Linear gain on the mix, before the limiter. */
+  level = 1;
+  limit = false;
+  private gain = 1;
+  private readonly release: number;
+
+  constructor(
+    sampleRate: number,
+    private readonly threshold = LIMIT_THRESHOLD,
+    releaseMs = 80,
+  ) {
+    this.release = 1 - Math.exp(-1 / ((sampleRate * releaseMs) / 1000));
+  }
+
+  /** The limiter's gain now (1: no reduction). */
+  get reduction(): number {
+    return this.gain;
+  }
+
+  /** Apply the level and the limiter to `frames` of the mix, in place. `r` may be `l`
+   * (a mono output). */
+  process(l: Float32Array, r: Float32Array, frames: number): void {
+    const lv = this.level;
+    const mono = l === r;
+    if (!this.limit) {
+      if (lv === 1) return;
+      for (let f = 0; f < frames; f++) {
+        l[f] *= lv;
+        if (!mono) r[f] *= lv;
+      }
+      return;
+    }
+    const t = this.threshold;
+    const rel = this.release;
+    let g = this.gain;
+    for (let f = 0; f < frames; f++) {
+      const a = l[f] * lv;
+      const b = mono ? a : r[f] * lv;
+      const p = Math.max(Math.abs(a), Math.abs(b));
+      const want = p > t ? t / p : 1;
+      g = want < g ? want : g + (want - g) * rel;
+      l[f] = softClip(a * g);
+      if (!mono) r[f] = softClip(b * g);
+    }
+    this.gain = g;
+  }
+}

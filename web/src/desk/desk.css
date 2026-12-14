@@ -273,3 +273,35 @@ body {
   border-color: #e0a23a;
   background: #2a1d0c;
 }
+
+/* DK2.3 Output meters: two bars, left and right, after the limiter. */
+.desk-meters {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.desk-meter {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background: #0c1012;
+  border: 1px solid #3a4448;
+  overflow: hidden;
+}
+.desk-meter-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(90deg, #3fae7a 0 75%, #e0c03a 75% 92%, #e0563a 92%);
+  background-size: 100% 100%;
+}
+.desk-meter[data-hot="true"] {
+  border-color: #e0563a;
+}
+.desk-output-panel > .desk-meters {
+  flex: 0 0 120px;
+  align-self: center;
+}
+.desk-output-panel > .desk-output-note {
+  flex: 1 0 100%;
+}

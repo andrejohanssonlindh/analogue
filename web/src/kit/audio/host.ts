@@ -98,6 +98,12 @@ export class EngineHost {
     return out;
   }
 
+  /** The output stage (DK2.3): the mix's level (linear gain, 0..4, applied before the
+   * limiter) and the limiter (at most -1 dBFS, a soft clip under 1.0 behind it). */
+  output(o: { level?: number; limit?: boolean }): Promise<void> {
+    return this.send({ type: "output", ...o }).then(() => undefined);
+  }
+
   /** The transport now. */
   async transportState(): Promise<TransportState> {
     const r = await this.send({ type: "transport-state" });

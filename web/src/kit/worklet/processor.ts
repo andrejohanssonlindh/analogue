@@ -16,6 +16,7 @@
 
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
 import { audioOrder, OUTPUT, type AudioCable } from "../audio/graph";
+import { OutputStage } from "../audio/output";
 import { DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 
 /// <reference path="./globals.d.ts" />
@@ -392,7 +393,9 @@ export type HostCommand =
   /** Read the transport back (a "transport" reply). */
   | { type: "transport-state" }
   /** Read the audio cables the host plays back (an "audio" reply, DK2.2). */
-  | { type: "audio-state" };
+  | { type: "audio-state" }
+  /** The output stage (DK2.3): the mix's level (linear) and whether the limiter is on. */
+  | { type: "output"; level?: number; limit?: boolean };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -426,6 +429,7 @@ class HostProcessor extends AudioWorkletProcessor {
   private outGain = new Float32Array(0);
   private direct: Uint8Array;
   private readonly clock = new DeskClock(sampleRate);
+  private readonly stage = new OutputStage(sampleRate);
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -491,6 +495,13 @@ class HostProcessor extends AudioWorkletProcessor {
         case "audio-state":
           this.port.postMessage({ type: "audio", cables: this.audioTaken } satisfies HostReply);
           return;
+        case "output":
+          if (c.level !== undefined) {
+            if (!Number.isFinite(c.level) || c.level < 0 || c.level > 4) throw new Error(`output level ${c.level} outside 0..4`);
+            this.stage.level = c.level;
+          }
+          if (c.limit !== undefined) this.stage.limit = c.limit;
+          break;
       }
       this.port.postMessage({ type: "ack", what: c.type } satisfies HostReply);
     } catch (err) {
@@ -592,6 +603,7 @@ class HostProcessor extends AudioWorkletProcessor {
         r[f] += g * so[BLOCK + f];
       }
     }
+    this.stage.process(l, r, frames);
     this.clock.advance(frames);
     // Each CV cable carries its output's value at the end of this block to the input for
     // the next one (CV between instruments at the block rate, D-085).

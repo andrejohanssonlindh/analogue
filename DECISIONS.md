@@ -159,6 +159,7 @@ and golden-file regenerations need an entry here first.
 - D-151 Fivefold on the desk: panel and programs, engine defaults, no settings sheet; every engine maps cables by its own instrument (DK1.4)
 - D-152 Audio cables on the desk: jacks in item headers, pick-pick or drag, refused on the page in item names, an Output item at a reserved slot (DK2.1)
 - D-153 Send tags: linear 0–200 %, 1 % a pixel (Shift 0.2 %), a tap asks before unplugging (DK2.2)
+- D-154 The desk's output stage: LEVEL in dB, a peak limiter at −1 dBFS in the worklet with a soft clip behind it, always on (DK2.3)
 
 ---
 
@@ -2699,3 +2700,8 @@ Choice and reason: header jacks, since bays are the instruments' own CV and Five
 Options considered: the level in dB or in linear %; a tag that unplugs on one tap, or asks first.
 Evidence: web/tests/desk-send-tags.spec.ts (drag +50 px → 150 %, Shift −50 px → −10 %, clamped at 200 %; arrows ±5 %, Shift ±1 %, Home/End; Delete, double-click and tap-tap unplug; kept over a reload), desk-cables-audio.spec.ts (the host's read-back follows the tag: 50 % → gain 0.5; an offline render of that chain measures −6.02 dB within 0.1 dB against 100 %), Chromium and WebKit.
 Choice and reason: linear %, as FXboard's send levels and the kit's `AudioCable.gain` are; 100 % is unity and 200 % is +6 dB. A first tap (or click) shows "Unplug?" for 3 s and a second unplugs, so a touch screen has no accidental unplug and needs no double-tap; Escape or leaving the tag lets it go. `host.audioState()` reads back the cables the worklet plays.
+
+## D-154 The desk's output stage (DK2.3, 2026-12-14)
+Options considered: a DynamicsCompressorNode after the host (its knee and look-ahead are the browser's, it adds latency and lets fast peaks through) or our own limiter in the host worklet (kit/audio/output.ts); the limiter only with an Output item, or always.
+Evidence: desk-host.spec.ts (offline: four probe engines at DC 1.0 sum to 4.0 without it; with it the peak is ≤ 1.0 and holds at −1 dBFS (0.8913), also with +12 dB in front; 0.25 passes within 1e-6; LEVEL 0.5 gives exactly half), desk-output-audio.spec.ts (live: LEVEL −6 dB measures −6 ± 0.2 dB after the host; four engines at full peak ≤ 1.0 over 1.5 s, and with LEVEL at +6 dB; meters read −12 dBFS for 0.25 and the ceiling for the worst case).
+Choice and reason: our own: instant attack, 80 ms release, no look-ahead (no latency) and a tanh soft clip from 0.9 that never reaches 1.0, so no sample can pass 0 dBFS; deterministic and the same offline. Always on, as the desk's mix is the user's speakers: LEVEL (−60…+6 dB, the bottom is off, kept in desk.output.v1) applies only while an Output item is on the desk. The meters read the host's own output, after the limiter, as peak dBFS.

@@ -16,7 +16,7 @@ import { NoteRouter } from "../kit/input/notes";
 import { RackCables, type RackCable } from "../rack/cables";
 import { FivefoldModule } from "../rack/fivefold";
 import { DeskAudio, type End } from "./audio";
-import { OutputModule, ProbeModule } from "./items";
+import { levelGain, OutputModule, ProbeModule } from "./items";
 import { OUTPUT } from "../kit/audio/graph";
 import { KettleModule } from "../rack/kettle";
 import { SkilletModule } from "../rack/skillet";
@@ -364,6 +364,23 @@ const cables = new RackCables(
     hint: "Drag from a jack to a jack on another instrument.",
   },
 );
+// ---- The Output item's LEVEL, the limiter and the meters (DK2.3). ----
+const LEVEL_KEY = "desk.output.v1";
+let levelDb = (() => {
+  const v = (readJson(LEVEL_KEY) as { level?: unknown } | null)?.level;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(6, Math.max(-60, v)) : 0;
+})();
+/** The meters' taps on the host's output (after the limiter), once audio runs. */
+let taps: [AnalyserNode, AnalyserNode] | undefined;
+/** LEVEL applies while there is an Output item; the limiter is always on the mix. */
+function applyOutput(): void {
+  void host?.output({ level: items.has(OUT_SLOT) ? levelGain(levelDb) : 1, limit: true });
+}
+function meterOutput(): void {
+  const m = filled[OUT_SLOT];
+  if (taps && m instanceof OutputModule) m.meter(...taps);
+}
+
 // ---- Audio cables between items (DK2.1). ----
 const audioJack = (slot: number, end: End) =>
   cells[slot === OUTPUT ? OUT_SLOT : slot]?.querySelector<HTMLElement>(`[data-audio-jack="${end}"]`) ?? null;
@@ -404,7 +421,12 @@ function hooks(slot: number) {
 }
 
 function make(id: string, slot: number): SlotModule {
-  if (id === "output") return new OutputModule();
+  if (id === "output")
+    return new OutputModule(levelDb, (db) => {
+      levelDb = db;
+      localStorage.setItem(LEVEL_KEY, JSON.stringify({ level: db }));
+      applyOutput();
+    });
   if (id === "probe") return new ProbeModule(slot);
   if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
@@ -487,6 +509,10 @@ function addItem(kind: string): number {
   if (slot === keysSlot || keysSlot < 0) aimFirst();
   const m = filled[slot];
   if (m?.attach && host) void m.attach(host).then(() => wire(m));
+  if (kind === "output") {
+    applyOutput();
+    meterOutput();
+  }
   showAddOutput();
   audio.refresh();
   return slot;
@@ -504,6 +530,7 @@ function removeItem(slot: number): void {
   save();
   grow();
   if (slot === keysSlot) aimFirst();
+  if (slot === OUT_SLOT) applyOutput();
   showAddOutput();
   audio.refresh();
 }
@@ -684,6 +711,18 @@ start.addEventListener("click", async () => {
     master.connect(ctx.destination);
     host = await EngineHost.create(ctx, SLOTS);
     host.node.connect(master);
+    // The meters read the host's output, after its limiter.
+    const split = ctx.createChannelSplitter(2);
+    host.node.connect(split);
+    const tap = (k: number) => {
+      const a = ctx!.createAnalyser();
+      a.fftSize = 2048;
+      split.connect(a, k);
+      return a;
+    };
+    taps = [tap(0), tap(1)];
+    applyOutput();
+    meterOutput();
     const c = ctx;
     c.onstatechange = () => show(c);
   }
@@ -718,6 +757,8 @@ declare global {
       rects: typeof rects;
       ctx: () => AudioContext | undefined;
       master: () => GainNode | undefined;
+      /** The host's output: the mix after LEVEL and the limiter (DK2.3). */
+      out: () => AudioNode | undefined;
       cables: RackCables;
       midiIn: (data: number[]) => void;
       keys: NoteRouter;
@@ -738,6 +779,7 @@ window.desk = {
   rects,
   ctx: () => ctx,
   master: () => master,
+  out: () => host?.node,
   cables,
   midiIn,
   keys: router,

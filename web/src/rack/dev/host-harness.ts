@@ -65,6 +65,7 @@ async function deskRender(
   frames = 1024,
   keep = 512,
   cablesFirst = false,
+  output?: { level?: number; limit?: boolean },
 ): Promise<DeskRun> {
   const ctx = new OfflineAudioContext(2, frames, RATE);
   const host = await EngineHost.create(ctx, 8);
@@ -80,6 +81,7 @@ async function deskRender(
     await s.flush();
   }
   if (!cablesFirst) for (const set of cableSets) refusals.push(await host.setAudio(set));
+  if (output) await host.output(output); // DK2.3
   const buf = await ctx.startRendering();
   return {
     left: Array.from(buf.getChannelData(0).subarray(0, keep)),

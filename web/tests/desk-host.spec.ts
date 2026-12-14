@@ -94,3 +94,41 @@ test("DK0.5: a stand-alone engine node takes audio in", async ({ page }) => {
   expect(l).toBeCloseTo(0.25, 6);
   expect(r).toBeCloseTo(0.25, 6);
 });
+
+test("DK2.3: the output stage: a level, and a limiter that keeps four engines at full scale under 1.0", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  type P = { slot: number; dc?: number };
+  type C = { from: number; to: number; gain: number };
+  type Run = { left: number[]; right: number[] };
+  const run = (probes: P[], output?: { level?: number; limit?: boolean }) =>
+    page.evaluate(
+      ([p, o]) =>
+        (window as unknown as { deskRender(p: P[], s: C[][], frames: number, keep: number, first: boolean, o?: object): Promise<Run> }).deskRender(
+          p as P[],
+          [],
+          2048,
+          2048,
+          false,
+          o as object | undefined,
+        ),
+      [probes, output] as const,
+    );
+  const peak = (r: Run) => Math.max(...r.left.map(Math.abs), ...r.right.map(Math.abs));
+  const four = [0, 1, 2, 3].map((slot) => ({ slot, dc: 1 }));
+  // Without the limiter the sum is 4.0.
+  expect(peak(await run(four))).toBeCloseTo(4, 5);
+  // With it: never above 1.0, and held at -1 dBFS.
+  const lim = await run(four, { limit: true });
+  expect(peak(lim)).toBeLessThanOrEqual(1.0);
+  expect(lim.left[2047]).toBeCloseTo(10 ** (-1 / 20), 4);
+  // Even with the level at +12 dB in front of it.
+  expect(peak(await run(four, { limit: true, level: 4 }))).toBeLessThanOrEqual(1.0);
+  // Below the threshold it passes unchanged (no make-up gain).
+  const quiet = await run([{ slot: 0, dc: 0.25 }], { limit: true });
+  expect(Math.max(...quiet.left.map((v) => Math.abs(v - 0.25)))).toBeLessThan(1e-6);
+  // The level alone: -6.02 dB at 0.5.
+  const half = await run([{ slot: 0, dc: 0.5 }], { level: 0.5 });
+  expect(half.left[2047]).toBeCloseTo(0.25, 6);
+});
+
