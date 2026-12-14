@@ -132,3 +132,63 @@ test("DK2.3: the output stage: a level, and a limiter that keeps four engines at
   expect(half.left[2047]).toBeCloseTo(0.25, 6);
 });
 
+test("DK2.3 (verifier DK2.5): the limiter holds any signal under -1 dBFS, level changes included; non-finite samples are silenced", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  const r = await page.evaluate(async () => {
+    const { OutputStage, LIMIT_THRESHOLD } = (await import("/src/kit/audio/output.ts" as string)) as typeof import("../src/kit/audio/output");
+    // A seeded LCG: every run the same.
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32) * 2 - 1;
+    const signals: Record<string, (n: number) => number> = {
+      random: () => rnd() * 8,
+      alternating: (n) => (n % 2 ? 1e3 : -1e3),
+      sines: (n) => 16 * Math.sin(n * 0.031) + 4 * Math.sin(n * 0.7),
+      spikes: (n) => (n % 997 === 0 ? 1e30 : 0.3 * Math.sin(n * 0.01)),
+      burst: (n) => (Math.floor(n / 3000) % 2 ? 3 * Math.sin(n * 0.05) : 0.01 * rnd()),
+    };
+    const out: Record<string, number> = {};
+    let bad = 0;
+    for (const [name, sig] of Object.entries(signals)) {
+      for (const stereo of [true, false]) {
+        const st = new OutputStage(48000);
+        st.limit = true;
+        let peak = 0;
+        let n = 0;
+        for (let block = 0; block < 400; block++) {
+          st.level = [1, 4, 0.5, 2.5][block % 4]; // level changes between blocks
+          const l = new Float32Array(128);
+          const rr = stereo ? new Float32Array(128) : l;
+          for (let f = 0; f < 128; f++, n++) {
+            l[f] = sig(n);
+            if (stereo) rr[f] = -sig(n + 7);
+          }
+          st.process(l, rr, 128);
+          for (let f = 0; f < 128; f++) {
+            if (!Number.isFinite(l[f]) || !Number.isFinite(rr[f])) bad++;
+            peak = Math.max(peak, Math.abs(l[f]), Math.abs(rr[f]));
+          }
+        }
+        out[`${name}${stereo ? "" : " mono"}`] = peak;
+      }
+    }
+    // Infinity and NaN: silenced; the gain is untouched, so what follows is unchanged.
+    const st = new OutputStage(48000);
+    st.limit = true;
+    const l = Float32Array.from([Infinity, NaN, -Infinity, 0.25, 0.25]);
+    const rr = Float32Array.from([0.25, Infinity, NaN, 0.25, 0.25]);
+    st.process(l, rr, 5);
+    const off = new OutputStage(48000);
+    const l2 = Float32Array.from([Infinity, NaN, 0.5]);
+    off.process(l2, l2, 3);
+    return { out, bad, threshold: LIMIT_THRESHOLD, inf: [...l, ...rr], gain: st.reduction, offInf: [...l2] };
+  });
+  for (const [name, peak] of Object.entries(r.out)) expect(peak, name).toBeLessThanOrEqual(r.threshold + 1e-6);
+  expect(r.out.random).toBeGreaterThan(0.85); // the limiter is working, not silent
+  expect(r.bad).toBe(0);
+  // Each channel on its own: the right side's finite first sample passes.
+  expect(r.inf).toEqual([0, 0, 0, 0.25, 0.25, 0.25, 0, 0, 0.25, 0.25]);
+  expect(r.gain).toBe(1);
+  expect(r.offInf).toEqual([0, 0, 0.5]);
+});
+

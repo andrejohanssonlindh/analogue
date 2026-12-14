@@ -16,7 +16,7 @@ import { NoteRouter } from "../kit/input/notes";
 import { RackCables, type RackCable } from "../rack/cables";
 import { FivefoldModule } from "../rack/fivefold";
 import { DeskAudio, type End } from "./audio";
-import { levelGain, OutputModule, ProbeModule } from "./items";
+import { levelGain, OutputModule, PROBE_CONTROLS, ProbeModule } from "./items";
 import { OUTPUT } from "../kit/audio/graph";
 import { KettleModule } from "../rack/kettle";
 import { SkilletModule } from "../rack/skillet";
@@ -547,14 +547,22 @@ function removeItem(slot: number): void {
 // ---- Scenes (DK2.4). ----
 /** Each instrument's definition, to check a scene's patches before the desk changes. */
 const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK };
+/** An item kind's controls (for a scene's values) and CV jacks (for its desk cables). */
+const controlIds = (kind: string): Set<string> =>
+  new Set((DEFS[kind]?.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => c.id));
+const cvJacks = (kind: string): readonly JackDef[] => DEFS[kind]?.jacks ?? byId(kind)?.def?.jacks ?? [];
+/** An item kind's audio jacks (audioEnds, by kind). */
+const kindEnds = (kind: string): End[] => (kind === "output" ? ["in"] : kind === "probe" ? ["in", "out"] : byId(kind)?.playable ? ["out"] : []);
+/** How far from the origin an item may be placed (desk units). */
+const REACH = 1e6;
 const sceneRules: SceneRules = {
   item: (it) =>
     !Number.isInteger(it.slot) || it.slot < 0 || it.slot > OUT_SLOT
       ? "no such slot"
       : !kindOk(it.kind, it.slot)
         ? "not something the desk has"
-        : !Number.isFinite(it.x) || !Number.isFinite(it.y)
-          ? "no place"
+        : !(Math.abs(it.x) <= REACH && Math.abs(it.y) <= REACH)
+          ? "no place on the desk"
           : !midiOk(it.midi)
             ? "unknown MIDI channel"
             : !themeOk(it.theme, "desk")
@@ -562,6 +570,7 @@ const sceneRules: SceneRules = {
               : null,
   theme: (id) => themeOk(id),
   sound: (kind, s) => {
+    if (kind === "output") return "Output keeps no sound (its LEVEL is the scene's)";
     const def = DEFS[kind];
     if (s.patch !== undefined) {
       if (!def) return "a patch for an item without programs";
@@ -571,14 +580,38 @@ const sceneRules: SceneRules = {
         return `a broken patch (${e instanceof Error ? e.message : String(e)})`;
       }
     }
-    if (s.values !== undefined && (typeof s.values !== "object" || s.values === null || Object.values(s.values).some((v) => typeof v !== "number" && typeof v !== "boolean")))
-      return "broken control values";
+    if (s.values !== undefined) {
+      if (typeof s.values !== "object" || s.values === null || Array.isArray(s.values)) return "broken control values";
+      const ids = controlIds(kind);
+      for (const [id, v] of Object.entries(s.values)) {
+        if (!ids.has(id)) return `no control ${id}`;
+        if (typeof v !== "boolean" && !(typeof v === "number" && Number.isFinite(v))) return `a broken value for ${id}`;
+      }
+    }
     if (s.program !== undefined && typeof s.program !== "string") return "a broken program id";
     return null;
   },
-  audio: (list) => {
-    const bad = list.find((c) => (c.to !== OUTPUT && (c.to < 0 || c.to >= SLOTS)) || c.from < 0 || c.from >= SLOTS || !(c.gain >= 0 && c.gain <= 2));
-    if (bad) return `${bad.from} → ${bad.to} is not a cable the desk takes`;
+  cable: (c, kindAt) => {
+    const from = kindAt.get(c.from);
+    const to = kindAt.get(c.to);
+    if (from === undefined || to === undefined) return "an end on no item";
+    if (c.from === c.to) return "both ends on one item";
+    const o = cvJacks(from).find((j) => j.id === c.out);
+    const i = cvJacks(to).find((j) => j.id === c.inp);
+    if (!o || o.direction !== "out" || o.cable === false) return `${kindName(from)} has no output ${c.out}`;
+    if (!i || i.direction !== "in" || i.cable === false) return `${kindName(to)} has no input ${c.inp}`;
+    return null;
+  },
+  audio: (list, kindAt) => {
+    for (const c of list) {
+      const from = kindAt.get(c.from);
+      const to = c.to === OUTPUT ? kindAt.get(OUT_SLOT) : kindAt.get(c.to);
+      const what = `${c.from} → ${c.to}`;
+      if (c.from === OUT_SLOT || c.to === OUT_SLOT) return `${what} names the Output's slot (it is ${OUTPUT})`;
+      if (from === undefined || !kindEnds(from).includes("out")) return `${what} starts on no audio out`;
+      if (to === undefined || !kindEnds(to).includes("in")) return `${what} ends on no audio in`;
+      if (!(c.gain >= 0 && c.gain <= 2)) return `${what} has a send level outside 0–200 %`;
+    }
     const r = audioOrder(SLOTS, list);
     return "refused" in r ? r.refused : null;
   },
@@ -599,8 +632,18 @@ function capture(name: string): Scene {
   });
 }
 /** Put a checked scene on the desk: the items, then their sounds, then the cables. Running
- * audio keeps running: the new items start in the engine host. */
+ * audio keeps running: the new items start in the engine host. All or nothing: should
+ * anything fail part way, the desk as it was goes back. */
 function applyScene(sc: Scene): void {
+  const before = capture("");
+  try {
+    putScene(sc);
+  } catch (e) {
+    putScene(before);
+    throw e;
+  }
+}
+function putScene(sc: Scene): void {
   for (const slot of [...items.keys()]) removeItem(slot);
   desk.theme = sc.desk.theme;
   deskTheme.value = sc.desk.theme;

@@ -93,7 +93,7 @@ export class OutputModule implements SlotModule {
 }
 
 const PROBE_SECTIONS: readonly SectionDef[] = [{ id: "pass", label: "Pass-through" }];
-const PROBE_CONTROLS: readonly ControlDef[] = [
+export const PROBE_CONTROLS: readonly ControlDef[] = [
   { id: "gain", label: "Gain", section: "pass", kind: "knob", scope: "patch", programmable: false, min: 0, max: 4, default: 1 },
 ];
 

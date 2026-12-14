@@ -448,3 +448,4 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK2.2 done: send tags 0–200 % (drag, Shift fine, keys, Home/End; Delete, double-click, tap-tap unplug); the host plays the level (50 % → −6.02 dB within 0.1 dB offline) (D-153)
 2026-12-14 DK2.3 done: Output LEVEL and stereo meters; limiter at −1 dBFS with soft clip in the host worklet; worst case 4 × 1.0 peaks ≤ 1.0 (holds 0.891); LEVEL −6 dB measured −6 ± 0.2 (D-154)
 2026-12-14 DK2.4 done: desk scenes in IndexedDB (save, save as, load, clear, delete, previous desk (auto), export/import); whole-desk round trip exact; 5 bad files refused; 2 mutants caught (D-155)
+2026-12-14 DK2.5 verifier FAIL (blocking: scene values with unknown control ids half-changed the desk); fixed: full checks on sounds, cable ends, keys and places, all-or-nothing load, import stored after apply; limiter silences non-finite samples, tested with 5 signals × mono/stereo × level changes (≤ −1 dBFS)

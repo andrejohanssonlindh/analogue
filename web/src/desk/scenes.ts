@@ -3,7 +3,8 @@
 // cables with their send levels, and LEVEL. Scenes are kept in IndexedDB (database
 // "desk", store "scenes"). Load and Clear first keep the desk as "previous desk (auto)".
 // Export writes a scene file (<name>.desk.json); Import reads one, checks every part
-// (items, cables, each patch) before anything changes, and refuses a bad file.
+// (items, cable ends, each patch and control) before anything changes, and refuses a bad
+// file; a scene is stored only once it is on the desk.
 
 import type { AudioCable } from "../kit/audio/graph";
 import type { RackCable } from "../rack/cables";
@@ -44,9 +45,12 @@ export interface Scene {
 export interface SceneRules {
   item(it: SceneItem): string | null;
   theme(id: string): boolean;
-  /** An item's sound (a patch for its instrument). */
+  /** An item's sound (a patch for its instrument, or values of its own controls). */
   sound(kind: string, s: ItemSound): string | null;
-  audio(cables: AudioCable[]): string | null;
+  /** A desk (CV) cable: both ends are jacks the items have, out to in. */
+  cable(c: RackCable, kindAt: ReadonlyMap<number, string>): string | null;
+  /** The audio cables: each end an item's audio jack, no loop. */
+  audio(cables: AudioCable[], kindAt: ReadonlyMap<number, string>): string | null;
 }
 
 export class SceneError extends Error {}
@@ -77,17 +81,17 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
   });
   const kindAt = new Map(items.map((it) => [it.slot, it.kind]));
   const cables = Array.isArray(r.cables) ? r.cables : no("it has no desk cables");
+  const plugged = new Set<string>();
   const desks = cables.map((c, k) => {
-    const ok =
-      isObj(c) &&
-      Number.isInteger(c.from) &&
-      Number.isInteger(c.to) &&
-      typeof c.out === "string" &&
-      typeof c.inp === "string" &&
-      kindAt.has(c.from as number) &&
-      kindAt.has(c.to as number);
+    const ok = isObj(c) && Number.isInteger(c.from) && Number.isInteger(c.to) && typeof c.out === "string" && typeof c.inp === "string";
     if (!ok) no(`desk cable ${k + 1} is broken`);
     const x = c as unknown as RackCable;
+    const why = rules.cable(x, kindAt);
+    if (why) no(`desk cable ${k + 1}: ${why}`);
+    // An input takes one plug.
+    const at = `${x.to}:${x.inp}`;
+    if (plugged.has(at)) no(`desk cable ${k + 1}: a second plug in one input`);
+    plugged.add(at);
     return { from: x.from, out: x.out, to: x.to, inp: x.inp };
   });
   const audioRaw = Array.isArray(r.audio) ? r.audio : no("it has no audio cables");
@@ -96,13 +100,14 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
     const x = c as unknown as AudioCable;
     return { from: x.from, to: x.to, gain: x.gain };
   });
-  const bad = rules.audio(audio);
+  const bad = rules.audio(audio, kindAt);
   if (bad) no(`audio cables: ${bad}`);
   const out = isObj(r.output) ? r.output : no("it has no output");
   const level = typeof out.level === "number" && Number.isFinite(out.level) && out.level >= -60 && out.level <= 6 ? out.level : no("its LEVEL is out of range");
   const statesRaw = isObj(r.states) ? r.states : no("it has no item sounds");
   const states: Record<string, ItemSound> = {};
   for (const [key, v] of Object.entries(statesRaw)) {
+    if (String(Number(key)) !== key) no(`a sound under slot key ${key}`);
     const kind = kindAt.get(Number(key));
     if (!kind) no(`a sound for slot ${key}, which has no item`);
     if (!isObj(v)) no(`the sound for slot ${key} is broken`);
@@ -364,9 +369,9 @@ export class ScenesView {
     }
     const s = parseScene(raw, this.host.rules);
     if (s.name === AUTO) s.name = "Imported desk";
-    await this.store.put(s);
     await this.keepPrevious();
     this.host.apply(s);
+    await this.store.put(s);
     this.setCurrent(s.name);
     await this.list(s.name);
     this.say(`Imported “${s.name}”.`);

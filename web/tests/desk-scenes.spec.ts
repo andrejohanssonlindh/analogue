@@ -162,11 +162,31 @@ test("export and import as a file; a bad file is refused", async ({ page }) => {
     [JSON.stringify({ ...file, desk: { items: [item(0, "toaster", 0, 0)], theme: "black" } }), /^Not a desk scene: .*toaster/],
     [JSON.stringify({ ...file, version: 99 }), /^Not a desk scene: .*version/],
     [JSON.stringify({ ...file, states: { 0: { patch: { format: "nope" } } } }), /^Not a desk scene: /],
+    // Verifier DK2.5: values for a control the item lacks; a sound for Output.
+    [JSON.stringify({ ...file, states: { ...(file as unknown as { states: object }).states, 1: { values: { bogus: 1 } } } }), /^Not a desk scene: .*bogus/],
+    [JSON.stringify({ ...file, states: { ...(file as unknown as { states: object }).states, 16: { values: { level: 0 } } } }), /^Not a desk scene: .*Output/],
+    // Cable ends the items do not have: an audio cable into Kettle (no audio in), one from
+    // an empty slot, a desk cable between unknown jacks, two desk cables into one input.
+    [JSON.stringify({ ...file, audio: [{ from: 0, to: 1, gain: 1 }] }), /^Not a desk scene: .*audio/],
+    [JSON.stringify({ ...file, audio: [{ from: 7, to: -1, gain: 1 }] }), /^Not a desk scene: .*audio/],
+    [JSON.stringify({ ...file, cables: [{ from: 0, out: "zzz", to: 1, inp: "yyy" }] }), /^Not a desk scene: .*desk cable/],
+    [
+      JSON.stringify({ ...file, cables: [{ from: 0, out: "out_trigger", to: 1, inp: "in_run_stop" }, { from: 0, out: "out_pitch", to: 1, inp: "in_run_stop" }] }),
+      /^Not a desk scene: .*desk cable/,
+    ],
+    // A sound under a slot key that is not plain ("02"); an item out of reach.
+    [JSON.stringify({ ...file, states: { "02": { values: {} } } }), /^Not a desk scene: .*02/],
+    [JSON.stringify({ ...file, desk: { items: [item(0, "kettle", 1e300, 0)], theme: "black" }, cables: [], audio: [], states: {} }), /^Not a desk scene: .*place/],
   ];
   for (const [b, msg] of bad) {
-    await input.setInputFiles({ name: "Bad.desk.json", mimeType: "application/json", buffer: Buffer.from(b) });
+    await page.evaluate(() => (document.querySelector(".desk-scene-msg")!.textContent = ""));
+    // A different name each time: a broken scene must not reach the list either.
+    const named = b.startsWith("{not") ? b : JSON.stringify({ ...JSON.parse(b), name: "Bad" });
+    await input.setInputFiles({ name: "Bad.desk.json", mimeType: "application/json", buffer: Buffer.from(named) });
     await expect(page.locator(".desk-scene-msg")).toHaveText(msg);
+    expect(await state(page)).toEqual(before);
   }
   expect(await state(page)).toEqual(before);
-  await expect(scenes(page).getByRole("combobox", { name: "Scenes" }).locator("option", { hasText: "Bad" })).toHaveCount(0);
+  await expect(page.locator(".desk-item")).toHaveCount(3);
+  await expect(scenes(page).getByRole("combobox", { name: "Scenes" }).locator("option")).toHaveText([AUTO, "Trip"]);
 });

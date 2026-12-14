@@ -1,8 +1,11 @@
 // DK2.3: the desk host's output stage, run on the mix in the worklet each block: a level,
-// then (when on) a peak limiter that keeps every sample at or under -1 dBFS, with a soft
-// clip behind it as a last guard so nothing passes 1.0. Below the threshold the mix passes
-// unchanged (no make-up gain). The limiter reduces gain at once on a peak (no look-ahead,
-// so no latency) and lets it recover over `releaseMs`. No allocation per block.
+// then (when on) a peak limiter that keeps every sample at or under -1 dBFS. The limiter's
+// gain alone gives that: on a peak above the threshold it drops at once to threshold/peak
+// (no look-ahead, so no latency) and recovers over `releaseMs` only towards a gain that
+// keeps the sample under the threshold. A soft clip from 0.9 sits behind it; finite input
+// never reaches it, so it only guards against rounding. Below the threshold the mix passes
+// unchanged (no make-up gain). A non-finite sample (an engine gone wrong) is silenced,
+// so it cannot leave NaN in the mix or the gain. No allocation per block.
 
 /** -1 dBFS. */
 export const LIMIT_THRESHOLD = 10 ** (-1 / 20);
@@ -41,10 +44,13 @@ export class OutputStage {
     const lv = this.level;
     const mono = l === r;
     if (!this.limit) {
-      if (lv === 1) return;
       for (let f = 0; f < frames; f++) {
-        l[f] *= lv;
-        if (!mono) r[f] *= lv;
+        const a = l[f] * lv;
+        l[f] = Number.isFinite(a) ? a : 0;
+        if (!mono) {
+          const b = r[f] * lv;
+          r[f] = Number.isFinite(b) ? b : 0;
+        }
       }
       return;
     }
@@ -52,8 +58,10 @@ export class OutputStage {
     const rel = this.release;
     let g = this.gain;
     for (let f = 0; f < frames; f++) {
-      const a = l[f] * lv;
-      const b = mono ? a : r[f] * lv;
+      let a = l[f] * lv;
+      let b = mono ? a : r[f] * lv;
+      if (!Number.isFinite(a)) a = 0;
+      if (!Number.isFinite(b)) b = 0;
       const p = Math.max(Math.abs(a), Math.abs(b));
       const want = p > t ? t / p : 1;
       g = want < g ? want : g + (want - g) * rel;
