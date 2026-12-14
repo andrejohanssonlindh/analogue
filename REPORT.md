@@ -277,7 +277,7 @@ measured evidence and the reason for the choice.
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
-- DK3.7 Phase DK3 verifier sign-off, feature mode (open)
+- DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK4.1 FRAY ported (chance, time/div/sync, smear, glitch, repeat with dice/undo, rate/depth/shape/mod, dissolve, filter, mix modes), its seed a control, its lamps as indicators; its custom face (open)
 - DK4.2 Kit sample library: IndexedDB store of float stereo samples with metadata, WAV export/import, a SAMPLES list; samples reach an engine through set_data off the audio thread (open)
 - DK4.3 TAPE: REC free or on the bar (SYNC), BARS open/1–16, takes into the library, download as WAV (open)

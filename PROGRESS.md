@@ -7,16 +7,16 @@ which HUMAN tasks are waiting. -->
 - Done:
   - The desk (/desk/, the rack's successor) phases DK0–DK2 signed off: one engine host for every item, audio cables with send levels, the Output item with LEVEL, meters and a limiter, desk cables, scenes.
   - DK3.1–DK3.4: the pedal kit and five pedals ported from FXboard with its tests unchanged: SIEVE, BITCRUSH, CHORUS, REVERB, DELAY (its tempo from the desk clock).
+  - DK3.5 re-based by your choice to ≥ 2.2x (D-162; a full desk measures 2.57x); DK3 signed off by the verifier (DK3.7).
   - DK6.1: the Input item (a mic or line in, Off until chosen, heard only when patched).
   - check.py green at HEAD.
 - Blocked:
-  - DK3.5, the desk CPU budget: a full desk (4 instruments + 5 pedals) runs 2.56x real time, under the plan's 3x (2.94x on fallback settings). The instruments spend the time, not the pedals. Your choice in BLOCKERS.md: re-base the budget to about 2.5x, or give the four mono instruments a 2x oversampling setting. DK3.7 (DK3 sign-off) and DK4–DK5 wait on it.
   - S4.4a and S5.7 still wait on S5.5 (Skillet listening).
 - HUMAN tasks waiting (how-tos are in each task line):
   - DK1.5: the desk on a phone and a tablet.
   - W5.4, S5.5, K5.3: listening sessions for Whisk, Skillet and Kettle.
   - P14.4, P14.5, P1.8: Fivefold on a phone, final listening, optional SPEC skim.
-  - DK3.6 (pedal listening) once DK3.5 is decided.
+  - DK3.6: listen to the pedals on an instrument (then DK3.7b, the bypass tail).
 
 ## Run summary (2026-12-13, end of run after W5.5: all five instruments built)
 - Done:
@@ -474,3 +474,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK3.5 [!] blocked: full desk 2.56x (4 instruments + 5 pedals), 2.94x on fallback settings, under the plan's 3x; pedals 1.3 % of the load; options in BLOCKERS.md
 2026-12-14 DK6.1 [x] Input item: fake device heard only when patched (Input → Thru → mix, peak > 0.01; unpatched 0), host INPUT bit-exact with no delay; 4 + 1 new tests, desk suite 124 passed
 2026-12-14 DK3.5 [x] re-based by the user to ≥ 2.2x (D-162): full desk 2.57x, fallback 2.98x; plus CI fixes: Skillet pattern poll race (stale answer undid grid edits), memory test waits for restore, WebKit project no longer picks up desk-input.spec
+2026-12-14 DK3.7 [x] verifier PASS (feature mode, base 467e5ad): no blocking findings; desk 2.55x, pedals cargo 28 passed; follow-ups DK3.7a (sample-rate guards), DK3.7b (bypass tail)
+2026-12-14 DK3.7a [x] every pedal refuses rates outside 1 kHz–384 kHz, NaN and infinity (shared rate_ok); pedals 26 lib tests pass

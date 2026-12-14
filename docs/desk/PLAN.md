@@ -157,7 +157,7 @@ TASKS.md as written.
 - [ ] DK3.2 SIEVE and BITCRUSH (with RAW mode) ported with their FXboard tests (deps: DK3.1) — FXboard's filter and bitcrush tests pass in crates/pedals; SIEVE LP −3 dB within 10 % of CUTOFF; allocation guard green
 - [ ] DK3.3 CHORUS and REVERB ported with their tests (deps: DK3.1) — CHORUS dry at MIX 0, echo window 12–21 ms, WIDTH 0 gives identical sides; REVERB RT60 within 10 % of DECAY at 0.5, 2.5 and 10 s; bounded at full settings
 - [ ] DK3.4 DELAY ported, its CLOCK sync on the desk transport (deps: DK3.1, DK0.3) — FXboard's delay tests (free and clocked times, ping-pong, bounded at full feedback) pass; time follows a tempo change
-- [ ] DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (deps: DK3.2, DK3.3, DK3.4) — WASM real-time factor ≥ 3 for the whole desk in web-cpu
+- [ ] DK3.5 Desk CPU budget: 4 instruments + 5 pedals at 48 kHz (deps: DK3.2, DK3.3, DK3.4) — WASM real-time factor ≥ 3 for the whole desk in web-cpu (re-based to ≥ 2.2 by the user's choice, D-162)
 - [ ] DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (deps: DK3.5) — user's notes in PROGRESS
 - [ ] DK3.7 Phase DK3 verifier sign-off, feature mode (deps: DK3.2, DK3.3, DK3.4, DK3.5) — verifier PASS logged
 ```

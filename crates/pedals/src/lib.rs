@@ -26,6 +26,15 @@ use kit::instrument_wasm::MAX_FRAMES;
 use kit::params::{ControlInfo, quantise};
 use kit::transport::Transport;
 
+/// The sample rates a pedal runs at, Hz: the host's rates with room either side. Each
+/// pedal's `new` refuses others (DK3.7a), so no delay line is sized from a wild rate.
+pub const RATES: core::ops::RangeInclusive<f32> = 1_000.0..=384_000.0;
+
+/// `sample_rate` is one a pedal runs at (finite, within `RATES`).
+pub fn rate_ok(sample_rate: f32) -> bool {
+    sample_rate.is_finite() && RATES.contains(&sample_rate)
+}
+
 /// The most controls a pedal may have.
 pub const MAX_CONTROLS: usize = 48;
 
@@ -206,6 +215,40 @@ mod tests {
         (0..n)
             .map(|i| (i as f32 * k).sin() * 0.8 + (i as f32 * k * 3.1).cos() * 0.15)
             .collect()
+    }
+
+    /// DK3.7a: every pedal, and every pedal's engine, refuses a sample rate it cannot run
+    /// at (zero, NaN, infinite, under 1 kHz or over 384 kHz) and takes the host's rates.
+    #[test]
+    fn every_pedal_refuses_a_bad_sample_rate() {
+        use super::Pedal;
+        fn check<P: Pedal>() {
+            for sr in [
+                0.0,
+                -48_000.0,
+                f32::NAN,
+                f32::INFINITY,
+                999.0,
+                384_001.0,
+                1e9,
+            ] {
+                assert!(P::new(sr, 1).is_none(), "{} took {sr}", P::ID);
+                assert!(
+                    <super::Engine<P> as Instrument>::new(sr, 1).is_none(),
+                    "{} engine took {sr}",
+                    P::ID
+                );
+            }
+            for sr in [8_000.0, 44_100.0, 48_000.0, 96_000.0, 384_000.0] {
+                assert!(P::new(sr, 1).is_some(), "{} refused {sr}", P::ID);
+            }
+        }
+        check::<super::thru::Effect>();
+        check::<super::sieve::Effect>();
+        check::<super::bitcrush::Effect>();
+        check::<super::chorus::Effect>();
+        check::<super::reverb::Effect>();
+        check::<super::delay::Effect>();
     }
 
     /// DK3.1: the test pedal at unity and the bypassed pedal both pass the input bit for bit.

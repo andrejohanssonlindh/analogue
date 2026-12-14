@@ -1,5 +1,5 @@
 {
-  "bytes": 62185,
+  "bytes": 62437,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -45,16 +45,16 @@
   "imports": [],
   "module": "pedal-bitcrush.wasm",
   "sections": {
-    "1": 203,
-    "10": 45440,
+    "1": 209,
+    "10": 45617,
     "11": 8242,
-    "3": 117,
+    "3": 118,
     "4": 5,
     "5": 3,
     "6": 9,
     "7": 727,
     "9": 28,
-    "custom:name": 7137,
+    "custom:name": 7205,
     "custom:producers": 78,
     "custom:target_features": 157
   },

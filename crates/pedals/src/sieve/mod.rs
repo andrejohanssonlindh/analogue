@@ -59,6 +59,9 @@ impl Pedal for Effect {
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
 
     fn new(sample_rate: f32, _seed: u64) -> Option<Self> {
+        if !crate::rate_ok(sample_rate) {
+            return None;
+        }
         Some(Effect {
             sr: sample_rate,
             cutoff: 1200.0,

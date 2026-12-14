@@ -7,7 +7,7 @@
 //
 // web/bench/desk-bench.spec.ts measures each piece alone, the plan's desk (the four
 // costliest instruments and the pedals), every instrument with the pedals, and the desk
-// with Fivefold on its P10.5 stress patch, each on a fresh page (D-161).
+// with Fivefold on its P10.5 stress patch, each on a fresh page (engine memory is freed with the page).
 import { EngineHost } from "../../kit/audio/host";
 import { OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import type { InstrumentDef } from "../../kit/instrument";

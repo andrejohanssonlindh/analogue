@@ -1,5 +1,5 @@
 {
-  "bytes": 73579,
+  "bytes": 73589,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -46,7 +46,7 @@
   "module": "pedal-reverb.wasm",
   "sections": {
     "1": 209,
-    "10": 55498,
+    "10": 55508,
     "11": 8982,
     "3": 125,
     "4": 5,

@@ -104,7 +104,7 @@ impl Pedal for Effect {
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
 
     fn new(sample_rate: f32, _seed: u64) -> Option<Self> {
-        if !(sample_rate.is_finite() && (1000.0..=384_000.0).contains(&sample_rate)) {
+        if !crate::rate_ok(sample_rate) {
             return None;
         }
         let n = ((MAX_SEC * sample_rate) as usize + 8).next_power_of_two();

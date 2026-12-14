@@ -68,7 +68,7 @@ impl Pedal for Effect {
     const PATCH_VERSION: u32 = params::PATCH_VERSION;
 
     fn new(sample_rate: f32, _seed: u64) -> Option<Self> {
-        if !(sample_rate.is_finite() && sample_rate >= 1000.0) {
+        if !crate::rate_ok(sample_rate) {
             return None;
         }
         let n = (((BASE_MS + SWING_MS + 2.0) * 0.001 * sample_rate) as usize).next_power_of_two();
