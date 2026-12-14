@@ -38,4 +38,5 @@ fn tables_match_controls_json() {
     check::<pedals::bitcrush::Bitcrush>("bitcrush");
     check::<pedals::chorus::Chorus>("chorus");
     check::<pedals::reverb::Reverb>("reverb");
+    check::<pedals::delay::Delay>("delay");
 }

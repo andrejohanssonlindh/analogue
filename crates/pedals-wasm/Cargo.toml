@@ -17,6 +17,7 @@ sieve = []
 bitcrush = []
 chorus = []
 reverb = []
+delay = []
 
 [dependencies]
 kit = { path = "../kit" }

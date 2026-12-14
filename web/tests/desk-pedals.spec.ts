@@ -66,13 +66,14 @@ test("the test pedal: its face, footswitch and lamp; not offered in the Add menu
   await expect(page.locator('[data-add="thru"]')).toHaveCount(0);
 });
 
-test("DK3.2, DK3.3: SIEVE, BITCRUSH, CHORUS and REVERB come from the Add menu with FXboard's controls", async ({ page }) => {
+test("DK3.2–DK3.4: SIEVE, BITCRUSH, CHORUS, REVERB and DELAY come from the Add menu with FXboard's controls", async ({ page }) => {
   await open(page);
   for (const [, name, tagline, color, big, ctls] of [
     ["sieve", "Sieve", "resonant filter", "rgb(122, 38, 48)", "cutoff", ["Reso", "Drive", "Mix", "Mode"]],
     ["bitcrush", "Bitcrush", "bits and aliasing", "rgb(143, 154, 60)", "bits", ["Rate", "Mix"]],
     ["chorus", "Chorus", "swirl and widen", "rgb(79, 127, 134)", "depth", ["Rate", "Mix", "Width"]],
     ["reverb", "Reverb", "room to hall", "rgb(59, 58, 94)", "decay", ["Size", "Damping", "Mix"]],
+    ["delay", "Delay", "stereo echo", "rgb(168, 104, 58)", "time", ["Div", "Feedback", "Mix", "Tone"]],
   ] as const) {
     await page.locator("details.desk-add > summary").click();
     await page.getByRole("button", { name: `Add ${name}` }).click();
@@ -99,6 +100,11 @@ test("DK3.2, DK3.3: SIEVE, BITCRUSH, CHORUS and REVERB come from the Add menu wi
   // CHORUS's RATE in Hz, REVERB's DECAY in seconds (FXboard's defaults).
   await expect(page.locator(".panel.look-pedal").filter({ hasText: "Chorus" }).locator('[data-control="rate"] .ctl-value')).toHaveText(/^0\.60? Hz$/);
   await expect(page.locator(".panel.look-pedal").filter({ hasText: "Reverb" }).locator('[data-control="decay"] .ctl-value')).toHaveText(/^2\.50? s$/);
+  // DELAY: DIV by name, SYNC (on: the desk's tempo) and PING-PONG as switches.
+  const delay = page.locator(".panel.look-pedal").filter({ hasText: "Delay" });
+  await expect(delay.locator('[data-control="div"] .ctl-value')).toHaveText("1/8.");
+  await expect(delay.getByRole("button", { name: "Delay Sync" })).toHaveAttribute("aria-pressed", "true");
+  await expect(delay.getByRole("button", { name: "Delay Ping-pong" })).toHaveAttribute("aria-pressed", "false");
   // RAW's legend is legible on the switch's own face (WCAG contrast ≥ 4.5), on a light
   // enclosure whose other legends are dark.
   const ratio = await crush.locator('[data-control="raw"] .ctl-label').evaluate((el) => {

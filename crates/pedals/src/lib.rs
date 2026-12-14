@@ -16,6 +16,7 @@ extern crate alloc;
 
 pub mod bitcrush;
 pub mod chorus;
+pub mod delay;
 pub mod reverb;
 pub mod sieve;
 pub mod thru;

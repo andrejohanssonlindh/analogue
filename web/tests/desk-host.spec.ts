@@ -290,3 +290,34 @@ test("DK3.3: CHORUS and REVERB in a desk chain (their own WASM modules, delay li
   expect(rv.left.every(Number.isFinite)).toBe(true);
 });
 
+test("DK3.4: DELAY's CLOCK follows the desk transport, a tempo change included", async ({ page }) => {
+  await page.goto("./dev/host.html");
+  await expect(page.locator("#ready")).toHaveText("ready");
+  const render = (values: Record<string, number | boolean>, bpm: number, then: number, at: number) =>
+    page.evaluate(
+      ([v, b, t, a]) =>
+        (window as unknown as { delayRender(v: object, b: number, t: number, a: number, s: number): Promise<number[]> }).delayRender(
+          v as object,
+          b as number,
+          t as number,
+          a as number,
+          1.2,
+        ),
+      [values, bpm, then, at] as const,
+    );
+  // The first echo: where the wet signal first peaks.
+  const first = (y: number[]) => {
+    const i = y.findIndex((v) => Math.abs(v) > 0.05);
+    let k = i;
+    for (let j = i; j < Math.min(y.length, i + 200); j++) if (Math.abs(y[j]) > Math.abs(y[k])) k = j;
+    return k / 48_000;
+  };
+  // 1/4 at 100 BPM: 0.6 s.
+  expect(first(await render({ div: 6 }, 100, 100, 0.05))).toBeCloseTo(0.6, 2);
+  // 1/4 at 120 BPM, then 90 BPM 0.1 s in (before the echo): it lands at 0.667 s.
+  expect(first(await render({ div: 6 }, 120, 90, 0.1))).toBeCloseTo(60 / 90, 2);
+  // SYNC off: TIME (0.25 s on its log knob) whatever the tempo.
+  const t = Math.log(0.25 / 0.01) / Math.log(200);
+  expect(first(await render({ sync: false, time: t }, 120, 60, 0.1))).toBeCloseTo(0.25, 2);
+});
+

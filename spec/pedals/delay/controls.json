@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "notes": "DELAY: a stereo echo. TIME sets it in seconds; with SYNC on it follows DIV at the desk transport's tempo instead. Turning TIME (or a tempo change) glides the read point over about 80 ms, so the repeats bend in pitch like tape. TONE is a low-pass in the feedback loop (each repeat darker than the last), which also takes out rumble below 40 Hz and soft-limits. PING-PONG sends the input into the left side only and crosses the loop, so repeats bounce left, right, left. FXboard's delay node (engine/src/nodes/delay.rs, kinds.rs `delay`) ported to the desk (DK3.4).",
+  "pedal": {
+    "tagline": "stereo echo",
+    "color": "#a8683a"
+  },
+  "sections": [
+    {
+      "id": "main",
+      "label": "Delay"
+    }
+  ],
+  "controls": [
+    {
+      "id": "time",
+      "label": "Time",
+      "label_hw": "TIME",
+      "section": "main",
+      "kind": "knob",
+      "size": "big",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.684055
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.01,
+        "at_max": 2,
+        "note": "free time; FXboard: 0.01 to 2 s, log, 0.375 s by default"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "div",
+      "label": "Div",
+      "label_hw": "DIV",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 8,
+        "default": 5
+      },
+      "value": {
+        "unit": "delay division",
+        "choices": [
+          "1/16",
+          "1/8T",
+          "1/16.",
+          "1/8",
+          "1/4T",
+          "1/8.",
+          "1/4",
+          "1/4.",
+          "1/2"
+        ],
+        "curve": "stepped",
+        "at_min": 0,
+        "at_max": 8,
+        "note": "time with SYNC on, in beats of the desk transport: 1/16 = a quarter beat … 1/2 = two beats"
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 9,
+        "note": "9-position selector: 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/4., 1/2"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "sync",
+      "label": "Sync",
+      "label_hw": "SYNC",
+      "section": "main",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": true,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: TIME follows DIV at the desk transport's tempo (FXboard's CLOCK); off: TIME in seconds (FREE)"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "label_hw": "FEEDBACK",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.4
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "repeats fed back; soft-limited, so 1 holds without running away"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mix",
+      "label": "Mix",
+      "label_hw": "MIX",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.35
+      },
+      "value": {
+        "unit": "level",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "dry to wet, equal power"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "tone",
+      "label": "Tone",
+      "label_hw": "TONE",
+      "section": "main",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0.7
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "loop low-pass from 800 Hz (0) to 20 kHz (1), log"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "FX"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mode",
+      "label": "Ping-pong",
+      "label_hw": "PING-PONG",
+      "section": "main",
+      "kind": "switch",
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX"
+      ],
+      "unverified": false,
+      "notes": "on: the input goes in on the left and the loop crosses sides (FXboard's MODE PING-PONG); off: STEREO"
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "label_hw": "BYPASS",
+      "section": "main",
+      "kind": "switch",
+      "footswitch": {
+        "lamp": "when_off"
+      },
+      "scope": "patch",
+      "programmable": true,
+      "default_on": false,
+      "taper": "switch",
+      "sources": [
+        "FX",
+        "DK"
+      ],
+      "unverified": false,
+      "notes": "on: the input passes untouched (bit-exact) and the echoes stop; the red lamp is lit while the pedal is engaged (FXboard's bypass footer)"
+    }
+  ]
+}

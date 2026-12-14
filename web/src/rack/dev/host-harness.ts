@@ -8,6 +8,8 @@
 // - DK3.1: a pedal in the chain, as window.pedalRender: Kettle straight to the mix, or
 //   through the test pedal (Thru) with its footswitch either way, or (DK3.2) through any
 //   pedal with the given control values.
+// - DK3.4: DELAY on the desk transport, as window.delayRender: the probe's impulse into
+//   DELAY, the tempo changed partway through the render.
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
@@ -162,5 +164,31 @@ async function pedalRender(
   return { left: Array.from(buf.getChannelData(0)), right: Array.from(buf.getChannelData(1)) };
 }
 
-Object.assign(window, { hostRender: render, deskRender, pedalRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
+/** DK3.4: the probe's impulse (slot 0) into DELAY (slot 1, wet only, the given values)
+ * into the mix; the desk tempo `bpm`, changed to `then` at `at` seconds. The left side. */
+async function delayRender(values: Record<string, number | boolean>, bpm: number, then: number, at: number, seconds: number): Promise<number[]> {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 2);
+  host.node.connect(ctx.destination);
+  const probe = await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  const d = await host.engine(1, { def: pedalById("delay")!.def, settleSeconds: 0 });
+  d.set("mix", 1);
+  for (const [id, v] of Object.entries(values)) d.set(id, v);
+  await d.flush();
+  await host.setAudio([
+    { from: 0, to: 1, gain: 0.5 },
+    { from: 1, to: OUTPUT, gain: 1 },
+  ]);
+  await host.transport({ bpm, realtime: 0xfa });
+  probe.action("impulse");
+  await probe.flush();
+  void ctx.suspend(at).then(async () => {
+    await host.transport({ bpm: then });
+    await ctx.resume();
+  });
+  const buf = await ctx.startRendering();
+  return Array.from(buf.getChannelData(0));
+}
+
+Object.assign(window, { hostRender: render, deskRender, pedalRender, delayRender, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

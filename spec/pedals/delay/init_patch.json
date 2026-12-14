@@ -1,0 +1,15 @@
+{
+  "format": "delay-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "time": 0.6841,
+    "div": 5.0,
+    "sync": true,
+    "feedback": 0.4,
+    "mix": 0.35,
+    "tone": 0.7,
+    "mode": false,
+    "bypass": false
+  }
+}

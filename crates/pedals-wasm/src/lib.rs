@@ -14,6 +14,8 @@ kit::export_wasm!(pedals::bitcrush::Bitcrush);
 kit::export_wasm!(pedals::chorus::Chorus);
 #[cfg(feature = "reverb")]
 kit::export_wasm!(pedals::reverb::Reverb);
+#[cfg(feature = "delay")]
+kit::export_wasm!(pedals::delay::Delay);
 
 #[cfg(all(test, feature = "thru"))]
 mod tests {
