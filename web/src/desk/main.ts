@@ -15,6 +15,9 @@ import { handleMidi, MidiInput } from "../kit/input/midi";
 import { NoteRouter } from "../kit/input/notes";
 import { RackCables, type RackCable } from "../rack/cables";
 import { FivefoldModule } from "../rack/fivefold";
+import { DeskAudio, type End } from "./audio";
+import { OutputModule, ProbeModule } from "./items";
+import { OUTPUT } from "../kit/audio/graph";
 import { KettleModule } from "../rack/kettle";
 import { SkilletModule } from "../rack/skillet";
 import { ColanderModule } from "../rack/colander";
@@ -53,6 +56,19 @@ type Playable = FivefoldModule | KettleModule | SkilletModule | ColanderModule |
 const playable = (m: SlotModule | undefined): m is Playable =>
   m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
 const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all" || v === "off" || /^(1[0-6]|[1-9])$/.test(v));
+/** The Output item's slot (one per desk; not an engine). */
+const OUT_SLOT = SLOTS;
+/** Desk items that are not instruments (DK2.1). */
+const EXTRA: Record<string, string> = { output: "Output", probe: "Test pass-through" };
+const kindName = (kind: string) => byId(kind)?.name ?? EXTRA[kind] ?? kind;
+const kindOk = (kind: unknown, slot: number) =>
+  typeof kind === "string" && (kind === "output" ? slot === OUT_SLOT : slot < SLOTS && (!!byId(kind) || kind === "probe"));
+/** An item's audio jacks: instruments have an out, Output an in, the pass-through both. */
+function audioEnds(m: SlotModule | undefined): End[] {
+  if (m instanceof OutputModule) return ["in"];
+  if (m instanceof ProbeModule) return ["in", "out"];
+  return playable(m) ? ["out"] : [];
+}
 const themeOk = (v: unknown, extra?: string): v is string => typeof v === "string" && (v === extra || !!themeById(v));
 
 // ---- Saved state, or the rack's migrated (DK1.2). ----
@@ -76,9 +92,9 @@ function loadDesk(): Saved {
         it !== null &&
         Number.isInteger(it.slot) &&
         it.slot >= 0 &&
-        it.slot < SLOTS &&
+        it.slot <= OUT_SLOT &&
         !used.has(it.slot) &&
-        !!byId(it.kind) &&
+        kindOk(it.kind, it.slot) &&
         Number.isFinite(it.x) &&
         Number.isFinite(it.y);
       if (ok) used.add(it.slot);
@@ -149,7 +165,8 @@ const help = document.createElement("p");
 help.className = "help";
 help.textContent =
   "Drag the empty desk to move around; the wheel zooms (over a knob it turns the knob). Add instruments, drag them by their grip. " +
-  "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped. Drag from a jack to a jack on another instrument to patch between them.";
+  "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped. Drag from a jack to a jack on another instrument to patch between them. " +
+  "Audio: click an OUT, then an IN (or drag between them); an instrument with no audio cable plays straight to the mix.";
 
 // Add menu: every module, placed in the middle of the view.
 const add = document.createElement("details");
@@ -172,6 +189,15 @@ for (const info of MODULES) {
   });
   addList.append(b);
 }
+const addOutput = button("", "", "Add Output");
+addOutput.dataset.add = "output";
+addOutput.innerHTML = `<span class="pick-name">Output</span><span class="pick-kind">the desk's mix (one per desk)</span>`;
+addOutput.addEventListener("click", () => {
+  add.open = false;
+  addItem("output");
+});
+addList.append(addOutput);
+const showAddOutput = () => (addOutput.disabled = items.has(OUT_SLOT));
 add.append(addSummary, addList);
 
 // Zoom controls.
@@ -228,11 +254,13 @@ zoom100.addEventListener("click", () => {
 });
 zoomFit.addEventListener("click", () => view.fit(rects()));
 
-const filled: (SlotModule | undefined)[] = Array(SLOTS).fill(undefined);
-const cells: (HTMLElement | undefined)[] = Array(SLOTS).fill(undefined);
+// Slots 0..SLOTS-1 are engines; OUT_SLOT is the Output item.
+const filled: (SlotModule | undefined)[] = Array(SLOTS + 1).fill(undefined);
+const cells: (HTMLElement | undefined)[] = Array(SLOTS + 1).fill(undefined);
 const nameOf = (slot: number) => {
+  if (slot === OUT_SLOT || slot === OUTPUT) return "Output";
   const it = items.get(slot);
-  return it ? `${byId(it.kind)!.name} ${slot + 1}` : `Item ${slot + 1}`;
+  return it ? `${kindName(it.kind)} ${slot + 1}` : `Item ${slot + 1}`;
 };
 
 function paint(slot: number): void {
@@ -299,9 +327,10 @@ function showKeyboard(on: boolean): void {
 kbdToggle.addEventListener("click", () => showKeyboard(!kbdOn));
 
 // ---- CV cables between items (R2c, DK1.3). ----
+/** An engine is running in `slot` (cables to it go to the host). */
 const sounding = (slot: number) => {
   const m = filled[slot];
-  return playable(m) && !!m.synth;
+  return (playable(m) || m instanceof ProbeModule) && !!m.synth;
 };
 const cables = new RackCables(
   surface,
@@ -335,15 +364,34 @@ const cables = new RackCables(
     hint: "Drag from a jack to a jack on another instrument.",
   },
 );
+// ---- Audio cables between items (DK2.1). ----
+const audioJack = (slot: number, end: End) =>
+  cells[slot === OUTPUT ? OUT_SLOT : slot]?.querySelector<HTMLElement>(`[data-audio-jack="${end}"]`) ?? null;
+const audio = new DeskAudio(
+  surface,
+  { jack: audioJack, name: nameOf, changed: () => sendAudio() },
+  { slots: SLOTS, key: "desk.audio.v1", scale: () => view.view.zoom },
+);
+/** Give the host the audio cables between running engines; a refusal (which the page's
+ * own check should have caught) is shown. */
+function sendAudio(): void {
+  void host?.setAudio(audio.forHost(sounding)).then((r) => {
+    if (r) audio.message.textContent = `The audio host refused the cables: ${r}.`;
+  });
+}
+function drawCables(): void {
+  cables.draw();
+  audio.draw();
+}
 view.onChange = () => {
   showZoom();
-  cables.draw();
+  drawCables();
   // A bay sizes its drawing from its on-screen box, so a new zoom needs a redraw: else
   // the cable in the hand of a jack drag is drawn at the old scale.
   for (const m of filled) m?.bay?.draw();
 };
 
-topbar.append(heading, start, status, midiStatus, add, zoomBar, kbdToggle, deskTheme, cables.list, help);
+topbar.append(heading, start, status, midiStatus, add, zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
 
 function hooks(slot: number) {
   return {
@@ -356,13 +404,14 @@ function hooks(slot: number) {
 }
 
 function make(id: string, slot: number): SlotModule {
-  const info = byId(id)!;
+  if (id === "output") return new OutputModule();
+  if (id === "probe") return new ProbeModule(slot);
   if (id === "fivefold") return new FivefoldModule(slot);
   if (id === "kettle") return new KettleModule(slot, hooks(slot));
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
   if (id === "colander") return new ColanderModule(slot, hooks(slot));
   if (id === "whisk") return new WhiskModule(slot, hooks(slot));
-  return new PreviewModule(id, info, slot, hooks(slot));
+  return new PreviewModule(id, byId(id)!, slot, hooks(slot));
 }
 
 /** The item the computer keys play: the playable one last touched (R3a). */
@@ -418,9 +467,9 @@ function grow(): void {
 }
 
 function addItem(kind: string): number {
-  const slot = [...Array(SLOTS).keys()].find((k) => !items.has(k));
+  const slot = kind === "output" ? (items.has(OUT_SLOT) ? undefined : OUT_SLOT) : [...Array(SLOTS).keys()].find((k) => !items.has(k));
   if (slot === undefined) {
-    help.textContent = `The desk holds ${SLOTS} instruments at most.`;
+    help.textContent = kind === "output" ? "The desk has its Output already." : `The desk holds ${SLOTS} instruments at most.`;
     return -1;
   }
   const c = view.centre();
@@ -438,11 +487,14 @@ function addItem(kind: string): number {
   if (slot === keysSlot || keysSlot < 0) aimFirst();
   const m = filled[slot];
   if (m?.attach && host) void m.attach(host).then(() => wire(m));
+  showAddOutput();
+  audio.refresh();
   return slot;
 }
 
 function removeItem(slot: number): void {
   cables.freeSlot(slot);
+  audio.freeSlot(slot === OUT_SLOT ? OUTPUT : slot);
   filled[slot]?.dispose();
   filled[slot] = undefined;
   cells[slot]?.remove();
@@ -452,13 +504,15 @@ function removeItem(slot: number): void {
   save();
   grow();
   if (slot === keysSlot) aimFirst();
-  cables.draw();
+  showAddOutput();
+  audio.refresh();
 }
 
 function wire(m: SlotModule): void {
   const i = filled.indexOf(m);
   if (i === keysSlot) aim(i);
   void host?.setCables(cables.forHost(sounding));
+  sendAudio();
 }
 
 /** Drag an item by its grip (pointer), or move it with the arrow keys on the grip. */
@@ -479,7 +533,7 @@ function grip(slot: number, el: HTMLElement): void {
     it.y = Math.round(it.y + (e.clientY - last.y) / z);
     last = { x: e.clientX, y: e.clientY };
     place(slot);
-    cables.draw();
+    drawCables();
   });
   const end = () => {
     if (!last) return;
@@ -501,7 +555,7 @@ function grip(slot: number, el: HTMLElement): void {
     place(slot);
     save();
     grow();
-    cables.draw();
+    drawCables();
   });
 }
 
@@ -560,7 +614,19 @@ function build(slot: number): void {
       paint(slot);
     }),
   );
-  head.append(...m.header, removeButton(slot));
+  head.append(...m.header);
+  const ends = audioEnds(m);
+  if (ends.length) {
+    const box = document.createElement("span");
+    box.className = "desk-audio-jacks";
+    for (const end of ends) {
+      const j = button("desk-audio-jack", end === "in" ? "IN" : "OUT", `Audio ${end} of ${nameOf(slot)}`);
+      audio.bind(j, slot === OUT_SLOT ? OUTPUT : slot, end);
+      box.append(j);
+    }
+    head.append(box);
+  }
+  head.append(removeButton(slot));
   const body = document.createElement("div");
   body.className = "slot-body bay-right";
   body.append(m.panel.root);
@@ -574,7 +640,7 @@ function build(slot: number): void {
   paint(slot);
   requestAnimationFrame(() => {
     m.bay?.draw();
-    cables.draw();
+    drawCables();
   });
 }
 
@@ -605,6 +671,8 @@ if (migrated) {
   cables.refresh();
   grow();
 }
+audio.refresh();
+showAddOutput();
 showZoom();
 showKeyboard(localStorage.getItem(KBD_KEY) === "1");
 aimFirst();
@@ -654,6 +722,8 @@ declare global {
       midiIn: (data: number[]) => void;
       keys: NoteRouter;
       hostCables: () => ReturnType<RackCables["forHost"]>;
+      audio: DeskAudio;
+      hostAudio: () => ReturnType<DeskAudio["forHost"]>;
     };
   }
 }
@@ -670,4 +740,6 @@ window.desk = {
   midiIn,
   keys: router,
   hostCables: () => cables.forHost(sounding),
+  audio,
+  hostAudio: () => audio.forHost(sounding),
 };

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 23 of 24 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 151 design decisions recorded with alternatives and evidence (section 4).
+- 152 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -247,6 +247,7 @@ measured evidence and the reason for the choice.
 | D-149 | Desk transport (DK0.3, 2026-12-14) |
 | D-150 | The desk's surface (DK1.1–DK1.3, 2026-12-14) |
 | D-151 | Fivefold on the desk (DK1.4, 2026-12-14) |
+| D-152 | Audio cables on the desk (DK2.1, 2026-12-14) |
 
 ## 5. Open items
 
@@ -263,7 +264,6 @@ measured evidence and the reason for the choice.
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
 - DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
-- DK2.1 Audio jacks on desk items: each instrument's main out, OUTPUT's in; audio cables drawn apart from CV cables (thicker, own colours), fan-out and summing; a refused loop shows why (open)
 - DK2.2 Send tags: 0–200 % by vertical drag (Shift fine), arrow keys, double-click or tap-and-confirm to unplug; saved (open)
 - DK2.3 OUTPUT item: LEVEL, stereo meters, a soft limiter on the sum (no clipping above 0 dBFS); only one per desk (open)
 - DK2.4 Scenes: save, save as, load, clear, delete, previous desk (auto), export/import as a file, kept in IndexedDB (open)

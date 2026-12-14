@@ -17,6 +17,8 @@ async function start(page: Page): Promise<void> {
   await page.reload();
   // And Fivefold (DK1.4), whose panel is not a placed face.
   await page.evaluate(() => (window as unknown as { desk: { add(kind: string): number } }).desk.add("fivefold"));
+  // And the Output with its audio IN (DK2.1).
+  await page.evaluate(() => (window as unknown as { desk: { add(kind: string): number } }).desk.add("output"));
 }
 
 test("a desk theme for every item, an item's own theme over it, kept across reloads", async ({ page }) => {

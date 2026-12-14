@@ -70,3 +70,48 @@ test("each engine maps its own bay's cables by its own jack table, beside other 
   }
   expect(await page.evaluate(() => (window.desk.slots[0] as unknown as S).bay.get())).toHaveProperty("in_trigger", "out_vco1");
 });
+
+test("DK2.1: the host plays the audio cables: an instrument patched only into a silent pass-through is silent", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "1", theme: "desk" });
+    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "fivefold", 0, 0), it(1, "probe", 0, 1400)], theme: "black" }));
+  });
+  await page.reload();
+  await page.evaluate(() => (window as unknown as { desk: { view: { set(v: object): void } } }).desk.view.set({ x: 10, y: 10, zoom: 0.4 }));
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  type R = {
+    desk: { slots: { synth?: { set(id: string, v: number): void } }[]; midiIn: (d: number[]) => void; ctx: () => AudioContext; master: () => GainNode };
+    deskLevel: AnalyserNode;
+  };
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as R).desk.slots[0]?.synth && !!(window as unknown as R).desk.slots[1]?.synth), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => {
+    const w = window as unknown as R;
+    const a = w.desk.ctx().createAnalyser();
+    a.fftSize = 2048;
+    w.desk.master().connect(a);
+    w.deskLevel = a;
+    w.desk.slots[1].synth!.set("gain", 0); // the pass-through passes nothing
+  });
+  const level = () =>
+    page.evaluate(() => {
+      const a = (window as unknown as R).deskLevel;
+      const buf = new Float32Array(a.fftSize);
+      a.getFloatTimeDomainData(buf);
+      return Math.max(...buf.map(Math.abs));
+    });
+  // Unpatched, Fivefold plays straight to the mix.
+  await page.evaluate(() => (window as unknown as R).desk.midiIn([0x90, 60, 110]));
+  await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
+  // Patched only into the silent pass-through: silent.
+  await page.getByRole("button", { name: "Audio out of Fivefold 1", exact: true }).click();
+  await page.getByRole("button", { name: "Audio in of Test pass-through 2", exact: true }).click();
+  await expect.poll(level, { timeout: 10_000 }).toBeLessThan(1e-4);
+  // Pass-through up again: the note comes through it.
+  await page.evaluate(() => (window as unknown as R).desk.slots[1].synth!.set("gain", 1));
+  await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
+  await page.evaluate(() => (window as unknown as R).desk.midiIn([0x80, 60, 0]));
+});

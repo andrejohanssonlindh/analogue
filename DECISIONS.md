@@ -157,6 +157,7 @@ and golden-file regenerations need an entry here first.
 - D-149 Desk transport: one clock in the host, the same rules in Rust and TypeScript; MIDI clock at block resolution (DK0.3)
 - D-150 The desk's surface: one CSS-transformed layer of DOM items, scroll folded into pan, cables between item and drag layers (DK1.1–DK1.3)
 - D-151 Fivefold on the desk: panel and programs, engine defaults, no settings sheet; every engine maps cables by its own instrument (DK1.4)
+- D-152 Audio cables on the desk: jacks in item headers, pick-pick or drag, refused on the page in item names, an Output item at a reserved slot (DK2.1)
 
 ---
 
@@ -2687,3 +2688,8 @@ Follow-up (DK1.6, verifier): a new zoom redraws every bay too, since a bay sizes
 Options considered: bring Fivefold's settings sheet (voices, quality, key map, extended panes) onto its desk item; or only its panel and programs, the engine at its default settings, the extended panes hidden as on its page by default.
 Evidence: web/tests/desk-audio.spec.ts (MIDI on its channel and the on-screen keyboard sound it); desk-theme and desk axe runs clean with it; desk-cables-audio.spec.ts: with Kettle, Skillet and Whisk on one page the engines held no own cable before the fix (Kettle `{}` against `{in_trigger: out_vco1}`), all three match their bays after it.
 Choice and reason: panel and programs only; its page keeps the full set. The settings sheet reads the page's one registered instrument, so on a desk of several it needs its own design (a per-item settings menu, later). Found on the way: `Synth.setCables`, `setSettings` and `debug` used the page's registered instrument (the last imported, Whisk), so the rack and desk sent wrong cable indices to the other engines; `SynthOptions.def` now gives each engine its own.
+
+## D-152 Audio cables on the desk (DK2.1, 2026-12-14)
+Options considered: audio jacks inside each patch bay, or one OUT/IN pair in each item's header; patching by drag only, or also by picking two jacks (click or Enter on each); refusing loops in the host only, or on the page first.
+Evidence: web/tests/desk-audio-cables.spec.ts (click, keyboard and drag patching; fan-out and summing kept as four cables; loop, self, out-to-out and duplicate refusals with their messages; cables on their jacks within 1 px after a move, a zoom and a viewport scroll), desk-cables-audio.spec.ts (Fivefold patched only into a pass-through at gain 0 is silent, under 1e-4, and sounds again at gain 1), Chromium and WebKit.
+Choice and reason: header jacks, since bays are the instruments' own CV and Fivefold has none; picking two jacks gives a keyboard path, and drag stays for the mouse. The page checks a new cable with the kit's `audioOrder` and says why in item names, so the host's refusal is a last guard. The Output item takes the slot after the 16 engine slots and sends as kit `OUTPUT`; it is optional, since an item with no audio cable out plays to the mix anyway. A test-only pass-through (the kit probe engine) has an audio in until the pedals come; only `window.desk.add("probe")` adds it.
