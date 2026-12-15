@@ -137,7 +137,7 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
 
 /** DK8.14: two probe engines, the slots in `follow` following the desk clock; START at
  * `bpm`, STOP at `stopAt` s (if given), rendered for `seconds`. Each probe's MIDI
- * real-time counts: [ticks, starts, stops, continues]. */
+ * indicators: [frames, beat, bpm, running, ticks, starts, stops, continues]. */
 async function clockRender(bpm: number, seconds: number, follow: number[], stopAt?: number): Promise<number[][]> {
   const ctx = new OfflineAudioContext(2, Math.round(seconds * RATE), RATE);
   const host = await EngineHost.create(ctx, 2);
@@ -152,7 +152,7 @@ async function clockRender(bpm: number, seconds: number, follow: number[], stopA
   });
   await ctx.startRendering();
   await Promise.all(probes.map((p) => p.flush()));
-  return probes.map((p) => [...p.indicators].slice(4, 8));
+  return probes.map((p) => [...p.indicators]);
 }
 
 /** DK3.1: Kettle (slot 0, one trigger) straight into the mix, or through the test pedal
