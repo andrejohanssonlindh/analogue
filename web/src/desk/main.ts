@@ -43,6 +43,7 @@ import { WHISK } from "../instruments/whisk/instrument";
 import "../rack/rack.css";
 import "./desk.css";
 import { todoMenu } from "./todo";
+import { DeskSettingsSheet, loadDeskSettings } from "./settings";
 
 ensureIsolation();
 
@@ -425,6 +426,24 @@ function showKeyboard(on: boolean): void {
 }
 kbdToggle.addEventListener("click", () => showKeyboard(!kbdOn));
 
+// ---- Settings: knob values and the computer keys (DK8.12). ----
+let deskSettings = loadDeskSettings();
+/** An instrument item (its knobs follow the Knob values setting; effects show theirs). */
+const instrumentItem = (m: SlotModule | undefined) => playable(m) || m instanceof PreviewModule;
+function showValues(m: SlotModule | undefined): void {
+  if (instrumentItem(m)) m!.panel.showValues(deskSettings.values === "always");
+}
+const settingsSheet = new DeskSettingsSheet(
+  deskSettings,
+  (s) => {
+    deskSettings = s;
+    filled.forEach(showValues);
+  },
+  keyboard.map,
+  (m) => keyboard.setMap(m),
+);
+document.body.append(settingsSheet.dialog);
+
 // ---- CV cables between items (R2c, DK1.3). ----
 /** An engine is running in `slot` (cables to it go to the host). */
 const sounding = (slot: number) => {
@@ -540,7 +559,7 @@ const tempo = new TempoBar(
   },
   savedTempo(),
 );
-topbar.append(heading, start, status, midiStatus, tempo.root, add, todoMenu(), zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
+topbar.append(heading, start, status, midiStatus, tempo.root, add, todoMenu(), zoomBar, kbdToggle, settingsSheet.button, deskTheme, cables.list, audio.list, audio.message, help);
 
 /** The jack selected in one item's bay: a tap on another item's jack of the other
  * direction makes a desk cable between them (DK8.11). */
@@ -1015,6 +1034,7 @@ function removeButton(slot: number): HTMLButtonElement {
 function build(slot: number): void {
   const it = items.get(slot)!;
   const m = (filled[slot] = make(it.kind, slot));
+  showValues(m);
   const cell = document.createElement("section");
   cell.className = "slot desk-item";
   cell.dataset.slot = String(slot);

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 177 design decisions recorded with alternatives and evidence (section 4).
+- 178 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -274,6 +274,7 @@ measured evidence and the reason for the choice.
 | D-175 | CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14) |
 | D-176 | CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14) |
 | D-177 | A selection in one bay finishes in another (DK8.11, 2026-12-15) |
+| D-178 | The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15) |
 
 ## 5. Open items
 
@@ -296,6 +297,7 @@ measured evidence and the reason for the choice.
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
+- DK8.14 One clock for the desk: the top bar's transport as a main clock every instrument and effect can follow (clock and start/stop, as MIDI clock does), sent out and taken in; MIDI and clock between items, shown so the instruments are easy to sync (the user's request, 2026-12-15) (open)
 - DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
 
 ## 6. Known differences from the hardware

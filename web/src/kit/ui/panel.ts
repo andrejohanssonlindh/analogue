@@ -166,7 +166,7 @@ export class Panel {
       plate.append(nm, tag);
       this.root.append(plate);
     }
-    this.tip = new Tip(this.root, (c) => `${c.label}: ${this.text(c, this.get(c.id) as number)}`);
+    this.tip = new Tip((c) => `${c.label}: ${this.text(c, this.get(c.id) as number)}`);
     this.showValues(opts.values ?? true);
     this.nav = document.createElement("nav");
     this.nav.className = "panel-nav";
@@ -938,19 +938,19 @@ function arcPath(a: number, b: number): string {
 }
 
 /** The value readout bubble (P11.2): label and value in physical units, shown on hover,
- * focus, drag and touch. One per panel. */
+ * focus, drag and touch. One per panel. It lives on the page's body while shown, so a
+ * zoomed (transformed) panel neither moves nor shrinks it (DK8.13). */
 class Tip {
   private readonly el: HTMLElement;
   private owner?: HTMLElement;
   private held = false;
   private timer = 0;
 
-  constructor(root: HTMLElement, private readonly line: (c: ControlDef) => string) {
+  constructor(private readonly line: (c: ControlDef) => string) {
     this.el = document.createElement("div");
     this.el.className = "ctl-tip";
     this.el.hidden = true;
     this.el.setAttribute("aria-hidden", "true"); // the slider announces its own value
-    root.append(this.el);
   }
 
   show(owner: HTMLElement, c: ControlDef, held: boolean): void {
@@ -962,6 +962,7 @@ class Tip {
     const r = owner.getBoundingClientRect();
     this.el.style.left = `${r.left + r.width / 2}px`;
     this.el.style.top = `${r.top}px`;
+    if (!this.el.isConnected) owner.ownerDocument.body.append(this.el);
     this.el.hidden = false;
   }
 
@@ -989,6 +990,7 @@ class Tip {
 
   private hide(): void {
     this.el.hidden = true;
+    this.el.remove();
     this.owner = undefined;
   }
 }

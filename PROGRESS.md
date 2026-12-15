@@ -576,3 +576,5 @@ which HUMAN tasks are waiting. -->
 2026-12-14 DK9.11 [x] SEQ on a click train (periods 237–240 at 1×, 480 at ½×) and PATTERN B–D taps on their grids (±3 frames)
 2026-12-14 DK9.12 [x] soft limit on what CRUMB adds: fuzz peak 5.1 → under 2.6 from a 0.6 input (6 × 20 s, 44.1/48/96 kHz); the resonant low-pass on a fed-back PATTERN was the source, not overdubs (their 16-bit layer clamps at ±2)
 2026-12-15 DK8.11 done: select a jack on one item, then one on another: a desk cable (Kettle ↔ Colander either way, two Kettles); dummy plugs stay in their bay; desk-cables 10/10, bay specs 20/20
+2026-12-15 DK8.12 done: desk Settings (Knob values: bubble or always; computer keys, shared store); desk-settings 2 tests × 2 browsers
+2026-12-15 DK8.13 done: value bubble on the page body: centred above its knob (< 2 px) at 12 px type at zoom 0.5 and 1.5 (was 70 px off and shrunk)

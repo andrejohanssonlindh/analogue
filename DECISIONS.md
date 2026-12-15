@@ -183,6 +183,7 @@ and golden-file regenerations need an entry here first.
 - D-175 CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14)
 - D-176 CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14)
 - D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
+- D-178 The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15)
 
 ---
 
@@ -2845,3 +2846,7 @@ Choice and reason: the wet path, a pre-FX loop and a post-FX loop pass x up to 1
 ## D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
 Options considered: drags only between items (as before; the help line already said "select one jack and then the other", which worked only inside a bay); a desk-wide patch mode; the bay telling the host its selection.
 Choice and reason: the bay reports its selected jack (`onPick`) and, with nothing selected, asks the host to finish another bay's selection (`onForeignPick`); the desk keeps one selection at a time and makes a desk cable. Kit code stays instrument-free; a dummy plug stays in its own bay.
+
+## D-178 The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15)
+Options considered: the kit's SettingsSheet (tied to one instrument's settings and Reset); a desk sheet of its own with the kit's KeyMapEditor; for the bubble, counter-scaling it by the zoom or moving it to the page body.
+Choice and reason: a desk sheet (desk.settings.v1) with Knob values ("touch", the default, or "always") and the shared key map. "Touch" now also hides Fivefold's values on the desk (they were always on there), so every instrument follows the one setting; effects keep theirs. The bubble is appended to the body while shown: a fixed element inside the transformed desk was placed in the surface's coordinates (70 px off at 58 %) and scaled with it.
