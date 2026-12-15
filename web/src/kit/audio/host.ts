@@ -93,6 +93,12 @@ export class EngineHost {
     return this.send({ type: "transport", ...t }).then(() => undefined);
   }
 
+  /** The engines that follow the transport as MIDI clock (DK8.14): START, CONTINUE, STOP
+   * and 24 ticks a beat, at the start of each block. */
+  clockFollow(slots: readonly number[]): Promise<void> {
+    return this.send({ type: "clock-follow", slots: [...slots] }).then(() => undefined);
+  }
+
   /** The audio cables the host plays, as it took them (a debug read, DK2.2). */
   async audioState(): Promise<AudioCable[]> {
     const r = await this.send({ type: "audio-state" });

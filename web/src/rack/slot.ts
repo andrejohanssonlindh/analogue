@@ -46,6 +46,9 @@ export interface SlotModule {
   readonly header: HTMLElement[];
   /** Its programs (instruments): a desk scene keeps and restores the sound through it. */
   readonly programs?: ProgramsView;
+  /** Follow the desk clock (MIDI clock from the host, DK8.14) or the item's own; present
+   * on the items that can. */
+  followClock?(on: boolean): void;
   /** Start sounding in the rack's engine host (playable modules). */
   attach?(host: EngineHost): Promise<void>;
   dispose(): void;

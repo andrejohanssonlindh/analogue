@@ -150,3 +150,56 @@ test("the host gives every engine the transport and keeps time while rendering",
   expect(beat).toBeGreaterThan(2 - 2 / 30);
   expect(beat).toBeLessThan(2);
 });
+
+test("DK8.14: the transport as MIDI clock: START with the downbeat, a tick every 1/24 beat, CONTINUE, STOP", async ({ page }) => {
+  const got = await page.evaluate(() => {
+    const O = (window as unknown as { ClockOut: new () => { step(r: boolean, b: number, s: number, e: (x: number) => void): void } }).ClockOut;
+    const o = new O();
+    const out: number[][] = [];
+    const step = (running: boolean, beat: number, starts: number) => {
+      const b: number[] = [];
+      o.step(running, beat, starts, (x) => b.push(x));
+      out.push(b);
+    };
+    step(false, 0, 0); // stopped: nothing
+    step(true, 0, 1); // START, then the downbeat
+    step(true, 1 / 24 - 1e-4, 1); // not yet the next tick
+    step(true, 1 / 24, 1); // tick 1
+    step(true, 0.5, 1); // ticks 2..12
+    step(false, 0.5, 1); // STOP
+    step(true, 0.5, 1); // CONTINUE: the next tick moves on
+    step(true, 0.5 + 1 / 24, 1);
+    step(true, 0, 2); // a restart while running: START and the downbeat
+    step(true, 100, 2); // a jump: at most 96 ticks
+    return out;
+  });
+  const F8 = 0xf8;
+  expect(got[0]).toEqual([]);
+  expect(got[1]).toEqual([0xfa, F8]);
+  expect(got[2]).toEqual([]);
+  expect(got[3]).toEqual([F8]);
+  expect(got[4]).toEqual(Array(11).fill(F8));
+  expect(got[5]).toEqual([0xfc]);
+  expect(got[6]).toEqual([0xfb]);
+  expect(got[7]).toEqual([F8]);
+  expect(got[8]).toEqual([0xfa, F8]);
+  expect(got[9]).toHaveLength(96);
+});
+
+test("DK8.14: the host sends the clock to the engines that follow it, and only to them", async ({ page }) => {
+  type Run = (bpm: number, s: number, follow: number[], stopAt?: number) => Promise<number[][]>;
+  const run = (bpm: number, s: number, follow: number[], stopAt?: number) =>
+    page.evaluate(([b, t, f, st]) => (window as unknown as { clockRender: Run }).clockRender(b, t, f, st), [bpm, s, follow, stopAt] as const);
+  // 1 s at 120 BPM: two beats; ticks on 0..47 (the block starting at beat 2 is past the end).
+  const [a, b] = await run(120, 1, [0]);
+  expect(a).toEqual([48, 1, 0, 0]);
+  expect(b).toEqual([0, 0, 0, 0]);
+  // Both follow; STOP at 0.5 s (beat 1): ticks 0..23 or 0..24 (the stop lands on a block).
+  const both = await run(120, 1, [0, 1], 0.5);
+  for (const p of both) {
+    expect(p[0]).toBeGreaterThanOrEqual(24);
+    expect(p[0]).toBeLessThanOrEqual(25);
+    expect(p.slice(1)).toEqual([1, 1, 0]);
+  }
+});
+

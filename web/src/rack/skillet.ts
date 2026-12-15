@@ -85,6 +85,9 @@ export class SkilletModule implements SlotModule {
     return [this.programs.root];
   }
 
+  /** The desk clock reaches it as MIDI clock, which it follows as it is (DK8.14). */
+  followClock(): void {}
+
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;

@@ -25,6 +25,8 @@ export class KettleModule implements SlotModule {
   /** MIDI for this slot (R3): its own router, so channels reach their own Kettle. */
   readonly router = new NoteRouter();
   private readonly lights = stepLights(STEPS);
+  /** Following the desk clock (DK8.14): the engine's clock source is MIDI. */
+  private clocked = false;
 
   constructor(
     readonly slot: number,
@@ -77,12 +79,24 @@ export class KettleModule implements SlotModule {
     return [this.programs.root];
   }
 
+  /** The desk clock reaches Kettle as MIDI clock, which it follows with its clock source
+   * on MIDI (its other settings at their defaults, as on the desk before). */
+  followClock(on: boolean): void {
+    this.clocked = on;
+    void this.synth?.setSettings(this.clockSettings());
+  }
+
+  private clockSettings() {
+    return { ...KETTLE.settings.defaults, clockSource: this.clocked ? ("midi" as const) : ("internal" as const) };
+  }
+
   async attach(host: EngineHost): Promise<void> {
     if (this.synth) return;
     this.host = host;
     const s = await host.engine(this.slot, { def: KETTLE });
     for (const [id, v] of this.panel.values()) s.set(id, v);
     s.setCables(this.bay.get());
+    if (this.clocked) void s.setSettings(this.clockSettings());
     s.onIndicators = (v) => {
       this.showStep(v[INDICATOR.step]);
       this.panel.set("run", v[INDICATOR.running] === 1);

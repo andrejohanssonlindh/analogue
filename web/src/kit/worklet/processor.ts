@@ -17,7 +17,7 @@
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
 import { audioOrder, INPUT, OUTPUT, portOf, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
-import { DeskClock, type ClockSource, type TransportState } from "../audio/transport";
+import { ClockOut, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 
 /// <reference path="./globals.d.ts" />
 
@@ -428,7 +428,10 @@ export type HostCommand =
   /** Read the audio cables the host plays back (an "audio" reply, DK2.2). */
   | { type: "audio-state" }
   /** The output stage (DK2.3): the mix's level (linear) and whether the limiter is on. */
-  | { type: "output"; level?: number; limit?: boolean };
+  | { type: "output"; level?: number; limit?: boolean }
+  /** The engines that get the transport as MIDI clock (DK8.14); one that joins while it
+   * runs gets CONTINUE. */
+  | { type: "clock-follow"; slots: number[] };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -464,6 +467,12 @@ class HostProcessor extends AudioWorkletProcessor {
   private outGain = new Float32Array(0);
   private direct: Uint8Array;
   private readonly clock = new DeskClock(sampleRate);
+  /** The transport as MIDI clock (DK8.14), for the slots in `follow`. */
+  private readonly clockOut = new ClockOut();
+  private follow = new Int32Array(0);
+  private readonly emitClock = (status: number): void => {
+    for (let i = 0; i < this.follow.length; i++) this.cores[this.follow[i]]?.x.inst_midi_realtime(status);
+  };
   private readonly stage = new OutputStage(sampleRate);
   /** The node's own input this block (DK6.1), left then right (`BLOCK` each): the source
    * of cables from INPUT. A mono input feeds both sides; none, silence. */
@@ -492,6 +501,13 @@ class HostProcessor extends AudioWorkletProcessor {
           this.unplug(c.slot);
           this.cores[c.slot] = undefined;
           break;
+        case "clock-follow": {
+          const next = Int32Array.from(new Set(c.slots.filter((k) => Number.isInteger(k) && k >= 0 && k < this.cores.length)));
+          if (this.clockOut.running)
+            for (const k of next) if (!this.follow.includes(k)) this.cores[k]?.x.inst_midi_realtime(0xfb);
+          this.follow = next;
+          break;
+        }
         case "cables": {
           const next = Int32Array.from(c.cables);
           // Inputs no longer driven go back to their own cable or normal.
@@ -627,6 +643,8 @@ class HostProcessor extends AudioWorkletProcessor {
     const bpm = this.clock.bpmNow;
     const beat = this.clock.beatNow;
     const running = this.clock.runningNow ? 1 : 0;
+    // The engines that follow the desk clock get it as MIDI clock first (DK8.14).
+    this.clockOut.step(running === 1, beat, this.clock.startsNow, this.emitClock);
     for (let j = 0; j < order.length; j++) {
       const k = order[j];
       const core = this.cores[k];

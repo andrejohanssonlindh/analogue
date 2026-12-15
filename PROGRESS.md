@@ -578,3 +578,4 @@ which HUMAN tasks are waiting. -->
 2026-12-15 DK8.11 done: select a jack on one item, then one on another: a desk cable (Kettle ↔ Colander either way, two Kettles); dummy plugs stay in their bay; desk-cables 10/10, bay specs 20/20
 2026-12-15 DK8.12 done: desk Settings (Knob values: bubble or always; computer keys, shared store); desk-settings 2 tests × 2 browsers
 2026-12-15 DK8.13 done: value bubble on the page body: centred above its knob (< 2 px) at 12 px type at zoom 0.5 and 1.5 (was 70 px off and shrunk)
+2026-12-15 DK8.14 done: desk clock to instruments as MIDI clock; probe got 48 ticks in 1 s at 120 BPM (a non-follower 0), STOP at beat 1 gave 24-25 ticks; a following Kettle runs and stops with PLAY/STOP, the other stays stopped

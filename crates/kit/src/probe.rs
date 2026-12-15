@@ -6,7 +6,8 @@
 //! Each side's output is `input × gain + dc`, plus 1.0 on the first sample after the
 //! `impulse` action. With the defaults (gain 1, dc 0) it passes its input through sample
 //! for sample. Its indicators report the frames rendered and the last transport the host
-//! gave it (DK0.3).
+//! gave it (DK0.3), and the MIDI real-time bytes it was sent: clock ticks, starts, stops and
+//! continues (DK8.14, the desk clock).
 
 use crate::Instrument;
 use crate::params::{ControlInfo, Kind};
@@ -44,6 +45,8 @@ pub struct Probe {
     /// Frames rendered since `new` (an indicator, so a host can see the engine run).
     frames: u64,
     transport: Transport,
+    /// MIDI real-time bytes received: 0xF8, 0xFA, 0xFC, 0xFB.
+    realtime: [u32; 4],
 }
 
 impl Instrument for Probe {
@@ -51,7 +54,16 @@ impl Instrument for Probe {
     const PATCH: &'static [ControlInfo] = &[];
     const PATCH_VERSION: u32 = 1;
     const SETTINGS: &'static [&'static str] = &[];
-    const INDICATORS: &'static [&'static str] = &["frames", "beat", "bpm", "running"];
+    const INDICATORS: &'static [&'static str] = &[
+        "frames",
+        "beat",
+        "bpm",
+        "running",
+        "ticks",
+        "starts",
+        "stops",
+        "continues",
+    ];
     const AUDIO_IN: usize = 2;
     const AUDIO_OUT: usize = 2;
 
@@ -62,6 +74,7 @@ impl Instrument for Probe {
             impulse: false,
             frames: 0,
             transport: Transport::default(),
+            realtime: [0; 4],
         })
     }
     fn param_count() -> usize {
@@ -109,11 +122,22 @@ impl Instrument for Probe {
             1 => self.transport.beat as f32,
             2 => self.transport.bpm,
             3 => f32::from(u8::from(self.transport.running)),
+            4..=7 => self.realtime[k - 4] as f32,
             _ => f32::NAN,
         }
     }
     fn transport(&mut self, t: &Transport) {
         self.transport = *t;
+    }
+    fn midi_realtime(&mut self, status: u8) {
+        let k = match status {
+            0xF8 => 0,
+            0xFA => 1,
+            0xFC => 2,
+            0xFB => 3,
+            _ => return,
+        };
+        self.realtime[k] = self.realtime[k].saturating_add(1);
     }
     fn set_settings(&mut self, _values: &[f32]) {}
     fn setting(&self, _k: usize) -> f32 {
@@ -168,6 +192,16 @@ mod tests {
         assert_eq!(&ol[..], &l[..]);
         assert_eq!(&or[..], &r[..]);
         assert_eq!(p.indicator(0), 128.0);
+    }
+
+    /// DK8.14: it counts the MIDI real-time bytes it gets.
+    #[test]
+    fn counts_midi_realtime() {
+        let mut p = probe();
+        for s in [0xFA, 0xF8, 0xF8, 0xFC, 0xFB, 0xF8, 0xFE] {
+            p.midi_realtime(s);
+        }
+        assert_eq!([4, 5, 6, 7].map(|k| p.indicator(k)), [3.0, 1.0, 1.0, 1.0]);
     }
 
     #[test]

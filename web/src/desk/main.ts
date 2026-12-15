@@ -63,6 +63,8 @@ export interface ItemState {
   theme: string;
   /** Its patch bay on the left of its panel (DK8.4); absent: on the right. */
   bay?: "left";
+  /** It follows the desk clock (DK8.14); absent: its own. */
+  clock?: "desk";
 }
 interface Saved {
   /** 2 from DK8.5 on (panels at one scale); older desks are spread out once (DK8.9). */
@@ -147,6 +149,7 @@ function loadDesk(): Saved {
       if (!midiOk(it.midi)) it.midi = "off";
       if (!themeOk(it.theme, "desk")) it.theme = "desk";
       if (it.bay !== "left") delete it.bay;
+      if (it.clock !== "desk") delete it.clock;
     }
     return { items, theme: themeOk(raw.theme) ? raw.theme : "black" };
   }
@@ -377,6 +380,8 @@ function midiIn(data: Uint8Array | number[]): void {
   for (const [slot, it] of items) {
     const m = filled[slot];
     if (!midied(m) || it.midi === "off") continue;
+    // An item on the desk clock takes its clock from the host only (DK8.14).
+    if (it.clock === "desk" && d[0] >= 0xf8) continue;
     // An item's MIDI IN light shows any MIDI data reaching it, every channel (D-125).
     if ("midiActivity" in m) m.midiActivity();
     handleMidi(m.router, d, it.midi === "all" ? 0 : Number(it.midi));
@@ -541,6 +546,65 @@ view.onChange = () => {
   for (const m of filled) m?.bay?.draw();
 };
 
+// ---- The desk clock to the instruments (DK8.14): the transport as MIDI clock. ----
+const clockMenu = document.createElement("details");
+clockMenu.className = "desk-clock-menu";
+const clockSummary = document.createElement("summary");
+const clockBox = document.createElement("div");
+clockBox.className = "desk-clock-box";
+clockMenu.append(clockSummary, clockBox);
+/** The items that can follow the desk clock, in slot order. */
+const clockable = () => [...items.keys()].sort((a, b) => a - b).filter((k) => filled[k]?.followClock);
+function setClock(slots: number[], on: boolean): void {
+  for (const k of slots) {
+    const it = items.get(k);
+    if (!it) continue;
+    if (on) it.clock = "desk";
+    else delete it.clock;
+  }
+  save();
+  applyClock();
+}
+/** Tell the items and the host who follows the desk clock; show it in the menu and on
+ * each item's toggle. */
+function applyClock(): void {
+  const can = clockable();
+  for (const k of can) {
+    const on = items.get(k)?.clock === "desk";
+    filled[k]!.followClock!(on);
+    cells[k]?.querySelector(".desk-clock-toggle")?.setAttribute("aria-pressed", String(on));
+  }
+  void host?.clockFollow(can.filter((k) => items.get(k)?.clock === "desk" && sounding(k)));
+  const n = can.filter((k) => items.get(k)?.clock === "desk").length;
+  clockSummary.textContent = `Clock: ${n} of ${can.length}`;
+  clockSummary.title = "Which instruments follow the desk clock (PLAY / STOP and the tempo)";
+  clockBox.replaceChildren();
+  const help = document.createElement("p");
+  help.className = "desk-clock-help";
+  help.textContent = can.length
+    ? "Ticked instruments run on the desk's PLAY / STOP and tempo (as MIDI clock, 24 a beat), each at its own clock division."
+    : "No instrument here can follow a clock.";
+  clockBox.append(help);
+  for (const k of can) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = items.get(k)?.clock === "desk";
+    box.addEventListener("change", () => setClock([k], box.checked));
+    label.append(box, ` ${nameOf(k)}`);
+    clockBox.append(label);
+  }
+  if (can.length) {
+    const row = document.createElement("div");
+    const all = button("desk-clock-all", "All", "Every instrument follows the desk clock");
+    all.addEventListener("click", () => setClock(can, true));
+    const none = button("desk-clock-none", "None", "Every instrument keeps its own clock");
+    none.addEventListener("click", () => setClock(can, false));
+    row.append(all, none);
+    clockBox.append(row);
+  }
+}
+
 // ---- The transport (DK4.3a): tempo, source, PLAY / STOP; kept with the desk. ----
 const TEMPO_KEY = "desk.tempo.v1";
 function savedTempo(): Tempo {
@@ -559,7 +623,7 @@ const tempo = new TempoBar(
   },
   savedTempo(),
 );
-topbar.append(heading, start, status, midiStatus, tempo.root, add, todoMenu(), zoomBar, kbdToggle, settingsSheet.button, deskTheme, cables.list, audio.list, audio.message, help);
+topbar.append(heading, start, status, midiStatus, tempo.root, clockMenu, add, todoMenu(), zoomBar, kbdToggle, settingsSheet.button, deskTheme, cables.list, audio.list, audio.message, help);
 
 /** The jack selected in one item's bay: a tap on another item's jack of the other
  * direction makes a desk cable between them (DK8.11). */
@@ -717,6 +781,7 @@ function addItem(kind: string): number {
   if (kind === "input") connectInput();
   showAddOutput();
   audio.refresh();
+  applyClock();
   return slot;
 }
 
@@ -736,6 +801,7 @@ function removeItem(slot: number): void {
   if (slot === OUT_SLOT) applyOutput();
   showAddOutput();
   audio.refresh();
+  applyClock();
 }
 
 // ---- Scenes (DK2.4). ----
@@ -920,6 +986,7 @@ function putScene(sc: Scene): void {
   }
   save();
   grow();
+  applyClock();
   cables.replace(sc.cables);
   audio.replace(sc.audio);
   aimFirst();
@@ -959,7 +1026,9 @@ function wire(m: SlotModule): void {
   if (i === keysSlot) aim(i);
   void host?.setCables(cables.forHost(sounding));
   sendAudio();
+  applyClock();
 }
+
 
 /** Drag an item by its grip (pointer), or move it with the arrow keys on the grip. */
 function grip(slot: number, el: HTMLElement): void {
@@ -1100,6 +1169,14 @@ function build(slot: number): void {
     });
     head.append(flip);
   }
+  if (!(m instanceof PedalModule) && m.followClock) {
+    // DK8.14: on the desk clock or its own, one click (also in the top bar's Clock menu).
+    const t = button("desk-clock-toggle", "⏱ Desk clock", `${nameOf(slot)} follows the desk clock`);
+    t.setAttribute("aria-pressed", String(it.clock === "desk"));
+    t.title = "Run on the desk's PLAY / STOP and tempo";
+    t.addEventListener("click", () => setClock([slot], it.clock !== "desk"));
+    head.append(t);
+  }
   head.append(removeButton(slot));
   body.append(m.panel.root);
   if (m.bay) body.append(m.bay.root);
@@ -1155,6 +1232,7 @@ function spread(): void {
 }
 
 for (const slot of [...items.keys()].sort((a, b) => a - b)) build(slot);
+applyClock();
 if (grown) spread();
 if (migrated) {
   arrange();

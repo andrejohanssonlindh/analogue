@@ -16,7 +16,7 @@ import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettl
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
 import { INPUT, OUTPUT, type AudioCable } from "../../kit/audio/graph";
-import { DeskClock, type TransportState } from "../../kit/audio/transport";
+import { ClockOut, DeskClock, type TransportState } from "../../kit/audio/transport";
 import { pedalById } from "../../pedals";
 
 const outs = (KETTLE.jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
@@ -133,6 +133,26 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
   const state = await host.transportState();
   await s.flush();
   return { host: state, probe: [...s.indicators] };
+}
+
+/** DK8.14: two probe engines, the slots in `follow` following the desk clock; START at
+ * `bpm`, STOP at `stopAt` s (if given), rendered for `seconds`. Each probe's MIDI
+ * real-time counts: [ticks, starts, stops, continues]. */
+async function clockRender(bpm: number, seconds: number, follow: number[], stopAt?: number): Promise<number[][]> {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 2);
+  host.node.connect(ctx.destination);
+  const probes = [];
+  for (const k of [0, 1]) probes.push(await host.engine(k, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 }));
+  await host.clockFollow(follow);
+  await host.transport({ bpm, realtime: 0xfa });
+  if (stopAt !== undefined) void ctx.suspend(stopAt).then(async () => {
+    await host.transport({ realtime: 0xfc });
+    await ctx.resume();
+  });
+  await ctx.startRendering();
+  await Promise.all(probes.map((p) => p.flush()));
+  return probes.map((p) => [...p.indicators].slice(4, 8));
 }
 
 /** DK3.1: Kettle (slot 0, one trigger) straight into the mix, or through the test pedal
@@ -261,5 +281,5 @@ async function portsRender(): Promise<{ mix: number[]; rings: number[][]; taken:
   return { mix: Array.from(buf.getChannelData(0).subarray(1024, 1032)), rings, taken, refusals };
 }
 
-Object.assign(window, { hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, cableIntoInstrument, standaloneInput, DeskClock, OUTPUT });
+Object.assign(window, { hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

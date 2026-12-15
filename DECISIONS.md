@@ -184,6 +184,7 @@ and golden-file regenerations need an entry here first.
 - D-176 CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14)
 - D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
 - D-178 The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15)
+- D-179 The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15)
 
 ---
 
@@ -2850,3 +2851,7 @@ Choice and reason: the bay reports its selected jack (`onPick`) and, with nothin
 ## D-178 The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15)
 Options considered: the kit's SettingsSheet (tied to one instrument's settings and Reset); a desk sheet of its own with the kit's KeyMapEditor; for the bubble, counter-scaling it by the zoom or moving it to the page body.
 Choice and reason: a desk sheet (desk.settings.v1) with Knob values ("touch", the default, or "always") and the shared key map. "Touch" now also hides Fivefold's values on the desk (they were always on there), so every instrument follows the one setting; effects keep theirs. The bubble is appended to the body while shown: a fixed element inside the transformed desk was placed in the surface's coordinates (70 px off at 58 %) and scaled with it.
+
+## D-179 The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15)
+Options considered: a new kit hook for instruments to read the transport (every engine changed); CV clock cables from a desk clock item; the transport sent as MIDI real-time bytes, which Kettle, Skillet, Colander and Whisk already follow.
+Choice and reason: MIDI clock from the host (ClockOut: START on a start or restart, CONTINUE, a tick per 1/24 beat at each block's start, at most 96 a block, STOP) to the slots marked as following; no engine changes. Block-start timing is within 2.7 ms at 48 kHz. Kettle follows MIDI clock only with its clock source on MIDI, so the desk sets that while it follows; the others follow MIDI clock by default. A follower ignores MIDI real-time bytes from the MIDI input (the host's clock already carries an external MIDI clock when the desk follows it). Fivefold has no clock to follow and is not listed.

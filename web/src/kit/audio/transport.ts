@@ -24,6 +24,8 @@ export class DeskClock {
   private running = false;
   private ticks = 0;
   private armed = false;
+  /** STARTs so far (a restart while running is one too, for ClockOut). */
+  private starts = 0;
   /** Samples since the last tick; -1 = none yet. */
   private sinceTick = -1;
   private readonly intervals = new Float64Array(PPQ);
@@ -66,12 +68,16 @@ export class DeskClock {
   get runningNow(): boolean {
     return this.running;
   }
+  get startsNow(): number {
+    return this.starts;
+  }
 
   /** A MIDI real-time byte: 0xF8 tick (MIDI source only), 0xFA start, 0xFB continue,
    * 0xFC stop. */
   realtime(status: number): void {
     switch (status) {
       case 0xfa:
+        this.starts++;
         this.beat = 0;
         this.ticks = 0;
         this.running = true;
@@ -133,5 +139,46 @@ export class DeskClock {
       const frac = Math.min(this.sinceTick / perTick, 0.999);
       this.beat = (this.ticks + frac) / PPQ;
     }
+  }
+}
+
+/** Ticks sent at most in one block (a tempo jump or a long block cannot flood an engine). */
+export const MAX_TICKS_PER_BLOCK = 96;
+
+/** DK8.14: the desk transport as MIDI clock for the engines that follow it. Called at the
+ * start of each block with the clock's state: START when the clock started (beat 0, also a
+ * restart while running), CONTINUE when it runs on from elsewhere, a tick (0xF8) for each
+ * 1/24 beat reached since the last block (the tick on beat 0 is the downbeat), STOP when
+ * it stops. No allocation. */
+export class ClockOut {
+  private was = false;
+  private starts = 0;
+  /** The last tick sent (ticks are floor(beat × 24)); -1 before the downbeat. */
+  private last = -1;
+
+  get running(): boolean {
+    return this.was;
+  }
+
+  step(running: boolean, beat: number, starts: number, emit: (status: number) => void): void {
+    const tick = Math.floor(beat * PPQ + 1e-6);
+    if (starts !== this.starts) {
+      this.starts = starts;
+      if (running) {
+        emit(0xfa);
+        this.last = tick - 1;
+      }
+    } else if (running && !this.was) {
+      emit(0xfb);
+      // The tick at the position it continues from was sent (or stands for the song
+      // position); the next one moves on.
+      this.last = tick;
+    } else if (!running && this.was) emit(0xfc);
+    this.was = running;
+    if (!running) return;
+    if (tick < this.last) this.last = tick;
+    const n = Math.min(tick - this.last, MAX_TICKS_PER_BLOCK);
+    for (let i = 0; i < n; i++) emit(0xf8);
+    this.last = tick;
   }
 }

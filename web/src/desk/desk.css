@@ -588,3 +588,55 @@ body {
   cursor: pointer;
 }
 
+
+/* DK8.14: the top bar's Clock menu and each instrument's desk clock toggle. */
+.desk-clock-menu {
+  position: relative;
+  font-size: 12px;
+}
+.desk-clock-menu summary {
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.desk-clock-box {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 280px;
+  margin-top: 4px;
+  padding: 10px;
+  background: #1d1d1b;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+}
+.desk-clock-help {
+  margin: 0;
+  opacity: 0.85;
+}
+.desk-clock-box label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+}
+.desk-clock-box div {
+  display: flex;
+  gap: 8px;
+}
+.desk-clock-box button {
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid #4a4a46;
+  border-radius: 6px;
+  background: #151515;
+  color: inherit;
+  cursor: pointer;
+}
+.desk-clock-toggle[aria-pressed="true"] {
+  background: #3d5a2a;
+  border-color: #7fbf5a;
+}
