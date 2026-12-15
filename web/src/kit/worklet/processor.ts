@@ -18,7 +18,8 @@ import { EventKind, EventRing, ringBytes } from "../audio/ring";
 import { audioOrder, INPUT, OUTPUT, portOf, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
 import { ClockOut, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
-import { SeqCore, type SeqKind } from "../seq/core";
+import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
+import { GenCore } from "../seq/gen-core";
 import { Dests, EventQueue } from "../seq/dests";
 
 /// <reference path="./globals.d.ts" />
@@ -170,6 +171,8 @@ class EngineCore {
     x.inst_settle(o.settleSeconds);
     this.indicators = { type: "indicators", values: new Array<number>(x.inst_indicator_count()).fill(NaN) };
     this.audioIn = x.inst_audio_in_channels();
+    // Made here, not in process(): split rendering's copy of the input (DK10.12).
+    this.inSave = new Float32Array(this.audioIn * BLOCK);
     this.out = this.view();
     this.inBuf = this.inView();
     const mode = o.ring ? "sab" : "message";
@@ -355,7 +358,7 @@ class EngineCore {
   }
 
   /** Scratch for split rendering (DK10.2): the block's input and output, made once. */
-  private inSave = new Float32Array(0);
+  private readonly inSave: Float32Array;
   private readonly outSave = new Float32Array(2 * BLOCK);
 
   /** The engine's block in pieces, split at the frames of sequencer events (D-182): each
@@ -365,10 +368,7 @@ class EngineCore {
   private split(frames: number, q: EventQueue, idx: Int32Array, n: number): void {
     const x = this.x;
     const inb = this.input();
-    if (inb.length > 0) {
-      if (this.inSave.length !== inb.length) this.inSave = new Float32Array(inb.length);
-      this.inSave.set(inb);
-    }
+    if (inb.length > 0) this.inSave.set(inb);
     if (this.out.buffer !== x.memory.buffer) this.out = this.view();
     let out = this.out;
     let pos = 0;
@@ -405,6 +405,11 @@ class EngineCore {
       out[f] = this.outSave[f];
       out[BLOCK + f] = this.outSave[BLOCK + f];
     }
+  }
+
+  /** Take the page's events now (the desk host, before its sequencers read the knobs). */
+  drain(): void {
+    this.ring.drain(this.apply);
   }
 
   /** Run one quantum of `frames`: events, then the engine. The result stays in `out`
@@ -546,7 +551,10 @@ class HostProcessor extends AudioWorkletProcessor {
   private readonly hostIn = new Float32Array(2 * BLOCK);
   /** Sequencers (DK10.2, D-182), by their own slots; their events this block; the table of
    * locked and modulated parameters; scratch for one engine's events. */
-  private readonly seqs: (SeqCore | undefined)[];
+  private readonly seqs: (HostSeq | undefined)[];
+  /** This block's start (beats) and beats a frame: notes routed between sequencers. */
+  private blkBeat = 0;
+  private blkBpf = 0;
   private readonly queue = new EventQueue(4096);
   private readonly dests: Dests;
   private readonly evIdx = new Int32Array(1024);
@@ -559,11 +567,19 @@ class HostProcessor extends AudioWorkletProcessor {
     this.inStart = new Int32Array(slots + 1);
     this.direct = new Uint8Array(slots).fill(1);
     // Sequencer ids are their own (a page may number its sequencers after its engines).
-    this.seqs = new Array<SeqCore | undefined>(SEQ_IDS).fill(undefined);
+    this.seqs = new Array<HostSeq | undefined>(SEQ_IDS).fill(undefined);
     this.dests = new Dests(this.queue, (slot, param) => {
       const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
       return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;
     });
+    // A sequencer aimed at another (RECIPE into FERMENT, DK11.2): its notes go there, on
+    // their beat. A slot that is neither an engine nor a sequencer drops them.
+    this.dests.route = (slot, frame, note, vel) => {
+      if (slot >= 0 && slot < this.cores.length && this.cores[slot]) return false;
+      const s = slot >= 0 && slot < this.seqs.length ? this.seqs[slot] : undefined;
+      s?.input(note, vel, this.blkBeat + frame * this.blkBpf);
+      return slot >= this.cores.length || !!s;
+    };
     this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
   }
 
@@ -586,7 +602,7 @@ class HostProcessor extends AudioWorkletProcessor {
           if (c.slot < 0 || c.slot >= this.seqs.length) throw new Error(`no slot ${c.slot}`);
           this.seqs[c.slot]?.dispose(this.dests);
           // Lock owners: 16 ids a sequencer (its tracks).
-          this.seqs[c.slot] = new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
+          this.seqs[c.slot] = c.kind === "gen" ? new GenCore(c.port, sampleRate) : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
           break;
         case "seq-remove":
           this.seqs[c.slot]?.dispose(this.dests);
@@ -742,7 +758,11 @@ class HostProcessor extends AudioWorkletProcessor {
     // Sequencers first (DK10.2): their notes and writes for this block, each on its frame.
     const q = this.queue;
     q.n = 0;
+    // The page's events first, so a knob turned this block is the table's base (DK10.10).
+    for (let k = 0; k < this.cores.length; k++) this.cores[k]?.drain();
     this.dests.begin();
+    this.blkBeat = beat;
+    this.blkBpf = bpm / (60 * sampleRate);
     const seqs = this.seqs;
     for (let k = 0; k < seqs.length; k++) seqs[k]?.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
     this.dests.end();
@@ -788,6 +808,8 @@ class HostProcessor extends AudioWorkletProcessor {
         r[f] += g * so[BLOCK + f];
       }
     }
+    // What the sequencers wrote, as the engines hold it now (DK10.10).
+    this.dests.settle();
     this.stage.process(l, r, frames);
     this.clock.advance(frames);
     // Each CV cable carries its output's value at the end of this block to the input for

@@ -6,8 +6,16 @@ import { StepSeq } from "./engine";
 import type { SeqProgram } from "./model";
 import type { SeqSink } from "./notes";
 
-/** The kinds of sequencer the host can run. */
-export type SeqKind = "step";
+/** The kinds of sequencer the host can run: a step sequencer, a generator (gen-core.ts). */
+export type SeqKind = "step" | "gen";
+
+/** What the host runs each block, whatever the kind. */
+export interface HostSeq {
+  block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void;
+  /** A note from another sequencer aimed at this one (velocity 0: let go), at beat `t`. */
+  input(note: number, vel: number, t: number): void;
+  dispose(sink: SeqSink): void;
+}
 
 export type SeqCommand =
   | { type: "program"; program: SeqProgram }
@@ -29,7 +37,7 @@ export interface SeqReport {
 
 const REPORT_SECONDS = 1 / 30;
 
-export class SeqCore {
+export class SeqCore implements HostSeq {
   private readonly seq: StepSeq;
   private pendingProgram: SeqProgram | undefined;
   private reportFrames = 0;
@@ -67,6 +75,9 @@ export class SeqCore {
   }
 
   private fill: boolean | undefined;
+
+  /** A step sequencer takes no notes in the host. */
+  input(): void {}
 
   block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void {
     if (this.pendingProgram) {

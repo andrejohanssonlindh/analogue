@@ -1,0 +1,11 @@
+# User manuals
+
+These are the user manuals, written for someone learning the instruments; panel labels are written in bold caps, like **VCO DECAY**.
+
+- [Fivefold](fivefold.md): a five-voice analog polysynth with Poly-Mod, two oscillators per voice and a resonant filter.
+- [Kettle](kettle.md): a one-voice analog drum and percussion synth with an 8-step sequencer and a patch bay.
+- [Skillet](skillet.md): a mono synthesizer with a 32-step sequencer and a patch bay.
+- [Colander](colander.md): a paraphonic synth built around subharmonics and polyrhythms, with two 4-step sequencers.
+- [Whisk](whisk.md): a generative synthesizer with a wavefolder, a ring modulator and two bit-pattern sequencers.
+- [Recipe](recipe.md): the desk's step sequencer. It plays the instruments by notes and moves their knobs from step to step.
+- [Ferment](ferment.md): the desk's algorithmic sequencer: seven modes that make up notes or answer the ones you play.

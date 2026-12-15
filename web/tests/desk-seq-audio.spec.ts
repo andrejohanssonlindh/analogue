@@ -73,3 +73,14 @@ test("a note reaches an instrument on its step", async ({ page }) => {
   expect(peak(0, 2 * STEP)).toBeLessThan(1e-3);
   expect(peak(2 * STEP, 2 * STEP + 4000)).toBeGreaterThan(0.01);
 });
+
+test("DK10.10: a knob turned while an LFO moves it is the new centre, and stays after STOP", async ({ page }) => {
+  const r = await render(page, { what: "lfo", base: 0, turn: { at: 0.25, value: 0.3 }, stopAt: 0.8, seconds: 1.0 });
+  for (const n of [120, 200, 280]) {
+    const beat = (n * 128) / 24000;
+    expect(r.left[n * 128 + 5]).toBeCloseTo(0.3 + 0.5 * Math.sin((2 * Math.PI * beat) / 4), 4);
+  }
+  // Stopped at 0.8 s: the knob's value, not the old base.
+  expect(r.left[Math.round(0.9 * 48000)]).toBeCloseTo(0.3, 6);
+  expect(r.dests.active).toBe(0);
+});

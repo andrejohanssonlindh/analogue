@@ -74,6 +74,8 @@ export class StepSeq {
   private readonly heldNote = new Int16Array(MAX_TRACKS * MAX_NOTES);
   private readonly heldN = new Uint8Array(MAX_TRACKS);
   private readonly heldLegato = new Uint8Array(MAX_TRACKS);
+  /** Tracks whose tied notes end at the next block's start (muted or re-aimed, DK10.11). */
+  private drop = 0;
   // Retrigs in progress: the next hit's beat, hits left, the interval, the step.
   private readonly rtNext = new Float64Array(MAX_TRACKS);
   private readonly rtLeft = new Int16Array(MAX_TRACKS);
@@ -122,6 +124,9 @@ export class StepSeq {
     if (!this.wasRunning) this.cur = this.clampPat(p.chain.length ? p.chain[0] : p.pattern);
     const now = p.patterns[this.cur];
     for (let k = 0; k < MAX_TRACKS; k++) {
+      // A track muted or aimed elsewhere lets go of its tied notes now (DK10.11).
+      const tr = now?.tracks[k];
+      if (this.heldN[k] && (!tr || tr.mute || tr.slot !== old?.tracks[k]?.slot)) this.drop |= 1 << k;
       const m = this.locked[k];
       if (!m) continue;
       const was = old?.tracks[k]?.lanes;
@@ -184,6 +189,10 @@ export class StepSeq {
     }
     // A clock that jumps back more than a beat (a new song position) starts again there.
     if (b.hi < this.lastHi - 1) this.lastHi = b.lo;
+    if (this.drop) {
+      for (let k = 0; k < MAX_TRACKS; k++) if (this.drop & (1 << k) && this.heldN[k]) this.release(k, b.lo, -1, sink);
+      this.drop = 0;
+    }
     let lo = Math.max(b.lo, this.lastHi);
     const hi = b.hi;
     // Segments split at the cycle's end, where the next pattern may start.
@@ -239,10 +248,11 @@ export class StepSeq {
       next = this.clampPat(p.chain[this.chainPos]);
     } else next = this.clampPat(p.pattern);
     if (next === this.cur && !p.chain.length) return;
-    // The old pattern's locks go; notes sound on to their offs.
+    // The old pattern's locks go; notes sound on to their offs, tied ones end here (DK10.11).
     const pat = p.patterns[this.cur];
     const f = this.blk.frame(bound);
     for (let k = 0; k < MAX_TRACKS; k++) {
+      if (this.heldN[k]) this.release(k, bound, -1, sink);
       const m = this.locked[k];
       const lanes = pat.tracks[k]?.lanes;
       if (m && lanes) for (let l = 0; l < MAX_LANES; l++) if (m & (1 << l) && lanes[l]) sink.unlock(this.owner + k, lanes[l], f);

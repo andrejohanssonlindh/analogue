@@ -3,6 +3,8 @@
 
 import type { EngineHost } from "../audio/host";
 import type { SeqCommand, SeqKind, SeqReport } from "./core";
+import type { GenProgram } from "./gen";
+import type { GenCommand, GenReport } from "./gen-core";
 import type { SeqProgram } from "./model";
 
 export class SeqClient {
@@ -48,6 +50,65 @@ export class SeqClient {
   }
 
   private post(c: SeqCommand): void {
+    this.port.postMessage(c);
+  }
+
+  async dispose(): Promise<void> {
+    this.port.onmessage = null;
+    await this.host.removeSeq(this.slot);
+    this.port.close();
+  }
+}
+
+/** The page's side of a generator (FERMENT, DK11.2): its program, the notes played into it,
+ * and what it plays. */
+export class GenClient {
+  onReport?: (r: GenReport) => void;
+  last: GenReport | undefined;
+  private pongs: (() => void)[] = [];
+
+  private constructor(
+    private readonly host: EngineHost,
+    readonly slot: number,
+    private readonly port: MessagePort,
+  ) {
+    port.onmessage = (e: MessageEvent<GenReport | { type: "ready" } | { type: "pong" }>) => {
+      if (e.data.type === "pong") this.pongs.shift()?.();
+      if (e.data.type !== "gen") return;
+      this.last = e.data;
+      this.onReport?.(e.data);
+    };
+  }
+
+  static async create(host: EngineHost, slot: number): Promise<GenClient> {
+    const ch = new MessageChannel();
+    const c = new GenClient(host, slot, ch.port1);
+    await host.addSeq(slot, "gen", ch.port2);
+    return c;
+  }
+
+  program(program: GenProgram): void {
+    this.post({ type: "program", program });
+  }
+
+  /** A note in (velocity 0: let go). */
+  input(note: number, vel: number): void {
+    this.post({ type: "input", note, vel });
+  }
+
+  /** CHAIN forgets what it learnt. */
+  forget(): void {
+    this.post({ type: "forget" });
+  }
+
+  sync(): Promise<void> {
+    return new Promise((resolve) => {
+      this.pongs.push(resolve);
+      this.post({ type: "ping" });
+    });
+  }
+
+  private post(c: GenCommand): void {
     this.port.postMessage(c);
   }
 

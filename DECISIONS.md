@@ -189,6 +189,8 @@ and golden-file regenerations need an entry here first.
 - D-181 The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15)
 - D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
 - D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
+- D-185 FERMENT's face: mode buttons over shared knob sections, a note strip, DICE/UNDO of seeds; notes into a sequencer routed in the host (DK11.1–DK11.2, 2026-12-15)
+- D-186 Knob moves under a sequencer's writes: the host takes the page's events before the table reads, and reads back its own writes after (DK10.10, 2026-12-15)
 - D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
 
 ---
@@ -2881,3 +2883,14 @@ Choice and reason: a separate desk item with seven named modes (DRIFT, WALK, EUC
 Options considered: a track-at-a-time view with sixteen big pads (as hardware does it, a page per track) against all eight tracks on one grid; locks edited per step only, or also drawn as lanes; RECIPE's state in its own storage key, or as the item's sound.
 Evidence: desk-recipe.spec (7) and desk-recipe-audio.spec (4): steps, editor fields and tools reach the compiled program; a lane on CRUMB's FILTER holds in the host; a knob turned under REC becomes a lock on the playing step; notes played while running land on the playing step.
 Choice and reason: all eight tracks on one grid (a screen shows what a pad page hides; a click toggles, Alt-click a lock trig, Ctrl-click edits); a tabbed editor below (Step, Track, Locks, LFOs) with lanes drawn as bars per step, since drawing a lane is quicker than visiting steps; the state is the item's sound (`face`), so the desk's reload and scenes keep it with no new storage. Knob recording reaches RECIPE through a new kit hook, `Panel.listen`, that any panel offers. A track aimed at an item whose own sequencer follows the desk clock shows a ⏱ button that takes it off the clock (that instrument ignores notes while its sequencer runs). Sequencers take desk slots of their own after Output and Input (18–21, four at most), so they never use one of the 16 engine slots; the host takes sequencer ids 0–63 apart from its engines.
+
+## D-185 FERMENT's face: mode buttons over shared knob sections, a note strip, DICE/UNDO of seeds; notes into a sequencer routed in the host (DK11.1–DK11.2, 2026-12-15)
+Options considered: one face per mode, or one face with the mode's own knobs shown; notes into FERMENT through the page (RECIPE's notes posted back out of the worklet) or routed inside the host; randomness from a free-running generator or from hashes of (seed, step, generation).
+Evidence: seq-gen.spec (11, Node): each mode from fixed seeds, the same seed gives the same notes; desk-ferment (2) and desk-ferment-audio (4): Kettle sounds from DRIFT, ARP plays only the held notes, a RECIPE track into ECHO comes back two degrees up (C4 → E♭4), MOD is live in the host.
+Choice and reason: one face (the mode radio group, then Time/Notes/Feel/Mod for all and the mode's own section), since the shared knobs mean the same in every mode; a 32-box strip of the notes played instead of a grid, since there is nothing to edit per step. Steps come from hashes of the seed, the step and its generation, so CHANGE 0 repeats exactly and DICE/UNDO is only a seed (kept, 32 back). A sequencer's notes aimed at another sequencer go through `Dests.route` in the host, to its `input` on their beat, so RECIPE → FERMENT → instrument stays sample-timed inside one block (sequencers run in slot order: RECIPE, in a lower slot, comes first).
+
+## D-186 Knob moves under a sequencer's writes: the host takes the page's events before the table reads, and reads back its own writes after (DK10.10, 2026-12-15)
+Options considered: forward Set events from each engine's ring into the table (a hook in the hot apply path); drain the rings early and compare (D-182's read-back, reordered).
+Evidence: the DK10 verifier's case (LFO on the probe's DC, knob to 0.3 at 0.25 s): before, the output after the turn was the LFO alone (block 120: 0.4222) and STOP restored 0; after, 0.3 + LFO within 1e-4 and 0.3 after STOP (desk-seq-audio).
+Choice and reason: drain early. The host drains every engine's ring before `Dests.begin`, so the table reads the knob's value before any of this block's writes; after the engines ran, `Dests.settle` reads back what the table wrote (a stepped control as quantized), so only other changes count as knob moves. No new path per event.
+

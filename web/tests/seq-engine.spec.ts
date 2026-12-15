@@ -284,6 +284,24 @@ test.describe("DK10.1 the step sequencer engine", () => {
     expect(evs).toEqual(["lock", "on60", "off60", "unlock"]);
   });
 
+  test("DK10.11: a tied note ends at a pattern change and when its track is muted", () => {
+    const prog = program((p) => {
+      p.tracks[0].steps[0] = step({ gate: -1 });
+    }, 2);
+    // Pattern 1 (its track empty) queued at once: the tie ends at the bar's end, beat 4.
+    const q = run(prog, 12, 120, (n, s) => {
+      if (n === 2) s.setProgram({ ...prog, pattern: 1 });
+    });
+    expect(q.evs.filter((e) => e.kind === "on" || e.kind === "off").map((e) => `${e.kind}${e.note}@${e.at}`)).toEqual([`on60@0`, `off60@${frameOf(4)}`]);
+    // Muted after a beat: it ends in that block.
+    const m = run(prog, 6, 120, (n, s) => {
+      if (n === 200) s.setProgram({ ...prog, patterns: prog.patterns.map((pt, i) => (i ? pt : { ...pt, tracks: pt.tracks.map((t, k) => (k ? t : { ...t, mute: true })) })) });
+    });
+    const offs = m.evs.filter((e) => e.kind === "off");
+    expect(offs.length).toBe(1);
+    expect(offs[0].at).toBeLessThan(frameOf(2));
+  });
+
   test("euclid spreads hits evenly", () => {
     const s = (h: number, n: number, r = 0) => euclid(h, n, r).map((x) => (x ? "x" : ".")).join("");
     expect(s(4, 16)).toBe("x...x...x...x...");

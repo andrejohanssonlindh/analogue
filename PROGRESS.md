@@ -588,3 +588,10 @@ which HUMAN tasks are waiting. -->
 2026-12-15 DK10.5 [x] lock lanes and LFOs on the face; Panel.listen; a CRUMB FILTER lane from a Kettle track active in the host while running and 0 after STOP; REC knob turn → lock 0.3 on the playing step
 2026-12-15 DK10.6 [x] live and step recording, FILL held/latched, ⏱ clocked-target hint with its one-click fix; a live note lands on the playing step
 2026-12-15 DK10.7 [x] RECIPE manual docs/manuals/recipe.md (8 sections)
+2026-12-15 DK10.10 [x] knob turned under an LFO is the new base: host drains page events before Dests.begin, Dests.settle reads back writes; LFO + turn 0.3 → 0.3 + LFO (1e-4), 0.3 after STOP
+2026-12-15 DK10.11 [x] tied/slide notes end at a pattern change (off at beat 4) and when the track is muted or re-aimed (next block)
+2026-12-15 DK10.12 [x] split rendering's input copy allocated when the engine is added
+2026-12-15 DK11.1 [x] GenSeq: 7 modes, 12 scales, seeded by (seed, step, generation), notes in, MOD out; GenCore in the host, Dests.route for sequencer→sequencer notes; 11 Node tests
+2026-12-15 DK11.2 [x] FERMENT on the desk: Add → Sequencers → Ferment, mode face, PLAYS, MOD TO, DICE/UNDO, saved and in scenes; 2 UI + 4 audio tests (Kettle sounds, ARP held notes only, RECIPE → ECHO C4 → E♭4, MOD live)
+2026-12-15 DK11.3 [x] FERMENT manual docs/manuals/ferment.md (7 sections)
+2026-12-15 MAN.1 [x] manuals for Fivefold, Kettle, Skillet, Colander, Whisk + docs/manuals/README.md; bold labels checked against controls.json (tests/python/test_man1_manuals.py, 12 tests)

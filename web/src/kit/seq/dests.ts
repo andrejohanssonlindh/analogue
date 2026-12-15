@@ -148,7 +148,9 @@ export class Dests implements SeqSink {
     return -1;
   }
 
-  /** Start of a block, before the sequencers: read what each engine holds now. */
+  /** Start of a block, before the sequencers and after the engines took the page's events
+   * (their knobs): what an engine holds that differs from what the table last saw there is
+   * a knob move, the control's new base (DK10.10). */
   begin(): void {
     for (let i = 0; i < this.cap; i++) {
       if (!this.used[i]) continue;
@@ -158,10 +160,7 @@ export class Dests implements SeqSink {
         this.used[i] = 0;
         continue;
       }
-      if (this.wrote[i]) {
-        this.seen[i] = v;
-        this.wrote[i] = 0;
-      } else if (v !== this.seen[i]) {
+      if (v !== this.seen[i]) {
         this.base[i] = v;
         this.seen[i] = v;
       }
@@ -170,11 +169,16 @@ export class Dests implements SeqSink {
     }
   }
 
+  /** Notes for a slot that is not an engine (another sequencer, DK11.2): true when taken. */
+  route: ((slot: number, frame: number, note: number, vel: number) => boolean) | undefined;
+
   note(slot: number, frame: number, note: number, vel: number): void {
+    if (this.route?.(slot, frame, note, vel)) return;
     this.q.push(slot, frame, EventKind.NoteOn, note, vel);
   }
 
   off(slot: number, frame: number, note: number): void {
+    if (this.route?.(slot, frame, note, 0)) return;
     this.q.push(slot, frame, EventKind.NoteOff, note, 0);
   }
 
@@ -235,6 +239,17 @@ export class Dests implements SeqSink {
       if (!this.used[i]) continue;
       this.lastMod[i] = this.mods[i];
       if (this.lockV[i] !== this.lockV[i] && this.mods[i] === 0 && !this.wrote[i]) this.used[i] = 0;
+    }
+  }
+
+  /** After the engines ran: read back what the table wrote (as the engine holds it, a
+   * stepped control quantized), so only other changes count as knob moves. */
+  settle(): void {
+    for (let i = 0; i < this.cap; i++) {
+      if (!this.used[i] || !this.wrote[i]) continue;
+      const v = this.read(this.slot[i], this.param[i]);
+      if (v === v) this.seen[i] = v;
+      this.wrote[i] = 0;
     }
   }
 
