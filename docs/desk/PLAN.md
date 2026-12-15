@@ -289,3 +289,87 @@ Tempo: the desk transport, or TAP (FRAY's SYNC pattern). No allocation in proces
 - **Phones.** A free desk with full instrument panels is a desktop tool. On phones it needs pinch and pan, and a "focus an item" mode that fills the screen with one item. DK1.1 covers pinch; the focus mode is a follow-up if DK1.5 asks for it.
 - **The rack goes away.** `/rack/` redirects and its saved state migrates (DK1.2). The rack's tests move to the desk.
 - **FXboard keeps evolving.** The copy in `refs/fxboard/` is a snapshot from 2026-12-13. Ports cite FXboard file names. If FXboard changes later, a re-copy and a diff can show what to bring over.
+
+### DK10 — RECIPE: the desk's step sequencer
+The user asked (2026-12-15) for "a sequencer that [the big groove-box makers] would be proud of, for the desk": most instruments will be played from it instead of their own sequencers, it should change any setting of the instrument it plays (the instruments' "internal MIDI"), be powerful and easy to understand, and reach the other items too. RECIPE is that sequencer, under our own name and look (D-182).
+
+What RECIPE has:
+- **8 tracks**, each aimed at a desk item that takes notes (an instrument, SPOOL, a FERMENT). Mute and solo per track.
+- **16 patterns**, each with its own steps for every track. A pattern queued during play starts when the playing one ends; a **chain** plays a list of patterns in turn.
+- **Per track and pattern:** a length of 1–64 steps (polymeter), a speed (1/8×, 1/4×, 1/2×, 3/4×, 1×, 3/2×, 2× of a sixteenth), and the defaults for note, velocity and gate. The pattern has a swing of 50–80 %.
+- **Per step:**
+  - a note trig or a lock trig (locks only, no note);
+  - up to four notes (a chord), velocity and gate (1/16 step to 16 steps, or until the next trig);
+  - micro-timing in 1/24 of a step (±23);
+  - a condition: a probability, A:B (the A-th of every B loops), FILL / NOT FILL, PRE / NOT PRE (the track's last condition), NEI / NOT NEI (the track above's), 1ST / NOT 1ST;
+  - a retrig at 2–8 hits a step with a velocity fade;
+  - slide (the note runs into the next, for the target's glide).
+- **Locks:** a track's lanes each name any control of any desk item (its own target by default). A step may hold a value on any lane. The value holds from that trig to the track's next trig, then the control goes back to where its knob is.
+- **LFOs:** two per track and pattern. Each has a wave (sine, triangle, ramps, square, random, smooth random), a rate in steps, a depth of ± the control's range and a mode (free, restart on each trig, hold the value at each trig, one shot). Each LFO drives any control of any item.
+- **Playing it:** the desk transport runs it (PLAY / STOP and the tempo, or MIDI clock). FILL can be held or latched. Edit tools: copy and paste of steps, pages and tracks, shift left and right, reverse, Euclid fill, clear.
+- **Recording:**
+  - live: notes from the computer keys and MIDI into the selected track, quantized or with their micro-timing, and knob moves on the target as locks on the playing step;
+  - step: select a step, play a note.
+- **Saving:** the item's patterns are its sound, kept over a reload and in scenes.
+
+Engine (kit, `web/src/kit/seq/`): the sequencers run in the worklet, inside the desk host.
+- **Timing:** each block they read the transport (the beat at the block's start, the tempo) and place every event on its exact frame.
+- **Sub-block events:** the host renders an engine with events part way through a block in pieces split at those frames. A note or lock lands on its sample, at no cost to engines without events.
+- **Locks and LFOs:** these go through one table of destinations. Each entry keeps the control's own value (its base). A change made by the panel while it is locked becomes the new base. The base comes back when the lock ends, when the transport stops, and when the lane is removed.
+- **Talking to the page:** the page compiles the item's state into a program (control ids resolved to the engines' parameter indices) and posts it on the sequencer's own port. The sequencer posts back the playing steps for the face.
+- **Engineering:** no allocation in the audio path. Every random draw comes from the item's seed, re-seeded at START.
+
+```
+## Desk — Phase DK10: RECIPE, the desk's step sequencer (the user's request, 2026-12-15; docs/desk/PLAN.md DK10)
+- [ ] DK10.1 (feature, kit) The sequencer model and engine (web/src/kit/seq): patterns, tracks, steps, conditions, swing, micro-timing, retrigs, slide, gates, chords, pattern queue and chain, seeded probability — Playwright (node, no browser): step times exact to the frame at 120 and 133 BPM; swing and micro offsets; each condition's firing over 8 loops; retrig count and fade; polymeter lengths; queue switches at the pattern end; same seed → same events
+- [ ] DK10.2 (feature, kit) Sequencers in the desk host: their own ports, events to engines on their frame (sub-block rendering), the destination table (locks, LFOs, the base kept and restored), positions to the page (deps: DK10.1) — Playwright audio: a lock on the probe's DC lands on its exact sample at 48 kHz; a note to Fivefold sounds; the base comes back after the lock and on STOP; a knob turned while locked is kept; allocation-free path reviewed
+- [ ] DK10.3 (feature) RECIPE on the desk: Add → Sequencers, the face (tracks with targets, mute, solo; the 16-step grid with pages; patterns, queue, chain; FILL; playhead), saved with the item's sound and in scenes (deps: DK10.2) — Playwright: add, aim a track at Kettle, enter steps, reload keeps them, a scene round trip, the playhead moves with PLAY
+- [ ] DK10.4 (feature) The step editor: notes and chords, velocity, gate, micro, condition, retrig, slide; track settings (length, speed, defaults, swing); edit tools (copy/paste, shift, reverse, Euclid, clear) (deps: DK10.3) — Playwright: each field reaches the program the host gets; tools give the expected steps
+- [ ] DK10.5 (feature) Locks and LFOs on the face: lanes picked from any item's controls, values drawn per step, the LFO editor; knob moves recorded as locks (deps: DK10.4) — Playwright: a lane on CRUMB's FILTER from a Kettle track reaches the host; a knob turned while recording writes a lock on the playing step; audio: an LFO moves the probe's DC at its rate
+- [ ] DK10.6 (feature) Recording and playing: live notes from the keys and MIDI into the selected track (quantized or not), step recording, FILL held or latched, a hint and a one-click fix when a target's own sequencer follows the desk clock (deps: DK10.4) — Playwright: notes played while running land on the right steps; step record; FILL conditions follow the button
+- [ ] DK10.7 RECIPE's manual (docs/manuals/recipe.md) (deps: DK10.5, DK10.6)
+- [ ] DK10.8 Try RECIPE on the desk [HUMAN] (deps: DK10.7)
+- [ ] DK10.9 Phase DK10 verifier sign-off, feature mode (deps: DK10.1, DK10.2, DK10.3, DK10.4, DK10.5, DK10.6, DK10.7)
+```
+
+### DK11 — FERMENT: an algorithmic sequencer
+The user asked (2026-12-15) for a module "inspired by the sequencer": an algorithmic sequencer that either makes sequences of its own and sends them on, or takes notes in and grows its sequences from them, in several modes. FERMENT is that module (D-183). It runs in the desk host like RECIPE, on the same transport, and plays any item that takes notes. Notes come in from its MIDI channel, from the computer keys, or from a RECIPE track aimed at it.
+
+Modes:
+- **DRIFT:** a looping random melody that changes by CHANGE's chance per step (0 locked, 1 new every loop), in the scale.
+- **WALK:** a random walk through the scale, steps of at most SPREAD degrees.
+- **EUCLID:** two Euclidean rhythms (hits in steps, rotation), one playing the scale's root and fifth, the other the degrees.
+- **CELLS:** a one-dimensional cellular automaton (rule 0–255). Each generation is a step; its live cells give the rhythm, their places the degrees.
+- **ECHO:** the notes played in, replayed later. Each repeat is shifted by an interval in the scale, thinned by a chance and possibly reversed or inverted.
+- **CHAIN:** a Markov chain learnt from the notes played in, intervals and durations; it plays on in their style.
+- **ARP:** the held notes as an arpeggio (up, down, up-down, random, converge, as played), with octaves, a skip chance and ratchets.
+
+Common controls:
+- RATE (a step in sixteenths), LENGTH (1–32);
+- DENSITY (the chance a step plays), CHANGE (mutation);
+- SCALE (12 scales), ROOT, RANGE (octaves);
+- VELOCITY with SPREAD, GATE;
+- SEED with DICE and UNDO; HOLD freezes the loop.
+
+The modes that take input follow the last note in as their root (FOLLOW).
+
+Outputs:
+- the notes, to one target;
+- MOD: each step's value (pitch, velocity or random), sent to any control of any item.
+
+```
+## Desk — Phase DK11: FERMENT, an algorithmic sequencer (the user's request, 2026-12-15; docs/desk/PLAN.md DK11)
+- [ ] DK11.1 (feature, kit) The generator engine: the seven modes, scales, the common controls, input notes, MOD values, seeded (deps: DK10.2) — Playwright (node): each mode's output from fixed seeds (scale membership, DENSITY's rate, CHANGE 0 repeats exactly, EUCLID's hits, CELLS rule 90's pattern, ECHO's delay and interval, CHAIN plays only learnt intervals, ARP's orders); same seed → same notes
+- [ ] DK11.2 (feature) FERMENT on the desk: Add → Sequencers, its face, its target and MOD destination, input from its MIDI channel, the keys and RECIPE tracks, saved and in scenes (deps: DK11.1, DK10.3) — Playwright: a FERMENT playing Kettle sends notes the host gets; a RECIPE track into FERMENT ECHO comes back transposed; DICE/UNDO; reload
+- [ ] DK11.3 FERMENT's manual (docs/manuals/ferment.md) (deps: DK11.2)
+- [ ] DK11.4 Try FERMENT on the desk [HUMAN] (deps: DK11.3)
+- [ ] DK11.5 Phase DK11 verifier sign-off, feature mode (deps: DK11.1, DK11.2, DK11.3)
+```
+
+### Manuals
+Each instrument gets a short manual in `docs/manuals/<id>.md` (the user's request, 2026-12-15: no manuals exist): what it is, a quick start, the panel by section, its sequencer and patch bay, playing it on the desk, sound recipes, troubleshooting. They use panel labels and no trademarked names.
+```
+## Manuals (the user's request, 2026-12-15)
+- [ ] MAN.1 (feature) Manuals for Fivefold, Kettle, Skillet, Colander and Whisk in docs/manuals/, with an index (docs/manuals/README.md) — each checked against controls.json (every label it names exists) by a test
+- [ ] MAN.2 (feature) The manuals on the site: /manual/<id>/ pages rendered from the Markdown, linked from the lander and each desk item's header (deps: MAN.1)
+```

@@ -1,0 +1,124 @@
+// DK10.1 (D-182): what sequencers in the worklet share: the sink their events go to, the
+// block's beat-to-frame mapping, and the pending note-offs. No allocation after `new`.
+
+import type { Dest } from "./model";
+
+/** Where a sequencer's events go (the desk host; a recorder in tests). Frames are within
+ * the current block. */
+export interface SeqSink {
+  note(slot: number, frame: number, note: number, vel: number): void;
+  off(slot: number, frame: number, note: number): void;
+  /** Hold `d` at `value` for `owner` (a sequencer track) from `frame`. */
+  lock(owner: number, d: Dest, frame: number, value: number): void;
+  /** Release `owner`'s lock on `d` from `frame`: the control goes back to its own value. */
+  unlock(owner: number, d: Dest, frame: number): void;
+  /** An LFO's offset on `d` this block, in the control's units (offsets add up). */
+  mod(d: Dest, offset: number): void;
+}
+
+/** One block of the transport: beats map to frames. An event at beat t lands on the first
+ * frame whose beat is ≥ t, so a block takes the events with t in (lo, hi]. */
+export class Block {
+  b0 = 0;
+  fpb = 1;
+  frames = 128;
+  lo = 0;
+  hi = 0;
+
+  set(b0: number, bpm: number, rate: number, frames: number): void {
+    this.b0 = b0;
+    this.fpb = (60 * rate) / bpm;
+    this.frames = frames;
+    this.lo = b0 - 1 / this.fpb;
+    this.hi = b0 + (frames - 1) / this.fpb;
+  }
+
+  frame(t: number): number {
+    const f = Math.ceil((t - this.b0) * this.fpb - 1e-6);
+    return f < 0 ? 0 : f >= this.frames ? this.frames - 1 : f;
+  }
+}
+
+/** Pending note-offs, one per sounding (slot, note). A note-on for a note still sounding
+ * ends it first (at its own off time if that came already, else now). */
+export class NoteOffs {
+  private readonly t: Float64Array;
+  private readonly slot: Int16Array;
+  private readonly note: Int16Array;
+  private n = 0;
+
+  constructor(readonly capacity = 256) {
+    this.t = new Float64Array(capacity);
+    this.slot = new Int16Array(capacity);
+    this.note = new Int16Array(capacity);
+  }
+
+  get count(): number {
+    return this.n;
+  }
+
+  private find(slot: number, note: number): number {
+    for (let i = 0; i < this.n; i++) if (this.slot[i] === slot && this.note[i] === note) return i;
+    return -1;
+  }
+
+  private drop(i: number): void {
+    const last = --this.n;
+    this.t[i] = this.t[last];
+    this.slot[i] = this.slot[last];
+    this.note[i] = this.note[last];
+  }
+
+  /** Whether (slot, note) sounds with a pending off. */
+  has(slot: number, note: number): boolean {
+    return this.find(slot, note) >= 0;
+  }
+
+  /** A note-on at beat t, its off at `offT` (Infinity: held until `endNow` or `all`). */
+  on(sink: SeqSink, b: Block, slot: number, note: number, vel: number, t: number, offT: number): void {
+    const i = this.find(slot, note);
+    if (i >= 0) {
+      sink.off(slot, b.frame(Math.min(this.t[i], t)), note);
+      this.drop(i);
+    }
+    sink.note(slot, b.frame(t), note, vel);
+    this.schedule(slot, note, offT);
+  }
+
+  schedule(slot: number, note: number, offT: number): void {
+    const i = this.find(slot, note);
+    if (i >= 0) {
+      this.t[i] = offT;
+      return;
+    }
+    if (this.n >= this.capacity) return;
+    this.t[this.n] = offT;
+    this.slot[this.n] = slot;
+    this.note[this.n] = note;
+    this.n++;
+  }
+
+  /** End (slot, note) at beat t if it still sounds (a held note released). */
+  endNow(sink: SeqSink, b: Block, slot: number, note: number, t: number): void {
+    const i = this.find(slot, note);
+    if (i < 0) return;
+    this.drop(i);
+    sink.off(slot, b.frame(t), note);
+  }
+
+  /** Send the offs due in this block. */
+  due(sink: SeqSink, b: Block): void {
+    for (let i = 0; i < this.n; ) {
+      if (this.t[i] <= b.hi) {
+        sink.off(this.slot[i], b.frame(this.t[i]), this.note[i]);
+        this.drop(i);
+      } else i++;
+    }
+  }
+
+  /** Every pending off now (the transport stopped). */
+  all(sink: SeqSink, frame: number): void {
+    for (let i = 0; i < this.n; i++) sink.off(this.slot[i], frame, this.note[i]);
+    this.n = 0;
+  }
+}

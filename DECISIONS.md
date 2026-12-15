@@ -187,6 +187,8 @@ and golden-file regenerations need an entry here first.
 - D-179 The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15)
 - D-180 One repo map in docs/MAP.md; the open tasks from a script that shares the stop hook's parser (M5, 2026-12-15)
 - D-181 The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15)
+- D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
+- D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
 
 ---
 
@@ -2865,3 +2867,12 @@ Choice and reason: one hand-written map (docs/MAP.md) that points to the deeper 
 ## D-181 The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15)
 Options considered: keep web/src/rack/ as it was (the desk imports it); move and rename its parts but keep the rack.*.v1 migration and the /rack/ redirect for browsers that never opened the desk; move them and drop the migration and the redirect.
 Choice and reason: the last. The site runs only on the user's computer, where the desk has long replaced the rack (the user, 2026-12-15), so nothing needs the migration or the old address. The tests that seeded a desk through a saved rack now write desk.v1 directly; its items carry no place, and the desk arranges such items two by two and fits the view (the old migration's layout code, kept as that rule), so the tests' layouts are unchanged.
+
+## D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
+Options considered: where it runs: the page, with a look-ahead timer (jitter of a frame or more, and events land at block starts); a Rust engine through a new events-out ABI (pattern edits through data blocks, a fixed layout); TypeScript in the worklet beside the desk transport, built in the kit. How events land: at the next block start, as the desk clock's ticks do (up to 2.7 ms late at 48 kHz, which smears micro-timing of 1/24 step); a new ABI export that renders at an offset; the host calling `inst_process` in pieces split at the events' frames and copying each piece into place (no ABI change). How locks go back: the page restores the knob's value (it lags the worklet); the worklet keeps each locked control's own value (its base) read with `inst_get`, a change it did not write becomes the new base.
+Choice and reason: TypeScript in the worklet (web/src/kit/seq), structured programs from the page over a port of its own (the host port answers commands in order and cannot carry unsolicited positions). Events land on their frame by split rendering: exact to the sample, no ABI change, and engines with no events this block render as before. Locks and LFOs share one destination table per (engine, parameter) holding the base; a value the engine reads back after our own write is taken as ours (stepped controls quantize). Pure engine code is tested in Node through Playwright's runner (no new test tool). The name is our own; the features follow what groove boxes generally offer (locks per step, trig conditions, micro-timing, retrigs), not any one product.
+
+## D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
+Options considered: modes as one generic probability engine with presets; a fixed set of classic generators; generators as RECIPE track modes.
+Choice and reason: a separate desk item with seven named modes (DRIFT, WALK, EUCLID, CELLS, ECHO, CHAIN, ARP), each a small, well-known technique with a few shared controls (rate, length, density, change, scale, root, range), so each is easy to understand and to test from a seed. It runs in the same host path as RECIPE (same transport, sub-block events, destination table for its MOD output) and takes notes from MIDI, the keys or a RECIPE track, so RECIPE → FERMENT → instrument chains work inside one block.
+

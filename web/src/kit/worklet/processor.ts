@@ -18,6 +18,8 @@ import { EventKind, EventRing, ringBytes } from "../audio/ring";
 import { audioOrder, INPUT, OUTPUT, portOf, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
 import { ClockOut, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
+import { SeqCore, type SeqKind } from "../seq/core";
+import { Dests, EventQueue } from "../seq/dests";
 
 /// <reference path="./globals.d.ts" />
 
@@ -352,14 +354,68 @@ class EngineCore {
     }
   }
 
+  /** Scratch for split rendering (DK10.2): the block's input and output, made once. */
+  private inSave = new Float32Array(0);
+  private readonly outSave = new Float32Array(2 * BLOCK);
+
+  /** The engine's block in pieces, split at the frames of sequencer events (D-182): each
+   * event lands on its own sample. Events at frame 0 apply before the first piece. The
+   * input of each piece is moved to the buffer's start and each piece's output copied
+   * into place; `out` holds the whole block after. */
+  private split(frames: number, q: EventQueue, idx: Int32Array, n: number): void {
+    const x = this.x;
+    const inb = this.input();
+    if (inb.length > 0) {
+      if (this.inSave.length !== inb.length) this.inSave = new Float32Array(inb.length);
+      this.inSave.set(inb);
+    }
+    if (this.out.buffer !== x.memory.buffer) this.out = this.view();
+    let out = this.out;
+    let pos = 0;
+    let j = 0;
+    while (pos < frames) {
+      while (j < n && q.frame[idx[j]] <= pos) {
+        const e = idx[j++];
+        this.apply(q.kind[e], q.a[e], q.b[e]);
+      }
+      const end = j < n ? Math.min(frames, q.frame[idx[j]]) : frames;
+      const len = end - pos;
+      if (pos > 0 && inb.length > 0) {
+        const cur = this.input();
+        const save = this.inSave;
+        for (let c = 0; c < this.audioIn; c++) {
+          const o = c * BLOCK;
+          for (let f = 0; f < len; f++) cur[o + f] = save[o + pos + f];
+        }
+      }
+      x.inst_process(len);
+      if (out.buffer !== x.memory.buffer) out = this.out = this.view();
+      for (let f = 0; f < len; f++) {
+        this.outSave[pos + f] = out[f];
+        this.outSave[BLOCK + pos + f] = out[BLOCK + f];
+      }
+      pos = end;
+    }
+    // Events past the block's end (none should be) apply now.
+    while (j < n) {
+      const e = idx[j++];
+      this.apply(q.kind[e], q.a[e], q.b[e]);
+    }
+    for (let f = 0; f < frames; f++) {
+      out[f] = this.outSave[f];
+      out[BLOCK + f] = this.outSave[BLOCK + f];
+    }
+  }
+
   /** Run one quantum of `frames`: events, then the engine. The result stays in `out`
    * (left at 0, right at BLOCK). `inp` feeds an engine with audio in from a node input;
    * `null` keeps what a host already wrote into `input()`. */
-  run(frames: number, inp: Float32Array[] | undefined | null): void {
+  run(frames: number, inp: Float32Array[] | undefined | null, q?: EventQueue, idx?: Int32Array, n = 0): void {
     const t0 = now();
     this.ring.drain(this.apply);
     if (inp !== null) this.feed(inp, frames);
-    this.x.inst_process(frames);
+    if (q && idx && n > 0) this.split(frames, q, idx, n);
+    else this.x.inst_process(frames);
     if (this.out.buffer !== this.x.memory.buffer) this.out = this.view();
     if (this.burnMs > 0) while (now() - t0 < this.burnMs) {
       // simulated load (test aid)
@@ -431,7 +487,14 @@ export type HostCommand =
   | { type: "output"; level?: number; limit?: boolean }
   /** The engines that get the transport as MIDI clock (DK8.14); one that joins while it
    * runs gets CONTINUE. */
-  | { type: "clock-follow"; slots: number[] };
+  | { type: "clock-follow"; slots: number[] }
+  /** A sequencer in `slot` (DK10.2; a slot of its own, not an engine's): it talks over
+   * `port` (kit/seq/core.ts) and plays the engines and sequencers its program names. */
+  | { type: "seq-add"; slot: number; kind: SeqKind; port: MessagePort }
+  | { type: "seq-remove"; slot: number }
+  /** Debug read (DK10.2): the destination table's base for (slot, param), and how many
+   * entries are in use (a "dests" reply). */
+  | { type: "dests-state"; slot: number; param: number };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -440,6 +503,7 @@ export type HostReply =
   | { type: "transport"; state: TransportState }
   /** The audio cables in play: [from, to, gain, port] per cable, as last taken. */
   | { type: "audio"; cables: number[] }
+  | { type: "dests"; base: number; active: number }
   | { type: "error"; message: string };
 
 /** The desk host (R2b, DK0.2, DK0.3): several engines in one worklet with one stereo output.
@@ -477,6 +541,12 @@ class HostProcessor extends AudioWorkletProcessor {
   /** The node's own input this block (DK6.1), left then right (`BLOCK` each): the source
    * of cables from INPUT. A mono input feeds both sides; none, silence. */
   private readonly hostIn = new Float32Array(2 * BLOCK);
+  /** Sequencers (DK10.2, D-182), by their own slots; their events this block; the table of
+   * locked and modulated parameters; scratch for one engine's events. */
+  private readonly seqs: (SeqCore | undefined)[];
+  private readonly queue = new EventQueue(4096);
+  private readonly dests: Dests;
+  private readonly evIdx = new Int32Array(1024);
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -485,6 +555,11 @@ class HostProcessor extends AudioWorkletProcessor {
     this.order = Int32Array.from(this.cores.keys());
     this.inStart = new Int32Array(slots + 1);
     this.direct = new Uint8Array(slots).fill(1);
+    this.seqs = new Array<SeqCore | undefined>(slots).fill(undefined);
+    this.dests = new Dests(this.queue, (slot, param) => {
+      const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
+      return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;
+    });
     this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
   }
 
@@ -494,13 +569,28 @@ class HostProcessor extends AudioWorkletProcessor {
         case "add":
           if (c.slot < 0 || c.slot >= this.cores.length) throw new Error(`no slot ${c.slot}`);
           this.unplug(c.slot);
+          this.dests.dropSlot(c.slot);
           this.cores[c.slot] = new EngineCore(c.options, c.port);
           this.port.postMessage({ type: "added", slot: c.slot } satisfies HostReply);
           return;
         case "remove":
           this.unplug(c.slot);
+          this.dests.dropSlot(c.slot);
           this.cores[c.slot] = undefined;
           break;
+        case "seq-add":
+          if (c.slot < 0 || c.slot >= this.seqs.length) throw new Error(`no slot ${c.slot}`);
+          this.seqs[c.slot]?.dispose(this.dests);
+          // Lock owners: 16 ids a sequencer (its tracks).
+          this.seqs[c.slot] = new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
+          break;
+        case "seq-remove":
+          this.seqs[c.slot]?.dispose(this.dests);
+          this.seqs[c.slot] = undefined;
+          break;
+        case "dests-state":
+          this.port.postMessage({ type: "dests", base: this.dests.baseOf(c.slot, c.param), active: this.dests.active } satisfies HostReply);
+          return;
         case "clock-follow": {
           const next = Int32Array.from(new Set(c.slots.filter((k) => Number.isInteger(k) && k >= 0 && k < this.cores.length)));
           if (this.clockOut.running)
@@ -645,6 +735,13 @@ class HostProcessor extends AudioWorkletProcessor {
     const running = this.clock.runningNow ? 1 : 0;
     // The engines that follow the desk clock get it as MIDI clock first (DK8.14).
     this.clockOut.step(running === 1, beat, this.clock.startsNow, this.emitClock);
+    // Sequencers first (DK10.2): their notes and writes for this block, each on its frame.
+    const q = this.queue;
+    q.n = 0;
+    this.dests.begin();
+    const seqs = this.seqs;
+    for (let k = 0; k < seqs.length; k++) seqs[k]?.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
+    this.dests.end();
     for (let j = 0; j < order.length; j++) {
       const k = order[j];
       const core = this.cores[k];
@@ -669,7 +766,7 @@ class HostProcessor extends AudioWorkletProcessor {
           }
         }
       }
-      core.run(frames, null);
+      core.run(frames, null, q, this.evIdx, q.n > 0 ? q.select(k, this.evIdx) : 0);
       if (this.direct[k]) {
         const so = core.out;
         for (let f = 0; f < frames; f++) {

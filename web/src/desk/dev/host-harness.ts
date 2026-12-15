@@ -18,6 +18,8 @@ import { Synth } from "../../kit/audio/synth";
 import { INPUT, OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import { ClockOut, DeskClock, type TransportState } from "../../kit/audio/transport";
 import { pedalById } from "../../pedals";
+import { SeqClient } from "../../kit/seq/client";
+import { blankStep, emptyPattern, LfoMode, Trig, Wave, type SeqProgram, type SeqStep } from "../../kit/seq/model";
 
 const outs = (KETTLE.jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
 const ins = (KETTLE.jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
@@ -281,5 +283,74 @@ async function portsRender(): Promise<{ mix: number[]; rings: number[][]; taken:
   return { mix: Array.from(buf.getChannelData(0).subarray(1024, 1032)), rings, taken, refusals };
 }
 
-Object.assign(window, { hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
+export interface SeqRunSpec {
+  /** "lock": a lock on the probe's DC at step 1, a lock trig without it at step 3; "lfo": a
+   * sine LFO on DC over 16 steps, depth 0.5; "note": a note on Kettle (slot 1). */
+  what: "lock" | "lfo" | "note";
+  /** The probe's DC before the sequencer (its base). */
+  base: number;
+  /** Turn DC to `value` at `at` s (the panel), if given. */
+  turn?: { at: number; value: number };
+  /** STOP at this time (s). */
+  stopAt?: number;
+  seconds: number;
+}
+
+/** DK10.2: a sequencer in the host (slot 5) on a probe (slot 0), or on Kettle (slot 1),
+ * started at 120 BPM; the mix's left channel, and the table's state after. */
+async function seqRender(spec: SeqRunSpec): Promise<{ left: number[]; dests: { base: number; active: number }; reports: number }> {
+  const ctx = new OfflineAudioContext(2, Math.round(spec.seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 8);
+  host.node.connect(ctx.destination);
+  const probe = await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  probe.set("dc", spec.base);
+  await probe.flush();
+  if (spec.what === "note") {
+    // The probe is silent here: only the instrument is heard.
+    probe.set("dc", 0);
+    await probe.flush();
+    const k = await host.engine(1, { settleSeconds: 0 });
+    await k.flush();
+  }
+  const dc = { slot: 0, param: probe.indexOf("dc"), min: -1, max: 1 };
+  const p = emptyPattern();
+  const t = p.tracks[0];
+  const step = (o: Partial<SeqStep>): SeqStep => ({ ...blankStep(), ...o });
+  if (spec.what === "lock") {
+    t.lanes = [dc];
+    t.steps[1] = step({ trig: Trig.Lock, locks: [{ lane: 0, value: 0.5 }] });
+    t.steps[3] = step({ trig: Trig.Lock });
+  } else if (spec.what === "lfo") {
+    t.lfos = [{ dest: dc, wave: Wave.Sine, rate: 16, depth: 0.25, mode: LfoMode.Free, phase: 0 }];
+  } else {
+    t.slot = 1;
+    t.steps[2] = step({ notes: [48], vel: 127, gate: 2 });
+  }
+  const program: SeqProgram = { patterns: [p], pattern: 0, chain: [], seed: 1, fill: false };
+  const seq = await SeqClient.create(host, 5, "step");
+  let reports = 0;
+  seq.onReport = () => reports++;
+  seq.program(program);
+  await seq.sync();
+  await host.transport({ bpm: 120, realtime: 0xfa });
+  if (spec.turn) {
+    const turn = spec.turn;
+    void ctx.suspend(turn.at).then(async () => {
+      probe.set("dc", turn.value);
+      await probe.flush();
+      await ctx.resume();
+    });
+  }
+  if (spec.stopAt !== undefined) {
+    void ctx.suspend(spec.stopAt).then(async () => {
+      await host.transport({ realtime: 0xfc });
+      await ctx.resume();
+    });
+  }
+  const buf = await ctx.startRendering();
+  const dests = await host.destsState(0, dc.param);
+  return { left: Array.from(buf.getChannelData(0)), dests, reports };
+}
+
+Object.assign(window, { seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

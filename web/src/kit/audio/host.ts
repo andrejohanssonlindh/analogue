@@ -11,6 +11,7 @@
 import type { HostCommand, HostReply, ProcessorOptions } from "../worklet/processor";
 import { audioOrder, portOf, type AudioCable } from "./graph";
 import type { ClockSource, TransportState } from "./transport";
+import type { SeqKind } from "../seq/core";
 import { loadWorklet, Synth, type SynthOptions } from "./synth";
 
 /** A CV cable between two engines of a host: output jack `out` of slot `from` into input
@@ -97,6 +98,24 @@ export class EngineHost {
    * and 24 ticks a beat, at the start of each block. */
   clockFollow(slots: readonly number[]): Promise<void> {
     return this.send({ type: "clock-follow", slots: [...slots] }).then(() => undefined);
+  }
+
+  /** Start a sequencer in `slot` (DK10.2): it talks over `port` (kit/seq/client.ts). */
+  addSeq(slot: number, kind: SeqKind, port: MessagePort): Promise<void> {
+    return this.send({ type: "seq-add", slot, kind, port }, [port]).then(() => undefined);
+  }
+
+  /** Stop the sequencer in `slot`: its notes end and its locks let go. */
+  removeSeq(slot: number): Promise<void> {
+    return this.send({ type: "seq-remove", slot }).then(() => undefined);
+  }
+
+  /** Debug read (DK10.2): the base the destination table keeps for an engine's parameter
+   * (NaN when not in the table) and the entries in use. */
+  async destsState(slot: number, param: number): Promise<{ base: number; active: number }> {
+    const r = await this.send({ type: "dests-state", slot, param });
+    if (r.type !== "dests") throw new Error(`engine host: ${r.type}`);
+    return { base: r.base, active: r.active };
   }
 
   /** The audio cables the host plays, as it took them (a debug read, DK2.2). */
