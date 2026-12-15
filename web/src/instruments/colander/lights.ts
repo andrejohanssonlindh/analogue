@@ -3,7 +3,7 @@
 // sequencer's step knobs when the panel is drawn to scale (D-077). The QUANTIZE, SEQ OCT
 // and EG lights are the kit's cycle and tristate buttons'. The steps are announced by the
 // page's own readout, so the rows are hidden from assistive tech. Used by the Colander
-// page and the rack's Colander.
+// page and the desk's Colander.
 
 import { LedRow } from "../../kit/ui/leds";
 import { COLANDER, STEPS } from "./instrument";

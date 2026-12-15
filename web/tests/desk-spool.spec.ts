@@ -67,7 +67,7 @@ test("SPOOL takes notes like an instrument: a MIDI channel and the Keys mark; ot
   await expect(spool).toHaveAttribute("data-keys", "true");
   await tangle.locator(".pedal-name").click();
   await expect(spool).toHaveAttribute("data-keys", "true");
-  await expect(page.locator(".rack-kbd-target")).toHaveText("Plays Spool 1");
+  await expect(page.locator(".desk-kbd-target")).toHaveText("Plays Spool 1");
   // The channel is kept with the desk.
   await spool.getByRole("combobox", { name: "MIDI channel for Spool 1" }).selectOption("3");
   await page.reload();

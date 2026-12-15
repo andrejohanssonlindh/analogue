@@ -1,20 +1,20 @@
-// Colander in a rack slot (C5.1): its panel with the sequencers' step lights, patch bay
-// and programs, on the rack's shared audio context. The Colander page adds settings; a
+// Colander on the desk (C5.1): its panel with the sequencers' step lights, patch bay
+// and programs, on the desk's shared audio context. The Colander page adds settings; a
 // slot runs at the engine's default settings (rhythm logic OR, last-note priority, no fine
-// tune, MIDI transport on; D-119). In the rack, computer keys and MIDI play notes (both
+// tune, MIDI transport on; D-119). On the desk, computer keys and MIDI play notes (both
 // oscillators while stopped, a transpose while playing); the bay's MIDI IN light shows the
 // MIDI data the slot receives (D-125).
 
-import { COLANDER, INDICATOR } from "../instruments/colander/instrument";
-import { seqLights } from "../instruments/colander/lights";
-import type { EngineHost } from "../kit/audio/host";
-import type { Synth } from "../kit/audio/synth";
-import { NoteRouter } from "../kit/input/notes";
-import { ProgramStore } from "../kit/programs/store";
-import { Panel } from "../kit/ui/panel";
-import { PatchBayView } from "../kit/ui/patchbay";
-import { ProgramsView } from "../kit/ui/programs";
-import { bayOptions, type BayHooks, type SlotModule } from "./slot";
+import { COLANDER, INDICATOR } from "../../instruments/colander/instrument";
+import { seqLights } from "../../instruments/colander/lights";
+import type { EngineHost } from "../../kit/audio/host";
+import type { Synth } from "../../kit/audio/synth";
+import { NoteRouter } from "../../kit/input/notes";
+import { ProgramStore } from "../../kit/programs/store";
+import { Panel } from "../../kit/ui/panel";
+import { PatchBayView } from "../../kit/ui/patchbay";
+import { ProgramsView } from "../../kit/ui/programs";
+import { bayOptions, type BayHooks, type SlotModule } from "../slot";
 
 export class ColanderModule implements SlotModule {
   readonly id = "colander";

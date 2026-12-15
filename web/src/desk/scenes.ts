@@ -8,7 +8,7 @@
 
 import { tempoProblem, type Tempo } from "./tempo";
 import type { AudioCable } from "../kit/audio/graph";
-import type { RackCable } from "../rack/cables";
+import type { DeskCable } from "./cables";
 
 export const AUTO = "previous desk (auto)";
 const FORMAT = "desk-scene";
@@ -41,7 +41,7 @@ export interface Scene {
   version: typeof VERSION;
   name: string;
   desk: { items: SceneItem[]; theme: string };
-  cables: RackCable[];
+  cables: DeskCable[];
   audio: AudioCable[];
   output: { level: number };
   states: Record<string, ItemSound>;
@@ -57,7 +57,7 @@ export interface SceneRules {
   /** An item's sound (a patch for its instrument, or values of its own controls). */
   sound(kind: string, s: ItemSound): string | null;
   /** A desk (CV) cable: both ends are jacks the items have, out to in. */
-  cable(c: RackCable, kindAt: ReadonlyMap<number, string>): string | null;
+  cable(c: DeskCable, kindAt: ReadonlyMap<number, string>): string | null;
   /** The audio cables: each end an item's audio jack, no loop. */
   audio(cables: AudioCable[], kindAt: ReadonlyMap<number, string>): string | null;
 }
@@ -94,7 +94,7 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
   const desks = cables.map((c, k) => {
     const ok = isObj(c) && Number.isInteger(c.from) && Number.isInteger(c.to) && typeof c.out === "string" && typeof c.inp === "string";
     if (!ok) no(`desk cable ${k + 1} is broken`);
-    const x = c as unknown as RackCable;
+    const x = c as unknown as DeskCable;
     const why = rules.cable(x, kindAt);
     if (why) no(`desk cable ${k + 1}: ${why}`);
     // An input takes one plug.

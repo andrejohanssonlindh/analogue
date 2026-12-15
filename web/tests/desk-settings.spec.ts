@@ -3,6 +3,7 @@
 // values under every instrument's knobs). DK8.13: the bubble sits on its knob at its
 // own size whatever the desk's zoom.
 import { expect, test, type Page } from "@playwright/test";
+import { deskJson } from "./support/desk";
 
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Settings" });
 const key = (page: Page, i: number) => sheet(page).locator(`.keymap-key[data-slot="${i}"]`);
@@ -14,8 +15,8 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
-    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
-  }, slots);
+    localStorage.setItem("desk.v1", v);
+  }, deskJson(slots));
   await page.reload();
 }
 

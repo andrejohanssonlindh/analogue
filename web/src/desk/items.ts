@@ -14,7 +14,7 @@ import type { EngineHost } from "../kit/audio/host";
 import type { Synth } from "../kit/audio/synth";
 import type { ControlDef, SectionDef } from "../kit/instrument";
 import { Panel } from "../kit/ui/panel";
-import type { SlotModule } from "../rack/slot";
+import type { SlotModule } from "./slot";
 import type { Face, PedalInfo } from "../pedals";
 import type { SampleLibrary } from "../kit/samples/library";
 import { NoteRouter } from "../kit/input/notes";

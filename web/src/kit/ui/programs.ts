@@ -32,7 +32,7 @@ export interface ProgramsOptions {
   /** A compact dropdown: the head is a button that opens the list and actions over the
    * page (closed again by choosing a program, Escape or a click outside). */
   dropdown?: boolean;
-  /** Appended to the view's element ids, for several views on one page (the rack). */
+  /** Appended to the view's element ids, for several views on one page (the desk). */
   idSuffix?: string;
 }
 
@@ -57,7 +57,7 @@ export class ProgramsView {
     private readonly bay?: CableHost,
     private readonly opts: ProgramsOptions = {},
   ) {
-    // The store's instrument (S5.1a: a rack has several kinds).
+    // The store's instrument (S5.1a: the desk has several kinds).
     this.stored = initParams(store.def);
     this.storedData = defaultData(store.def);
     const x = opts.idSuffix ?? "";

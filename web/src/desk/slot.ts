@@ -1,4 +1,4 @@
-// A rack slot's contents: a panel and its patch bay, plus header controls (programs).
+// A desk item's contents: a panel and its patch bay, plus header controls (programs).
 
 import type { EngineHost } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
@@ -9,22 +9,22 @@ import { PatchBayView as Bay } from "../kit/ui/patchbay";
 import { Panel as PanelView } from "../kit/ui/panel";
 import type { ModuleInfo } from "./modules";
 
-/** What the rack gives a module's patch bay (R2c). */
+/** What the desk gives a module's patch bay (R2c). */
 export interface BayHooks {
   /** A drag from this slot's jack `from` ended on another slot's jack `el`. */
   foreignDrop(from: JackDef, el: HTMLElement): void;
-  /** The slot's own cables changed (an input it patched is no longer free for a rack cable). */
+  /** The slot's own cables changed (an input it patched is no longer free for a desk cable). */
   ownCables(cables: Record<string, string>): void;
-  /** The rack cables that end on this slot's jacks, for its bay's list and sockets. */
+  /** The desk cables that end on this slot's jacks, for its bay's list and sockets. */
   external(): readonly ExternalCable[];
   /** This slot's bay selected a jack (or none). */
   pick(j: JackDef | undefined): void;
   /** A jack of this slot's was tapped with nothing selected in its bay: true when it
-   * finished another slot's selection as a rack cable (DK8.11). */
+   * finished another slot's selection as a desk cable (DK8.11). */
   foreignPick(j: JackDef): boolean;
 }
 
-/** A slot's patch bay options: its id, the cable menu and the rack's hooks. */
+/** A slot's patch bay options: its id, the cable menu and the desk's hooks. */
 export function bayOptions(slot: number, hooks: BayHooks) {
   return {
     id: `patchbay-${slot}`,
@@ -49,7 +49,7 @@ export interface SlotModule {
   /** Follow the desk clock (MIDI clock from the host, DK8.14) or the item's own; present
    * on the items that can. */
   followClock?(on: boolean): void;
-  /** Start sounding in the rack's engine host (playable modules). */
+  /** Start sounding in the desk's engine host (playable modules). */
   attach?(host: EngineHost): Promise<void>;
   dispose(): void;
 }

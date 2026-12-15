@@ -16,7 +16,7 @@ export interface PanelOptions {
   onChange?: (id: string, value: Value) => void;
   onAction?: (id: string) => void;
   /** The controls to show; default the page's instrument. A page with several
-   * instruments (the rack) passes each its own. */
+   * instruments (the desk) passes each its own. */
   def?: PanelDef;
   /** Knob face: "arc" (a coloured arc follows the value) or "scale" (fixed white scale
    * marks round a dark skirted knob with a pointer line, D-075). Default "arc". "pedal"

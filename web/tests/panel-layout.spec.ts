@@ -6,6 +6,7 @@ import * as kettle from "../src/instruments/kettle/controls.generated";
 import * as skillet from "../src/instruments/skillet/controls.generated";
 import * as colander from "../src/instruments/colander/controls.generated";
 import * as whisk from "../src/instruments/whisk/controls.generated";
+import { deskJson } from "./support/desk";
 
 const TABLES = { kettle, skillet, colander, whisk };
 
@@ -101,7 +102,7 @@ test("phones keep the swipe pages (no placed panel)", async ({ page }) => {
 test("the desk draws all four modules at their places", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await page.goto("./desk/");
-  await page.evaluate(() => localStorage.setItem("rack.slots.v1", JSON.stringify(["kettle", "skillet", "colander", "whisk"])));
+  await page.evaluate((v) => localStorage.setItem("desk.v1", v), deskJson(["kettle", "skillet", "colander", "whisk"]));
   await page.reload();
   // At 100 %, so the label tolerances are in screen pixels as on the instruments' pages.
   await page.getByRole("button", { name: "Zoom to 100 %" }).click();

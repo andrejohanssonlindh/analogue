@@ -34,7 +34,6 @@ export default defineConfig({
         "colander-listen": fileURLToPath(new URL("./colander/listen/index.html", import.meta.url)),
         whisk: fileURLToPath(new URL("./whisk/index.html", import.meta.url)),
         "whisk-listen": fileURLToPath(new URL("./whisk/listen/index.html", import.meta.url)),
-        rack: fileURLToPath(new URL("./rack/index.html", import.meta.url)),
         desk: fileURLToPath(new URL("./desk/index.html", import.meta.url)),
         "desk-listen": fileURLToPath(new URL("./desk/listen/index.html", import.meta.url)),
         filter: fileURLToPath(new URL("./audition/filter.html", import.meta.url)),

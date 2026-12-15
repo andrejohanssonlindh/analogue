@@ -2,6 +2,7 @@
 // kept across reloads; every theme passes axe's WCAG rules (contrast included).
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { deskJson } from "./support/desk";
 
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
 const bg = (page: Page, i: number, sel: string) =>
@@ -10,10 +11,10 @@ const bg = (page: Page, i: number, sel: string) =>
 async function start(page: Page): Promise<void> {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await page.goto("./desk/");
-  await page.evaluate(() => {
+  await page.evaluate((v) => {
     localStorage.clear();
-    localStorage.setItem("rack.slots.v1", JSON.stringify(["kettle", "skillet", "colander", "whisk"]));
-  });
+    localStorage.setItem("desk.v1", v);
+  }, deskJson(["kettle", "skillet", "colander", "whisk"]));
   await page.reload();
   // And Fivefold (DK1.4), whose panel is not a placed face.
   await page.evaluate(() => (window as unknown as { desk: { add(kind: string): number } }).desk.add("fivefold"));
@@ -51,7 +52,7 @@ for (const theme of ["black", "silver", "navy", "cream", "graphite"]) {
   test(`theme ${theme}: axe WCAG clean`, async ({ page }) => {
     await start(page);
     await page.getByLabel("Desk theme").selectOption(theme);
-    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".rack").analyze();
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".desk-surface").analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} e.g. ${v.nodes[0].target}`)).toEqual([]);
   });
 }

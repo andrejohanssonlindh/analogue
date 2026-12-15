@@ -1,20 +1,20 @@
-// Whisk in a rack slot (W5.1): its panel with the sequencers' bit lights, patch bay and
-// programs (with the sequencer state and the buffer, D-134), on the rack's shared audio
+// Whisk on the desk (W5.1): its panel with the sequencers' bit lights, patch bay and
+// programs (with the sequencer state and the buffer, D-134), on the desk's shared audio
 // context. The Whisk page adds settings; a slot runs at the engine's default settings
-// (MIDI omni, bipolar SEQ CV, RESET without recall). In the rack, computer keys and MIDI
+// (MIDI omni, bipolar SEQ CV, RESET without recall). On the desk, computer keys and MIDI
 // trigger the envelopes while stopped and transpose the quantizer while running; the bay's
 // MIDI IN light shows the MIDI data the slot receives.
 
-import { EngineData, INDICATOR, Follower, WHISK } from "../instruments/whisk/instrument";
-import { bitLights } from "../instruments/whisk/lights";
-import type { EngineHost } from "../kit/audio/host";
-import type { Synth } from "../kit/audio/synth";
-import { NoteRouter } from "../kit/input/notes";
-import { ProgramStore } from "../kit/programs/store";
-import { Panel } from "../kit/ui/panel";
-import { PatchBayView } from "../kit/ui/patchbay";
-import { ProgramsView } from "../kit/ui/programs";
-import { bayOptions, type BayHooks, type SlotModule } from "./slot";
+import { EngineData, INDICATOR, Follower, WHISK } from "../../instruments/whisk/instrument";
+import { bitLights } from "../../instruments/whisk/lights";
+import type { EngineHost } from "../../kit/audio/host";
+import type { Synth } from "../../kit/audio/synth";
+import { NoteRouter } from "../../kit/input/notes";
+import { ProgramStore } from "../../kit/programs/store";
+import { Panel } from "../../kit/ui/panel";
+import { PatchBayView } from "../../kit/ui/patchbay";
+import { ProgramsView } from "../../kit/ui/programs";
+import { bayOptions, type BayHooks, type SlotModule } from "../slot";
 
 
 export class WhiskModule implements SlotModule {

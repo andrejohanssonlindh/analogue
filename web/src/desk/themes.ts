@@ -1,6 +1,6 @@
-// R4: rack themes. Each theme is a set of the kit's panel and patch bay CSS variables
-// (D-075), applied inline to a slot's panel and bay, so a slot may differ from the rack.
-// "black" is the rack's stylesheet as it stands (no inline values).
+// R4: item themes. Each theme is a set of the kit's panel and patch bay CSS variables
+// (D-075), applied inline to a slot's panel and bay, so an item may differ from the desk.
+// "black" is slots.css as it stands (no inline values).
 
 export interface Theme {
   id: string;

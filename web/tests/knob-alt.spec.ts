@@ -3,11 +3,12 @@
 // and a page flag (a step being edited) into the step's gate length; the TEMPO value
 // itself is left alone (no chase in the browser, D-099).
 import { expect, test } from "@playwright/test";
+import { deskJson } from "./support/desk";
 
 test("SHIFT held turns the TEMPO knob into swing and back", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 1000 });
   await page.goto("./desk/");
-  await page.evaluate(() => localStorage.setItem("rack.slots.v1", JSON.stringify(["skillet", null, null, null])));
+  await page.evaluate((v) => localStorage.setItem("desk.v1", v), deskJson(["skillet", null, null, null]));
   await page.reload();
   const slot = page.locator('.slot[data-slot="0"]');
   const tempo = slot.locator('[data-control="tempo"]');

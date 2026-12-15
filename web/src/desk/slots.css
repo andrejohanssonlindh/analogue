@@ -1,7 +1,8 @@
-/* The rack (D-075): four slots, 2 × 2, on a dark desk. Modules share one theme: a black
- * panel with white legends, skirted knobs with white scale marks. Every colour is a
- * variable here, so other themes are a block of variables. Desktop only (wide screens);
- * on a narrow screen the slots stack. */
+/* Desk items (D-075, DK1): each instrument's panel and patch bay in a slot frame, with its
+ * head (name, programs, MIDI, theme), compact controls, step lights, the desk's CV cables
+ * and the on-screen keyboard. One theme by default: a black panel with white legends,
+ * skirted knobs with white scale marks. Every colour is a variable here, so other themes
+ * (themes.ts) are a block of variables. desk.css comes after this and places the items. */
 body {
   margin: 8px;
   background: #0e0e0e;
@@ -32,8 +33,7 @@ button {
   font: inherit;
 }
 .topbar button,
-.slot-head button,
-.slot-pick button {
+.slot-head button {
   min-height: 36px;
   padding: 4px 12px;
   border: 1px solid #4a4a46;
@@ -50,7 +50,7 @@ button {
 }
 
 /* Theme: one set of variables for every module (kit panel and patch bay read them). */
-.rack .panel {
+.desk-surface .panel {
   --panel-bg: #151515;
   --panel-edge: #2e2e2c;
   --legend: #f2f0ea;
@@ -60,7 +60,7 @@ button {
   background: var(--panel-bg);
   border-radius: 6px;
 }
-.rack .patchbay {
+.desk-surface .patchbay {
   --pb-bg: #151515;
   --pb-edge: #2e2e2c;
   --pb-legend: #f2f0ea;
@@ -70,11 +70,8 @@ button {
   border-radius: 6px;
 }
 
-.rack {
+.desk-surface {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
 }
 .slot {
   display: flex;
@@ -120,24 +117,6 @@ button {
 .slot-body.bay-left {
   flex-direction: row-reverse;
 }
-.slot-pick {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: 6px;
-  padding: 6px 0;
-}
-.slot-pick button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
-  padding: 8px 12px;
-}
-.slot-pick button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
 .pick-name {
   font-weight: 600;
 }
@@ -147,78 +126,78 @@ button {
 }
 
 /* Compact controls (desktop: mouse and keyboard). */
-.rack .panel {
+.desk-surface .panel {
   gap: 6px;
   padding: 6px;
 }
-.rack .panel-section {
+.desk-surface .panel-section {
   padding: 4px 6px 6px;
 }
-.rack .panel-section h2 {
+.desk-surface .panel-section h2 {
   margin-bottom: 2px;
 }
-.rack .panel-controls {
+.desk-surface .panel-controls {
   gap: 2px 4px;
 }
-.rack .ctl {
+.desk-surface .ctl {
   min-width: 46px;
   min-height: 34px;
 }
-.rack .ctl-label {
+.desk-surface .ctl-label {
   font-size: 10.5px;
   max-width: 64px;
 }
-.rack .knob svg {
+.desk-surface .knob svg {
   width: 38px;
   height: 38px;
 }
-.rack .knob.small svg {
+.desk-surface .knob.small svg {
   width: 28px;
   height: 28px;
 }
-.rack .lever-hit {
+.desk-surface .lever-hit {
   min-width: 28px;
   min-height: 34px;
 }
-.rack .toggle,
-.rack .action {
+.desk-surface .toggle,
+.desk-surface .action {
   padding: 4px 6px;
   font-size: 11px;
 }
-.rack .panel-nav {
+.desk-surface .panel-nav {
   display: none;
 }
-.rack .patchbay {
+.desk-surface .patchbay {
   padding: 6px 8px;
 }
-.rack .patchbay h2 {
+.desk-surface .patchbay h2 {
   font-size: 11px;
 }
-.rack .pb-help {
+.desk-surface .pb-help {
   display: none;
 }
-.rack .pb-field {
+.desk-surface .pb-field {
   padding-bottom: 6px;
 }
-.rack .pb-grid {
+.desk-surface .pb-grid {
   gap: 3px 4px;
 }
 /* The desk's audio jacks share this size (DK8.3). */
-.rack {
+.desk-surface {
   --socket-size: 28px;
 }
-.rack .pb-grid-mode .pb-socket {
+.desk-surface .pb-grid-mode .pb-socket {
   width: var(--socket-size);
   height: var(--socket-size);
 }
-.rack .pb-list {
+.desk-surface .pb-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
   max-width: 240px;
   font-size: 11px;
 }
-.rack .pb-status {
+.desk-surface .pb-status {
   font-size: 11px;
   max-width: 240px;
 }
@@ -262,32 +241,19 @@ button {
 
 /* Panels drawn to scale (D-077): as wide as the slot allows, and low enough that two
  * rows of slots fit the screen. */
-.rack .panel.placed .panel-face {
+.desk-surface .panel.placed .panel-face {
   /* The strip of extras under a face (D-077) counts in its height (W5.2). */
   width: min(100%, calc((50vh - 145px) * var(--pw) / (var(--ph) + var(--strip, 0))));
   margin: 0 auto;
 }
 
 /* Previews: the original's panel rows, one under the other. */
-.rack .panel:has(.panel-row) {
+.desk-surface .panel:has(.panel-row) {
   flex-direction: column;
   flex-wrap: nowrap;
 }
-.rack .panel-row {
+.desk-surface .panel-row {
   flex-wrap: wrap;
-}
-
-@media (max-width: 1100px) {
-  .rack {
-    grid-template-columns: 1fr;
-  }
-  .slot {
-    min-width: 0;
-  }
-  .slot-body,
-  .slot-body.bay-left {
-    flex-direction: column;
-  }
 }
 
 /* The slot the computer keys play (R3a). */
@@ -303,17 +269,17 @@ button {
   vertical-align: middle;
 }
 
-/* Cables between slots (R2c): drawn over the rack, through the middle. */
-.rack {
-  --rack-cable-sat: 70%;
-  --rack-cable-light: 58%;
+/* CV cables between items (R2c): drawn over the desk. */
+.desk-surface {
+  --desk-cable-sat: 70%;
+  --desk-cable-light: 58%;
 }
-/* R5: the slot a cable is being dragged from paints over the other slots and the rack's
-   cable layer until the drop (slots are grid items, so z-index applies unpositioned). */
+/* R5: the item a cable is being dragged from paints over the other items and the cable
+   layer until the drop. */
 .slot:has(.pb-drag-active) {
   z-index: 40;
 }
-.rack-cable-layer {
+.desk-cable-layer {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -322,28 +288,28 @@ button {
   pointer-events: none;
   z-index: 5;
 }
-.rack-cable {
+.desk-cable {
   fill: none;
-  stroke: hsl(calc(30 + var(--k, 0) * 57) var(--rack-cable-sat) var(--rack-cable-light));
+  stroke: hsl(calc(30 + var(--k, 0) * 57) var(--desk-cable-sat) var(--desk-cable-light));
   stroke-width: 4;
   stroke-linecap: round;
   opacity: 0.85;
 }
-.rack [data-rack-cable="true"] {
-  outline: 2px solid hsl(30 var(--rack-cable-sat) var(--rack-cable-light));
+.desk-surface [data-desk-cable="true"] {
+  outline: 2px solid hsl(30 var(--desk-cable-sat) var(--desk-cable-light));
   outline-offset: 2px;
 }
-.rack-cables {
+.desk-cables {
   position: relative;
   font-size: 12px;
 }
-.rack-cables summary {
+.desk-cables summary {
   cursor: pointer;
   min-height: 36px;
   display: flex;
   align-items: center;
 }
-.rack-cables ul {
+.desk-cables ul {
   position: absolute;
   z-index: 20;
   margin: 4px 0 0;
@@ -353,13 +319,13 @@ button {
   border: 1px solid #4a4a46;
   border-radius: 6px;
 }
-.rack-cables li {
+.desk-cables li {
   display: flex;
   gap: 8px;
   align-items: center;
   padding: 2px 0;
 }
-.rack-cables li button {
+.desk-cables li button {
   min-height: 32px;
   padding: 2px 10px;
   border: 1px solid #4a4a46;
@@ -385,7 +351,7 @@ button {
 .topbar .kbd-toggle[aria-pressed="true"] {
   border-color: #e0a23a;
 }
-.rack-kbd {
+.desk-kbd {
   position: fixed;
   left: 50%;
   bottom: 8px;
@@ -398,27 +364,27 @@ button {
   border-radius: 8px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
 }
-.rack-kbd[hidden] {
+.desk-kbd[hidden] {
   display: none;
 }
-.rack-kbd-target {
+.desk-kbd-target {
   margin: 0 0 6px;
   font-size: 12px;
   color: #b3b1aa;
 }
-.rack-kbd .kbd-strip {
+.desk-kbd .kbd-strip {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.rack-kbd .kbd-bar {
+.desk-kbd .kbd-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: #b3b1aa;
 }
-.rack-kbd .kbd-oct {
+.desk-kbd .kbd-oct {
   min-width: 44px;
   min-height: 44px;
   border: 1px solid #4a4a46;
@@ -428,31 +394,31 @@ button {
   font: 600 18px system-ui, sans-serif;
   cursor: pointer;
 }
-.rack-kbd .kbd-oct:disabled {
+.desk-kbd .kbd-oct:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.rack-kbd .osk {
+.desk-kbd .osk {
   --bw: max(44px, calc(60% / var(--n)));
   display: flex;
   position: relative;
   height: 6rem;
   user-select: none;
 }
-.rack-kbd .osk-key {
+.desk-kbd .osk-key {
   padding: 0;
   border: 1px solid #555;
   border-radius: 0 0 4px 4px;
   cursor: pointer;
 }
-.rack-kbd .osk-key.white {
+.desk-kbd .osk-key.white {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
   background: #f4f1ea;
 }
-.rack-kbd .osk-key.black {
+.desk-kbd .osk-key.black {
   position: absolute;
   top: 0;
   z-index: 1;
@@ -461,10 +427,10 @@ button {
   height: 60%;
   background: #1b1b1b;
 }
-.rack-kbd .osk-key.down {
+.desk-kbd .osk-key.down {
   background: #e0a23a;
 }
-.rack-kbd .osk-label {
+.desk-kbd .osk-label {
   position: absolute;
   left: 0;
   right: 0;
@@ -474,6 +440,6 @@ button {
   color: #5b5446;
   pointer-events: none;
 }
-.rack-kbd .osk-key.black .osk-label {
+.desk-kbd .osk-key.black .osk-label {
   color: #c9c2b2;
 }

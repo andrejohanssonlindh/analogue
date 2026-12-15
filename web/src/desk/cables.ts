@@ -1,21 +1,21 @@
-// R2c: cables between the rack's slots. A drag that ends on another slot's jack makes one
-// (output to input, either way round); they are drawn across the middle over the rack,
-// listed in the top bar with Remove buttons, kept in localStorage, and sent to the
-// engine host as jack indices (block-rate CV, D-085). An input takes one plug: a rack
-// cable replaces the slot's own cable at that input and the other way round.
+// CV cables between desk items (R2c, DK1.3). A drag that ends on another item's jack makes
+// one (output to input, either way round); they are drawn over the desk, listed in the top
+// bar with Remove buttons, kept in localStorage, and sent to the engine host as jack
+// indices (block-rate CV, D-085). An input takes one plug: a desk cable replaces the
+// item's own cable at that input and the other way round.
 
 import type { HostCable } from "../kit/audio/host";
 import type { JackDef } from "../kit/instrument";
 import type { ExternalCable } from "../kit/ui/patchbay";
 
-export interface RackCable {
+export interface DeskCable {
   from: number;
   out: string;
   to: number;
   inp: string;
 }
 
-const KEY = "rack.cables.v1";
+const KEY = "desk.cables.v1";
 const SVG = "http://www.w3.org/2000/svg";
 
 export interface CableHost {
@@ -24,32 +24,29 @@ export interface CableHost {
   /** The socket element of a jack in a slot. */
   socket(slot: number, id: string): HTMLElement | null;
   /** Called with the cables whenever they change (engine wiring, marking sockets). */
-  changed(cables: readonly RackCable[]): void;
+  changed(cables: readonly DeskCable[]): void;
 }
 
-/** Where a cable layer keeps its cables and how it names things (the rack's defaults, or
- * the desk's, DK1.3). */
+/** Where a cable layer keeps its cables and how it names things (DK1.3). */
 export interface CableOptions {
   /** localStorage key. */
   key?: string;
   /** A slot's name in the cable list, e.g. "Slot 2" or "Kettle 2". */
   slotName?: (slot: number) => string;
-  /** The word for these cables in the list ("Rack" or "Desk"). */
+  /** The word for these cables in the list. */
   noun?: string;
   /** The container's CSS scale (a zoomed desk): cables are drawn in its own units. */
   scale?: () => number;
-  /** Cables to start with when nothing is saved under `key` (a migration). */
-  initial?: () => RackCable[];
   /** What to do, shown when there are no cables. */
   hint?: string;
 }
 
-export class RackCables {
+export class DeskCables {
   readonly list: HTMLDetailsElement;
   private readonly summary: HTMLElement;
   private readonly items: HTMLUListElement;
   private readonly svg: SVGSVGElement;
-  private cables: RackCable[] = [];
+  private cables: DeskCable[] = [];
   private readonly key: string;
   private readonly slotName: (slot: number) => string;
   private readonly noun: string;
@@ -57,31 +54,31 @@ export class RackCables {
   private readonly hint: string;
 
   constructor(
-    private readonly rack: HTMLElement,
+    private readonly surface: HTMLElement,
     private readonly host: CableHost,
     opts: CableOptions = {},
   ) {
     this.key = opts.key ?? KEY;
     this.slotName = opts.slotName ?? ((slot) => `Slot ${slot + 1}`);
-    this.noun = opts.noun ?? "Rack";
+    this.noun = opts.noun ?? "Desk";
     this.scale = opts.scale ?? (() => 1);
-    this.hint = opts.hint ?? "Drag from a jack to a jack in another slot.";
+    this.hint = opts.hint ?? "Drag from a jack to a jack on another item.";
     this.list = document.createElement("details");
-    this.list.className = "rack-cables";
+    this.list.className = "desk-cables";
     this.summary = document.createElement("summary");
     this.items = document.createElement("ul");
     this.items.setAttribute("aria-label", opts.noun ? `${opts.noun} cables` : "Cables between slots");
     this.list.append(this.summary, this.items);
     this.svg = document.createElementNS(SVG, "svg");
-    this.svg.classList.add("rack-cable-layer");
+    this.svg.classList.add("desk-cable-layer");
     this.svg.setAttribute("aria-hidden", "true");
-    rack.append(this.svg);
-    new ResizeObserver(() => this.draw()).observe(rack);
+    surface.append(this.svg);
+    new ResizeObserver(() => this.draw()).observe(surface);
     window.addEventListener("scroll", () => this.draw(), { passive: true });
-    this.cables = localStorage.getItem(this.key) === null && opts.initial ? opts.initial() : this.load();
+    this.cables = this.load();
   }
 
-  get(): readonly RackCable[] {
+  get(): readonly DeskCable[] {
     return this.cables;
   }
 
@@ -100,17 +97,17 @@ export class RackCables {
   }
 
   /** Replace every cable (a desk scene, DK2.4). */
-  replace(list: readonly RackCable[]): void {
+  replace(list: readonly DeskCable[]): void {
     this.cables = list.map((c) => ({ ...c }));
     this.update();
   }
 
-  connect(c: RackCable): void {
+  connect(c: DeskCable): void {
     this.cables = this.cables.filter((x) => !(x.to === c.to && x.inp === c.inp)).concat(c);
     this.update();
   }
 
-  disconnect(c: RackCable): void {
+  disconnect(c: DeskCable): void {
     this.cables = this.cables.filter((x) => x !== c);
     this.update();
   }
@@ -161,7 +158,7 @@ export class RackCables {
       .filter((c) => c.out >= 0 && c.inp >= 0);
   }
 
-  private label(c: RackCable): string {
+  private label(c: DeskCable): string {
     const name = (slot: number, id: string) => this.host.jacks(slot)?.find((j) => j.id === id)?.label ?? id;
     return `${this.slotName(c.from)} ${name(c.from, c.out)} → ${this.slotName(c.to)} ${name(c.to, c.inp)}`;
   }
@@ -172,7 +169,7 @@ export class RackCables {
     this.summary.textContent = this.cables.length ? `${this.noun} cables: ${this.cables.length}` : `No ${noun} cables`;
     const lis = this.cables.map((c) => {
       const li = document.createElement("li");
-      li.dataset.rackCable = `${c.from}:${c.out}>${c.to}:${c.inp}`;
+      li.dataset.deskCable = `${c.from}:${c.out}>${c.to}:${c.inp}`;
       const text = this.label(c);
       const span = document.createElement("span");
       span.textContent = text;
@@ -186,7 +183,7 @@ export class RackCables {
     });
     if (!lis.length) {
       const li = document.createElement("li");
-      li.className = "rack-cables-empty";
+      li.className = "desk-cables-empty";
       li.textContent = this.hint;
       lis.push(li);
     }
@@ -195,9 +192,9 @@ export class RackCables {
     this.draw();
   }
 
-  /** Redraw every cable between socket centres, over the rack (in its own units). */
+  /** Redraw every cable between socket centres, over the desk (in its own units). */
   draw(): void {
-    const box = this.rack.getBoundingClientRect();
+    const box = this.surface.getBoundingClientRect();
     const k = this.scale() || 1;
     this.svg.setAttribute("viewBox", `0 0 ${box.width / k} ${box.height / k}`);
     const paths = this.cables.flatMap((c, n) => {
@@ -212,25 +209,25 @@ export class RackCables {
       const sag = Math.min(120, 30 + Math.hypot(x2 - x1, y2 - y1) * 0.15);
       const path = document.createElementNS(SVG, "path");
       path.setAttribute("d", `M ${x1} ${y1} C ${x1} ${y1 + sag}, ${x2} ${y2 + sag}, ${x2} ${y2}`);
-      path.setAttribute("class", "rack-cable");
+      path.setAttribute("class", "desk-cable");
       path.style.setProperty("--k", String(n % 6));
       return [path];
     });
     this.svg.replaceChildren(...paths);
   }
 
-  private load(): RackCable[] {
+  private load(): DeskCable[] {
     try {
       const raw = JSON.parse(localStorage.getItem(this.key) ?? "[]") as unknown;
       if (!Array.isArray(raw)) return [];
       return raw.filter(
-        (c): c is RackCable =>
+        (c): c is DeskCable =>
           typeof c === "object" &&
           c !== null &&
-          Number.isInteger((c as RackCable).from) &&
-          Number.isInteger((c as RackCable).to) &&
-          typeof (c as RackCable).out === "string" &&
-          typeof (c as RackCable).inp === "string",
+          Number.isInteger((c as DeskCable).from) &&
+          Number.isInteger((c as DeskCable).to) &&
+          typeof (c as DeskCable).out === "string" &&
+          typeof (c as DeskCable).inp === "string",
       );
     } catch {
       return [];

@@ -3,7 +3,7 @@
 Project: analog instruments in the browser, built from a shared kit.
 - **Repo map: `docs/MAP.md`.** What is where, how the layers connect, and where to change what. Start there before adding a feature.
 - Instruments: **Fivefold** (a Prophet-5 rev3 emulation; `PLAN.md`, `spec/SPEC.md`), then Kettle, Skillet, Colander and Whisk (`docs/instruments/<id>/PLAN.md`, `spec/<id>/`).
-- The desk (the rack's successor, with pedals after the user's FXboard, reading copy in `refs/fxboard/`): `docs/desk/PLAN.md`.
+- The desk (instruments and pedals on one surface; pedals after the user's FXboard, reading copy in `refs/fxboard/`): `docs/desk/PLAN.md`. The old rack is gone (D-181); its parts live in `web/src/desk/`.
 - Shared parts and the new-instrument recipe: `docs/kit/README.md`.
 - Work queue: `TASKS.md` (its open part: `py -3 tools/tasks.py`).
 
@@ -88,7 +88,7 @@ Feature decisions may be three lines.
 - Render: `cargo run -p render --release -- --patch <json> --events <json> --out <wav>` (options: `--instrument <id>` (default fivefold), `--sample-rate`, `--seed`, `--settle-s`, `--dump-patch`, `--setting name=value` and the shorthands `--voices`, `--slop`, `--quality`, `--stepped`, `--velocity`, `--a4`; patch = versioned format, e.g. spec/init_patch.json; events: `note_on`, `note_off`, `set` (any control id), `action` (button id), `retune` and `midi` (a real-time status byte: 248 clock, 250 start, 251 continue, 252 stop))
 - Instruments and their paths: `tools/instruments.py` (gen_patch, build_wasm, fuzz and parity take `--instrument <id>`); `ENGINES` are those with an engine (an instrument whose engine is still being built has `engine=False`: gen_patch only)
 - Patch model: after editing an instrument's controls.json run `py -3 tools/gen_patch.py [--instrument <id>]` (for Fivefold: crates/engine/src/params.rs, spec/init_patch.json, web/src/instruments/fivefold/controls.generated.ts; a test fails if they are stale)
-- Web dev server: `npm --prefix web run dev` (lander at `/`, Fivefold at `/fivefold/`, Kettle at `/kettle/`, Skillet at `/skillet/`, Colander at `/colander/`, Whisk at `/whisk/`, the desk at `/desk/` (`/rack/` redirects there))
+- Web dev server: `npm --prefix web run dev` (lander at `/`, Fivefold at `/fivefold/`, Kettle at `/kettle/`, Skillet at `/skillet/`, Colander at `/colander/`, Whisk at `/whisk/`, the desk at `/desk/`)
 - Desk pedals: `PEDALS` in tools/instruments.py (spec/pedals/<id>/controls.json with a `pedal` block and a `bypass` footswitch; crates/pedals/src/<id>/; web/src/pedals/); gen_patch and build_wasm take them like instruments (`--instrument <id>`); each is pedals-wasm built with `--no-default-features --features <id>` into web/public/wasm/pedal-<id>.wasm; no renders or fuzzing (their tests are in crates/pedals)
 - Panel-only instruments (no engine yet): `PREVIEWS` in tools/instruments.py; spec/<id>/controls.json in the preview form (spec/preview.schema.json); gen_patch writes only their web table
 - WASM build: `py -3 tools/build_wasm.py [--instrument <id>]` (cargo build of each instrument's WASM crate, `--target wasm32-unknown-unknown --profile wasm-release`, SIMD via .cargo/config.toml, copied to web/public/wasm/<id>.wasm); report: `.venv/Scripts/python tools/wasm_report.py target/wasm32-unknown-unknown/wasm-release/wasm.wasm`

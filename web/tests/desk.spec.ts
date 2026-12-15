@@ -1,10 +1,11 @@
 // DK1.1, DK1.2: the desk. A surface you pan (drag the empty desk, two fingers) and zoom
 // (wheel about the pointer, pinch, − / + / 100 % / Fit), with instruments placed anywhere
 // (Add, drag by the grip, Remove after a second click). The view and the items are kept;
-// a saved rack opens as four items, two by two, with their MIDI channels, themes and
-// cables.
+// items saved without a place open two by two, with their MIDI channels, themes and
+// cables (M6).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { deskItems } from "./support/desk";
 
 type View = { x: number; y: number; zoom: number };
 type Item = { slot: number; kind: string; x: number; y: number; midi: string; theme: string };
@@ -334,12 +335,14 @@ test("Add puts an item in the middle of the view; the grip moves it; Remove asks
   expect((await items(page)).map((i) => i.kind)).toEqual(["kettle"]);
 });
 
-test("a saved rack opens as four items two by two, with MIDI channels, themes and cables", async ({ page }) => {
+test("items saved without a place open two by two, with MIDI channels, themes and cables (M6)", async ({ page }) => {
   await fresh(page, {
-    "rack.slots.v1": ["kettle", "skillet", "colander", "whisk"],
-    "rack.midi.v1": ["off", "all", "3", "16"],
-    "rack.theme.v1": { rack: "navy", slots: ["rack", "silver", "rack", "cream"] },
-    "rack.cables.v1": [{ from: 0, out: "out_trigger", to: 3, inp: "in_trigger" }],
+    "desk.v1": deskItems(["kettle", "skillet", "colander", "whisk"], {
+      midi: ["off", "all", "3", "16"],
+      theme: [undefined, "silver", undefined, "cream"],
+      deskTheme: "navy",
+    }),
+    "desk.cables.v1": [{ from: 0, out: "out_trigger", to: 3, inp: "in_trigger" }],
   });
   const it = await items(page);
   expect(it.map((i) => [i.slot, i.kind, i.midi, i.theme])).toEqual([
@@ -358,19 +361,19 @@ test("a saved rack opens as four items two by two, with MIDI channels, themes an
   expect(d.y).toBeGreaterThanOrEqual(b.y + b.h);
   await expect(page.getByRole("combobox", { name: "Desk theme" })).toHaveValue("navy");
   await expect(page.getByRole("combobox", { name: "MIDI channel for Colander 3" })).toHaveValue("3");
-  await expect(page.locator(".rack-cables summary")).toHaveText("Desk cables: 1");
-  // Programs belong to the instrument, not the slot: one saved beside the rack is listed by
-  // the migrated Kettle.
+  await expect(page.locator(".desk-cables summary")).toHaveText("Desk cables: 1");
+  // Programs belong to the instrument, not the slot: one saved on the Kettle page is listed
+  // by the desk's Kettle.
   await page.evaluate(async () => {
     const paths = ["/src/kit/programs/store.ts", "/src/kit/programs/patch.ts", "/src/instruments/kettle/instrument.ts"];
     const [store, patch, k] = await Promise.all(paths.map((p) => import(p)));
-    new store.ProgramStore(localStorage, k.KETTLE).saveAs("Rack Kick", patch.initParams(k.KETTLE));
+    new store.ProgramStore(localStorage, k.KETTLE).saveAs("Page Kick", patch.initParams(k.KETTLE));
   });
   await page.reload();
   const kettle = page.locator('.desk-item[data-slot="0"]');
   await kettle.locator(".prog-head").click();
-  await expect(kettle.locator(".prog-list")).toContainText("Rack Kick");
-  await expect(page.locator(".rack-cables li button")).toHaveAttribute("aria-label", /^Remove desk cable Kettle 1 .* → Whisk 4 /);
+  await expect(kettle.locator(".prog-list")).toContainText("Page Kick");
+  await expect(page.locator(".desk-cables li button")).toHaveAttribute("aria-label", /^Remove desk cable Kettle 1 .* → Whisk 4 /);
   // Saved as a desk from now on: a reload keeps the places.
   const places = (await items(page)).map((i) => [i.x, i.y]);
   await page.reload();
@@ -378,7 +381,7 @@ test("a saved rack opens as four items two by two, with MIDI channels, themes an
 });
 
 test("no protected names; axe clean", async ({ page }) => {
-  await fresh(page, { "rack.slots.v1": ["kettle", "skillet", "colander", "whisk"] });
+  await fresh(page, { "desk.v1": deskItems(["kettle", "skillet", "colander", "whisk"]) });
   await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("fivefold"));
   // An audio cable with its send tag (DK2.1, DK2.2).
   await page.evaluate(() => (window as unknown as { desk: DeskApi }).desk.add("output"));
@@ -399,10 +402,7 @@ test("no protected names; axe clean", async ({ page }) => {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} e.g. ${v.nodes[0].target}`)).toEqual([]);
 });
 
-test("/rack/ opens the desk; the lander links the desk", async ({ page }) => {
-  await page.goto("./rack/");
-  await expect(page).toHaveURL(/\/desk\/$/);
-  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+test("the lander links the desk", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "desk" }).click();
   await expect(page).toHaveURL(/\/desk\/$/);

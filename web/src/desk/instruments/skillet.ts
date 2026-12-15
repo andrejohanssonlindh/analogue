@@ -1,21 +1,21 @@
-// Skillet in a rack slot (S5.1a): its panel with the step, location and tempo lights,
-// patch bay and programs (each carrying the active pattern), on the rack's shared audio
+// Skillet on the desk (S5.1a): its panel with the step, location and tempo lights,
+// patch bay and programs (each carrying the active pattern), on the desk's shared audio
 // context. The pattern memory is the instrument's own (the Skillet page's): it goes to the
 // engine at start and is kept after each save. The Skillet page adds settings, MIDI and the
-// computer keys as panel keys; in the rack, computer keys and MIDI play notes.
+// computer keys as panel keys; on the desk, computer keys and MIDI play notes.
 
-import { INDICATOR, SKILLET } from "../instruments/skillet/instrument";
-import { skilletLights } from "../instruments/skillet/lights";
-import type { EngineHost } from "../kit/audio/host";
-import type { Synth } from "../kit/audio/synth";
-import { NoteRouter } from "../kit/input/notes";
-import { memoryBlocks, MemoryStore } from "../kit/programs/memory";
-import { defaultData, type Data } from "../kit/programs/patch";
-import { ProgramStore } from "../kit/programs/store";
-import { Panel } from "../kit/ui/panel";
-import { PatchBayView } from "../kit/ui/patchbay";
-import { ProgramsView } from "../kit/ui/programs";
-import { bayOptions, type BayHooks, type SlotModule } from "./slot";
+import { INDICATOR, SKILLET } from "../../instruments/skillet/instrument";
+import { skilletLights } from "../../instruments/skillet/lights";
+import type { EngineHost } from "../../kit/audio/host";
+import type { Synth } from "../../kit/audio/synth";
+import { NoteRouter } from "../../kit/input/notes";
+import { memoryBlocks, MemoryStore } from "../../kit/programs/memory";
+import { defaultData, type Data } from "../../kit/programs/patch";
+import { ProgramStore } from "../../kit/programs/store";
+import { Panel } from "../../kit/ui/panel";
+import { PatchBayView } from "../../kit/ui/patchbay";
+import { ProgramsView } from "../../kit/ui/programs";
+import { bayOptions, type BayHooks, type SlotModule } from "../slot";
 
 const PATTERN_K = (SKILLET.data ?? []).findIndex((b) => b.id === "pattern");
 

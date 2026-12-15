@@ -42,8 +42,8 @@ for (const inst of INSTRUMENTS) {
   list.append(li);
 }
 
-// The desk (DK1, after the rack of D-075): several instruments on one surface.
-const rack = document.createElement("p");
-rack.className = "lander-intro";
-rack.innerHTML = `Play several instruments together on the <a href="${base}desk/">desk</a>: place them anywhere, patch between them, zoom around.`;
-root.append(h1, intro, list, rack);
+// The desk (DK1, D-075): several instruments on one surface.
+const deskIntro = document.createElement("p");
+deskIntro.className = "lander-intro";
+deskIntro.innerHTML = `Play several instruments together on the <a href="${base}desk/">desk</a>: place them anywhere, patch between them, zoom around.`;
+root.append(h1, intro, list, deskIntro);

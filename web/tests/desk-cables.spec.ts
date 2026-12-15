@@ -3,6 +3,7 @@
 // across the desk (following items as they move and the view as it zooms), kept across
 // reloads, and sent to the engine host; an input takes one plug (desk or own cable).
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { deskJson } from "./support/desk";
 
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
 const jack = (page: Page, i: number, id: string) => slot(page, i).locator(`[data-jack="${id}"]`);
@@ -22,19 +23,19 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
-    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
-  }, slots);
+    localStorage.setItem("desk.v1", v);
+  }, deskJson(slots));
   await page.reload();
 }
 
 test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and removed", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
-  const items = page.locator(".rack-cables li[data-rack-cable]");
+  const items = page.locator(".desk-cables li[data-desk-cable]");
   await expect(items).toHaveCount(1);
   await expect(items.first()).toContainText(/Kettle 1 .* → Kettle 2 /);
-  await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
-  await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-rack-cable", "true");
+  await expect(page.locator(".desk-cable-layer path")).toHaveCount(1);
+  await expect(jack(page, 1, "in_trigger")).toHaveAttribute("data-desk-cable", "true");
   // Not a cable inside slot 1's own bay (same jack id there).
   expect(await page.evaluate(() => window.desk.slots[0]!.bay!.get())).toEqual({});
   // Either way round: from an input to another slot's output.
@@ -42,7 +43,7 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   await expect(items).toHaveCount(2);
   await page.reload();
   await expect(items).toHaveCount(2);
-  await expect(page.locator(".rack-cable-layer path")).toHaveCount(2);
+  await expect(page.locator(".desk-cable-layer path")).toHaveCount(2);
   // An own cable into a desk-patched input replaces the desk cable.
   await drag(page, jack(page, 1, "out_vco1"), jack(page, 1, "in_trigger"));
   await expect(items).toHaveCount(1);
@@ -52,19 +53,19 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   await expect(items).toHaveCount(2);
   expect(await page.evaluate(() => window.desk.slots[1]!.bay!.get())).not.toHaveProperty("in_trigger");
   // Remove from the list.
-  await page.locator(".rack-cables summary").click();
+  await page.locator(".desk-cables summary").click();
   await page.getByRole("button", { name: /Remove desk cable Kettle 1 .*→ Kettle 2 / }).first().click();
   await expect(items).toHaveCount(1);
   // Removing an item drops its cables.
   await page.getByRole("button", { name: "Remove Kettle 2" }).click();
   await page.getByRole("button", { name: "Confirm: remove Kettle 2 from the desk" }).click();
   await expect(items).toHaveCount(0);
-  await expect(page.locator(".rack-cable-layer path")).toHaveCount(0);
+  await expect(page.locator(".desk-cable-layer path")).toHaveCount(0);
 });
 
 test("DK8.11: select a jack on one item, then one on another: a desk cable (Kettle and Colander, either way)", async ({ page }) => {
   await start(page, ["kettle", "kettle", "colander", null]);
-  const items = page.locator(".rack-cables li[data-rack-cable]");
+  const items = page.locator(".desk-cables li[data-desk-cable]");
   const pressed = page.locator('.slot .pb-socket[aria-pressed="true"]');
   await jack(page, 1, "out_trigger").click();
   await expect(jack(page, 1, "out_trigger")).toHaveAttribute("aria-pressed", "true");
@@ -110,7 +111,7 @@ test("DK8.4: an item's patch bay flips to the left and back; cables follow; kept
     });
   const ends = () =>
     page
-      .locator(".rack-cable-layer path")
+      .locator(".desk-cable-layer path")
       .first()
       .evaluate((el) => {
         const p = el as SVGPathElement;
@@ -165,7 +166,7 @@ test("DK8.9: on a narrow screen each item keeps its bay's side", async ({ page }
 test("output to output and an input without a cable are refused", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "out_trigger"));
-  await expect(page.locator(".rack-cables li[data-rack-cable]")).toHaveCount(0);
+  await expect(page.locator(".desk-cables li[data-desk-cable]")).toHaveCount(0);
 });
 
 test("R5: a cable being dragged to another item is drawn above that item, not behind it", async ({ page }) => {
@@ -180,17 +181,17 @@ test("R5: a cable being dragged to another item is drawn above that item, not be
   const z = (i: number) => slot(page, i).evaluate((el) => getComputedStyle(el).zIndex);
   // The source item paints over every other item and the desk's cable layer while the drag
   // lasts: touching it brought it to the front.
-  const layer = await page.locator(".rack-cable-layer").evaluate((el) => Number(getComputedStyle(el).zIndex));
+  const layer = await page.locator(".desk-cable-layer").evaluate((el) => Number(getComputedStyle(el).zIndex));
   expect(Number(await z(0))).toBeGreaterThan(layer);
   expect(Number(await z(1)) || 0).toBeLessThan(layer);
   await page.mouse.up();
-  await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
+  await expect(page.locator(".desk-cable-layer path")).toHaveCount(1);
 });
 
 test("a desk cable shows in both items' cable lists; tapping its input removes it", async ({ page }) => {
   await start(page, ["kettle", "whisk", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
-  const deskCables = page.locator(".rack-cables li[data-rack-cable]");
+  const deskCables = page.locator(".desk-cables li[data-desk-cable]");
   await expect(deskCables).toHaveCount(1);
   // Each slot's own list names it, with a Remove button; both sockets read as patched.
   for (const i of [0, 1]) {
@@ -220,9 +221,9 @@ test("a desk cable shows in both items' cable lists; tapping its input removes i
 test("DK1.3: a desk cable ends on its jacks, within a pixel, after an item moves and the view zooms", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));
-  await expect(page.locator(".rack-cable-layer path")).toHaveCount(1);
+  await expect(page.locator(".desk-cable-layer path")).toHaveCount(1);
   const ends = () =>
-    page.locator(".rack-cable-layer path").evaluate((el) => {
+    page.locator(".desk-cable-layer path").evaluate((el) => {
       const p = el as SVGPathElement;
       const m = p.getScreenCTM()!;
       const at = (l: number) => {
@@ -317,7 +318,7 @@ test("a press on a desk cable over the empty desk moves the desk (cables take no
   await page.mouse.move(g.x + g.width / 2 + 200, g.y + g.height / 2 + 500, { steps: 5 });
   await page.mouse.up();
   // A point on the cable with nothing but the desk under it.
-  const p = await page.locator(".rack-cable-layer path").evaluate((el) => {
+  const p = await page.locator(".desk-cable-layer path").evaluate((el) => {
     const path = el as SVGPathElement;
     const m = path.getScreenCTM()!;
     const n = path.getTotalLength();

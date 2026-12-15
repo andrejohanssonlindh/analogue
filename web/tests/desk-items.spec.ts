@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import * as skillet from "../src/instruments/skillet/controls.generated";
 import * as colander from "../src/instruments/colander/controls.generated";
 import * as whisk from "../src/instruments/whisk/controls.generated";
+import { deskJson } from "./support/desk";
 
 const PREVIEWS = { skillet, colander, whisk };
 
@@ -13,8 +14,8 @@ async function fillAll(page: Page, ids: (string | null)[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
-    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
-  }, ids);
+    localStorage.setItem("desk.v1", v);
+  }, deskJson(ids));
   await page.reload();
 }
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);

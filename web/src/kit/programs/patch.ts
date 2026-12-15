@@ -8,7 +8,7 @@
 
 import { instrument, type ControlDef, type DataBlockDef, type InstrumentDef } from "../instrument";
 
-// Every function takes the instrument as an optional last argument (S5.1a: a rack holds
+// Every function takes the instrument as an optional last argument (S5.1a: the desk holds
 // instruments of different kinds); left out, it is the page's registered instrument.
 type Def = InstrumentDef<unknown>;
 

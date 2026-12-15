@@ -1,18 +1,18 @@
-// Kettle in a rack slot (D-075): its panel, step lights, patch bay and programs, on the
-// rack's shared audio context. The Kettle page (instruments/kettle/main.ts) adds MIDI,
-// settings and MIDI out; the rack gives every slot the same compact face.
+// Kettle on the desk (D-075): its panel, step lights, patch bay and programs, on the
+// desk's shared audio context. The Kettle page (instruments/kettle/main.ts) adds MIDI,
+// settings and MIDI out; the desk gives every item the same compact face.
 
-import { INDICATOR, KETTLE, STEPS } from "../instruments/kettle/instrument";
-import { stepLights } from "../instruments/kettle/lights";
-import type { EngineHost } from "../kit/audio/host";
-import type { Synth } from "../kit/audio/synth";
-import { NoteRouter } from "../kit/input/notes";
-import { physical } from "../kit/ui/format";
-import { Panel } from "../kit/ui/panel";
-import { PatchBayView } from "../kit/ui/patchbay";
-import { ProgramStore } from "../kit/programs/store";
-import { ProgramsView } from "../kit/ui/programs";
-import { bayOptions, type BayHooks, type SlotModule } from "./slot";
+import { INDICATOR, KETTLE, STEPS } from "../../instruments/kettle/instrument";
+import { stepLights } from "../../instruments/kettle/lights";
+import type { EngineHost } from "../../kit/audio/host";
+import type { Synth } from "../../kit/audio/synth";
+import { NoteRouter } from "../../kit/input/notes";
+import { physical } from "../../kit/ui/format";
+import { Panel } from "../../kit/ui/panel";
+import { PatchBayView } from "../../kit/ui/patchbay";
+import { ProgramStore } from "../../kit/programs/store";
+import { ProgramsView } from "../../kit/ui/programs";
+import { bayOptions, type BayHooks, type SlotModule } from "../slot";
 
 export class KettleModule implements SlotModule {
   readonly id = "kettle";

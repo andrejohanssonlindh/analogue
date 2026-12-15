@@ -114,7 +114,7 @@ PEDALS: dict[str, Instrument] = {p.id: p for p in (pedal("thru", "Thru"), pedal(
 @dataclass(frozen=True)
 class Preview:
     """A panel-only instrument (no engine yet, D-075): its controls.json in the preview
-    form and the generated web control table, shown in the rack. It joins INSTRUMENTS
+    form and the generated web control table, shown on the desk. It joins INSTRUMENTS
     when its engine is built."""
 
     id: str

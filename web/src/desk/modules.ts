@@ -1,4 +1,4 @@
-// The modules a rack slot can hold (D-075): playable instruments (with an engine) and
+// The modules a desk slot can hold (D-075): playable instruments (with an engine) and
 // panel-only previews of instruments still to be built (tools/instruments.py PREVIEWS).
 // A preview's controls turn and its patch bay takes cables, but nothing sounds yet.
 

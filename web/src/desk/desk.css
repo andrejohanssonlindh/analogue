@@ -1,6 +1,6 @@
 /* The desk (DK1): the page is a top bar and a viewport filling the rest of the window. The
  * surface inside it moves and scales (view.ts); items sit on it where they were put. The
- * instruments' look comes from rack.css (the surface has the class "rack"). */
+ * instruments' look comes from slots.css (the surface has the class "desk-surface"). */
 html,
 body {
   height: 100%;
@@ -35,7 +35,7 @@ body {
 .desk-viewport:active {
   cursor: grabbing;
 }
-.rack.desk-surface {
+.desk-surface {
   display: block;
   position: absolute;
   left: 0;
@@ -140,20 +140,14 @@ body {
 }
 /* On the desk an item is as wide as its contents: a placed panel is as wide as its face
  * (main.ts sets it: the face is a size container, so max-content cannot see it); a panel
- * of wrapping sections takes the width it had in a rack slot on a wide screen. */
+ * of wrapping sections takes a fixed width. */
 .desk-item .slot-body > .panel {
   flex: none;
   width: var(--desk-panel-w, 1360px);
 }
-/* Items keep their shape at any window size: the rack's narrow-screen stacking is for
- * its grid, not for the desk (which zooms instead). */
-.desk-item .slot-body,
-.desk-item .slot-body.bay-right {
-  flex-direction: row;
-}
-/* DK8.5: a placed panel at one scale on the desk (the desk zooms), not the rack's rule
- * that sized it from the window's height, which drew it too small for its legends. */
-.rack.desk-surface .panel.placed .panel-face {
+/* DK8.5: a placed panel at one scale on the desk (the desk zooms), not sized from the
+ * window's height, which drew it too small for its legends. */
+.desk-surface .panel.placed .panel-face {
   width: calc(var(--pw) * var(--desk-mm, 4.2px));
 }
 /* DK8.4: the bay on the panel's left. */
@@ -163,7 +157,7 @@ body {
 
 /* Cables over every item (items take z-index 1..16, main.ts); the item a jack drag starts
  * from paints over the cables while the drag lasts, so the loose plug stays in sight. */
-.desk-surface > .rack-cable-layer {
+.desk-surface > .desk-cable-layer {
   z-index: 20;
 }
 .desk-surface > .desk-item:has(.pb-drag-active) {
@@ -438,7 +432,7 @@ body {
 }
 
 /* DK3.1 pedals: as wide as their enclosure (a pedal's own face may ask for more with
-   --pedal-width, DK4.1), painted in its own colour (the rack's panel background and
+   --pedal-width, DK4.1), painted in its own colour (the desk's panel background and
    padding are for instruments). */
 .desk-item .slot-body > .panel.look-pedal {
   width: var(--pedal-width, 280px);

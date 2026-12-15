@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 180 design decisions recorded with alternatives and evidence (section 4).
+- 181 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -277,6 +277,7 @@ measured evidence and the reason for the choice.
 | D-178 | The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15) |
 | D-179 | The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15) |
 | D-180 | One repo map in docs/MAP.md; the open tasks from a script that shares the stop hook's parser (M5, 2026-12-15) |
+| D-181 | The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15) |
 
 ## 5. Open items
 
@@ -293,7 +294,7 @@ measured evidence and the reason for the choice.
 - S5.5 Listening session: Skillet programs, filter LP/HP sweeps, accent and glide, the sequencer [HUMAN] (waiting for the user)
 - S5.7 Skillet verifier sign-off (open)
 - W5.4 Listening session: Whisk programs, the wavefolder (FOLD and BIAS sweeps), the filter (LP→BP, resonance) and CORRUPT drift [HUMAN] (waiting for the user)
-- DK1.5 Try the desk: move around, add and arrange instruments, check that a saved rack came over [HUMAN] (waiting for the user)
+- DK1.5 Try the desk: move around, add and arrange instruments [HUMAN] (waiting for the user)
 - DK3.6 Listen to the pedals on an instrument (an audition page with dry and wet renders, and live on the desk) [HUMAN] (waiting for the user)
 - DK3.7b Bypass re-engage of the time-based pedals: DELAY, REVERB and CHORUS play the tail left from before the bypass and may click (FXboard's behaviour, D-157); decide after DK3.6's listening whether to clear or fade, and pin it with a test (open)
 - DK5.3 Try FRAY, TAPE, TANGLE and SPOOL on the desk [HUMAN] (waiting for the user)

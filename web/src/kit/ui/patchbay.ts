@@ -70,7 +70,7 @@ export class PatchBayView {
       menu?: boolean;
       /** A drag from one of this bay's jacks ended on a jack of another bay (R2c). */
       onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
-      /** Cables that end on this bay's jacks but belong elsewhere (a rack's cables between
+      /** Cables that end on this bay's jacks but belong elsewhere (a desk's cables between
        * bays): listed with this bay's own, their sockets patched; tapping their input here
        * removes them. Call `externalChanged()` when the list changes. */
       external?: () => readonly ExternalCable[];
@@ -87,7 +87,7 @@ export class PatchBayView {
     this.onPick = opts.onPick;
     this.onForeignPick = opts.onForeignPick;
     this.root = document.createElement("section");
-    this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
+    this.root.id = opts.id ?? "patchbay"; // several bays on a page (the desk) need their own
     this.root.className = "patchbay";
     this.root.setAttribute("aria-label", "Patch bay");
     this.root.innerHTML = `
@@ -277,7 +277,7 @@ export class PatchBayView {
       if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_PX) return;
       d.moved = true;
       // While a cable is in the hand the bay says so, so a host can lift it above its
-      // neighbours (the rack: a cable dragged to another module is drawn over it, R5).
+      // neighbours (the desk: a cable dragged to another module is drawn over it, R5).
       this.root.classList.add("pb-drag-active");
       const f = this.field.getBoundingClientRect();
       const a = this.centre(j.id);

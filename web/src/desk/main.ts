@@ -1,8 +1,8 @@
 // The desk (docs/desk/PLAN.md, DK1): one open surface you pan and zoom (view.ts), with
-// instruments placed anywhere on it. Each item is an instrument's panel and patch bay, as
-// in the rack (D-075), dragged by its grip. One audio context and one engine host (D-148)
-// for every playable item; CV cables run between items' bays (D-085). A saved rack opens
-// as a desk with its four slots placed two by two (DK1.2).
+// instruments placed anywhere on it. Each item is an instrument's panel and patch bay
+// (D-075), dragged by its grip. One audio context and one engine host (D-148) for every
+// playable item; CV cables run between items' bays (D-085). Items saved without a place
+// are arranged two by two when the desk opens (M6).
 
 // Every module passes its own instrument definition to the kit (S5.1a), so the page-global
 // one (the last instrument module imported) is not used.
@@ -14,19 +14,19 @@ import { ComputerKeyboard, KeyboardStrip, linkKeyboards } from "../kit/input/key
 import { loadKeyMap } from "../kit/input/keymap";
 import { handleMidi, MidiInput } from "../kit/input/midi";
 import { NoteRouter } from "../kit/input/notes";
-import { RackCables, type RackCable } from "../rack/cables";
-import { FivefoldModule } from "../rack/fivefold";
+import { DeskCables } from "./cables";
+import { FivefoldModule } from "./instruments/fivefold";
 import { DeskAudio, type End } from "./audio";
 import { InputModule, levelGain, OutputModule, PedalModule, PROBE_CONTROLS, ProbeModule, type InputSettings } from "./items";
 import { PEDALS, pedalById } from "../pedals";
 import { INPUT, OUTPUT } from "../kit/audio/graph";
-import { KettleModule } from "../rack/kettle";
-import { SkilletModule } from "../rack/skillet";
-import { ColanderModule } from "../rack/colander";
-import { WhiskModule } from "../rack/whisk";
-import { MODULES, byId } from "../rack/modules";
-import { PreviewModule, type SlotModule } from "../rack/slot";
-import { applyTheme, THEMES, themeById } from "../rack/themes";
+import { KettleModule } from "./instruments/kettle";
+import { SkilletModule } from "./instruments/skillet";
+import { ColanderModule } from "./instruments/colander";
+import { WhiskModule } from "./instruments/whisk";
+import { MODULES, byId } from "./modules";
+import { PreviewModule, type SlotModule } from "./slot";
+import { applyTheme, THEMES, themeById } from "./themes";
 import { DeskView, type Rect } from "./view";
 import { scene, ScenesView, type ItemSound, type Scene, type SceneRules } from "./scenes";
 import { SampleLibrary } from "../kit/samples/library";
@@ -40,7 +40,7 @@ import { KETTLE } from "../instruments/kettle/instrument";
 import { SKILLET } from "../instruments/skillet/instrument";
 import { COLANDER } from "../instruments/colander/instrument";
 import { WHISK } from "../instruments/whisk/instrument";
-import "../rack/rack.css";
+import "./slots.css";
 import "./desk.css";
 import { todoMenu } from "./todo";
 import { DeskSettingsSheet, loadDeskSettings } from "./settings";
@@ -112,7 +112,7 @@ function audioEnds(m: SlotModule | undefined): End[] {
 }
 const themeOk = (v: unknown, extra?: string): v is string => typeof v === "string" && (v === extra || !!themeById(v));
 
-// ---- Saved state, or the rack's migrated (DK1.2). ----
+// ---- Saved state. ----
 function readJson(key: string): unknown {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "null");
@@ -120,12 +120,12 @@ function readJson(key: string): unknown {
     return null;
   }
 }
-/** True when the desk came from a saved rack this load: its items are arranged 2 × 2 once
- * their sizes are known. */
-let migrated = false;
 /** True when the saved desk predates DK8.5: its panels have grown since, so items that
  * now overlap are spread out once (DK8.9). */
 let grown = false;
+/** Items saved without a place (a desk file written by hand or by a test): arranged two by
+ * two once their sizes are known, and the view fits them (M6). */
+const unplaced: number[] = [];
 function loadDesk(): Saved {
   const raw = readJson(KEY) as Partial<Saved> | null;
   if (raw && Array.isArray(raw.items)) {
@@ -140,12 +140,15 @@ function loadDesk(): Saved {
         it.slot <= IN_SLOT &&
         !used.has(it.slot) &&
         kindOk(it.kind, it.slot) &&
-        Number.isFinite(it.x) &&
-        Number.isFinite(it.y);
+        ((Number.isFinite(it.x) && Number.isFinite(it.y)) || (it.x === undefined && it.y === undefined));
       if (ok) used.add(it.slot);
       return ok;
     });
     for (const it of items) {
+      if (it.x === undefined) {
+        unplaced.push(it.slot);
+        it.x = it.y = 0;
+      }
       if (!midiOk(it.midi)) it.midi = "off";
       if (!themeOk(it.theme, "desk")) it.theme = "desk";
       if (it.bay !== "left") delete it.bay;
@@ -153,26 +156,7 @@ function loadDesk(): Saved {
     }
     return { items, theme: themeOk(raw.theme) ? raw.theme : "black" };
   }
-  // The rack's slots, MIDI channels and themes (rack.*.v1), placed 2 × 2.
-  const slots = readJson("rack.slots.v1");
-  const midis = readJson("rack.midi.v1");
-  const themes = readJson("rack.theme.v1") as { rack?: unknown; slots?: unknown[] } | null;
-  const items: ItemState[] = [];
-  if (Array.isArray(slots))
-    slots.slice(0, 4).forEach((id, i) => {
-      if (typeof id !== "string" || !byId(id)) return;
-      const m = Array.isArray(midis) ? midis[i] : undefined;
-      const t = themes?.slots?.[i];
-      items.push({ slot: i, kind: id, x: (i % 2) * 1600, y: Math.floor(i / 2) * 1000, midi: midiOk(m) ? m : "off", theme: themeOk(t, "rack") ? (t === "rack" ? "desk" : t) : "desk" });
-    });
-  migrated = items.length > 0;
-  return { items, theme: themeOk(themes?.rack) ? themes.rack : "black" };
-}
-function rackCables(): RackCable[] {
-  const raw = readJson("rack.cables.v1");
-  return Array.isArray(raw)
-    ? raw.filter((c): c is RackCable => typeof c === "object" && c !== null && Number.isInteger(c.from) && Number.isInteger(c.to) && typeof c.out === "string" && typeof c.inp === "string")
-    : [];
+  return { items: [], theme: "black" };
 }
 
 const desk = loadDesk();
@@ -327,7 +311,7 @@ const viewport = document.createElement("div");
 viewport.className = "desk-viewport";
 viewport.setAttribute("aria-label", "Desk");
 const surface = document.createElement("div");
-surface.className = "rack desk-surface";
+surface.className = "desk-surface";
 viewport.append(surface);
 const empty = document.createElement("p");
 empty.className = "desk-empty";
@@ -414,10 +398,10 @@ function midiSelect(slot: number): HTMLSelectElement {
 
 // The floating keyboard (R3): plays the item marked Keys, like the computer keys.
 const kbd = document.createElement("aside");
-kbd.className = "rack-kbd";
+kbd.className = "desk-kbd";
 kbd.setAttribute("aria-label", "Keyboard");
 const kbdTarget = document.createElement("p");
-kbdTarget.className = "rack-kbd-target";
+kbdTarget.className = "desk-kbd-target";
 const strip = new KeyboardStrip(router);
 linkKeyboards(keyboard, strip);
 kbd.append(kbdTarget, strip.root);
@@ -456,13 +440,13 @@ const sounding = (slot: number) => {
   const m = filled[slot];
   return (playable(m) || m instanceof ProbeModule || m instanceof PedalModule) && !!m.synth;
 };
-const cables = new RackCables(
+const cables = new DeskCables(
   surface,
   {
     jacks: (slot) => filled[slot]?.jacks,
     socket: (slot, id) => cells[slot]?.querySelector<HTMLElement>(`[data-jack="${CSS.escape(id)}"]`) ?? null,
     changed: (list) => {
-      for (const cell of cells) cell?.querySelectorAll<HTMLElement>("[data-rack-cable]").forEach((el) => delete el.dataset.rackCable);
+      for (const cell of cells) cell?.querySelectorAll<HTMLElement>("[data-desk-cable]").forEach((el) => delete el.dataset.deskCable);
       for (const c of list) {
         // An input takes one plug: a desk cable replaces the item's own cable there.
         const bay = filled[c.to]?.bay;
@@ -472,7 +456,7 @@ const cables = new RackCables(
           [c.to, c.inp],
         ] as const) {
           const el = cells[slot]?.querySelector<HTMLElement>(`[data-jack="${CSS.escape(id)}"]`);
-          if (el) el.dataset.rackCable = "true";
+          if (el) el.dataset.deskCable = "true";
         }
       }
       void host?.setCables(cables.forHost(sounding));
@@ -484,7 +468,6 @@ const cables = new RackCables(
     noun: "Desk",
     slotName: nameOf,
     scale: () => view.view.zoom,
-    initial: () => (migrated ? rackCables() : []),
     hint: "Drag from a jack to a jack on another instrument, or select one and then the other.",
   },
 );
@@ -1193,19 +1176,22 @@ function build(slot: number): void {
   });
 }
 
-/** Place migrated items 2 × 2 by their measured sizes (the rack's slots 0..3). */
-function arrange(): void {
-  const at = (i: number) => items.get(i);
-  const w = (i: number) => cells[i]?.offsetWidth ?? 0;
-  const h = (i: number) => cells[i]?.offsetHeight ?? 0;
-  const colX = Math.max(w(0), w(2)) + GAP;
-  const rowY = Math.max(h(0), h(1)) + GAP;
-  for (const i of [0, 1, 2, 3]) {
-    const it = at(i);
-    if (!it) continue;
-    it.x = i % 2 === 0 ? 0 : colX;
-    it.y = i < 2 ? 0 : rowY;
-    place(i);
+/** Place the `slots` two by two in slot order, by their measured sizes. */
+function arrange(slots: number[]): void {
+  const sorted = [...slots].sort((a, b) => a - b);
+  const w = (k: number) => cells[sorted[k]!]?.offsetWidth ?? 0;
+  const h = (k: number) => cells[sorted[k]!]?.offsetHeight ?? 0;
+  const colX = Math.max(0, ...sorted.map((_, k) => (k % 2 === 0 ? w(k) : 0))) + GAP;
+  let y = 0;
+  for (let k = 0; k < sorted.length; k += 2) {
+    for (const j of [k, k + 1]) {
+      const it = items.get(sorted[j] ?? -1);
+      if (!it) continue;
+      it.x = j % 2 === 0 ? 0 : colX;
+      it.y = y;
+      place(it.slot);
+    }
+    y += Math.max(h(k), h(k + 1)) + GAP;
   }
   save();
 }
@@ -1234,15 +1220,10 @@ function spread(): void {
 for (const slot of [...items.keys()].sort((a, b) => a - b)) build(slot);
 applyClock();
 if (grown) spread();
-if (migrated) {
-  arrange();
-  cables.refresh();
-  grow();
-  view.fit(rects());
-} else {
-  cables.refresh();
-  grow();
-}
+if (unplaced.length) arrange(unplaced);
+cables.refresh();
+grow();
+if (unplaced.length) view.fit(rects());
 loadSounds();
 // A saved cable into an in its item lacks (an edited or stale desk) is dropped (DK7.6).
 audio.keepPorts((slot) => {
@@ -1318,10 +1299,10 @@ declare global {
       master: () => GainNode | undefined;
       /** The host's output: the mix after LEVEL and the limiter (DK2.3). */
       out: () => AudioNode | undefined;
-      cables: RackCables;
+      cables: DeskCables;
       midiIn: (data: number[]) => void;
       keys: NoteRouter;
-      hostCables: () => ReturnType<RackCables["forHost"]>;
+      hostCables: () => ReturnType<DeskCables["forHost"]>;
       audio: DeskAudio;
       hostAudio: () => ReturnType<DeskAudio["forHost"]>;
       /** Put a scene on the desk, unchecked (tests: the rollback, DK2.5a). */

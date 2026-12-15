@@ -2,6 +2,7 @@
 // floating on-screen keyboard that plays the item marked Keys.
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { deskJson } from "./support/desk";
 
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
 type RackT = { midiIn(d: number[]): void; slots: ({ router?: { held(): number[] } } | undefined)[]; keys: { held(): number[] } };
@@ -12,8 +13,8 @@ async function start(page: Page, slots: (string | null)[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((v) => {
     localStorage.clear();
-    localStorage.setItem("rack.slots.v1", JSON.stringify(v));
-  }, slots);
+    localStorage.setItem("desk.v1", v);
+  }, deskJson(slots));
   await page.reload();
 }
 
@@ -51,13 +52,13 @@ test("the floating keyboard plays the item marked Keys", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  const kbd = page.locator(".rack-kbd");
+  const kbd = page.locator(".desk-kbd");
   await expect(kbd).toBeVisible();
-  await expect(kbd.locator(".rack-kbd-target")).toHaveText("Plays Kettle 1");
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".rack-kbd").include(".slot-head").analyze();
+  await expect(kbd.locator(".desk-kbd-target")).toHaveText("Plays Kettle 1");
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".desk-kbd").include(".slot-head").analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await slot(page, 1).locator(".panel").click({ position: { x: 5, y: 5 } });
-  await expect(kbd.locator(".rack-kbd-target")).toHaveText("Plays Kettle 2");
+  await expect(kbd.locator(".desk-kbd-target")).toHaveText("Plays Kettle 2");
   const key = kbd.locator(".osk-key.white").first();
   const box = (await key.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10);
@@ -70,5 +71,5 @@ test("the floating keyboard plays the item marked Keys", async ({ page }) => {
   // Its state is kept.
   await toggle.click();
   await page.reload();
-  await expect(page.locator(".rack-kbd")).toBeVisible();
+  await expect(page.locator(".desk-kbd")).toBeVisible();
 });

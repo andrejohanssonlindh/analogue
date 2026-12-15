@@ -152,7 +152,7 @@ test("the footswitches' roles follow the looper; its options and REVERSE", async
 test("MIDI: the CC map and program changes on CRUMB's channel", async ({ page }) => {
   const panel = await open(page);
   const midiIn = (d: number[]) => page.evaluate((d) => (window as unknown as { desk: { midiIn(d: number[]): void } }).desk.midiIn(d), d);
-  await expect(page.locator(".rack-kbd-target")).toHaveText("Nothing to play");
+  await expect(page.locator(".desk-kbd-target")).toHaveText("Nothing to play");
   // Off by default: nothing reaches it.
   await midiIn([0xb0, 6, 127]);
   expect(await get(page, ["activity"])).toEqual([0.5]);

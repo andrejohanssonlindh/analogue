@@ -1,7 +1,7 @@
 // Whisk's bit lights (W5.1) on the kit's light rows (J7), in the engine's bits code
 // (crates/whisk, D-134): one row of eight per sequencer, between its CORRUPT and CV RANGE
 // knobs where the original has them, colour 1 an on bit, colour 2 the play head, blinking
-// at an offset write head. Used by the Whisk page and the rack's Whisk.
+// at an offset write head. Used by the Whisk page and the desk's Whisk.
 
 import { LedRow } from "../../kit/ui/leds";
 import { BITS, WHISK } from "./instrument";

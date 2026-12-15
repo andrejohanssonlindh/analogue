@@ -3,14 +3,14 @@
 // (instruments/fivefold/main.ts) adds settings, the key map and the extended panes; on the
 // desk those panes stay hidden, as they are by default on its page.
 
-import { FIVEFOLD } from "../instruments/fivefold/instrument";
-import type { EngineHost } from "../kit/audio/host";
-import type { Synth } from "../kit/audio/synth";
-import { NoteRouter } from "../kit/input/notes";
-import { Panel } from "../kit/ui/panel";
-import { ProgramStore } from "../kit/programs/store";
-import { ProgramsView } from "../kit/ui/programs";
-import type { SlotModule } from "./slot";
+import { FIVEFOLD } from "../../instruments/fivefold/instrument";
+import type { EngineHost } from "../../kit/audio/host";
+import type { Synth } from "../../kit/audio/synth";
+import { NoteRouter } from "../../kit/input/notes";
+import { Panel } from "../../kit/ui/panel";
+import { ProgramStore } from "../../kit/programs/store";
+import { ProgramsView } from "../../kit/ui/programs";
+import type { SlotModule } from "../slot";
 
 export class FivefoldModule implements SlotModule {
   readonly id = "fivefold";

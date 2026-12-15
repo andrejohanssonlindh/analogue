@@ -1,10 +1,11 @@
 // D-075: Kettle on the desk sounds on the desk's shared audio context (an audio test:
 // Chromium locally, WebKit on CI, as the other audio specs).
 import { expect, test, type Page } from "@playwright/test";
+import { deskJson } from "./support/desk";
 
-async function fillAll(page: Page, ids: (string | null)[]): Promise<void> {
+async function fillAll(page: Page, ids: (string | null)[], midi: string[] = []): Promise<void> {
   await page.goto("./desk/");
-  await page.evaluate((v) => localStorage.setItem("rack.slots.v1", JSON.stringify(v)), ids);
+  await page.evaluate((v) => localStorage.setItem("desk.v1", v), deskJson(ids, { midi }));
   await page.reload();
 }
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);
@@ -39,8 +40,7 @@ test("Kettle on the desk plays on the shared audio context", async ({ page }) =>
 test("Skillet on the desk plays beside Kettle (S5.1a): a MIDI note on its channel sounds", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await page.goto("./desk/");
-  await page.evaluate(() => localStorage.setItem("rack.midi.v1", JSON.stringify(["off", "all", "off", "off"])));
-  await fillAll(page, ["kettle", "skillet", null, null]);
+  await fillAll(page, ["kettle", "skillet", null, null], ["off", "all", "off", "off"]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
@@ -67,8 +67,7 @@ test("Skillet on the desk plays beside Kettle (S5.1a): a MIDI note on its channe
 test("Colander on the desk (C5.5): PLAY sounds and moves its step lights; MIDI data lights its socket", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1392 });
   await page.goto("./desk/");
-  await page.evaluate(() => localStorage.setItem("rack.midi.v1", JSON.stringify(["off", "off", "5", "off"])));
-  await fillAll(page, ["kettle", "skillet", "colander", null]);
+  await fillAll(page, ["kettle", "skillet", "colander", null], ["off", "off", "5", "off"]);
   await page.getByRole("button", { name: "Start audio" }).click();
   await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
   await page.evaluate(() => {
@@ -197,7 +196,7 @@ test("Fivefold on the desk (DK1.4): its panel and programs, no bay; MIDI and the
   // The on-screen keyboard plays it (the only playable item, so Keys is on it).
   await expect(s).toHaveAttribute("data-keys", "true");
   await page.locator("header.topbar").getByRole("button", { name: "Keyboard" }).click();
-  const key = page.locator(".rack-kbd .osk-key.white").nth(7);
+  const key = page.locator(".desk-kbd .osk-key.white").nth(7);
   const box = (await key.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10);
   await page.mouse.down();

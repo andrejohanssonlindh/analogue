@@ -39,7 +39,7 @@ crates/dsp (blocks) + crates/kit (Instrument trait, seq/clock/patchbay parts)
 web/public/wasm/*.wasm ─► web/src/kit/worklet/processor.ts (AudioWorklet, ABI 11)
                           ◄─ web/src/kit/audio/synth.ts (one engine) / host.ts (many: the desk)
 web/src/kit/ui/* (panel, patch bay, programs…) ◄─ web/src/instruments/<id>/main.ts ◄─ web/<id>/index.html
-web/src/desk/main.ts ─ uses ─► web/src/rack/<id>.ts (each instrument as a desk item)
+web/src/desk/main.ts ─ uses ─► web/src/desk/instruments/<id>.ts (each instrument as a desk item)
                              ► web/src/pedals/index.ts (PEDALS: defs + custom faces)
                              ► web/src/kit/audio/host.ts (EngineHost: all engines in one worklet)
 ```
@@ -67,8 +67,7 @@ The ABI number lives in two places that must agree: `ABI_VERSION` in
 |---|---|
 | `web/src/kit/` | instrument-neutral host and UI: `audio/` (runtime, synth, host, graph, transport, output), `worklet/processor.ts`, `ui/` (panel, patchbay, leds, programs, settings, samples, format), `input/` (keyboard, MIDI in/out, notes), `programs/` (patch format, stores, memory), `samples/` (IndexedDB library, WAV), `audition/`. Table in `docs/kit/README.md` §1. |
 | `web/src/instruments/<id>/` | each instrument page: `instrument.ts` (def), `settings.ts`, `main.ts`, `app.css`, `lights.ts` (step LEDs), `listen.ts` (listening page), `controls.generated.ts`. Fivefold also has `audition/`, `dev/`; Skillet `stepgrid.ts`. |
-| `web/src/desk/` | the desk: `main.ts` (surface, Add menu, items, cables, MIDI routing; the big one), `view.ts` (pan/zoom), `audio.ts` (audio cables), `items.ts` (Output, Input, Probe, pedal items), `scenes.ts`, `tempo.ts` (transport bar), `settings.ts`, `listen.ts` (pedal listening page), `todo.ts` (temporary HUMAN check list). |
-| `web/src/rack/` | the desk's predecessor, still live: `<id>.ts` is each instrument as a desk item (`*Module`), `modules.ts` the module list, `cables.ts` CV cables between items, `slot.ts`, `themes.ts`. `/rack/` itself redirects to `/desk/`. |
+| `web/src/desk/` | the desk: `main.ts` (surface, Add menu, items, saved state, MIDI routing; the big one), `view.ts` (pan/zoom), `instruments/<id>.ts` (each instrument as a desk item, a `SlotModule`), `modules.ts` (the instruments the Add menu offers), `slot.ts` (the item interface and bay hooks), `items.ts` (Output, Input, Probe, pedal items), `cables.ts` (CV cables between items), `audio.ts` (audio cables), `themes.ts` (item themes), `scenes.ts`, `tempo.ts` (transport bar), `settings.ts`, `listen.ts` (pedal listening page), `todo.ts` (temporary HUMAN check list), `slots.css` (item frames, compact controls, cables, keyboard) then `desk.css` (the surface and placement), `dev/` (`host-harness.ts` for `web/dev/host.html`, `bench.ts`). A saved item without `x`/`y` is arranged two by two when the desk opens (test seeds: `web/tests/support/desk.ts`). |
 | `web/src/pedals/` | `index.ts` (`PEDALS`: each pedal's def, Add-menu group, MIDI, optional face), `<id>-face.ts/.css` custom faces (FRAY, TAPE, REEL, TANGLE, SPOOL, CRUMB), `face-samples.ts`, `<id>/controls.generated.ts`. |
 | `web/src/lander/` | front page; `instruments.ts` lists the pages. |
 | `web/<id>/index.html`, `web/<id>/listen/`, `web/desk/`, `web/audition/` | page entries; every one is an input in `web/vite.config.ts`. |
@@ -106,7 +105,7 @@ The ABI number lives in two places that must agree: `ABI_VERSION` in
 | add a DSP block | new module in `crates/dsp` (never change an existing one's behaviour; goldens pin it), list it in `docs/kit/README.md`. |
 | add a shared engine part | `crates/kit` (no instrument names; an option or variant, not an id branch), list it in `docs/kit/README.md`. |
 | add a kit UI/host feature | `web/src/kit/…`, its dev page or a kit spec; list it in `docs/kit/README.md`. |
-| add an instrument | `docs/kit/README.md` §2 recipe, plus: `web/src/rack/<id>.ts` + `rack/modules.ts` + `desk/main.ts` to put it on the desk; a line in §1 and §3 here. |
+| add an instrument | `docs/kit/README.md` §2 recipe, plus: `web/src/desk/instruments/<id>.ts` + `desk/modules.ts` + `desk/main.ts` to put it on the desk; a line in §1 and §3 here. |
 | add a pedal | `spec/pedals/<id>/controls.json` (with `pedal` and a `bypass` footswitch) → `PEDALS` in `tools/instruments.py` → gen_patch → `crates/pedals/src/<id>/mod.rs` (+ `pub mod` in `lib.rs`) → feature in `crates/pedals-wasm/Cargo.toml` and `src/lib.rs` → `build_wasm.py --instrument <id>` → `pedal(...)` in `web/src/pedals/index.ts` (group, face) → `web/tests/desk-<id>.spec.ts`. |
 | change the desk | `web/src/desk/` (see §4); tests `web/tests/desk-*.spec.ts`; plan and decisions in `docs/desk/PLAN.md`. |
 | add a factory preset | `presets/<id>/…` (or the bank script), then `tools/render_presets.py --instrument <id>`. |
