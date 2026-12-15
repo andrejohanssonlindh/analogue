@@ -127,6 +127,8 @@ export class Panel {
   private readonly entries = new Map<string, Entry>();
   /** Second functions (`hold`) by their parameter id, with the button that owns each. */
   private readonly holds = new Map<string, { on: boolean; owner: string }>();
+  /** Others told of each change the player makes (a sequencer recording knob moves). */
+  private readonly listeners = new Set<(id: string, value: Value) => void>();
   /** Second functions (S3.8): the page's flags on, and for a button id, an alt target or
    * `flag:<name>`, the knobs to re-draw when it changes. */
   private readonly flags = new Set<string>();
@@ -364,7 +366,18 @@ export class Panel {
     return e.value;
   }
 
-  /** Set a value (clamped); `notify` also reports it through onChange. */
+  /** Tell `fn` of every change reported through onChange too; returns the undo. */
+  listen(fn: (id: string, value: Value) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private changed(id: string, value: Value): void {
+    this.opts.onChange?.(id, value);
+    for (const fn of this.listeners) fn(id, value);
+  }
+
+  /** Set a value (clamped); `notify` also reports it through onChange and to listeners. */
   set(id: string, value: Value, notify = false): void {
     const h = this.holds.get(id);
     if (h) {
@@ -372,7 +385,7 @@ export class Panel {
       if (Boolean(value) === h.on) return;
       h.on = Boolean(value);
       this.entries.get(h.owner)!.render();
-      if (notify) this.opts.onChange?.(id, h.on);
+      if (notify) this.changed(id, h.on);
       return;
     }
     const e = this.entries.get(id);
@@ -391,7 +404,7 @@ export class Panel {
       dep.render();
       this.tip.refresh(dep.el, dep.def);
     }
-    if (notify) this.opts.onChange?.(id, value);
+    if (notify) this.changed(id, value);
     // The end of another button's press lets go of an Alt-click latch (J15).
     const b = e.def.button;
     if (notify && b && !this.unlatching && !this.latches.has(id) && (b.mode !== "momentary" || !value)) this.endOnce();

@@ -506,6 +506,9 @@ export type HostReply =
   | { type: "dests"; base: number; active: number }
   | { type: "error"; message: string };
 
+/** Sequencer ids the host takes: 0..SEQ_IDS-1. */
+const SEQ_IDS = 64;
+
 /** The desk host (R2b, DK0.2, DK0.3): several engines in one worklet with one stereo output.
  * Each block the engines render in the order of the audio cables between them (graph.ts),
  * so audio passes along a chain of engines in the same block; an audio input sums every
@@ -555,7 +558,8 @@ class HostProcessor extends AudioWorkletProcessor {
     this.order = Int32Array.from(this.cores.keys());
     this.inStart = new Int32Array(slots + 1);
     this.direct = new Uint8Array(slots).fill(1);
-    this.seqs = new Array<SeqCore | undefined>(slots).fill(undefined);
+    // Sequencer ids are their own (a page may number its sequencers after its engines).
+    this.seqs = new Array<SeqCore | undefined>(SEQ_IDS).fill(undefined);
     this.dests = new Dests(this.queue, (slot, param) => {
       const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
       return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;

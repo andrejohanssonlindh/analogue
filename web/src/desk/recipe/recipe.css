@@ -1,0 +1,331 @@
+/* DK10.3: RECIPE's face. A dark box like the desk's panels; the grid's steps in fours,
+ * the playing step lit, the selected step outlined. */
+.recipe-panel {
+  --rc-bg: var(--panel-bg, #151515);
+  --rc-edge: var(--panel-edge, #2e2e2c);
+  --rc-text: var(--legend, #f2f0ea);
+  --rc-dim: var(--legend-dim, #b5b3ac);
+  --rc-on: #e8e4d8;
+  --rc-lock: #6fb3d9;
+  --rc-now: #e0a23a;
+  --rc-cell: #262624;
+  --rc-cell-beat: #31312e;
+  background: var(--rc-bg);
+  color: var(--rc-text);
+  border-radius: 6px;
+  padding: 10px 12px 12px;
+}
+.desk-item .slot-body > .panel.recipe-panel {
+  width: 880px;
+}
+.recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.recipe button,
+.recipe select,
+.recipe input:not([type="range"]):not([type="checkbox"]) {
+  font: inherit;
+  color: var(--rc-text);
+  background: #1f1f1d;
+  border: 1px solid var(--rc-edge);
+  border-radius: 4px;
+  padding: 2px 6px;
+  min-height: 24px;
+}
+.recipe button:hover:not(:disabled) {
+  border-color: var(--rc-dim);
+}
+.recipe button[aria-pressed="true"],
+.recipe button[aria-selected="true"] {
+  background: var(--rc-on);
+  color: #111;
+  border-color: var(--rc-on);
+}
+.recipe button:focus-visible,
+.recipe select:focus-visible,
+.recipe input:focus-visible {
+  outline: 2px solid var(--rc-now);
+  outline-offset: 1px;
+}
+
+/* The top bar. */
+.recipe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.recipe-play {
+  min-width: 36px;
+  font-size: 15px;
+}
+.recipe-patterns {
+  display: grid;
+  grid-template-columns: repeat(16, 22px);
+  gap: 2px;
+}
+.recipe .recipe-pat {
+  padding: 0;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--rc-dim);
+}
+.recipe .recipe-pat.filled {
+  color: var(--rc-text);
+  border-color: var(--rc-dim);
+}
+.recipe .recipe-pat.playing {
+  box-shadow: inset 0 -3px 0 var(--rc-now);
+}
+.recipe .recipe-pat.queued {
+  animation: recipe-blink 0.5s steps(2) infinite;
+}
+@keyframes recipe-blink {
+  50% {
+    box-shadow: inset 0 -3px 0 var(--rc-now);
+  }
+}
+.recipe-chain {
+  width: 9em;
+}
+.recipe .recipe-fill.latched {
+  box-shadow: 0 0 0 2px var(--rc-now);
+}
+.recipe .recipe-rec[aria-pressed="true"] {
+  background: #c8463c;
+  border-color: #c8463c;
+  color: #fff;
+}
+.recipe-pages {
+  display: flex;
+  gap: 2px;
+}
+.recipe-status {
+  color: var(--rc-dim);
+  font-size: 12px;
+}
+
+/* The grid: a row a track. */
+.recipe-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 4px;
+}
+.recipe-row.selected {
+  background: #20201e;
+}
+.recipe-row.muted .recipe-steps {
+  opacity: 0.4;
+}
+.recipe .recipe-track {
+  width: 26px;
+  padding: 0;
+}
+.recipe .recipe-target {
+  width: 110px;
+}
+.recipe .recipe-mute,
+.recipe .recipe-solo {
+  width: 24px;
+  padding: 0;
+}
+.recipe-steps {
+  display: grid;
+  grid-template-columns: repeat(16, 30px);
+  gap: 3px;
+}
+.recipe .recipe-step {
+  position: relative;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  font-size: 9px;
+  line-height: 1;
+  background: var(--rc-cell);
+  border-color: transparent;
+  color: #111;
+  overflow: hidden;
+}
+.recipe .recipe-step.beat {
+  background: var(--rc-cell-beat);
+}
+.recipe .recipe-step:nth-child(4n + 1) {
+  margin-left: 3px;
+}
+.recipe .recipe-step:first-child {
+  margin-left: 0;
+}
+.recipe .recipe-step.on {
+  background: var(--rc-on);
+}
+.recipe .recipe-step.lock {
+  background: var(--rc-lock);
+}
+.recipe .recipe-step[aria-pressed="true"] {
+  color: #111;
+}
+/* Micro-timing: a tick off the step's centre. */
+.recipe .recipe-step[style*="--micro"]::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% + var(--micro) * 50%);
+  width: 2px;
+  height: 5px;
+  background: #111;
+}
+.recipe .recipe-step.sel {
+  outline: 2px solid var(--rc-now);
+  outline-offset: -2px;
+}
+.recipe .recipe-step.now {
+  box-shadow: inset 0 0 0 3px var(--rc-now);
+}
+.recipe .recipe-step.off-end {
+  opacity: 0.15;
+}
+.recipe-len {
+  width: 2.2em;
+  text-align: right;
+  color: var(--rc-dim);
+  font-size: 11px;
+}
+.recipe .recipe-clocked {
+  padding: 0 4px;
+  border-color: var(--rc-now);
+}
+.recipe-hint {
+  margin: 0;
+  color: var(--rc-dim);
+  font-size: 12px;
+  min-height: 1.3em;
+}
+
+/* The editor. */
+.recipe-editor {
+  border-top: 1px solid var(--rc-edge);
+  padding-top: 6px;
+}
+.recipe-tabs {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.recipe-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recipe .recipe-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+h4.recipe-sub {
+  font-size: 12px;
+  color: var(--rc-dim);
+}
+.recipe-fields,
+.recipe-tools,
+.recipe-lfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 12px;
+}
+.recipe-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recipe-field-name {
+  font-size: 11px;
+  color: var(--rc-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.recipe-field input[type="number"] {
+  width: 4.5em;
+}
+.recipe-notes {
+  width: 10em;
+}
+.recipe-field output {
+  font-size: 11px;
+  color: var(--rc-dim);
+}
+.recipe-note {
+  margin: 0;
+  color: var(--rc-dim);
+  font-size: 12px;
+}
+.recipe-step-locks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.recipe-lock-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.recipe-lock-name {
+  min-width: 12em;
+  font-size: 12px;
+}
+.recipe-lock-value {
+  min-width: 5em;
+  font-size: 12px;
+}
+.recipe .recipe-x {
+  width: 24px;
+  padding: 0;
+}
+.recipe-lane {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rc-edge);
+}
+.recipe-lane-bars {
+  display: grid;
+  grid-template-columns: repeat(16, 30px);
+  gap: 3px;
+  flex-basis: 100%;
+}
+.recipe-bar-cell {
+  position: relative;
+  height: 40px;
+  background: var(--rc-cell);
+  border-radius: 3px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.recipe-bar-cell.off-end {
+  opacity: 0.15;
+  cursor: default;
+}
+.recipe-bar-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--rc-lock);
+  border-radius: 3px;
+}
+.recipe-lfo {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rc-edge);
+}

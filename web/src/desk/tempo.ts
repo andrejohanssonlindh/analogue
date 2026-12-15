@@ -58,11 +58,7 @@ export class TempoBar {
     this.bpmInput = this.root.querySelector("input")!;
     this.source = this.root.querySelector("select")!;
     this.pos = this.root.querySelector("output")!;
-    this.play.addEventListener("click", () => {
-      const on = this.play.getAttribute("aria-pressed") !== "true";
-      this.showRunning(on);
-      void this.host.transport({ realtime: on ? 0xfa : 0xfc });
-    });
+    this.play.addEventListener("click", () => this.toggle());
     this.bpmInput.addEventListener("change", () => {
       const v = Number(this.bpmInput.value);
       this.set({ bpm: Number.isFinite(v) ? Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, v)) * 10) / 10 : this.t.bpm });
@@ -70,6 +66,24 @@ export class TempoBar {
     this.source.addEventListener("change", () => this.set({ source: this.source.value as ClockSource }));
     this.show();
   }
+
+  /** PLAY or STOP (the bar's button; a sequencer's too, DK10.3). */
+  toggle(): void {
+    const on = !this.running;
+    this.showRunning(on);
+    void this.host.transport({ realtime: on ? 0xfa : 0xfc });
+  }
+
+  /** Running, as last shown. */
+  get running(): boolean {
+    return this.play.getAttribute("aria-pressed") === "true";
+  }
+
+  /** The tempo now: the clock's under MIDI clock (as last polled). */
+  get bpm(): number {
+    return this.t.source === "midi" ? this.heard : this.t.bpm;
+  }
+  private heard = TEMPO_DEFAULT.bpm;
 
   get tempo(): Tempo {
     return { ...this.t };
@@ -94,6 +108,7 @@ export class TempoBar {
     const s = await this.host.state()?.catch(() => undefined);
     if (!s) return;
     this.showRunning(s.running);
+    this.heard = s.bpm;
     const beat = Math.max(0, s.beat);
     this.pos.textContent = `${Math.floor(beat / 4) + 1}.${(Math.floor(beat) % 4) + 1}`;
     // Under MIDI clock the tempo is the clock's.

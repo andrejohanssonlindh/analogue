@@ -583,3 +583,8 @@ which HUMAN tasks are waiting. -->
 2026-12-15 M6 done: rack removed; web/src/rack → web/src/desk (instruments/, modules, slot, cables as DeskCables, themes, slots.css, dev/host-harness), rack-* → desk-* classes; rack.*.v1 migration, /rack/ page and 2 tests dropped; unplaced saved items arranged 2 × 2 (tests seed desk.v1 via support/desk.ts)
 2026-12-15 DK10.1 [x] step sequencer engine in web/src/kit/seq: frames exact at 120 and 133 BPM, swing, micro, polymeter, conditions over 8 loops, retrig 4 hits with fade 100→50, ties and slides, queue at beat 4, chain, locks, LFOs, seed; 14 Node tests
 2026-12-15 DK10.2 [x] sequencers in the desk host: lock lands on frame 6000 exactly and lets go at 18000, knob turned while locked kept, STOP restores the base, LFO within 1e-4, a note sounds Kettle; split rendering at event frames
+2026-12-15 DK10.3 [x] RECIPE on the desk: Add → Sequencers, 8 tracks × 16 steps a page, 16 patterns, chain, saved as the item's sound (reload and scenes); 7 UI tests, playhead and Kettle peak > 0.01 with audio
+2026-12-15 DK10.4 [x] step editor and track tools: every field and tool reaches the compiled program (notes C4 E4 G4, vel 77, gate 2, micro +6, 1:2, retrig 3, slide; length 12, 2×, −12, swing 60; Euclid 5/16, shift, reverse, copy/paste, clear)
+2026-12-15 DK10.5 [x] lock lanes and LFOs on the face; Panel.listen; a CRUMB FILTER lane from a Kettle track active in the host while running and 0 after STOP; REC knob turn → lock 0.3 on the playing step
+2026-12-15 DK10.6 [x] live and step recording, FILL held/latched, ⏱ clocked-target hint with its one-click fix; a live note lands on the playing step
+2026-12-15 DK10.7 [x] RECIPE manual docs/manuals/recipe.md (8 sections)

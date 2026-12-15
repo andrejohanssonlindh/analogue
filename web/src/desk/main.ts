@@ -44,6 +44,9 @@ import "./slots.css";
 import "./desk.css";
 import { todoMenu } from "./todo";
 import { DeskSettingsSheet, loadDeskSettings } from "./settings";
+import { RecipeModule, type DeskItem, type RecipeEnv } from "./recipe/face";
+import { cleanRecipe } from "./recipe/state";
+import type { NoteSink } from "../kit/input/notes";
 
 ensureIsolation();
 
@@ -79,8 +82,13 @@ const playable = (m: SlotModule | undefined): m is Playable =>
   m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
 /** Takes notes: an instrument, or a pedal that plays them (SPOOL, DK5.2): a MIDI channel
  * and the computer keys. */
-type Noted = Playable | (PedalModule & { router: NoteRouter });
-const noted = (m: SlotModule | undefined): m is Noted => playable(m) || (m instanceof PedalModule && !!m.router && m.info.notes === true);
+type Noted = Playable | (PedalModule & { router: NoteRouter }) | RecipeModule;
+const noted = (m: SlotModule | undefined): m is Noted =>
+  playable(m) || (m instanceof PedalModule && !!m.router && m.info.notes === true) || m instanceof RecipeModule;
+/** Where the computer keys go when the item is aimed: its engine, or a sequencer's input. */
+const keysOf = (m: Noted): NoteSink | undefined => (m instanceof RecipeModule ? m.input : m.synth);
+/** An item that plays notes from a sequencer (not a sequencer itself). */
+const playsNotes = (m: SlotModule | undefined) => noted(m) && !(m instanceof RecipeModule);
 /** An item that takes MIDI on its channel: one that plays notes, or a pedal that takes
  * CCs and program changes (DK9.8). */
 const midied = (m: SlotModule | undefined): m is Noted => noted(m) || (m instanceof PedalModule && !!m.router);
@@ -89,6 +97,11 @@ const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all
 const OUT_SLOT = SLOTS;
 /** The Input item's slot (one per desk; not an engine; DK6.1). */
 const IN_SLOT = SLOTS + 1;
+/** Sequencers (DK10) take slots of their own after the Input's: no engine slot. */
+const SEQ_SLOT = SLOTS + 2;
+const SEQ_SLOTS = 4;
+/** Every desk slot: engines, Output, Input, sequencers. */
+const ALL_SLOTS = SEQ_SLOT + SEQ_SLOTS;
 /** The desk slot of an audio cable end (OUTPUT and INPUT are the host's own ends). */
 const deskSlot = (end: number) => (end === OUTPUT ? OUT_SLOT : end === INPUT ? IN_SLOT : end);
 /** The audio cable end of a desk slot. */
@@ -96,11 +109,17 @@ const cableEnd = (slot: number) => (slot === OUT_SLOT ? OUTPUT : slot === IN_SLO
 /** The items there is one of, by kind, and their slots. */
 const SINGLE: Record<string, number> = { output: OUT_SLOT, input: IN_SLOT };
 /** Desk items that are not instruments (DK2.1). */
-const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through" };
+const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe" };
+/** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
+const SEQUENCERS = ["recipe"];
 const kindName = (kind: string) => byId(kind)?.name ?? pedalById(kind)?.name ?? EXTRA[kind] ?? kind;
 const kindOk = (kind: unknown, slot: number) =>
   typeof kind === "string" &&
-  (kind in SINGLE ? slot === SINGLE[kind] : slot < SLOTS && (!!byId(kind) || !!pedalById(kind) || kind === "probe"));
+  (SEQUENCERS.includes(kind)
+    ? slot >= SEQ_SLOT && slot < ALL_SLOTS
+    : kind in SINGLE
+      ? slot === SINGLE[kind]
+      : slot < SLOTS && (!!byId(kind) || !!pedalById(kind) || kind === "probe"));
 /** An item's audio jacks: instruments and Input have an out, Output an in, the
  * pass-through and pedals both. */
 function audioEnds(m: SlotModule | undefined): End[] {
@@ -137,7 +156,7 @@ function loadDesk(): Saved {
         it !== null &&
         Number.isInteger(it.slot) &&
         it.slot >= 0 &&
-        it.slot <= IN_SLOT &&
+        it.slot < ALL_SLOTS &&
         !used.has(it.slot) &&
         kindOk(it.kind, it.slot) &&
         ((Number.isFinite(it.x) && Number.isFinite(it.y)) || (it.x === undefined && it.y === undefined));
@@ -227,7 +246,18 @@ const addPedals = {
   recorder: addGroup("Recorders"),
   looper: addGroup("Loopers and samplers"),
 };
+const addSequencers = addGroup("Sequencers");
 const addDesk = addGroup("Desk");
+{
+  const b = button("", "", "Add Recipe");
+  b.dataset.add = "recipe";
+  b.innerHTML = `<span class="pick-name">Recipe</span><span class="pick-kind">step sequencer: eight tracks, locks on any knob</span>`;
+  b.addEventListener("click", () => {
+    add.open = false;
+    addItem("recipe");
+  });
+  addSequencers.append(b);
+}
 for (const info of MODULES) {
   const b = button("", "", `Add ${info.name}`);
   b.dataset.add = info.id;
@@ -328,14 +358,17 @@ zoom100.addEventListener("click", () => {
 });
 zoomFit.addEventListener("click", () => view.fit(rects()));
 
-// Slots 0..SLOTS-1 are engines; OUT_SLOT is the Output item, IN_SLOT the Input item.
-const filled: (SlotModule | undefined)[] = Array(SLOTS + 2).fill(undefined);
-const cells: (HTMLElement | undefined)[] = Array(SLOTS + 2).fill(undefined);
+// Slots 0..SLOTS-1 are engines; OUT_SLOT is the Output item, IN_SLOT the Input item, then
+// the sequencers' slots.
+const filled: (SlotModule | undefined)[] = Array(ALL_SLOTS).fill(undefined);
+const cells: (HTMLElement | undefined)[] = Array(ALL_SLOTS).fill(undefined);
 const nameOf = (slot: number) => {
   if (slot === OUT_SLOT || slot === OUTPUT) return "Output";
   if (slot === IN_SLOT || slot === INPUT) return "Input";
   const it = items.get(slot);
-  return it ? `${kindName(it.kind)} ${slot + 1}` : `Item ${slot + 1}`;
+  // Sequencers count from 1 in their own slots.
+  const n = slot >= SEQ_SLOT ? slot - SEQ_SLOT + 1 : slot + 1;
+  return it ? `${kindName(it.kind)} ${n}` : `Item ${n}`;
 };
 
 function paint(slot: number): void {
@@ -586,6 +619,8 @@ function applyClock(): void {
     row.append(all, none);
     clockBox.append(row);
   }
+  // Sequencers show which of their targets run their own sequencer (DK10.6).
+  itemsChanged();
 }
 
 // ---- The transport (DK4.3a): tempo, source, PLAY / STOP; kept with the desk. ----
@@ -662,6 +697,7 @@ function make(id: string, slot: number): SlotModule {
       applyOutput();
     });
   if (id === "probe") return new ProbeModule(slot);
+  if (id === "recipe") return new RecipeModule(slot, recipeEnv(slot));
   const pedal = pedalById(id);
   if (pedal)
     return new PedalModule(pedal, slot, {
@@ -683,6 +719,48 @@ function make(id: string, slot: number): SlotModule {
   return new PreviewModule(id, byId(id)!, slot, hooks(slot));
 }
 
+// ---- Sequencers (DK10): what RECIPE reaches of the desk. ----
+/** An item kind's controls (lanes and LFOs of a sequencer aim at them). */
+const kindControls = (kind: string): readonly ControlDef[] => DEFS[kind]?.controls ?? pedalById(kind)?.def.controls ?? (kind === "probe" ? PROBE_CONTROLS : []);
+const engineOf = (slot: number) => (filled[slot] as { synth?: Synth } | undefined)?.synth;
+function recipeEnv(own: number): RecipeEnv {
+  return {
+    items: () =>
+      [...items.keys()]
+        .filter((k) => k < SLOTS && k !== own)
+        .sort((a, b) => a - b)
+        .map((k): DeskItem => ({ slot: k, name: nameOf(k), notes: playsNotes(filled[k]), controls: kindControls(items.get(k)!.kind) })),
+    resolver: {
+      plays: (k) => playsNotes(filled[k]) && !!engineOf(k),
+      dest: (k, id) => {
+        const synth = engineOf(k);
+        const kind = items.get(k)?.kind;
+        const c = kind === undefined ? undefined : kindControls(kind).find((x) => x.id === id);
+        if (!synth || !c) return undefined;
+        try {
+          const param = synth.indexOf(id);
+          const flag = c.kind === "switch" || typeof c.default === "boolean";
+          return { slot: k, param, min: flag ? 0 : (c.min ?? 0), max: flag ? 1 : (c.max ?? 1) };
+        } catch {
+          return undefined;
+        }
+      },
+    },
+    sink: (k) => {
+      const m = filled[k];
+      return playsNotes(m) ? keysOf(m as Noted) : undefined;
+    },
+    clocked: (k) => items.get(k)?.clock === "desk" && !!filled[k]?.followClock,
+    unclock: (k) => setClock([k], false),
+    transport: { running: () => tempo.running, toggle: () => tempo.toggle(), bpm: () => tempo.bpm },
+    changed: () => soonSaveSounds(),
+  };
+}
+/** The desk's items changed (or started, or their clocks): sequencers aim anew. */
+function itemsChanged(): void {
+  for (const m of filled) if (m instanceof RecipeModule) m.itemsChanged();
+}
+
 /** The item the computer keys play: the playable one last touched (R3a). */
 let keysSlot = -1;
 function aim(slot: number): void {
@@ -690,7 +768,7 @@ function aim(slot: number): void {
   if (!noted(m)) return;
   keysSlot = slot;
   cells.forEach((c, i) => c && (c.dataset.keys = String(i === slot)));
-  router.attach(m.synth);
+  router.attach(keysOf(m));
   kbdTarget.textContent = `Plays ${nameOf(slot)}`;
 }
 function aimFirst(): void {
@@ -737,9 +815,12 @@ function grow(): void {
 
 function addItem(kind: string): number {
   const single = SINGLE[kind];
-  const slot = single !== undefined ? (items.has(single) ? undefined : single) : [...Array(SLOTS).keys()].find((k) => !items.has(k));
+  const seq = SEQUENCERS.includes(kind);
+  const free = (from: number, n: number) => [...Array(n).keys()].map((k) => from + k).find((k) => !items.has(k));
+  const slot = single !== undefined ? (items.has(single) ? undefined : single) : seq ? free(SEQ_SLOT, SEQ_SLOTS) : free(0, SLOTS);
   if (slot === undefined) {
-    help.textContent = single !== undefined ? `The desk has its ${kindName(kind)} already.` : `The desk holds ${SLOTS} instruments at most.`;
+    help.textContent =
+      single !== undefined ? `The desk has its ${kindName(kind)} already.` : seq ? `The desk holds ${SEQ_SLOTS} sequencers at most.` : `The desk holds ${SLOTS} instruments at most.`;
     return -1;
   }
   const c = view.centre();
@@ -801,7 +882,7 @@ const kindEnds = (kind: string): End[] =>
 const REACH = 1e6;
 const sceneRules: SceneRules = {
   item: (it) =>
-    !Number.isInteger(it.slot) || it.slot < 0 || it.slot > IN_SLOT
+    !Number.isInteger(it.slot) || it.slot < 0 || it.slot >= ALL_SLOTS
       ? "no such slot"
       : !kindOk(it.kind, it.slot)
         ? "not something the desk has"
@@ -838,7 +919,10 @@ const sceneRules: SceneRules = {
       }
     }
     if (s.program !== undefined && typeof s.program !== "string") return "a broken program id";
-    if (s.face !== undefined) {
+    if (s.face !== undefined && SEQUENCERS.includes(kind)) {
+      const r = cleanRecipe(s.face);
+      if (typeof r === "string") return r;
+    } else if (s.face !== undefined) {
       const check = pedalById(kind)?.faceState;
       if (!check) return "a face state for an item without one";
       const why = check(s.face);
@@ -879,6 +963,7 @@ const sceneRules: SceneRules = {
  * state, DK5.1). */
 function soundOf(m: SlotModule): ItemSound {
   if (m.programs) return m.programs.snapshot();
+  if (m instanceof RecipeModule) return { face: m.saveState() };
   const s: ItemSound = { values: Object.fromEntries(m.panel.values()) };
   const face = m instanceof PedalModule ? m.faceState() : undefined;
   if (face !== undefined) s.face = face;
@@ -891,6 +976,7 @@ function restoreSound(slot: number, st: ItemSound): void {
   if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
   else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
   if (m instanceof PedalModule) m.restoreFace(st.face);
+  if (m instanceof RecipeModule && st.face !== undefined) m.restoreState(st.face);
 }
 
 // ---- Each item's sound over a reload (DK2.4a): saved when the page is hidden or left,
@@ -903,6 +989,12 @@ function saveSounds(): void {
     if (m && !(m instanceof OutputModule) && !(m instanceof InputModule)) all[slot] = soundOf(m);
   }
   localStorage.setItem(SOUNDS_KEY, JSON.stringify(all));
+}
+let soundsTimer = 0;
+/** Save the sounds a moment after a change (a sequencer's edits). */
+function soonSaveSounds(): void {
+  window.clearTimeout(soundsTimer);
+  soundsTimer = window.setTimeout(saveSounds, 300);
 }
 function loadSounds(): void {
   const raw = readJson(SOUNDS_KEY);
@@ -1087,6 +1179,10 @@ function build(slot: number): void {
   const it = items.get(slot)!;
   const m = (filled[slot] = make(it.kind, slot));
   showValues(m);
+  // A control moved by the player: sequencers recording take it as a lock (DK10.5).
+  m.panel.listen((id, v) => {
+    for (const r of filled) if (r instanceof RecipeModule) r.knob(slot, id, v);
+  });
   const cell = document.createElement("section");
   cell.className = "slot desk-item";
   cell.dataset.slot = String(slot);
@@ -1317,6 +1413,8 @@ declare global {
       loadSample: typeof loadSample;
       /** The audio cables the host plays (DK2.2 debug read). */
       hostState: () => Promise<{ from: number; to: number; gain: number }[]>;
+      /** The engine host, once audio runs (tests read sequencer locks through it). */
+      host: () => EngineHost | undefined;
     };
   }
 }
@@ -1337,6 +1435,7 @@ window.desk = {
   audio,
   hostAudio: () => audio.forHost(sounding),
   hostState: () => host?.audioState() ?? Promise.resolve([]),
+  host: () => host,
   applyScene,
   scenes: scenesView,
   tempo,

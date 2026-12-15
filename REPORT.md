@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 183 design decisions recorded with alternatives and evidence (section 4).
+- 184 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -280,6 +280,7 @@ measured evidence and the reason for the choice.
 | D-181 | The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15) |
 | D-182 | RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15) |
 | D-183 | FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15) |
+| D-184 | RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15) |
 
 ## 5. Open items
 
@@ -303,11 +304,6 @@ measured evidence and the reason for the choice.
 - DK7.5 Record parts on REEL and try the stems in a DAW [HUMAN] (waiting for the user)
 - DK8.10 Check the desk and panel notes [HUMAN] (waiting for the user)
 - DK9.9 Try CRUMB on the desk [HUMAN] (waiting for the user)
-- DK10.3 (feature) RECIPE on the desk: Add → Sequencers, the face (tracks with targets, mute, solo; the 16-step grid with pages; patterns, queue, chain; FILL; playhead), saved with the item's sound and in scenes (open)
-- DK10.4 (feature) The step editor: notes and chords, velocity, gate, micro, condition, retrig, slide; track settings (length, speed, defaults, swing); edit tools (copy/paste, shift, reverse, Euclid, clear) (open)
-- DK10.5 (feature) Locks and LFOs on the face: lanes picked from any item's controls, values drawn per step, the LFO editor; knob moves recorded as locks (open)
-- DK10.6 (feature) Recording and playing: live notes from the keys and MIDI into the selected track (quantized or not), step recording, FILL held or latched, a hint and a one-click fix when a target's own sequencer follows the desk clock (open)
-- DK10.7 RECIPE's manual (docs/manuals/recipe.md) (open)
 - DK10.8 Try RECIPE on the desk [HUMAN] (waiting for the user)
 - DK10.9 Phase DK10 verifier sign-off, feature mode (open)
 - DK11.1 (feature, kit) The generator engine: the seven modes, scales, the common controls, input notes, MOD values, seeded (open)

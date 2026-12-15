@@ -189,6 +189,7 @@ and golden-file regenerations need an entry here first.
 - D-181 The rack removed: its live parts become the desk's, the rack migration goes (M6, 2026-12-15)
 - D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
 - D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
+- D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
 
 ---
 
@@ -2876,3 +2877,7 @@ Choice and reason: TypeScript in the worklet (web/src/kit/seq), structured progr
 Options considered: modes as one generic probability engine with presets; a fixed set of classic generators; generators as RECIPE track modes.
 Choice and reason: a separate desk item with seven named modes (DRIFT, WALK, EUCLID, CELLS, ECHO, CHAIN, ARP), each a small, well-known technique with a few shared controls (rate, length, density, change, scale, root, range), so each is easy to understand and to test from a seed. It runs in the same host path as RECIPE (same transport, sub-block events, destination table for its MOD output) and takes notes from MIDI, the keys or a RECIPE track, so RECIPE → FERMENT → instrument chains work inside one block.
 
+## D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
+Options considered: a track-at-a-time view with sixteen big pads (as hardware does it, a page per track) against all eight tracks on one grid; locks edited per step only, or also drawn as lanes; RECIPE's state in its own storage key, or as the item's sound.
+Evidence: desk-recipe.spec (7) and desk-recipe-audio.spec (4): steps, editor fields and tools reach the compiled program; a lane on CRUMB's FILTER holds in the host; a knob turned under REC becomes a lock on the playing step; notes played while running land on the playing step.
+Choice and reason: all eight tracks on one grid (a screen shows what a pad page hides; a click toggles, Alt-click a lock trig, Ctrl-click edits); a tabbed editor below (Step, Track, Locks, LFOs) with lanes drawn as bars per step, since drawing a lane is quicker than visiting steps; the state is the item's sound (`face`), so the desk's reload and scenes keep it with no new storage. Knob recording reaches RECIPE through a new kit hook, `Panel.listen`, that any panel offers. A track aimed at an item whose own sequencer follows the desk clock shows a ⏱ button that takes it off the clock (that instrument ignores notes while its sequencer runs). Sequencers take desk slots of their own after Output and Input (18–21, four at most), so they never use one of the 16 engine slots; the host takes sequencer ids 0–63 apart from its engines.
