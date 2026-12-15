@@ -182,6 +182,7 @@ and golden-file regenerations need an entry here first.
 - D-174 CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14)
 - D-175 CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14)
 - D-176 CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14)
+- D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
 
 ---
 
@@ -2841,3 +2842,6 @@ Options considered: a limiter on the overdub layer (its 16-bit store already cla
 Evidence: the verifier's seeded fuzz peaked at 5.0 from a 0.6 input; tracing it (seed 3) showed a fed-back PATTERN (wet 1.5) through the low-pass at high resonance and +6 dB of effect volume, with the looper off. crates/pedals/src/crumb/tests.rs the_level_stays_bounded: 6 fuzz runs of 20 s at 44.1/48/96 kHz now peak under 2.6.
 Choice and reason: the wet path, a pre-FX loop and a post-FX loop pass x up to 1.0 and 2 − 1/|x| above (slope 1 at the knee, never past 2.0); the input itself is untouched, so MIX 0 stays bit-exact and the resonance keeps its character below the knee. The overdub test now records at half level, since its stacked layers reached 1.25 (the 5e-4 tolerance is unchanged).
 
+## D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
+Options considered: drags only between items (as before; the help line already said "select one jack and then the other", which worked only inside a bay); a desk-wide patch mode; the bay telling the host its selection.
+Choice and reason: the bay reports its selected jack (`onPick`) and, with nothing selected, asks the host to finish another bay's selection (`onForeignPick`); the desk keeps one selection at a time and makes a desk cable. Kit code stays instrument-free; a dummy plug stays in its own bay.

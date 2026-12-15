@@ -17,6 +17,23 @@ export interface BayHooks {
   ownCables(cables: Record<string, string>): void;
   /** The rack cables that end on this slot's jacks, for its bay's list and sockets. */
   external(): readonly ExternalCable[];
+  /** This slot's bay selected a jack (or none). */
+  pick(j: JackDef | undefined): void;
+  /** A jack of this slot's was tapped with nothing selected in its bay: true when it
+   * finished another slot's selection as a rack cable (DK8.11). */
+  foreignPick(j: JackDef): boolean;
+}
+
+/** A slot's patch bay options: its id, the cable menu and the rack's hooks. */
+export function bayOptions(slot: number, hooks: BayHooks) {
+  return {
+    id: `patchbay-${slot}`,
+    menu: true,
+    onForeignDrop: (from: JackDef, el: HTMLElement) => hooks.foreignDrop(from, el),
+    external: () => hooks.external(),
+    onPick: (j: JackDef | undefined) => hooks.pick(j),
+    onForeignPick: (j: JackDef) => hooks.foreignPick(j),
+  };
 }
 
 export interface SlotModule {
@@ -50,12 +67,7 @@ export class PreviewModule implements SlotModule {
     const def = info.def!;
     this.jacks = def.jacks;
     this.panel = new PanelView({ def, look: "scale", values: false });
-    this.bay = new Bay(def.jacks, (c) => hooks.ownCables(c), {
-      id: `patchbay-${slot}`,
-      menu: true,
-      onForeignDrop: (from, el) => hooks.foreignDrop(from, el),
-      external: () => hooks.external(),
-    });
+    this.bay = new Bay(def.jacks, (c) => hooks.ownCables(c), bayOptions(slot, hooks));
     const note = document.createElement("span");
     note.className = "slot-note";
     note.textContent = "Panel only: no sound yet";

@@ -14,7 +14,7 @@ import { ProgramStore } from "../kit/programs/store";
 import { Panel } from "../kit/ui/panel";
 import { PatchBayView } from "../kit/ui/patchbay";
 import { ProgramsView } from "../kit/ui/programs";
-import type { BayHooks, SlotModule } from "./slot";
+import { bayOptions, type BayHooks, type SlotModule } from "./slot";
 
 export class ColanderModule implements SlotModule {
   readonly id = "colander";
@@ -53,7 +53,7 @@ export class ColanderModule implements SlotModule {
         hooks.ownCables(this.bay.get());
         programs?.changed();
       },
-      { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el), external: () => hooks.external() },
+      bayOptions(slot, hooks),
     );
     programs = this.programs = new ProgramsView(
       new ProgramStore(localStorage, COLANDER),

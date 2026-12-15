@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 176 design decisions recorded with alternatives and evidence (section 4).
+- 177 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -273,6 +273,7 @@ measured evidence and the reason for the choice.
 | D-174 | CRUMB's phrase looper keeps 16-bit layers, a minute at up to 48 kHz (DK9.6, 2026-12-14) |
 | D-175 | CRUMB's face: one selector for 60 presets, SHIFT latched, user presets with their loop, MIDI through the face (DK9.7, DK9.8, 2026-12-14) |
 | D-176 | CRUMB soft-limits what it adds at 2.0 (DK9.12, 2026-12-14) |
+| D-177 | A selection in one bay finishes in another (DK8.11, 2026-12-15) |
 
 ## 5. Open items
 

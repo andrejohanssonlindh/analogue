@@ -15,7 +15,7 @@ import { ProgramStore } from "../kit/programs/store";
 import { Panel } from "../kit/ui/panel";
 import { PatchBayView } from "../kit/ui/patchbay";
 import { ProgramsView } from "../kit/ui/programs";
-import type { BayHooks, SlotModule } from "./slot";
+import { bayOptions, type BayHooks, type SlotModule } from "./slot";
 
 const PATTERN_K = (SKILLET.data ?? []).findIndex((b) => b.id === "pattern");
 
@@ -60,7 +60,7 @@ export class SkilletModule implements SlotModule {
         hooks.ownCables(this.bay.get());
         programs?.changed();
       },
-      { id: `patchbay-${slot}`, menu: true, onForeignDrop: (from, el) => hooks.foreignDrop(from, el), external: () => hooks.external() },
+      bayOptions(slot, hooks),
     );
     programs = this.programs = new ProgramsView(
       new ProgramStore(localStorage, SKILLET),

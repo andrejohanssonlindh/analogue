@@ -461,7 +461,7 @@ const cables = new RackCables(
     slotName: nameOf,
     scale: () => view.view.zoom,
     initial: () => (migrated ? rackCables() : []),
-    hint: "Drag from a jack to a jack on another instrument.",
+    hint: "Drag from a jack to a jack on another instrument, or select one and then the other.",
   },
 );
 // ---- The Output item's LEVEL, the limiter and the meters (DK2.3). ----
@@ -542,6 +542,9 @@ const tempo = new TempoBar(
 );
 topbar.append(heading, start, status, midiStatus, tempo.root, add, todoMenu(), zoomBar, kbdToggle, deskTheme, cables.list, audio.list, audio.message, help);
 
+/** The jack selected in one item's bay: a tap on another item's jack of the other
+ * direction makes a desk cable between them (DK8.11). */
+let picked: { slot: number; jack: JackDef } | undefined;
 function hooks(slot: number) {
   return {
     foreignDrop: (from: JackDef, el: HTMLElement) => cables.dropped(slot, from, el),
@@ -549,6 +552,20 @@ function hooks(slot: number) {
       for (const inp of Object.keys(own)) cables.freeInput(slot, inp);
     },
     external: () => cables.touching(slot),
+    pick: (j: JackDef | undefined) => {
+      if (j) {
+        // One selection on the desk at a time.
+        if (picked && picked.slot !== slot) filled[picked.slot]?.bay?.clearSelection();
+        picked = { slot, jack: j };
+      } else if (picked?.slot === slot) picked = undefined;
+    },
+    foreignPick: (j: JackDef) => {
+      const p = picked;
+      if (!p || p.slot === slot || p.jack.direction === j.direction) return false;
+      filled[p.slot]?.bay?.clearSelection();
+      cables.connect(p.jack.direction === "out" ? { from: p.slot, out: p.jack.id, to: slot, inp: j.id } : { from: slot, out: j.id, to: p.slot, inp: p.jack.id });
+      return true;
+    },
   };
 }
 
@@ -685,6 +702,7 @@ function addItem(kind: string): number {
 }
 
 function removeItem(slot: number): void {
+  if (picked?.slot === slot) picked = undefined;
   cables.freeSlot(slot);
   audio.freeSlot(cableEnd(slot));
   filled[slot]?.dispose();

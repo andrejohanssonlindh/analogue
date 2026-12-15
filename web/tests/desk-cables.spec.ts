@@ -62,6 +62,43 @@ test("a drag between two Kettles makes a desk cable: listed, drawn, kept, and re
   await expect(page.locator(".rack-cable-layer path")).toHaveCount(0);
 });
 
+test("DK8.11: select a jack on one item, then one on another: a desk cable (Kettle and Colander, either way)", async ({ page }) => {
+  await start(page, ["kettle", "kettle", "colander", null]);
+  const items = page.locator(".rack-cables li[data-rack-cable]");
+  const pressed = page.locator('.slot .pb-socket[aria-pressed="true"]');
+  await jack(page, 1, "out_trigger").click();
+  await expect(jack(page, 1, "out_trigger")).toHaveAttribute("aria-pressed", "true");
+  await jack(page, 2, "in_trigger").click();
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText(/Kettle 2 .* → Colander 3 /);
+  await expect(pressed).toHaveCount(0);
+  expect(await page.evaluate(() => [window.desk.slots[1]!.bay!.get(), window.desk.slots[2]!.bay!.get()])).toEqual([{}, {}]);
+  // From an input to an output: Colander to the first Kettle.
+  await jack(page, 2, "in_vco1").click();
+  await jack(page, 0, "out_vco_eg").click();
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(1)).toContainText(/Kettle 1 .* → Colander 3 /);
+  await expect(pressed).toHaveCount(0);
+  // A jack of the same direction on another item moves the selection there...
+  await jack(page, 0, "out_vca").click();
+  await jack(page, 1, "out_vca").click();
+  await expect(jack(page, 0, "out_vca")).toHaveAttribute("aria-pressed", "false");
+  await expect(jack(page, 1, "out_vca")).toHaveAttribute("aria-pressed", "true");
+  // ...and then a jack in the same bay makes that item's own cable.
+  await jack(page, 1, "in_vca_cv").click();
+  expect(await page.evaluate(() => window.desk.slots[1]!.bay!.get())).toEqual({ in_vca_cv: "out_vca" });
+  await expect(items).toHaveCount(2);
+  // A dummy plug stays in its own bay.
+  await jack(page, 0, "none").click();
+  await jack(page, 2, "in_cutoff").click();
+  await expect(items).toHaveCount(2);
+  expect(await page.evaluate(() => window.desk.slots[2]!.bay!.get())).toEqual({});
+  await jack(page, 2, "in_cutoff").click();
+  // With nothing selected, a tap on a desk-patched input still removes its cable.
+  await jack(page, 2, "in_trigger").click();
+  await expect(items).toHaveCount(1);
+});
+
 test("DK8.4: an item's patch bay flips to the left and back; cables follow; kept over a reload", async ({ page }) => {
   await start(page, ["kettle", "kettle", null, null]);
   await drag(page, jack(page, 0, "out_trigger"), jack(page, 1, "in_trigger"));

@@ -57,6 +57,8 @@ export class PatchBayView {
   private summary?: HTMLElement;
   private readonly onForeignDrop?: (from: JackDef, el: HTMLElement) => void;
   private readonly external?: () => readonly ExternalCable[];
+  private readonly onPick?: (j: JackDef | undefined) => void;
+  private readonly onForeignPick?: (j: JackDef) => boolean;
 
   constructor(
     private readonly jacks: readonly JackDef[],
@@ -72,10 +74,18 @@ export class PatchBayView {
        * bays): listed with this bay's own, their sockets patched; tapping their input here
        * removes them. Call `externalChanged()` when the list changes. */
       external?: () => readonly ExternalCable[];
+      /** This bay's selected jack changed (undefined: none; a dummy plug counts as none,
+       * it stays in its own bay): a host lets the next tap on another bay finish it. */
+      onPick?: (j: JackDef | undefined) => void;
+      /** A jack was tapped with nothing selected here: return true when the host made a
+       * cable from another bay's selected jack to it (DK8.11). */
+      onForeignPick?: (j: JackDef) => boolean;
     } = {},
   ) {
     this.onForeignDrop = opts.onForeignDrop;
     this.external = opts.external;
+    this.onPick = opts.onPick;
+    this.onForeignPick = opts.onForeignPick;
     this.root = document.createElement("section");
     this.root.id = opts.id ?? "patchbay"; // several bays on a page (the rack) need their own
     this.root.className = "patchbay";
@@ -301,6 +311,10 @@ export class PatchBayView {
   /** Tap or keyboard activation. */
   private activate(j: JackDef): void {
     const s = this.selected;
+    if (!s && j !== DUMMY && this.onForeignPick?.(j)) {
+      this.say(`Patched ${this.label(j.id)} to another instrument.`);
+      return;
+    }
     if (!s) {
       if (j.direction === "in" && j.id in this.cables) return this.disconnect(j.id);
       const ext = j.direction === "in" ? this.external?.().find((c) => c.jack === j.id) : undefined;
@@ -328,9 +342,16 @@ export class PatchBayView {
   }
 
   private select(j: JackDef | undefined): void {
+    const was = this.selected;
     this.selected = j;
     for (const [id, b] of this.buttons) b.setAttribute("aria-pressed", String(id === j?.id));
     this.root.classList.toggle("pb-choosing", !!j);
+    if (was !== j) this.onPick?.(j === DUMMY ? undefined : j);
+  }
+
+  /** Drop the selection (another bay's selection took over, or used it). */
+  clearSelection(): void {
+    this.select(undefined);
   }
 
   private say(text: string): void {
