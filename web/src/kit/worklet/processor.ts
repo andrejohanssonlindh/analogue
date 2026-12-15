@@ -20,6 +20,7 @@ import { OutputStage } from "../audio/output";
 import { ClockOut, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
 import { GenCore } from "../seq/gen-core";
+import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
 
 /// <reference path="./globals.d.ts" />
@@ -592,44 +593,6 @@ class HostProcessor extends AudioWorkletProcessor {
     this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
   }
 
-  /** The sequencers in the order they run: one that plays another runs first, so the notes
-   * it sends land in this block (DK11.6). A loop (two that play each other) runs in slot
-   * order. Returns how many; no allocation. */
-  private orderSeqs(): number {
-    const seqs = this.seqs;
-    const order = this.seqOrder;
-    const live = this.seqLive;
-    const placed = this.seqPlaced;
-    let total = 0;
-    for (let k = 0; k < seqs.length; k++) if (seqs[k]) live[total++] = k;
-    for (let a = 0; a < total; a++) placed[a] = 0;
-    let n = 0;
-    while (n < total) {
-      const before = n;
-      for (let a = 0; a < total; a++) {
-        if (placed[a]) continue;
-        const k = live[a];
-        // Ready when no sequencer still to run aims at it.
-        let ready = true;
-        for (let b = 0; b < total && ready; b++) if (b !== a && !placed[b] && seqs[live[b]]!.aims[k] === 1) ready = false;
-        if (ready) {
-          placed[a] = 1;
-          order[n++] = k;
-        }
-      }
-      if (n === before) {
-        // A loop: the lowest slot left goes next.
-        for (let a = 0; a < total; a++)
-          if (!placed[a]) {
-            placed[a] = 1;
-            order[n++] = live[a];
-            break;
-          }
-      }
-    }
-    return n;
-  }
-
   private command(c: HostCommand): void {
     try {
       switch (c.type) {
@@ -811,7 +774,7 @@ class HostProcessor extends AudioWorkletProcessor {
     this.blkBeat = beat;
     this.blkBpf = bpm / (60 * sampleRate);
     const seqs = this.seqs;
-    const n = this.orderSeqs();
+    const n = orderSeqs(seqs, this.seqOrder, this.seqLive, this.seqPlaced);
     for (let j = 0; j < n; j++) seqs[this.seqOrder[j]]!.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
     this.dests.end();
     for (let j = 0; j < order.length; j++) {

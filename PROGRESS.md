@@ -3,6 +3,30 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-16, end of run after DK11: the desk's sequencers and the manuals)
+- Done:
+  - Phase DK10 signed off (verifier: first run FAIL with two blocking findings, fixed in DK10.10 and DK10.11; re-run PASS). RECIPE is the desk's step sequencer, at Add → Sequencers → Recipe (D-182, D-184).
+    - It has 8 tracks of up to 64 steps and 16 patterns with queue and chain.
+    - Each step can hold notes or a chord, velocity, gate, micro-timing, a condition (A:B, 1ST, PRE, NEI, FILL, chance), retrigs and a slide.
+    - Lock lanes move any desk item's knob per step, and each track has two LFOs.
+    - It records live, by step and from knob moves. A track whose instrument follows the desk clock shows a ⏱ hint.
+    - It runs in the audio worklet, sample-accurate, and knobs go back to their own values at STOP.
+    - Manual: docs/manuals/recipe.md.
+  - Phase DK11 signed off (verifier: first run FAIL with one blocking finding, fixed in DK11.6; re-run PASS). FERMENT is the algorithmic sequencer, at Add → Sequencers → Ferment (D-183, D-185, D-188).
+    - It has seven modes. DRIFT, WALK, EUCLID and CELLS generate notes on their own. ECHO, CHAIN and ARP answer the notes played in from the keys, MIDI or a RECIPE track.
+    - Every mode works in a scale, from a seed, with DICE and UNDO. A MOD output moves any knob along with the notes.
+    - Manual: docs/manuals/ferment.md.
+  - Manuals: MAN.1 covers Fivefold, Kettle, Skillet, Colander and Whisk; their labels are checked against controls.json by a test. MAN.2 puts every manual on the site at /manual/?m=<id>, linked from the lander and from a "?" on each desk instrument and sequencer (D-187).
+  - All verifier findings, blocking and non-blocking, are fixed and tested (DK10.10–DK10.16, DK11.6–DK11.9).
+  - check.py is green at HEAD.
+- Blocked (unchanged):
+  - S4.4a and S5.7 wait on S5.5 (Skillet listening).
+  - DK3.7b waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - DK10.8: try RECIPE on the desk (new).
+  - DK11.4: try FERMENT on the desk (new).
+  - Earlier ones: DK9.9, DK8.10, DK7.5, DK5.3, DK3.6, DK1.5, W5.4, S5.5, K5.3, P14.4, P14.5, P1.8.
+
 ## Run summary (2026-12-14, end of run after DK9.13: CRUMB and the to-check list)
 - Done:
   - U1.1: a temporary "To check" dropdown in the desk's top bar lists the HUMAN tasks from TASKS.md, with a tick and a note on each and "Copy for Claude" (D-172).
@@ -604,3 +628,5 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK11.6 [x] sequencers run source before target (HostSeq.aims); RECIPE→FERMENT ARP on its step (−1 → 60)
 2026-12-16 DK11.7 [x] DK11 non-blocking fixes: arp restarts per chord, CHAIN gaps heard only, ECHO clears on jump, no FERMENT loops, PLAYS/MOD kept, MOD knob back after STOP
 2026-12-16 DK11.8 [x] generator input taken at its beat within the block (0.002 beat after a step → next step)
+2026-12-16 DK11.5 [x] DK11 verifier: first run FAIL (1 blocking → DK11.6), re-run PASS; non-blocking → DK11.7–DK11.9
+2026-12-16 DK11.9 [x] run order as kit/seq/order.ts with Node tests (chains in reversed slots, loops, 2000 random desks)
