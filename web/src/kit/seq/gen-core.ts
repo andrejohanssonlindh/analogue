@@ -1,10 +1,10 @@
-// DK11.1 (D-183): a generator (FERMENT) in the desk host, on its own MessagePort like a
+// DK11.1 (D-183): a generator in the desk host, on its own MessagePort like a
 // step sequencer: the page posts its program and the notes played into it; it posts what it
 // plays about 30 times a second. Notes from another sequencer aimed at it come through the
 // host (input()). Instrument-neutral.
 
 import { GEN_MAX_LENGTH, GenSeq, type GenProgram } from "./gen";
-import type { HostSeq } from "./core";
+import { AIM_SLOTS, type HostSeq } from "./core";
 import type { SeqSink } from "./notes";
 
 export type GenCommand =
@@ -32,6 +32,7 @@ export interface GenReport {
 const REPORT_SECONDS = 1 / 30;
 
 export class GenCore implements HostSeq {
+  readonly aims = new Uint8Array(AIM_SLOTS);
   private readonly gen: GenSeq;
   private pending: GenProgram | undefined;
   private forgetNow = false;
@@ -56,6 +57,8 @@ export class GenCore implements HostSeq {
     switch (c.type) {
       case "program":
         this.pending = c.program;
+        this.aims.fill(0);
+        if (c.program.slot >= 0 && c.program.slot < AIM_SLOTS) this.aims[c.program.slot] = 1;
         break;
       case "input":
         this.gen.input(c.note, c.vel);

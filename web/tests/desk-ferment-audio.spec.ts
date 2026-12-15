@@ -14,7 +14,7 @@ type W = {
   desk: {
     slots: (Mod | undefined)[];
     view: { set(v: object): void };
-    host(): { destsState(slot: number, param: number): Promise<{ base: number; active: number }> } | undefined;
+    host(): { destsState(slot: number, param: number): Promise<{ base: number; active: number; value: number }> } | undefined;
   };
 };
 const F = 18;
@@ -51,10 +51,18 @@ test("FERMENT (DRIFT) plays Kettle: notes reach the host and the strip fills; ST
     const a = d.ctx().createAnalyser();
     a.fftSize = 2048;
     d.out().connect(a);
-    (window as unknown as { peak: () => number }).peak = () => {
-      const b = new Float32Array(2048);
+    // Read every 10 ms in the page, so a short hit is not missed between polls (a loaded
+    // machine polls slowly); peak() is the loudest since it was last read.
+    const b = new Float32Array(2048);
+    let max = 0;
+    setInterval(() => {
       a.getFloatTimeDomainData(b);
-      return b.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+      for (let i = 0; i < b.length; i++) max = Math.max(max, Math.abs(b[i]));
+    }, 10);
+    (window as unknown as { peak: () => number }).peak = () => {
+      const m = max;
+      max = 0;
+      return m;
     };
   });
   await play(page);
@@ -117,8 +125,36 @@ test("MOD: each step's value moves a Kettle knob in the host while running", asy
   const param = await page.evaluate(() => (window as unknown as W).desk.slots[0]!.synth!.indexOf("vco_decay"));
   expect((await page.evaluate((f) => (window as unknown as W).desk.slots[f]!.program().mod, F))).toMatchObject({ slot: 0, param });
   const dests = () => page.evaluate((p) => (window as unknown as W).desk.host()!.destsState(0, p), param);
+  const before = (await dests()).value;
   await play(page);
   await expect.poll(async () => (await dests()).active, { timeout: 5000 }).toBeGreaterThan(0);
+  // While running the knob moves around its base, the value the knob had.
+  expect((await dests()).base).toBeCloseTo(before, 6);
   await stop(page);
   await expect.poll(async () => (await dests()).active, { timeout: 5000 }).toBe(0);
+  // After STOP the engine holds the knob's own value again (DK11.7).
+  expect((await dests()).value).toBeCloseTo(before, 6);
+});
+
+test("DK11.6: a RECIPE chord into a FERMENT in a lower slot (ARP) plays on its own step, not a block late", async ({ page }) => {
+  // FERMENT in slot 18 runs before RECIPE in 19 by slot; the host runs RECIPE first because
+  // it plays FERMENT.
+  await open(page, [item(R, "recipe", 0, 1700)]);
+  await ferment(page).getByRole("radio", { name: "ARP" }).click();
+  const density = ferment(page).getByRole("slider", { name: /Density/ });
+  await density.focus();
+  await density.press("End");
+  await ferment(page).getByRole("button", { name: "Feel Thru" }).click();
+  const recipe = page.locator('[data-module="recipe"]');
+  await recipe.getByRole("combobox", { name: "Track 1 plays" }).selectOption({ label: "Ferment 1" });
+  await recipe.locator('.recipe-step[data-track="0"][data-step="0"]').click();
+  const notes = recipe.locator(".recipe-editor").getByRole("textbox", { name: /Notes/ });
+  await notes.fill("C4 E4 G4");
+  await notes.press("Enter");
+  await expect.poll(() => page.evaluate((r) => (window as unknown as { desk: { slots: { program(): { patterns: { tracks: { steps: ({ notes: number[] } | null)[] }[] }[] } }[] } }).desk.slots[r].program().patterns[0].tracks[0].steps[0]?.notes.length ?? 0, R)).toBe(3);
+  await play(page);
+  // Once the first loop is past step 0, step 0 holds the chord's first note.
+  await expect.poll(async () => ((await pos(page))?.step ?? 0) >= 2 || ((await pos(page))?.played ?? 0) > 2, { timeout: 5000 }).toBe(true);
+  expect((await pos(page))!.recent[0]).toBe(60);
+  await stop(page);
 });

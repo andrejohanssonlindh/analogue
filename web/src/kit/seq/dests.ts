@@ -80,7 +80,8 @@ export class Dests implements SeqSink {
   private readonly logV: Float64Array;
   private logN = 0;
   private readonly q: EventQueue;
-  private readonly read: ParamReader;
+  /** How the table reads a parameter now (also a debug read for the host). */
+  readonly read: ParamReader;
 
   constructor(q: EventQueue, read: ParamReader, capacity = 256) {
     this.q = q;

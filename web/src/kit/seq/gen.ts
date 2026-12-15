@@ -1,4 +1,4 @@
-// DK11.1 (D-183): the generator behind FERMENT, an algorithmic sequencer in the desk host.
+// DK11.1 (D-183): a generator, an algorithmic sequencer in the desk host.
 // Seven modes make notes for one target from a scale: DRIFT (a looping melody that
 // mutates), WALK (a random walk), EUCLID (two Euclidean rhythms), CELLS (a cellular
 // automaton), ECHO (the notes played in, repeated and transposed), CHAIN (a Markov chain
@@ -213,6 +213,8 @@ export class GenSeq {
   private readonly inVel = new Int16Array(IN_CAP);
   private readonly inT = new Float64Array(IN_CAP);
   private inN = 0;
+  /** The next note in to take (takeInput may stop part way, at a step). */
+  private inK = 0;
   /** ECHO's repeats to come. */
   private readonly echoT = new Float64Array(ECHO_CAP);
   private readonly echoNote = new Int16Array(ECHO_CAP);
@@ -352,16 +354,21 @@ export class GenSeq {
       this.lastHi = b.lo;
       this.wasRunning = true;
     }
-    if (b.hi < this.lastHi - 1) this.nextT = Math.ceil((b.lo + EPS) / this.stepBeats()) * this.stepBeats();
-    this.takeInput(sink, b, true);
-    // Steps due in (lo, hi].
+    if (b.hi < this.lastHi - 1) {
+      // The clock jumped back (a new song position): steps from here, pending echoes dropped.
+      this.nextT = Math.ceil((b.lo + EPS) / this.stepBeats()) * this.stepBeats();
+      this.echoN = 0;
+    }
+    // Steps due in (lo, hi], each after the notes in that came before it.
     const lo = Math.max(b.lo, this.lastHi);
     if (this.nextT <= lo + EPS) this.nextT = Math.max(this.nextT, lo + EPS);
     for (let guard = 0; guard < 256 && this.nextT <= b.hi + EPS; guard++) {
+      this.takeInput(sink, b, true, this.nextT);
       this.playStep(this.nextT, sink, b);
       this.nextT += this.stepBeats();
       this.stepN++;
     }
+    this.takeInput(sink, b, true);
     this.echoes(sink, b);
     this.offs.due(sink, b);
     if (p.mod.slot >= 0 && this.modNow !== 0) sink.mod(p.mod, this.modNow);
@@ -370,12 +377,16 @@ export class GenSeq {
 
   // ---- Input. ----
 
-  private takeInput(sink: SeqSink, b: Block, running: boolean): void {
+  /** The notes in up to beat `until` (all by default), in the order they came; a step takes
+   * only those before it (DK11.8). A note from the page has no beat: it is taken at once. */
+  private takeInput(sink: SeqSink, b: Block, running: boolean, until = Infinity): void {
     const p = this.prog;
-    for (let k = 0; k < this.inN; k++) {
+    for (; this.inK < this.inN; this.inK++) {
+      const k = this.inK;
       const note = this.inNote[k];
       const vel = this.inVel[k];
       const t = Number.isNaN(this.inT[k]) ? b.b0 : this.inT[k];
+      if (t > until + EPS) return;
       if (vel > 0) {
         if (p.thru && p.slot >= 0) this.offs.on(sink, b, p.slot, note, vel, t, Infinity);
         if (p.follow) this.root = (((note - 12 * (p.octave + 1)) % 12) + 12) % 12;
@@ -388,11 +399,14 @@ export class GenSeq {
       }
     }
     this.inN = 0;
+    this.inK = 0;
   }
 
   private hold(note: number): void {
     for (let i = 0; i < this.heldN; i++) if (this.held[i] === note) return;
     if (this.heldN >= HELD) return;
+    // A new chord (every key was up) starts its arpeggio from the start (DK11.7).
+    if (this.heldN === 0) this.arpI = 0;
     this.held[this.heldN++] = note;
     if (this.prog.hold) {
       // Latched: a new chord replaces the old once every key was up.
@@ -680,7 +694,17 @@ export class GenSeq {
   private pickGap(from: number): number {
     let total = 0;
     for (let j = 0; j < GAPS; j++) total += this.gapCount[from * GAPS + j];
-    if (total === 0) return 0;
+    if (total === 0) {
+      // Nothing heard after this interval: a gap heard after any (only gaps it heard, DK11.7).
+      for (let j = 0; j < this.gapCount.length; j++) total += this.gapCount[j];
+      if (total === 0) return 0;
+      let y = this.rng.next() * total;
+      for (let j = 0; j < this.gapCount.length; j++) {
+        y -= this.gapCount[j];
+        if (y < 0) return j % GAPS;
+      }
+      return 0;
+    }
     let x = this.rng.next() * total;
     for (let j = 0; j < GAPS; j++) {
       x -= this.gapCount[from * GAPS + j];

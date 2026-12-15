@@ -10,7 +10,7 @@ type Recipe = {
   program(): Program;
   position?: { running: boolean; steps: number[] };
   input: { noteOn(n: number, v: number): void; noteOff(n: number): void };
-  saveState(): { patterns: ({ tracks: { steps: Record<string, { n?: number[]; l?: Record<string, number>; t?: number }>; lanes: { slot: number | null; control: string }[] }[] } | null)[] };
+  saveState(): { patterns: ({ tracks: { steps: Record<string, { n?: number[]; l?: Record<string, number>; t?: number; g?: number; m?: number }>; lanes: { slot: number | null; control: string }[] }[] } | null)[] };
 };
 type Mod = Recipe & { synth?: { indexOf(id: string): number }; panel: { set(id: string, v: number, notify: boolean): void; get(id: string): number } };
 type W = {
@@ -63,10 +63,18 @@ test("PLAY moves the playhead and a track sounds Kettle; STOP stops it", async (
     const a = d.ctx().createAnalyser();
     a.fftSize = 2048;
     d.out().connect(a);
-    (window as unknown as { peak: () => number }).peak = () => {
-      const b = new Float32Array(2048);
+    // Read every 10 ms in the page, so a short hit is not missed between polls (a loaded
+    // machine polls slowly); peak() is the loudest since it was last read.
+    const b = new Float32Array(2048);
+    let max = 0;
+    setInterval(() => {
       a.getFloatTimeDomainData(b);
-      return b.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+      for (let i = 0; i < b.length; i++) max = Math.max(max, Math.abs(b[i]));
+    }, 10);
+    (window as unknown as { peak: () => number }).peak = () => {
+      const m = max;
+      max = 0;
+      return m;
     };
   });
   const peak = () => page.evaluate(() => (window as unknown as { peak: () => number }).peak());
@@ -155,4 +163,29 @@ test("an LFO on a Kettle knob is live in the host while running", async ({ page 
   await expect.poll(async () => (await dests()).active, { timeout: 5000 }).toBeGreaterThan(0);
   await stop(page);
   await expect.poll(async () => (await dests()).active, { timeout: 5000 }).toBe(0);
+});
+
+test("DK10.14: a note recorded live keeps its timing as micro (1/24 step) and its length as the gate", async ({ page }) => {
+  // 40 BPM: a sixteenth lasts 375 ms.
+  await open(page, [], 40);
+  await recipe(page).getByRole("button", { name: "Record" }).click();
+  await play(page);
+  await expect.poll(async () => (await pos(page))?.steps[0] ?? -1, { timeout: 5000 }).toBeGreaterThan(0);
+  // Held for three steps (1125 ms).
+  await page.evaluate(() => (window as unknown as W).desk.slots[18]!.input.noteOn(64, 100));
+  await page.waitForTimeout(1125);
+  await page.evaluate(() => (window as unknown as W).desk.slots[18]!.input.noteOff(64));
+  const st = await page.evaluate(() => (window as unknown as W).desk.slots[18]!.saveState());
+  const hit = Object.entries(st.patterns[0]!.tracks[0].steps).filter(([, s]) => s.n?.[0] === 64);
+  expect(hit.length).toBe(1);
+  const s = hit[0][1];
+  // The gate in eighths of a step, about three steps (the page's clock reads the report).
+  expect(s.g).toBeGreaterThanOrEqual(2.5);
+  expect(s.g).toBeLessThanOrEqual(3.5);
+  expect((s.g! * 8) % 1).toBe(0);
+  // Micro: off the step by up to half a step, in 24ths (none when right on it).
+  const m = s.m ?? 0;
+  expect(Number.isInteger(m)).toBe(true);
+  expect(Math.abs(m)).toBeLessThanOrEqual(12);
+  await stop(page);
 });

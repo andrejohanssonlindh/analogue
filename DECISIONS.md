@@ -190,6 +190,7 @@ and golden-file regenerations need an entry here first.
 - D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
 - D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
 - D-185 FERMENT's face: mode buttons over shared knob sections, a note strip, DICE/UNDO of seeds; notes into a sequencer routed in the host (DK11.1–DK11.2, 2026-12-15)
+- D-188 The host runs a sequencer before those it plays (DK11.6, 2026-12-16)
 - D-187 The manuals on the site: one /manual/ page, the Markdown bundled and rendered by a small renderer of our own (MAN.2, 2026-12-15)
 - D-186 Knob moves under a sequencer's writes: the host takes the page's events before the table reads, and reads back its own writes after (DK10.10, 2026-12-15)
 - D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
@@ -2898,4 +2899,9 @@ Choice and reason: drain early. The host drains every engine's ring before `Dest
 ## D-187 The manuals on the site: one /manual/ page, the Markdown bundled and rendered by a small renderer of our own (MAN.2, 2026-12-15)
 Options considered: a Markdown library (a new dependency) or a renderer for the subset the manuals use; a page per manual (/manual/<id>/, an HTML file each) or one page that takes `?m=<id>`; fetch the .md at run time or bundle it.
 Choice and reason: one page (`/manual/?m=<id>`): a static host needs no route per manual and a new manual needs no new HTML file. The manuals are bundled with `import.meta.glob` (no fetch, works offline); `web/src/manual/md.ts` renders the subset they use (headings with ids, paragraphs, lists one level nested, tables, bold, italic, code, links), escaping all text and keeping only page or web links. manual.spec: the renderer's pieces, the list of manuals, the lander's and the desk items' links.
+
+## D-188 The host runs a sequencer before those it plays (DK11.6, 2026-12-16)
+Options considered: step sequencers before generators (fixed by kind); an order worked out from what each one plays; deferring routed notes to the next block on purpose.
+Evidence: the DK11 verifier's probe: with FERMENT in a lower slot than RECIPE, an ARP missed the chord's downbeat (first note at b1.25 instead of b1.0); desk-ferment-audio DK11.6: step 1 plays −1 in slot order, 60 with the order.
+Choice and reason: each sequencer keeps the slots its program plays (`HostSeq.aims`, set when a program arrives), and each block the host orders them so none runs before one that plays it (a loop, which the desk prevents, falls back to slot order). No allocation; four sequencers make it a few dozen comparisons a block. A kind-based order would break a generator playing a generator.
 

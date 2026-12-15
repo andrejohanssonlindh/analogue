@@ -407,17 +407,22 @@ class EngineCore {
     }
   }
 
-  /** Take the page's events now (the desk host, before its sequencers read the knobs). */
+  /** Take the page's events now (the desk host, before its sequencers read the knobs). The
+   * block's run then takes none: a knob event arriving in between (a shared ring) waits for
+   * the next block, so the table sees it there (DK10.16). */
   drain(): void {
     this.ring.drain(this.apply);
+    this.drained = true;
   }
+  private drained = false;
 
   /** Run one quantum of `frames`: events, then the engine. The result stays in `out`
    * (left at 0, right at BLOCK). `inp` feeds an engine with audio in from a node input;
    * `null` keeps what a host already wrote into `input()`. */
   run(frames: number, inp: Float32Array[] | undefined | null, q?: EventQueue, idx?: Int32Array, n = 0): void {
     const t0 = now();
-    this.ring.drain(this.apply);
+    if (this.drained) this.drained = false;
+    else this.ring.drain(this.apply);
     if (inp !== null) this.feed(inp, frames);
     if (q && idx && n > 0) this.split(frames, q, idx, n);
     else this.x.inst_process(frames);
@@ -508,7 +513,7 @@ export type HostReply =
   | { type: "transport"; state: TransportState }
   /** The audio cables in play: [from, to, gain, port] per cable, as last taken. */
   | { type: "audio"; cables: number[] }
-  | { type: "dests"; base: number; active: number }
+  | { type: "dests"; base: number; active: number; value: number }
   | { type: "error"; message: string };
 
 /** Sequencer ids the host takes: 0..SEQ_IDS-1. */
@@ -555,6 +560,10 @@ class HostProcessor extends AudioWorkletProcessor {
   /** This block's start (beats) and beats a frame: notes routed between sequencers. */
   private blkBeat = 0;
   private blkBpf = 0;
+  /** The sequencers' run order this block, and scratch for working it out (DK11.6). */
+  private readonly seqOrder = new Int32Array(SEQ_IDS);
+  private readonly seqLive = new Int32Array(SEQ_IDS);
+  private readonly seqPlaced = new Uint8Array(SEQ_IDS);
   private readonly queue = new EventQueue(4096);
   private readonly dests: Dests;
   private readonly evIdx = new Int32Array(1024);
@@ -572,7 +581,7 @@ class HostProcessor extends AudioWorkletProcessor {
       const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
       return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;
     });
-    // A sequencer aimed at another (RECIPE into FERMENT, DK11.2): its notes go there, on
+    // A sequencer aimed at another (a step sequencer into a generator, DK11.2): its notes go there, on
     // their beat. A slot that is neither an engine nor a sequencer drops them.
     this.dests.route = (slot, frame, note, vel) => {
       if (slot >= 0 && slot < this.cores.length && this.cores[slot]) return false;
@@ -581,6 +590,44 @@ class HostProcessor extends AudioWorkletProcessor {
       return slot >= this.cores.length || !!s;
     };
     this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
+  }
+
+  /** The sequencers in the order they run: one that plays another runs first, so the notes
+   * it sends land in this block (DK11.6). A loop (two that play each other) runs in slot
+   * order. Returns how many; no allocation. */
+  private orderSeqs(): number {
+    const seqs = this.seqs;
+    const order = this.seqOrder;
+    const live = this.seqLive;
+    const placed = this.seqPlaced;
+    let total = 0;
+    for (let k = 0; k < seqs.length; k++) if (seqs[k]) live[total++] = k;
+    for (let a = 0; a < total; a++) placed[a] = 0;
+    let n = 0;
+    while (n < total) {
+      const before = n;
+      for (let a = 0; a < total; a++) {
+        if (placed[a]) continue;
+        const k = live[a];
+        // Ready when no sequencer still to run aims at it.
+        let ready = true;
+        for (let b = 0; b < total && ready; b++) if (b !== a && !placed[b] && seqs[live[b]]!.aims[k] === 1) ready = false;
+        if (ready) {
+          placed[a] = 1;
+          order[n++] = k;
+        }
+      }
+      if (n === before) {
+        // A loop: the lowest slot left goes next.
+        for (let a = 0; a < total; a++)
+          if (!placed[a]) {
+            placed[a] = 1;
+            order[n++] = live[a];
+            break;
+          }
+      }
+    }
+    return n;
   }
 
   private command(c: HostCommand): void {
@@ -609,7 +656,7 @@ class HostProcessor extends AudioWorkletProcessor {
           this.seqs[c.slot] = undefined;
           break;
         case "dests-state":
-          this.port.postMessage({ type: "dests", base: this.dests.baseOf(c.slot, c.param), active: this.dests.active } satisfies HostReply);
+          this.port.postMessage({ type: "dests", base: this.dests.baseOf(c.slot, c.param), active: this.dests.active, value: this.dests.read(c.slot, c.param) } satisfies HostReply);
           return;
         case "clock-follow": {
           const next = Int32Array.from(new Set(c.slots.filter((k) => Number.isInteger(k) && k >= 0 && k < this.cores.length)));
@@ -764,7 +811,8 @@ class HostProcessor extends AudioWorkletProcessor {
     this.blkBeat = beat;
     this.blkBpf = bpm / (60 * sampleRate);
     const seqs = this.seqs;
-    for (let k = 0; k < seqs.length; k++) seqs[k]?.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
+    const n = this.orderSeqs();
+    for (let j = 0; j < n; j++) seqs[this.seqOrder[j]]!.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
     this.dests.end();
     for (let j = 0; j < order.length; j++) {
       const k = order[j];

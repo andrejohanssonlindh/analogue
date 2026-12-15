@@ -111,11 +111,11 @@ export class EngineHost {
   }
 
   /** Debug read (DK10.2): the base the destination table keeps for an engine's parameter
-   * (NaN when not in the table) and the entries in use. */
-  async destsState(slot: number, param: number): Promise<{ base: number; active: number }> {
+   * (NaN when not in the table), the entries in use, and the value the engine holds now. */
+  async destsState(slot: number, param: number): Promise<{ base: number; active: number; value: number }> {
     const r = await this.send({ type: "dests-state", slot, param });
     if (r.type !== "dests") throw new Error(`engine host: ${r.type}`);
-    return { base: r.base, active: r.active };
+    return { base: r.base, active: r.active, value: r.value };
   }
 
   /** The audio cables the host plays, as it took them (a debug read, DK2.2). */

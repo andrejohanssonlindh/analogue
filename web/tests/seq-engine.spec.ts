@@ -307,6 +307,28 @@ test.describe("DK10.1 the step sequencer engine", () => {
     const offs = m.evs.filter((e) => e.kind === "off");
     expect(offs.length).toBe(1);
     expect(offs[0].at).toBeLessThan(frameOf(2));
+    // Re-aimed at another slot after a beat: ends there too (DK10.11).
+    const re = run(prog, 6, 120, (n, s) => {
+      if (n === 200) s.setProgram({ ...prog, patterns: prog.patterns.map((pt, i) => (i ? pt : { ...pt, tracks: pt.tracks.map((t, k) => (k ? t : { ...t, slot: t.slot + 1 })) })) });
+    });
+    expect(re.evs.filter((e) => e.kind === "off").length).toBe(1);
+    // The tied step itself cleared (no note left on the track): ends too (DK10.15).
+    const cl = run(prog, 6, 120, (n, s) => {
+      if (n === 200) s.setProgram({ ...prog, patterns: prog.patterns.map((pt, i) => (i ? pt : { ...pt, tracks: pt.tracks.map((t, k) => (k ? t : { ...t, steps: t.steps.map(() => null) })) })) });
+    });
+    const clOff = cl.evs.filter((e) => e.kind === "off");
+    expect(clOff.length).toBe(1);
+    expect(clOff[0].at).toBeLessThan(frameOf(2));
+  });
+
+  test("DK10.15: a chain that plays the same pattern again keeps a slide's tie across the loop", () => {
+    const prog = program((p) => {
+      p.tracks[0].steps[0] = step({ slide: true });
+    });
+    // As without a chain: one note, slid onto itself loop after loop (no off, no new on).
+    expect(run(prog, 12).evs.filter((e) => e.kind === "on" || e.kind === "off").map((e) => `${e.kind}${e.note}`)).toEqual(["on60"]);
+    const q = run({ ...prog, chain: [0] }, 12);
+    expect(q.evs.filter((e) => e.kind === "on" || e.kind === "off").map((e) => `${e.kind}${e.note}`)).toEqual(["on60"]);
   });
 
   test("euclid spreads hits evenly", () => {

@@ -124,9 +124,10 @@ export class StepSeq {
     if (!this.wasRunning) this.cur = this.clampPat(p.chain.length ? p.chain[0] : p.pattern);
     const now = p.patterns[this.cur];
     for (let k = 0; k < MAX_TRACKS; k++) {
-      // A track muted or aimed elsewhere lets go of its tied notes now (DK10.11).
+      // A track muted, aimed elsewhere or left with no note to play lets go of its tied notes
+      // now (DK10.11, DK10.15).
       const tr = now?.tracks[k];
-      if (this.heldN[k] && (!tr || tr.mute || tr.slot !== old?.tracks[k]?.slot)) this.drop |= 1 << k;
+      if (this.heldN[k] && (!tr || tr.mute || tr.slot !== old?.tracks[k]?.slot || !hasNote(tr))) this.drop |= 1 << k;
       const m = this.locked[k];
       if (!m) continue;
       const was = old?.tracks[k]?.lanes;
@@ -248,11 +249,13 @@ export class StepSeq {
       next = this.clampPat(p.chain[this.chainPos]);
     } else next = this.clampPat(p.pattern);
     if (next === this.cur && !p.chain.length) return;
-    // The old pattern's locks go; notes sound on to their offs, tied ones end here (DK10.11).
+    // The old pattern's locks go; notes sound on to their offs, tied ones end here (DK10.11)
+    // unless the chain plays the same pattern again (they tie on to its next trig).
     const pat = p.patterns[this.cur];
     const f = this.blk.frame(bound);
+    const changes = next !== this.cur;
     for (let k = 0; k < MAX_TRACKS; k++) {
-      if (this.heldN[k]) this.release(k, bound, -1, sink);
+      if (changes && this.heldN[k]) this.release(k, bound, -1, sink);
       const m = this.locked[k];
       const lanes = pat.tracks[k]?.lanes;
       if (m && lanes) for (let l = 0; l < MAX_LANES; l++) if (m & (1 << l) && lanes[l]) sink.unlock(this.owner + k, lanes[l], f);
@@ -464,3 +467,13 @@ export class StepSeq {
 
 const clampVel = (v: number) => (v < 1 ? 1 : v > 127 ? 127 : Math.round(v));
 const clampNote = (n: number) => (n < 0 ? 0 : n > 127 ? 127 : n);
+
+/** Whether a track has a step that plays a note (no closure: the audio thread calls it). */
+function hasNote(tr: SeqTrack): boolean {
+  const st = tr.steps;
+  for (let i = 0; i < st.length; i++) {
+    const s = st[i];
+    if (s && s.trig !== Trig.Lock && s.notes.length > 0) return true;
+  }
+  return false;
+}

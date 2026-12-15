@@ -60,7 +60,7 @@ export class SeqClient {
   }
 }
 
-/** The page's side of a generator (FERMENT, DK11.2): its program, the notes played into it,
+/** The page's side of a generator (DK11.1): its program, the notes played into it,
  * and what it plays. */
 export class GenClient {
   onReport?: (r: GenReport) => void;

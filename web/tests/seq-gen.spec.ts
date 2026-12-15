@@ -207,4 +207,18 @@ test.describe("DK11.1 the generator", () => {
     expect(r.ons[0].note).toBe(48);
     expect(r.ons[r.ons.length - 1].note).toBe(50);
   });
+
+  test("DK11.8: a note in that comes after a step, inside the same block, waits for the next step", () => {
+    // The step at beat 1 is frame 24000; the block holding it starts at frame 23936 (187·128).
+    const stepBlock = Math.floor(frameOf(1) / BLOCK);
+    const late = run({ mode: GenMode.Arp, density: 1, thru: false }, 1.6, (n, g) => {
+      if (n === stepBlock) g.input(60, 100, 1 + 0.002);
+    });
+    expect(late.ons.map((e) => `${e.note}@${e.at}`)).toEqual([`60@${frameOf(1.25)}`, `60@${frameOf(1.5)}`]);
+    // Just before the step: it plays on it.
+    const early = run({ mode: GenMode.Arp, density: 1, thru: false }, 1.6, (n, g) => {
+      if (n === stepBlock) g.input(60, 100, 1 - 0.002);
+    });
+    expect(early.ons[0].at).toBe(frameOf(1));
+  });
 });

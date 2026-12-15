@@ -85,3 +85,42 @@ test("DICE gives a new seed, UNDO the one before; kept over a reload; a RECIPE t
   const r = page.locator('[data-module="recipe"]');
   await expect(r.getByRole("combobox", { name: "Track 1 plays" }).locator("option")).toHaveText(["— none —", "Kettle 1", "Ferment 1"]);
 });
+
+test("DK11.7: PLAYS and MOD survive a reload and a scene; a FERMENT is not offered a target that loops back", async ({ page }) => {
+  await open(page, [item(19, "ferment", 0, 1600)]);
+  const f1 = page.locator('[data-module="ferment"][data-slot="18"]');
+  const f2 = page.locator('[data-module="ferment"][data-slot="19"]');
+  await f1.getByRole("combobox", { name: "Ferment plays" }).selectOption({ label: "Kettle 1" });
+  await f1.getByRole("combobox", { name: "Mod: item" }).selectOption({ label: "Kettle 1" });
+  await f1.getByRole("combobox", { name: "Mod: control" }).selectOption("vco_decay");
+  await f1.getByRole("combobox", { name: "Mod: source" }).selectOption({ label: "Velocity" });
+  const check = async () => {
+    await expect(f1.getByRole("combobox", { name: "Ferment plays" })).toHaveValue("0");
+    await expect(f1.getByRole("combobox", { name: "Mod: item" })).toHaveValue("0");
+    await expect(f1.getByRole("combobox", { name: "Mod: control" })).toHaveValue("vco_decay");
+    await expect(f1.getByRole("combobox", { name: "Mod: source" })).toHaveValue("1");
+  };
+  await page.reload();
+  await check();
+  // A scene keeps it: save, change, load.
+  const scenes = page.getByRole("group", { name: "Scenes" });
+  const openScenes = async () => {
+    const t = page.getByRole("button", { name: /^Scene:/ });
+    if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  };
+  await openScenes();
+  await scenes.getByRole("textbox", { name: "Scene name" }).fill("Gen");
+  await scenes.getByRole("button", { name: "Save as", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Saved “Gen”.");
+  await f1.getByRole("combobox", { name: "Ferment plays" }).selectOption({ label: "— none —" });
+  await openScenes();
+  await scenes.getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Gen" });
+  await scenes.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Loaded “Gen”.");
+  await check();
+  // Ferment 2 plays Ferment 1; then Ferment 1 is not offered Ferment 2 (a loop).
+  await f2.getByRole("combobox", { name: "Ferment plays" }).selectOption({ label: "Ferment 1" });
+  await page.reload();
+  await expect(f1.getByRole("combobox", { name: "Ferment plays" }).locator("option")).toHaveText(["— none —", "Kettle 1"]);
+  await expect(f2.getByRole("combobox", { name: "Ferment plays" }).locator("option")).toHaveText(["— none —", "Kettle 1", "Ferment 1"]);
+});

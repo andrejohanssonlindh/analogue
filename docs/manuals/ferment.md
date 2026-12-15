@@ -56,7 +56,7 @@ Press **■** to stop. Every note ends, and a knob that MOD moved goes back to w
 - **Follow**: on, the last note played into Ferment sets the root, so the generated tune follows the key you play in (DRIFT, WALK, EUCLID, CELLS).
 
 **Feel**
-- **Density**: the chance a step plays a note. At 100 % every step plays; at 0 % none. In ARP, the chance a step plays the next note of the arpeggio.
+- **Density**: the chance a step plays a note. At 100 % every step plays; at 0 % none. In ARP, the chance a step plays; a step left out skips its note of the arpeggio.
 - **Change**: the chance a step is rewritten each time it plays. At 0 % the loop repeats exactly; at 10 % it drifts slowly; at 100 % every loop is new.
 - **Velocity**: how hard notes play, 1 to 127.
 - **Spread**: random variation of velocity around that (up to ±63).

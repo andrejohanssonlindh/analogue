@@ -597,3 +597,10 @@ which HUMAN tasks are waiting. -->
 2026-12-15 MAN.1 [x] manuals for Fivefold, Kettle, Skillet, Colander, Whisk + docs/manuals/README.md; bold labels checked against controls.json (tests/python/test_man1_manuals.py, 12 tests)
 2026-12-15 DK10.13 [x] DK10 verifier test gaps: NOT NEI (loops 0, 2, 4, 6); track defaults D3/90/2, retrig fade −0.5, vary velocity within ±25, copy/paste page, clear pattern; mute and solo
 2026-12-15 MAN.2 [x] the manuals on the site: /manual/?m=<id> (7 manuals, tables, nested lists, anchors), linked from the lander and each desk instrument and sequencer (?); 4 tests
+2026-12-16 DK10.9 [x] DK10 verifier: first run FAIL (2 blocking → DK10.10, DK10.11), re-run PASS; non-blocking → DK10.13–DK10.16
+2026-12-16 DK10.14 [x] live-recording test: held three steps at 40 BPM → gate 2.5–3.5, micro a whole 24th within ±12
+2026-12-16 DK10.15 [x] tie ends when its step is cleared; chain to the same pattern keeps a slide's tie; re-aim tested
+2026-12-16 DK10.16 [x] shared-ring knob events between the early drain and the run wait a block instead of being lost
+2026-12-16 DK11.6 [x] sequencers run source before target (HostSeq.aims); RECIPE→FERMENT ARP on its step (−1 → 60)
+2026-12-16 DK11.7 [x] DK11 non-blocking fixes: arp restarts per chord, CHAIN gaps heard only, ECHO clears on jump, no FERMENT loops, PLAYS/MOD kept, MOD knob back after STOP
+2026-12-16 DK11.8 [x] generator input taken at its beat within the block (0.002 beat after a step → next step)

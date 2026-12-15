@@ -9,8 +9,14 @@ import type { SeqSink } from "./notes";
 /** The kinds of sequencer the host can run: a step sequencer, a generator (gen-core.ts). */
 export type SeqKind = "step" | "gen";
 
+/** Host slots a sequencer can aim at (engines and sequencers both number below this). */
+export const AIM_SLOTS = 64;
+
 /** What the host runs each block, whatever the kind. */
 export interface HostSeq {
+  /** 1 for each slot its program sends notes to (the host runs a sequencer before the
+   * sequencers it plays, DK11.6). */
+  readonly aims: Uint8Array;
   block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void;
   /** A note from another sequencer aimed at this one (velocity 0: let go), at beat `t`. */
   input(note: number, vel: number, t: number): void;
@@ -38,6 +44,7 @@ export interface SeqReport {
 const REPORT_SECONDS = 1 / 30;
 
 export class SeqCore implements HostSeq {
+  readonly aims = new Uint8Array(AIM_SLOTS);
   private readonly seq: StepSeq;
   private pendingProgram: SeqProgram | undefined;
   private reportFrames = 0;
@@ -63,6 +70,8 @@ export class SeqCore implements HostSeq {
       case "program":
         // Taken at the next block, where the sink is at hand.
         this.pendingProgram = c.program;
+        this.aims.fill(0);
+        for (const pt of c.program.patterns) for (const t of pt.tracks) if (t.slot >= 0 && t.slot < AIM_SLOTS) this.aims[t.slot] = 1;
         break;
       case "fill":
         if (this.pendingProgram) this.pendingProgram.fill = c.on;

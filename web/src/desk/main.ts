@@ -747,17 +747,32 @@ function make(id: string, slot: number): SlotModule {
 /** An item kind's controls (lanes and LFOs of a sequencer aim at them). */
 const kindControls = (kind: string): readonly ControlDef[] => DEFS[kind]?.controls ?? pedalById(kind)?.def.controls ?? (kind === "probe" ? PROBE_CONTROLS : []);
 const engineOf = (slot: number) => (filled[slot] as { synth?: Synth } | undefined)?.synth;
+/** Whether FERMENT `from`'s chain of targets (one FERMENT playing the next) comes back to
+ * `own`: aiming `own` at `from` would make a loop (DK11.7). */
+function loopsBack(from: number, own: number): boolean {
+  let k = from;
+  for (let hops = 0; hops < SEQ_SLOTS + 1; hops++) {
+    const m = filled[k];
+    if (!(m instanceof FermentModule)) return false;
+    const t = m.state.target;
+    if (t === null || t === undefined) return false;
+    if (t === own) return true;
+    k = t;
+  }
+  return true;
+}
+
 function recipeEnv(own: number): RecipeEnv {
   return {
     items: () =>
       [...items.keys()]
-        .filter((k) => (k < SLOTS || filled[k] instanceof FermentModule) && k !== own)
+        .filter((k) => (k < SLOTS || (filled[k] instanceof FermentModule && !loopsBack(k, own))) && k !== own)
         .sort((a, b) => a - b)
         .map((k): DeskItem => ({ slot: k, name: nameOf(k), notes: playsNotes(filled[k]), controls: kindControls(items.get(k)!.kind) })),
     resolver: {
       plays: (k) => {
         const m = filled[k];
-        return m instanceof FermentModule ? m.attached : playsNotes(m) && !!engineOf(k);
+        return m instanceof FermentModule ? m.attached && !loopsBack(k, own) : playsNotes(m) && !!engineOf(k);
       },
       dest: (k, id) => {
         const synth = engineOf(k);
@@ -780,9 +795,19 @@ function recipeEnv(own: number): RecipeEnv {
     clocked: (k) => items.get(k)?.clock === "desk" && !!filled[k]?.followClock,
     unclock: (k) => setClock([k], false),
     transport: { running: () => tempo.running, toggle: () => tempo.toggle(), bpm: () => tempo.bpm },
-    changed: () => soonSaveSounds(),
+    changed: () => {
+      soonSaveSounds();
+      // A FERMENT aimed elsewhere: the others' lists change (a loop is left out, DK11.7).
+      const m = filled[own];
+      if (m instanceof FermentModule && fermentAims.get(own) !== m.state.target) {
+        fermentAims.set(own, m.state.target);
+        for (const o of filled) if (o instanceof FermentModule && o !== m) o.itemsChanged();
+      }
+    },
   };
 }
+/** Each FERMENT's target as the others last saw it. */
+const fermentAims = new Map<number, number | null>();
 /** The desk's items changed (or started, or their clocks): sequencers aim anew. */
 function itemsChanged(): void {
   for (const m of filled) if (m instanceof RecipeModule || m instanceof FermentModule) m.itemsChanged();
@@ -1360,6 +1385,8 @@ cables.refresh();
 grow();
 if (unplaced.length) view.fit(rects());
 loadSounds();
+// The sequencers' lists, now every item's sound is back (a FERMENT's target among them).
+itemsChanged();
 // A saved cable into an in its item lacks (an edited or stale desk) is dropped (DK7.6).
 audio.keepPorts((slot) => {
   const m = filled[slot];
