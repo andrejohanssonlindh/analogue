@@ -1,16 +1,17 @@
 # CLAUDE.md — standing rules for this repo
 
 Project: analog instruments in the browser, built from a shared kit.
-- Instruments: **Fivefold** (a Prophet-5 rev3 emulation; `PLAN.md`, `SPEC.md`).
-  The next instrument is planned in `docs/instruments/kettle/PLAN.md`.
+- **Repo map: `docs/MAP.md`.** What is where, how the layers connect, and where to change what. Start there before adding a feature.
+- Instruments: **Fivefold** (a Prophet-5 rev3 emulation; `PLAN.md`, `spec/SPEC.md`), then Kettle, Skillet, Colander and Whisk (`docs/instruments/<id>/PLAN.md`, `spec/<id>/`).
 - The desk (the rack's successor, with pedals after the user's FXboard, reading copy in `refs/fxboard/`): `docs/desk/PLAN.md`.
 - Shared parts and the new-instrument recipe: `docs/kit/README.md`.
-- Work queue: `TASKS.md`.
+- Work queue: `TASKS.md` (its open part: `py -3 tools/tasks.py`).
 
 ## Start of a session (and after a context compaction)
-1. Read `TASKS.md`, the last 20 lines of `PROGRESS.md`, `BLOCKERS.md` and the `DECISIONS.md` index.
-2. For work on an instrument, read that instrument's PLAN section for the phase. For kit work, read `docs/kit/README.md`.
-3. Pick the first open `[ ]` task whose deps are all `[x]` and that is not tagged `[HUMAN]`.
+1. Run `py -3 tools/tasks.py` (the open tasks only: runnable, waiting, HUMAN, blocked). Read the last 20 lines of `PROGRESS.md`, `BLOCKERS.md` and the `DECISIONS.md` index (or grep it for the task's ID).
+2. Read the parts of `docs/MAP.md` the work touches. For work on an instrument, read that instrument's PLAN section for the phase. For kit work, read `docs/kit/README.md`.
+3. Pick the first runnable task (open, deps all `[x]`, not `[HUMAN]`); `py -3 tools/tasks.py --show <ID>` prints its full line. Read TASKS.md itself only around that task's section.
+4. A new crate, page, pedal, desk module or tool gets its line in `docs/MAP.md` in the same commit; a new kit part gets its line in `docs/kit/README.md`.
 
 ## Two kinds of task
 - **Model tasks** reproduce a hardware behaviour, such as a filter response, an envelope curve or a tuning error.
@@ -96,4 +97,5 @@ Feature decisions may be three lines.
 - Listening page renders (web/public/audition/presets/ and web/public/audition/kettle/, gitignored; check.py and CI run it): `.venv/Scripts/python tools/build_audition.py` (pages: web/audition/index.html, web/kettle/listen/index.html, web/skillet/listen/index.html, web/colander/listen/index.html, web/whisk/listen/index.html)
 - WASM real-time factor, alone (check.py step web-cpu): `npm --prefix web run test:cpu`
 - Web tests: `npm --prefix web run test` (first time: `npm --prefix web ci` and `cd web; npx playwright install chromium webkit`)
+- Open tasks: `py -3 tools/tasks.py` (runnable / waiting on deps / HUMAN / blocked, with sections; same parser as the stop hook); `--show <ID> ...` prints full task lines
 (Update this list when commands change.)

@@ -8,7 +8,7 @@ hand. Inputs: `tests/thresholds.toml`, `reports/metrics/`, `reports/presets.json
 
 - 24 of 25 thresholds measured and passing; 1 not measurable here
   (the phone CPU check, task P14.4, needs the user's phone).
-- 179 design decisions recorded with alternatives and evidence (section 4).
+- 180 design decisions recorded with alternatives and evidence (section 4).
 - Open items and the tasks that wait for the user are in section 5; known differences
   from the hardware in section 6.
 
@@ -276,6 +276,7 @@ measured evidence and the reason for the choice.
 | D-177 | A selection in one bay finishes in another (DK8.11, 2026-12-15) |
 | D-178 | The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15) |
 | D-179 | The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15) |
+| D-180 | One repo map in docs/MAP.md; the open tasks from a script that shares the stop hook's parser (M5, 2026-12-15) |
 
 ## 5. Open items
 

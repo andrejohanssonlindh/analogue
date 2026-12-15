@@ -177,6 +177,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] M2 Instrument kit: crates/kit (Instrument trait, export_wasm! ABI 4, alloc, arp), web/src/kit + web/src/instruments/fivefold, docs/kit/README.md (D-057) (deps: M1) — Fivefold suites green unchanged
 - [x] M3 Lander at /, Fivefold at /fivefold/ (deps: M2) — lander.spec.ts and pages.spec.ts pass
 - [x] M4 Kettle plan: docs/instruments/kettle/PLAN.md, phases K0–K5 below (deps: M2) — plan written from cited sources
+- [x] M5 Repo map and open-task view (user request 2026-12-15): docs/MAP.md (what is where, how the layers connect, where to change what, a pedal recipe), tools/tasks.py (TASKS.md's open part, the stop hook's parser), README.md as the front door, CLAUDE.md session start reads both (D-180) (deps: M4) — tools/tests/test_tasks.py passes; every path in MAP.md exists
 
 ## Kettle — Phase K0: kit prerequisites (feature; docs/instruments/kettle/PLAN.md §4)
 - [x] K0.0 Review and approve the Kettle plan (docs/instruments/kettle/PLAN.md): name, scope, the clone features taken [HUMAN] (deps: M4) — user says go

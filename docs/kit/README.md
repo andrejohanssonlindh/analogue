@@ -4,7 +4,7 @@ Parts for building another instrument without rebuilding the host, the UI or the
 Fivefold, the polysynth at `/fivefold/`, is the first instrument built from these parts
 and the reference for every recipe below.
 
-The layout:
+The layout (the whole repo, with the other instruments, the desk and the pedals: `docs/MAP.md`):
 
 ```
 crates/dsp/            DSP blocks, no_std, no allocation (Rust)
@@ -24,7 +24,7 @@ web/<id>/index.html    one page per instrument
 | Part | What it is | Variants / extension points |
 |---|---|---|
 | `Instrument` trait (`instrument.rs`) | The contract a WASM host drives: `new(rate, seed)`, parameters by index (`param_id`, `set`, `get`, `load_patch`), notes, a settings array (`SETTINGS` names), `process(&mut [f32])` mono out. Optional, with empty defaults: audio in and stereo out (`AUDIO_IN` 0/2, `AUDIO_OUT` 1/2, `process_audio`, ABI 10, D-147), the host's transport each block (`transport`, DK0.3), MIDI real-time bytes (`midi_realtime`), other MIDI messages (`midi_message`, D-080), patch data blocks (`DATA`, `data`, `set_data`), sample slots (`SAMPLES`, `sample_room`, `sample_loaded`, `sample`: the engine's own storage, made in `new()`, that the host writes a library sample into, or a take it reads back; ABI 11, DK4.2, D-164), jack values for a host patching between instruments (`jack_out`, `set_jack_external`, R2a), read-only `INDICATORS` (`indicator(k)`), patch bay jacks (`JACKS_IN`, `JACKS_OUT`, `set_cable`, `cable`). | Implement it for any engine. Action controls (buttons such as Retune) are parameters set to 1. |
-| `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 11; 5 added `inst_midi_realtime`, 6 the indicators `inst_indicator_count`/`inst_indicator`, 7 the patch bay `inst_jack_in_count`/`inst_jack_out_count`/`inst_set_cable`/`inst_cable`, 8 `inst_midi_message` and the data blocks `inst_data_*`, 9 the jack values across instruments `inst_jack_out`/`inst_set_jack_external`/`inst_clear_jack_external`, 10 audio in and stereo out `inst_audio_in_channels`/`inst_audio_out_channels`/`inst_audio_in_ptr` and the transport `inst_transport`, 11 the sample slots `inst_sample_count`/`inst_sample_room`/`inst_sample_loaded`/`inst_sample_frames`/`inst_sample_rate`/`inst_sample_ptr`) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` too. |
+| `export_wasm!` (`instrument_wasm.rs`) | Generates every `inst_*` export (ABI 11; 5 added `inst_midi_realtime`, 6 the indicators `inst_indicator_count`/`inst_indicator`, 7 the patch bay `inst_jack_in_count`/`inst_jack_out_count`/`inst_set_cable`/`inst_cable`, 8 `inst_midi_message` and the data blocks `inst_data_*`, 9 the jack values across instruments `inst_jack_out`/`inst_set_jack_external`/`inst_clear_jack_external`, 10 audio in and stereo out `inst_audio_in_channels`/`inst_audio_out_channels`/`inst_audio_in_ptr` and the transport `inst_transport`, 11 the sample slots `inst_sample_count`/`inst_sample_room`/`inst_sample_loaded`/`inst_sample_frames`/`inst_sample_rate`/`inst_sample_ptr`) for a type that implements `Instrument`. A WASM crate is then three lines. | `ABI_VERSION`, `MAX_FRAMES` (128), `MAX_SETTINGS` (16). Bump the ABI when the export set changes, in `web/src/kit/worklet/processor.ts` (`ABI`) too. |
 | `alloc::VoiceAllocator` | Voice assignment: same-note reuse, then the oldest released voice, then steal the oldest; unison mode with low-note priority; `is_held`. | Mono instruments skip it. |
 | `arp::Arp` | Arpeggiator: 13 patterns, octaves, internal tempo, division, gate, swing, latch; fixed-size, no allocation. `arp::Panel` holds its control values; `Params::from_panel` builds its parameters. | Add a pattern: a new `Pattern` arm and its readout name (`ARP_PATTERNS` in `web/src/kit/ui/format.ts`). |
 | `stepseq::StepSeq<N>` | Step sequencer clock: `N` steps, internal rate (may change every sample), run/stop (start with or without playing the current step), advance, trigger, external clock edges; each step's start reported with its sub-sample time.; `tick_with(rate, host)` adds swing (`set_swing(share, interval_steps)`: pairs of swing intervals stay on the clock, a step crossing a boundary finishes at the other rate), ratchet sub-hits, gate-offs and ties from each step's `Shape`, reported to a `Host` (`begin` for the shape, then `Event::Step`/`Sub`/`Off` in time order with sub-sample times; zero-length steps are begun but not sounded) (S3.2) | The engine owns the step values (pitch, velocity, ...). |
@@ -158,7 +158,9 @@ Each step is small. The order keeps something playable from step 4 on.
    (`useInstrument({...})`), `settings.ts` (an `EngineSettings` codec and a `SettingsForm`),
    `main.ts` (copy Fivefold's and drop what the instrument has no use for) and
    `<id>.css` (the panel grid). Add the page to `vite.config.ts` inputs and an entry to
-   `web/src/lander/instruments.ts`.
+   `web/src/lander/instruments.ts`. To put it on the desk: `web/src/rack/<id>.ts` (a
+   `SlotModule`, copy Kettle's), an entry in `web/src/rack/modules.ts` and its wiring in
+   `web/src/desk/main.ts` (docs/MAP.md §6).
 6. **Tests.** Add the instrument's control table to `TABLES` in
    `web/tests/support/instruments.ts`: the generic UI spec then covers it. Add parity
    cases to `CASES` in `tools/parity_report.py` (render options and `"settings": {name: value}`), and a settings generator to `SETTINGS_MAKERS` in
@@ -174,5 +176,5 @@ Each step is small. The order keeps something playable from step 4 on.
 - Change a kit part in a way that keeps every instrument's tests green; if an
   instrument needs different behaviour, add an option or a variant (a new module, a
   new `Pattern`, a new control kind), never a branch on the instrument id.
-- The WASM ABI is shared: export changes bump `ABI_VERSION` in both
-  `crates/kit/src/instrument_wasm.rs` and `web/src/kit/worklet/processor.ts`.
+- The WASM ABI is shared: export changes bump `ABI_VERSION` in
+  `crates/kit/src/instrument_wasm.rs` and `ABI` in `web/src/kit/worklet/processor.ts`.

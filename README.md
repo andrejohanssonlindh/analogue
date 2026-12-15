@@ -1,18 +1,29 @@
-# Starter kit — how to use
+# analogue
 
-1. Create an empty folder for the project and `git init` it.
-2. Copy in `PLAN.md`, `TASKS.md`, `CLAUDE.md`.
-3. Copy the `dot-claude` folder in and **rename it to `.claude`**. It contains:
-   - `settings.json` — registers the Stop hook
-   - `hooks/stop_gate.py` — keeps the run going while runnable tasks remain
-   - `agents/verifier.md` — the independent phase-sign-off subagent
-4. Windows: if `python3` isn't on your PATH, change the command in `.claude/settings.json` to `python` or `py`.
-5. Install beforehand (saves the agent fighting installers): Rust (rustup), Node LTS, Python 3.11+, Git. Optional: ngspice.
-6. Start Claude Code in the folder and give it one instruction:
-   > Read CLAUDE.md and PLAN.md, then work through TASKS.md until nothing runnable remains.
-7. Permissions: an unattended run needs file edits and commands such as cargo, npm, npx, python and git to go through without prompts. Configure that in Claude Code's permission settings before starting, at whatever level you're comfortable with.
+Analog instruments and effect pedals in the browser, built from a shared kit: Rust DSP
+compiled to WASM, played through an AudioWorklet, with panels generated from each
+instrument's `controls.json`.
 
-Controls during the run:
-- Pause: create the file `.claude/state/PAUSE`. The hook then lets Claude stop at its next stopping point. Delete the file to resume.
-- Safety cap: the hook stops forcing continuation after 300 continuations (`STOP_GATE_CAP` environment variable changes it).
-- Human tasks (`[HUMAN]` in TASKS.md) never block other work. When you've done one, mark it `[x]`.
+- Instruments: Fivefold (5-voice polysynth), Kettle, Skillet, Colander, Whisk.
+- The desk: instruments and 12 pedals on one surface, with CV and audio cables, a transport,
+  scenes and a sample library.
+
+Where to look:
+- `docs/MAP.md`: the repo map (what is where, how it connects, where to change what).
+- `CLAUDE.md`: the rules and commands for working here.
+- `docs/kit/README.md`: the shared kit and the new-instrument recipe.
+- `TASKS.md` (open part: `py -3 tools/tasks.py`), `PROGRESS.md`, `DECISIONS.md`, `BLOCKERS.md`.
+
+Run it: `npm --prefix web ci`, `py -3 tools/build_wasm.py`, `npm --prefix web run dev`, then
+open http://localhost:5173/ (the desk is at `/desk/`). All checks: `py -3 tools/check.py`.
+
+## Unattended runs
+
+The repo started from a starter kit (`fivefold-starter-kit.zip`) that drives Claude Code
+through `TASKS.md` unattended:
+- `.claude/hooks/stop_gate.py` (registered in `.claude/settings.json`) keeps the run going
+  while a runnable task remains.
+- `.claude/agents/verifier.md` is the independent phase sign-off.
+- Pause: create `.claude/state/PAUSE`; delete it to resume.
+- Safety cap: 300 continuations (`STOP_GATE_CAP`).
+- `[HUMAN]` tasks never block other work; mark them `[x]` when done.

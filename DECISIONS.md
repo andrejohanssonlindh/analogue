@@ -185,6 +185,7 @@ and golden-file regenerations need an entry here first.
 - D-177 A selection in one bay finishes in another (DK8.11, 2026-12-15)
 - D-178 The desk's Settings; the value bubble off the zoomed surface (DK8.12, DK8.13, 2026-12-15)
 - D-179 The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15)
+- D-180 One repo map in docs/MAP.md; the open tasks from a script that shares the stop hook's parser (M5, 2026-12-15)
 
 ---
 
@@ -2855,3 +2856,7 @@ Choice and reason: a desk sheet (desk.settings.v1) with Knob values ("touch", th
 ## D-179 The desk clock reaches instruments as MIDI clock (DK8.14, 2026-12-15)
 Options considered: a new kit hook for instruments to read the transport (every engine changed); CV clock cables from a desk clock item; the transport sent as MIDI real-time bytes, which Kettle, Skillet, Colander and Whisk already follow.
 Choice and reason: MIDI clock from the host (ClockOut: START on a start or restart, CONTINUE, a tick per 1/24 beat at each block's start, at most 96 a block, STOP) to the slots marked as following; no engine changes. Block-start timing is within 2.7 ms at 48 kHz. Kettle follows MIDI clock only with its clock source on MIDI, so the desk sets that while it follows; the others follow MIDI clock by default. A follower ignores MIDI real-time bytes from the MIDI input (the host's clock already carries an external MIDI clock when the desk follows it). Fivefold has no clock to follow and is not listed.
+
+## D-180 One repo map in docs/MAP.md; the open tasks from a script that shares the stop hook's parser (M5, 2026-12-15)
+Options considered: a README in every folder; one map file; generating the map from the tree. For the tasks: read TASKS.md whole at session start (185 KB, 444 tasks, 15 open); a second parser; the stop hook's own.
+Choice and reason: one hand-written map (docs/MAP.md) that points to the deeper documents (kit README, plans, DECISIONS) instead of repeating them, kept current by a CLAUDE.md rule; folder READMEs would scatter it and a generated one could not say how the parts connect. tools/tasks.py loads .claude/hooks/stop_gate.py's parser, so the session's view of runnable work and the hook's always agree.
