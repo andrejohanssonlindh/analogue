@@ -230,3 +230,70 @@ test("a target on the desk clock shows a hint; one click takes it off", async ({
   await expect(warn).toHaveCount(0);
   expect((await page.evaluate(() => (window as unknown as W).desk.items()))[0].clock).toBeUndefined();
 });
+
+test("DK10.13: the track defaults, retrig fade, copy/paste page, vary velocity, clear pattern", async ({ page }) => {
+  await open(page);
+  await aim(page);
+  const ed = recipe(page).locator(".recipe-editor");
+  // The track's defaults: a step entered after them takes them.
+  await ed.getByRole("tab", { name: "Track" }).click();
+  await ed.getByRole("textbox", { name: "Track note" }).fill("D3");
+  await ed.getByRole("textbox", { name: "Track note" }).press("Enter");
+  await ed.getByRole("spinbutton", { name: "Track velocity" }).fill("90");
+  await ed.getByRole("spinbutton", { name: "Track velocity" }).press("Enter");
+  await ed.getByRole("combobox", { name: "Track gate" }).selectOption("2");
+  await cell(page, 0, 2).click();
+  let s = (await program(page)).patterns[0].tracks[0].steps[2]!;
+  expect(s.notes).toEqual([50]);
+  expect(s.vel).toBe(90);
+  expect(s.gate).toBe(2);
+  // Retrig fade on a step with retrigs.
+  await cell(page, 0, 2).click({ modifiers: ["Control"] });
+  await ed.getByRole("combobox", { name: "Retrig hits a step" }).selectOption("3");
+  await ed.getByRole("slider", { name: "Retrig velocity fade (%)" }).fill("-50");
+  s = (await program(page)).patterns[0].tracks[0].steps[2]!;
+  expect(s.retrig).toBe(3);
+  expect(s.retrigFade).toBe(-0.5);
+  // Vary velocity: every step gets its own, around the track's 90, within ±25.
+  await ed.getByRole("tab", { name: "Track" }).click();
+  for (const i of [6, 10, 14]) await cell(page, 0, i).click();
+  await ed.getByRole("button", { name: /random velocity around/ }).click();
+  const vels = (await program(page)).patterns[0].tracks[0].steps.filter(Boolean).map((x) => x!.vel);
+  expect(vels.length).toBe(4);
+  for (const v of vels) expect(Math.abs(v - 90)).toBeLessThanOrEqual(25);
+  expect(new Set(vels).size).toBeGreaterThan(1);
+  // Copy page 1, paste on page 2 (the track 32 steps long).
+  await ed.getByRole("spinbutton", { name: "Length (steps)" }).fill("32");
+  await ed.getByRole("spinbutton", { name: "Length (steps)" }).press("Enter");
+  await ed.getByRole("button", { name: /Copy this page/ }).click();
+  await recipe(page).getByRole("button", { name: "Steps 17 to 32" }).click();
+  await ed.getByRole("button", { name: /Paste 16 steps/ }).click();
+  const on = (await program(page)).patterns[0].tracks[0].steps.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+  expect(on).toEqual([2, 6, 10, 14, 18, 22, 26, 30]);
+  // Clear pattern: every track of it.
+  await recipe(page).getByRole("button", { name: /^Track 2/ }).click();
+  await recipe(page).getByRole("button", { name: "Steps 1 to 16" }).click();
+  await cell(page, 1, 3).click();
+  await ed.getByRole("button", { name: /Empty the whole pattern/ }).click();
+  const p = await program(page);
+  expect(p.patterns[0].tracks.every((t) => t.steps.every((x) => x === null))).toBe(true);
+});
+
+test("DK10.13: mute and solo reach the program", async ({ page }) => {
+  await open(page);
+  await aim(page);
+  await aim(page, 2);
+  const mute = (k: number) => recipe(page).getByRole("button", { name: `Mute track ${k}` });
+  const solo = (k: number) => recipe(page).getByRole("button", { name: `Solo track ${k}` });
+  const mutes = async () => (await program(page)).patterns[0].tracks.slice(0, 3).map((t) => t.mute);
+  expect((await mutes()).slice(0, 2)).toEqual([false, false]);
+  await mute(1).click();
+  await expect(mute(1)).toHaveAttribute("aria-pressed", "true");
+  expect((await mutes()).slice(0, 2)).toEqual([true, false]);
+  await mute(1).click();
+  // Solo track 2: every other track is muted.
+  await solo(2).click();
+  expect((await mutes()).slice(0, 2)).toEqual([true, false]);
+  await solo(1).click();
+  expect((await mutes()).slice(0, 2)).toEqual([false, false]);
+});

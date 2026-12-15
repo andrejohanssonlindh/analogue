@@ -114,6 +114,8 @@ const SINGLE: Record<string, number> = { output: OUT_SLOT, input: IN_SLOT };
 const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe", ferment: "Ferment" };
 /** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
 const SEQUENCERS = ["recipe", "ferment"];
+/** The kinds with a manual in docs/manuals (MAN.2). */
+const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS];
 /** Each sequencer's check of its saved state (a string says what is wrong). */
 const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
   recipe: (x) => {
@@ -1280,6 +1282,18 @@ function build(slot: number): void {
     t.title = "Run on the desk's PLAY / STOP and tempo";
     t.addEventListener("click", () => setClock([slot], it.clock !== "desk"));
     head.append(t);
+  }
+  if (MANUAL_KINDS.includes(it.kind)) {
+    // Its manual, in a new tab (MAN.2).
+    const a = document.createElement("a");
+    a.className = "slot-manual";
+    a.href = `${import.meta.env.BASE_URL}manual/?m=${it.kind}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "?";
+    a.title = `${kindName(it.kind)} manual`;
+    a.setAttribute("aria-label", `${nameOf(slot)}: manual`);
+    head.append(a);
   }
   head.append(removeButton(slot));
   body.append(m.panel.root);

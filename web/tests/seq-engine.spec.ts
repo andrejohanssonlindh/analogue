@@ -109,7 +109,7 @@ test.describe("DK10.1 the step sequencer engine", () => {
     expect(ons(evs).filter((e) => e.slot === 4).map((e) => e.at)).toEqual([0, 1].map((s) => frameOf(s / 2)));
   });
 
-  test("conditions over 8 loops: A:B, FIRST, FILL, PRE, NEI", () => {
+  test("conditions over 8 loops: A:B, FIRST, FILL, PRE, NEI, NOT NEI", () => {
     const loopsOf = (c: Partial<SeqStep>, fill = false, setup?: (p: SeqPattern) => void) => {
       const prog = program((p) => {
         p.tracks[0].length = 1;
@@ -146,6 +146,13 @@ test.describe("DK10.1 the step sequencer engine", () => {
       p.tracks[1] = { ...p.tracks[1], slot: 4, length: 1, steps: [step({ cond: Cond.Nei })] };
     });
     expect(ons(run(nei, 2 - 0.01).evs).filter((e) => e.slot === 4).map((e) => Math.round(e.at / frameOf(0.25)))).toEqual([1, 3, 5, 7]);
+    // NOT NEI: track 1 plays when track 0's last condition did not hold.
+    const notNei = program((p) => {
+      p.tracks[0].length = 1;
+      p.tracks[0].steps = [step({ cond: Cond.Ratio, condA: 2, condB: 2 })];
+      p.tracks[1] = { ...p.tracks[1], slot: 4, length: 1, steps: [step({ cond: Cond.NotNei })] };
+    });
+    expect(ons(run(notNei, 2 - 0.01).evs).filter((e) => e.slot === 4).map((e) => Math.round(e.at / frameOf(0.25)))).toEqual([0, 2, 4, 6]);
   });
 
   test("chance: about its share, and the same seed plays the same", () => {

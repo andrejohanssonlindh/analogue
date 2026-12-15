@@ -1,4 +1,4 @@
-# Colander manual
+# Colander: user manual
 
 ## 1. What it is
 

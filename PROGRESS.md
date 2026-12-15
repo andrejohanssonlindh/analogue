@@ -595,3 +595,5 @@ which HUMAN tasks are waiting. -->
 2026-12-15 DK11.2 [x] FERMENT on the desk: Add → Sequencers → Ferment, mode face, PLAYS, MOD TO, DICE/UNDO, saved and in scenes; 2 UI + 4 audio tests (Kettle sounds, ARP held notes only, RECIPE → ECHO C4 → E♭4, MOD live)
 2026-12-15 DK11.3 [x] FERMENT manual docs/manuals/ferment.md (7 sections)
 2026-12-15 MAN.1 [x] manuals for Fivefold, Kettle, Skillet, Colander, Whisk + docs/manuals/README.md; bold labels checked against controls.json (tests/python/test_man1_manuals.py, 12 tests)
+2026-12-15 DK10.13 [x] DK10 verifier test gaps: NOT NEI (loops 0, 2, 4, 6); track defaults D3/90/2, retrig fade −0.5, vary velocity within ±25, copy/paste page, clear pattern; mute and solo
+2026-12-15 MAN.2 [x] the manuals on the site: /manual/?m=<id> (7 manuals, tables, nested lists, anchors), linked from the lander and each desk instrument and sequencer (?); 4 tests

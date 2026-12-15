@@ -190,6 +190,7 @@ and golden-file regenerations need an entry here first.
 - D-182 RECIPE: the desk's step sequencer runs in the worklet; events land on their frame by sub-block rendering; locks and LFOs through one table of destinations (DK10 plan, 2026-12-15)
 - D-183 FERMENT: an algorithmic sequencer on RECIPE's engine path, seven modes (DK11 plan, 2026-12-15)
 - D-185 FERMENT's face: mode buttons over shared knob sections, a note strip, DICE/UNDO of seeds; notes into a sequencer routed in the host (DK11.1–DK11.2, 2026-12-15)
+- D-187 The manuals on the site: one /manual/ page, the Markdown bundled and rendered by a small renderer of our own (MAN.2, 2026-12-15)
 - D-186 Knob moves under a sequencer's writes: the host takes the page's events before the table reads, and reads back its own writes after (DK10.10, 2026-12-15)
 - D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
 
@@ -2893,4 +2894,8 @@ Choice and reason: one face (the mode radio group, then Time/Notes/Feel/Mod for 
 Options considered: forward Set events from each engine's ring into the table (a hook in the hot apply path); drain the rings early and compare (D-182's read-back, reordered).
 Evidence: the DK10 verifier's case (LFO on the probe's DC, knob to 0.3 at 0.25 s): before, the output after the turn was the LFO alone (block 120: 0.4222) and STOP restored 0; after, 0.3 + LFO within 1e-4 and 0.3 after STOP (desk-seq-audio).
 Choice and reason: drain early. The host drains every engine's ring before `Dests.begin`, so the table reads the knob's value before any of this block's writes; after the engines ran, `Dests.settle` reads back what the table wrote (a stepped control as quantized), so only other changes count as knob moves. No new path per event.
+
+## D-187 The manuals on the site: one /manual/ page, the Markdown bundled and rendered by a small renderer of our own (MAN.2, 2026-12-15)
+Options considered: a Markdown library (a new dependency) or a renderer for the subset the manuals use; a page per manual (/manual/<id>/, an HTML file each) or one page that takes `?m=<id>`; fetch the .md at run time or bundle it.
+Choice and reason: one page (`/manual/?m=<id>`): a static host needs no route per manual and a new manual needs no new HTML file. The manuals are bundled with `import.meta.glob` (no fetch, works offline); `web/src/manual/md.ts` renders the subset they use (headings with ids, paragraphs, lists one level nested, tables, bold, italic, code, links), escaping all text and keeping only page or web links. manual.spec: the renderer's pieces, the list of manuals, the lander's and the desk items' links.
 

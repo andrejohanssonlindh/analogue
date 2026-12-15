@@ -578,7 +578,7 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 - [x] DK10.10 (feature, kit) A knob turned while an LFO or a lock write moves the same control becomes its base (verifier DK10.9 blocking 1) (deps: DK10.2) — the host drains every engine's page events before Dests.begin and reads back the table's writes after the engines ran (Dests.settle); desk-seq-audio: LFO + turn to 0.3 → 0.3 + LFO, 0.3 after STOP
 - [x] DK10.11 (feature, kit) Tied and slide notes end at a pattern change and when their track is muted or re-aimed (verifier DK10.9 blocking 2) (deps: DK10.1) — seq-engine: TIE then an empty pattern → off at beat 4; muted → off in the next block
 - [x] DK10.12 (feature, kit) Split rendering's input copy made when the engine is added, not in process() (verifier DK10.9 non-blocking 6) (deps: DK10.2)
-- [ ] DK10.13 (feature) Test gaps from the DK10 verifier: NOT NEI; the track defaults (note, velocity, gate), retrig fade, copy/paste page, vary velocity, clear pattern; mute and solo; live recording's micro-timing and held-note gate (deps: DK10.6) — Playwright, each reaching the compiled program or the engine's events
+- [x] DK10.13 (feature) Test gaps from the DK10 verifier: NOT NEI; the track defaults (note, velocity, gate), retrig fade, copy/paste page, vary velocity, clear pattern; mute and solo; live recording's micro-timing and held-note gate (deps: DK10.6) — Playwright, each reaching the compiled program or the engine's events
 
 ## Desk — Phase DK11: FERMENT, an algorithmic sequencer (the user's request, 2026-12-15; docs/desk/PLAN.md DK11)
 - [x] DK11.1 (feature, kit) The generator engine: the seven modes, scales, the common controls, input notes, MOD values, seeded (deps: DK10.2) — Playwright (node): each mode's output from fixed seeds (scale membership, DENSITY's rate, CHANGE 0 repeats exactly, EUCLID's hits, CELLS rule 90's pattern, ECHO's delay and interval, CHAIN plays only learnt intervals, ARP's orders); same seed → same notes
@@ -589,4 +589,4 @@ Not on the rev3. Hidden until Settings → Extended features is on (D-053).
 
 ## Manuals (the user's request, 2026-12-15)
 - [x] MAN.1 (feature) Manuals for Fivefold, Kettle, Skillet, Colander and Whisk in docs/manuals/, with an index (docs/manuals/README.md) — each checked against controls.json (every label it names exists) by a test
-- [ ] MAN.2 (feature) The manuals on the site: /manual/<id>/ pages rendered from the Markdown, linked from the lander and each desk item's header (deps: MAN.1)
+- [x] MAN.2 (feature) The manuals on the site: /manual/<id>/ pages rendered from the Markdown, linked from the lander and each desk item's header (deps: MAN.1)

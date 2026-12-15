@@ -97,6 +97,27 @@ button {
 .slot-remove {
   margin-left: auto;
 }
+/* The item's manual (MAN.2): before Remove, which keeps the row's right end. */
+.slot-manual {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: inherit;
+  opacity: 0.75;
+  font-weight: 700;
+  text-decoration: none;
+}
+.slot-manual:hover,
+.slot-manual:focus-visible {
+  opacity: 1;
+}
+.slot-manual + .slot-remove {
+  margin-left: 6px;
+}
 .slot-note {
   font-size: 12px;
   color: #b3b1aa;
