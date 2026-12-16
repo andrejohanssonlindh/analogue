@@ -49,6 +49,7 @@ import { cleanRecipe } from "./recipe/state";
 import { cleanFerment, FermentModule } from "./ferment/ferment";
 import { cleanDevice, DeviceModule } from "./device/device";
 import { DeviceSender, type MidiPort } from "../kit/seq/devices-send";
+import { measureHeard } from "../kit/audio/measure";
 import type { NoteSink } from "../kit/input/notes";
 
 ensureIsolation();
@@ -735,9 +736,19 @@ function clockPortsMenu(): void {
     const heardLabel = document.createElement("label");
     heardLabel.className = "desk-port-heard";
     heardLabel.append("heard after ", heard, " ms");
+    // MEASURE (DK12.5): a note out, its onset in the Input item.
+    const measure = button("desk-port-measure", "Measure", `Measure ${name}`);
+    measure.title = "Send the gear a note five times and time its sound coming back through the Input item.";
+    measure.disabled = measuring;
+    measure.addEventListener("click", () => void measurePort(name));
+    const msg = document.createElement("span");
+    msg.className = "desk-port-msg";
+    msg.setAttribute("role", "status");
+    msg.setAttribute("aria-label", `${name} measure`);
+    msg.textContent = measureMsg[name] ?? "";
     const row = document.createElement("div");
     row.className = "desk-port-row";
-    row.append(label, heardLabel);
+    row.append(label, heardLabel, measure, msg);
     box.append(row);
   }
   clockBox.querySelector(".desk-clock-ports")?.remove();
@@ -746,6 +757,48 @@ function clockPortsMenu(): void {
   devSender?.setClockPorts(to);
   void host?.clockOut(to.length > 0);
   applyLineUp();
+}
+
+// ---- MEASURE (DK12.5): a port's HEARD AFTER from a note's onset in the Input item. ----
+let measuring = false;
+const measureMsg: Record<string, string> = {};
+async function measurePort(name: string): Promise<void> {
+  const say = (t: string) => {
+    measureMsg[name] = t;
+    clockPortsMenu();
+  };
+  const o = outputs().find((x) => (x.name ?? x.id) === name);
+  if (!ctx || !host || !o) return say("Start audio first.");
+  if (!(filled[IN_SLOT] instanceof InputModule)) return say("Add an Input item with the gear's audio coming in first.");
+  // The channel of a device on this port, else 1.
+  const dev = filled.find((m): m is DeviceModule => m instanceof DeviceModule && m.state.port === name);
+  const channel = dev?.state.channel ?? 1;
+  measuring = true;
+  say("Measuring…");
+  const c = ctx;
+  const h = host;
+  const r = await measureHeard(
+    {
+      ctx: c,
+      onset: (t, from, until) => h.onset(t, from, until),
+      send: (data, at) => o.send(data, at),
+      now: () => performance.now(),
+      wait: (ms) => new Promise((res) => setTimeout(res, ms)),
+    },
+    { channel },
+  );
+  measuring = false;
+  if ("error" in r) {
+    return say(
+      r.error === "no-onset"
+        ? `No sound came back within 0.5 s: check the gear plays a sound on channel ${channel} and its audio reaches the Input item.`
+        : "The input is not quiet: stop the gear and the desk, then measure again.",
+    );
+  }
+  portSettings[name] = { heard: Math.max(0, Math.min(150, Math.round(r.ms))) };
+  localStorage.setItem(PORTS_KEY, JSON.stringify(portSettings));
+  const spread = Math.round(r.spread * 10) / 10;
+  say(`${Math.round(r.ms)} ms (spread ${spread} ms)${r.spread > 5 ? ": uneven, so measure again or set it by ear" : ""}`);
 }
 
 // ---- LINE UP (DK12.4): the desk's own instruments delayed to meet outside gear. ----

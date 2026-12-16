@@ -6,6 +6,7 @@
 // with the time its frame is heard (Web MIDI timestamps).
 import { expect, test, type Page } from "@playwright/test";
 import { bytesOf, DeviceSender, heardAt, type MidiPort } from "../src/kit/seq/devices-send";
+import { measureHeard, type MeasureEnv } from "../src/kit/audio/measure";
 
 interface Spec {
   what: "notes" | "lock" | "lfo" | "clock" | "programs";
@@ -224,5 +225,60 @@ test.describe("on the page", () => {
       [[0x80, 60, 0], undefined],
     ]);
     expect(heardAt(48000, 48000, { contextTime: 0.5, performanceTime: 100 })).toBe(600);
+  });
+});
+
+test.describe("MEASURE", () => {
+  // Context time 2 s is heard at page time 10 000 ms; the page clock moves on as it waits.
+  const stamp = { sampleRate: 48000, getOutputTimestamp: () => ({ contextTime: 2, performanceTime: 10_000 }) };
+  const frameHeard = (t: number) => Math.round((2 + (t - 10_000) / 1000) * 48000);
+  /** A fake desk: a note sent at `at` comes back `echo(at)` ms later (undefined: never);
+   * the first `loud` quiet checks find sound. */
+  function fake(echo: () => number | undefined, loud = 0): { env: MeasureEnv; sent: number[][] } {
+    let now = 9000;
+    let noteAt: number | undefined;
+    let louds = loud;
+    const sent: number[][] = [];
+    const env: MeasureEnv = {
+      ctx: stamp,
+      now: () => now,
+      wait: async (ms) => {
+        now += ms;
+      },
+      send: (data, at) => {
+        sent.push([...data, at]);
+        if ((data[0] & 0xf0) === 0x90) noteAt = at;
+      },
+      onset: async (_t, from, until) => {
+        // Armed before the note is sent (as the host is): look once it has been.
+        await Promise.resolve();
+        // A quiet check comes with no note sent.
+        if (noteAt === undefined) return louds-- > 0 ? from : -1;
+        const e = echo();
+        const f = e === undefined ? -1 : frameHeard(noteAt + e);
+        noteAt = undefined;
+        return f >= from && f <= until ? f : -1;
+      },
+    };
+    return { env, sent };
+  }
+
+  test("five takes of a 37 ms echo: the median, the spread; notes on the channel asked", async () => {
+    let k = 0;
+    const jitter = [0, 0.5, -0.5, 1, -1];
+    const { env, sent } = fake(() => 37 + jitter[k++]);
+    const r = await measureHeard(env, { channel: 10 });
+    if ("error" in r) throw new Error(r.error);
+    expect(r.takes.length).toBe(5);
+    // To the frame (1/48 ms).
+    expect(Math.abs(r.ms - 37)).toBeLessThan(0.03);
+    expect(Math.abs(r.spread - 2)).toBeLessThan(0.05);
+    expect(sent.filter((m) => m[0] === 0x99).length).toBe(5);
+    expect(sent.filter((m) => m[0] === 0x89).length).toBe(5);
+  });
+
+  test("no echo, or an input that is never quiet: an error", async () => {
+    expect(await measureHeard(fake(() => undefined).env, { channel: 1 })).toEqual({ error: "no-onset" });
+    expect(await measureHeard(fake(() => 37, 100).env, { channel: 1 })).toEqual({ error: "not-quiet" });
   });
 });

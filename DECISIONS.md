@@ -200,6 +200,7 @@ and golden-file regenerations need an entry here first.
 - D-192 Clock out: each tick on its frame; CONTINUE from the next sixteenth; none while the desk follows MIDI clock (DK12.3, 2026-12-16)
 - D-193 LINE UP delays the instruments (an audio out, no audio in); it comes on by itself once a port in use has a HEARD AFTER (DK12.4, 2026-12-16)
 - D-194 Program changes per track and pattern, on the track's channel, when the pattern starts (DK12.6, 2026-12-16)
+- D-195 MEASURE: the onset found in the host to the frame, five takes after a quiet input, the median (DK12.5, 2026-12-16)
 
 ---
 
@@ -2940,3 +2941,8 @@ Choice and reason: the host delays the engines with an audio out and no audio in
 Options considered: one program change per pattern to each device (on the device's own channel); one per track and pattern, on the track's channel.
 Evidence: desk-midi-out DK12.6: a chain of two one-beat patterns gives 5 at frame 0, 9 at 24 000 and 5 at 48 000, each before the note on the same frame; desk-device DK12.6: the Track tab's menu reaches the compiled program, and is absent on an instrument's track.
 Choice and reason: per track and pattern, so gear that changes pattern from a program change on one channel (a groove box's auto channel) and gear with a sound per channel both work; it goes out when the pattern starts, not when a chain repeats it, so the gear is not told to reload what it plays.
+
+## D-195 MEASURE: the onset found in the host to the frame, five takes after a quiet input, the median (DK12.5, 2026-12-16)
+Options considered: an AnalyserNode read on the page (its window and the page's timers blur the onset by tens of ms); the onset found in the host's own input, to the frame; one take or the mean of several.
+Evidence: desk-midi-out MEASURE: echoes of 37 ± 1 ms give a median within 0.03 ms and a spread of 2 ms; no echo and a never-quiet input give their errors. desk-device DK12.5: gear answering a note with a burst heard 37 ms later measures within 3 ms, sets HEARD AFTER, and the note goes out five times on the device's channel; a silent port says no sound came back (the check fails with the onset reported 10 ms late).
+Choice and reason: the host compares each input frame with a fixed level (0.05, about −26 dBFS) in a window that opens when the note is due, and the page takes that frame's heard time less the note's time, so the result is what LINE UP needs: MIDI out to sound in the speakers through the desk. Each take waits for a quiet input first (a long release does not count as the next onset). The median of five ignores one odd take; a spread over 5 ms is reported as uneven but still set.

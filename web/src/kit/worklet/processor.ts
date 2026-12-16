@@ -519,7 +519,10 @@ export type HostCommand =
   | { type: "clock-out"; on: boolean }
   /** DK12.4: LINE UP. The engines in `slots` have their outputs delayed by `frames` (at most
    * LINE_MAX_S); the others none. */
-  | { type: "line-up"; frames: number; slots: number[] };
+  | { type: "line-up"; frames: number; slots: number[] }
+  /** DK12.5: report the first frame from `from` to `until` (absolute) at which the node's
+   * input passes `threshold` (an "onset" message; frame −1 if none); one at a time. */
+  | { type: "onset"; threshold: number; from: number; until: number };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -529,6 +532,8 @@ export type HostReply =
   /** The audio cables in play: [from, to, gain, port] per cable, as last taken. */
   | { type: "audio"; cables: number[] }
   | { type: "dests"; base: number; active: number; value: number }
+  /** DK12.5: the input's onset asked for by "onset", or −1. */
+  | { type: "onset"; frame: number }
   /** DK12.1: MIDI for outside devices, `n` records of [frame, device, status, data1,
    * data2], frames absolute (the context's), posted after a block that made any. */
   | { type: "midi"; n: number; data: Float64Array }
@@ -599,6 +604,11 @@ class HostProcessor extends AudioWorkletProcessor {
    * it is on. */
   private readonly lines: (LineDelay | undefined)[];
   private readonly lineOn: Uint8Array;
+  /** MEASURE (DK12.5): the input onset being looked for. */
+  private onsetThr = 0;
+  private onsetFrom = 0;
+  private onsetUntil = -1;
+  private readonly onsetMsg = { type: "onset" as const, frame: -1 };
   private readonly emitTick = (f: number, st: number, d1: number, d2: number): void => {
     if (this.clockTo) this.devices.raw(this.blkStart + f, CLOCK_DEVICE, st, d1, d2);
   };
@@ -677,6 +687,11 @@ class HostProcessor extends AudioWorkletProcessor {
           }
           break;
         }
+        case "onset":
+          this.onsetThr = c.threshold;
+          this.onsetFrom = c.from;
+          this.onsetUntil = c.until;
+          break;
         case "clock-out":
           // Switched on while running: the gear joins with a song position and CONTINUE.
           if (c.on && !this.clockTo) this.ticks.resync();
@@ -807,6 +822,27 @@ class HostProcessor extends AudioWorkletProcessor {
     return from === INPUT ? this.hostIn : this.cores[from]?.out;
   }
 
+  /** MEASURE (DK12.5): the first input frame past the threshold, or −1 once `until` passes. */
+  private onset(frames: number): void {
+    const hi = this.hostIn;
+    const t = this.onsetThr;
+    for (let f = Math.max(0, this.onsetFrom - currentFrame); f < frames; f++) {
+      const at = currentFrame + f;
+      if (at > this.onsetUntil) break;
+      if (Math.abs(hi[f]) > t || Math.abs(hi[BLOCK + f]) > t) {
+        this.onsetUntil = -1;
+        this.onsetMsg.frame = at;
+        this.port.postMessage(this.onsetMsg);
+        return;
+      }
+    }
+    if (currentFrame + frames > this.onsetUntil) {
+      this.onsetUntil = -1;
+      this.onsetMsg.frame = -1;
+      this.port.postMessage(this.onsetMsg);
+    }
+  }
+
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const out = outputs[0];
     if (!out || out.length === 0) return true;
@@ -822,6 +858,7 @@ class HostProcessor extends AudioWorkletProcessor {
       hi.set(inp[0].subarray(0, frames), 0);
       hi.set((inp.length > 1 ? inp[1] : inp[0]).subarray(0, frames), BLOCK);
     } else hi.fill(0);
+    if (this.onsetUntil >= 0) this.onset(frames);
     const order = this.order;
     // Every engine gets the transport at the start of the block (DK0.3).
     const bpm = this.clock.bpmNow;

@@ -28,6 +28,7 @@ export class EngineHost {
   /** MIDI for outside devices (DK12.1): `n` records of [frame, device, status, data1,
    * data2] in `data`, frames absolute (kit/seq/devices.ts); see DeviceSender. */
   onMidi?: (data: Float64Array, n: number) => void;
+  private onsetWait?: (frame: number) => void;
 
   private constructor(
     readonly node: AudioWorkletNode,
@@ -38,6 +39,13 @@ export class EngineHost {
       // MIDI for outside devices comes unasked (DK12.1), not as an answer.
       if (e.data.type === "midi") {
         this.onMidi?.(e.data.data, e.data.n);
+        return;
+      }
+      // An input onset (DK12.5), also unasked.
+      if (e.data.type === "onset") {
+        const f = this.onsetWait;
+        this.onsetWait = undefined;
+        f?.(e.data.frame);
         return;
       }
       if (e.data.type === "error") console.error(`engine host: ${e.data.message}`);
@@ -129,6 +137,16 @@ export class EngineHost {
    * 0.15 s); every other engine none. */
   lineUp(frames: number, slots: readonly number[]): Promise<void> {
     return this.send({ type: "line-up", frames, slots: [...slots] }).then(() => undefined);
+  }
+
+  /** MEASURE (DK12.5): the first absolute frame in `from`..`until` at which the node's input
+   * passes `threshold`, or −1. One at a time. */
+  onset(threshold: number, from: number, until: number): Promise<number> {
+    this.onsetWait?.(-1);
+    return new Promise((resolve) => {
+      this.onsetWait = resolve;
+      void this.send({ type: "onset", threshold, from, until });
+    });
   }
 
   /** Send the desk's clock to outside gear (DK12.3): records for CLOCK_DEVICE in `onMidi`. */

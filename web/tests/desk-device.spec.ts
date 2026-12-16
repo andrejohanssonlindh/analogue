@@ -33,7 +33,22 @@ async function fakeMidi(page: Page): Promise<void> {
     const out = (name: string) => ({
       id: name,
       name,
-      send: (data: number[], at?: number) => w.sent.push({ port: name, data: [...data], at }),
+      send: (data: number[], at?: number) => {
+        w.sent.push({ port: name, data: [...data], at });
+        // DK12.5: gear on port A that answers a note with a short burst on the desk's input,
+        // heard `echo` ms after the note.
+        const e = (w as unknown as { echo?: number }).echo;
+        if (e === undefined || name !== "Test synth A" || (data[0] & 0xf0) !== 0x90 || !data[2]) return;
+        const d = (w as unknown as { desk: { ctx(): AudioContext; host(): { node: AudioNode } } }).desk;
+        const c = d.ctx();
+        const ts = c.getOutputTimestamp();
+        const when = ts.contextTime! + ((at ?? performance.now()) + e - ts.performanceTime!) / 1000;
+        const src = c.createConstantSource();
+        src.offset.value = 0.5;
+        src.connect(d.host().node);
+        src.start(when);
+        src.stop(when + 0.02);
+      },
     });
     const input: { id: string; name: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null } = { id: "keys", name: "Test keys", onmidimessage: null };
     const access = {
@@ -240,3 +255,23 @@ test("DK12.6: a RECIPE track on a device picks a program change for the pattern;
   await ed.getByRole("tab", { name: "Track" }).click();
   await expect(ed.getByRole("combobox", { name: "Program change when this pattern starts" })).toHaveCount(0);
 });
+
+test("DK12.5: MEASURE times the gear's answer through the Input item and sets HEARD AFTER; no answer says so", async ({ page }) => {
+  await open(page, [item(17, "input", 0, 0), item(D, "mididevice", 0, 900)]);
+  await face(page, D, GEAR);
+  await startAudio(page);
+  await page.evaluate(() => ((window as unknown as { echo: number }).echo = 37));
+  await page.locator(".desk-clock-menu > summary").click();
+  await page.getByRole("button", { name: "Measure Test synth A" }).click();
+  const msg = page.getByRole("status", { name: "Test synth A measure" });
+  await expect(msg).toHaveText(/^\d+ ms \(spread [\d.]+ ms\)/, { timeout: 15_000 });
+  const ms = Number(/^(\d+)/.exec((await msg.textContent())!)![1]);
+  expect(Math.abs(ms - 37)).toBeLessThanOrEqual(3);
+  await expect(page.getByRole("spinbutton", { name: "Test synth A heard after (ms)" })).toHaveValue(String(ms));
+  // The note went out on the device's channel (1), five times.
+  expect((await sent(page)).filter((m) => m.port === "Test synth A" && m.data[0] === 0x90 && m.data[2] === 127).length).toBe(5);
+  // Port B does not answer.
+  await page.getByRole("button", { name: "Measure Test synth B" }).click();
+  await expect(page.getByRole("status", { name: "Test synth B measure" })).toHaveText(/^No sound came back within 0.5 s/, { timeout: 15_000 });
+});
+
