@@ -112,6 +112,13 @@ export class Dests implements SeqSink {
     return n;
   }
 
+  /** What the table holds for (slot, param) now (its lock or base, plus the LFOs), or NaN
+   * when it is not in the table (DK12.1: a knob moved on a device is sent unless held). */
+  current(slot: number, param: number): number {
+    const e = this.find(slot, param);
+    return e < 0 ? NaN : this.value(e, this.lockV[e]);
+  }
+
   /** The base the table holds for (slot, param), or NaN (a test aid). */
   baseOf(slot: number, param: number): number {
     const e = this.find(slot, param);

@@ -22,6 +22,7 @@ import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
 import { GenCore } from "../seq/gen-core";
 import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
+import { DeviceOut, isDeviceAim } from "../seq/devices";
 
 /// <reference path="./globals.d.ts" />
 
@@ -505,7 +506,12 @@ export type HostCommand =
   | { type: "seq-remove"; slot: number }
   /** Debug read (DK10.2): the destination table's base for (slot, param), and how many
    * entries are in use (a "dests" reply). */
-  | { type: "dests-state"; slot: number; param: number };
+  | { type: "dests-state"; slot: number; param: number }
+  /** DK12.1: an outside device's CC `cc` on aim id `slot` (devices.ts) is at `value`
+   * (0..127; a knob moved, sent at the next block unless a lock holds it; NaN forgets). */
+  | { type: "device-set"; slot: number; cc: number; value: number }
+  /** Forget device `device`'s values (removed, or its port changed). */
+  | { type: "device-drop"; device: number };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -515,6 +521,9 @@ export type HostReply =
   /** The audio cables in play: [from, to, gain, port] per cable, as last taken. */
   | { type: "audio"; cables: number[] }
   | { type: "dests"; base: number; active: number; value: number }
+  /** DK12.1: MIDI for outside devices, `n` records of [frame, device, status, data1,
+   * data2], frames absolute (the context's), posted after a block that made any. */
+  | { type: "midi"; n: number; data: Float64Array }
   | { type: "error"; message: string };
 
 /** Sequencer ids the host takes: 0..SEQ_IDS-1. */
@@ -568,6 +577,9 @@ class HostProcessor extends AudioWorkletProcessor {
   private readonly queue = new EventQueue(4096);
   private readonly dests: Dests;
   private readonly evIdx = new Int32Array(1024);
+  /** MIDI out to outside devices (DK12.1). */
+  private readonly devices = new DeviceOut(sampleRate);
+  private readonly devCurrent = (slot: number, cc: number): number => this.dests.current(slot, cc);
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -579,12 +591,15 @@ class HostProcessor extends AudioWorkletProcessor {
     // Sequencer ids are their own (a page may number its sequencers after its engines).
     this.seqs = new Array<HostSeq | undefined>(SEQ_IDS).fill(undefined);
     this.dests = new Dests(this.queue, (slot, param) => {
+      if (isDeviceAim(slot)) return this.devices.read(slot, param);
       const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
       return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;
     });
     // A sequencer aimed at another (a step sequencer into a generator, DK11.2): its notes go there, on
     // their beat. A slot that is neither an engine nor a sequencer drops them.
     this.dests.route = (slot, frame, note, vel) => {
+      // An outside device's notes stay in the queue, for the MIDI out (DK12.1).
+      if (isDeviceAim(slot)) return false;
       if (slot >= 0 && slot < this.cores.length && this.cores[slot]) return false;
       const s = slot >= 0 && slot < this.seqs.length ? this.seqs[slot] : undefined;
       s?.input(note, vel, this.blkBeat + frame * this.blkBpf);
@@ -617,6 +632,12 @@ class HostProcessor extends AudioWorkletProcessor {
         case "seq-remove":
           this.seqs[c.slot]?.dispose(this.dests);
           this.seqs[c.slot] = undefined;
+          break;
+        case "device-set":
+          this.devices.set(c.slot, c.cc, c.value);
+          break;
+        case "device-drop":
+          this.devices.drop(c.device);
           break;
         case "dests-state":
           this.port.postMessage({ type: "dests", base: this.dests.baseOf(c.slot, c.param), active: this.dests.active, value: this.dests.read(c.slot, c.param) } satisfies HostReply);
@@ -777,6 +798,9 @@ class HostProcessor extends AudioWorkletProcessor {
     const n = orderSeqs(seqs, this.seqOrder, this.seqLive, this.seqPlaced);
     for (let j = 0; j < n; j++) seqs[this.seqOrder[j]]!.block(beat, bpm, frames, running === 1, this.clock.startsNow, this.dests);
     this.dests.end();
+    // The outside devices' share of the queue as MIDI, stamped with absolute frames (DK12.1).
+    this.devices.collect(q, currentFrame, frames, this.devCurrent);
+    if (this.devices.batch.n > 0) this.port.postMessage(this.devices.batch);
     for (let j = 0; j < order.length; j++) {
       const k = order[j];
       const core = this.cores[k];

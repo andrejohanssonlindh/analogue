@@ -25,6 +25,9 @@ export interface HostCable {
 
 export class EngineHost {
   private readonly pending: ((r: HostReply) => void)[] = [];
+  /** MIDI for outside devices (DK12.1): `n` records of [frame, device, status, data1,
+   * data2] in `data`, frames absolute (kit/seq/devices.ts); see DeviceSender. */
+  onMidi?: (data: Float64Array, n: number) => void;
 
   private constructor(
     readonly node: AudioWorkletNode,
@@ -32,6 +35,11 @@ export class EngineHost {
     readonly slots: number,
   ) {
     node.port.onmessage = (e: MessageEvent<HostReply>) => {
+      // MIDI for outside devices comes unasked (DK12.1), not as an answer.
+      if (e.data.type === "midi") {
+        this.onMidi?.(e.data.data, e.data.n);
+        return;
+      }
       if (e.data.type === "error") console.error(`engine host: ${e.data.message}`);
       this.pending.shift()?.(e.data);
     };
@@ -108,6 +116,17 @@ export class EngineHost {
   /** Stop the sequencer in `slot`: its notes end and its locks let go. */
   removeSeq(slot: number): Promise<void> {
     return this.send({ type: "seq-remove", slot }).then(() => undefined);
+  }
+
+  /** An outside device's CC (aim id `slot`, kit/seq/devices.ts) is at `value` (0..127): a
+   * knob moved, sent at the next block unless a lock holds it; NaN forgets it (DK12.1). */
+  deviceSet(slot: number, cc: number, value: number): Promise<void> {
+    return this.send({ type: "device-set", slot, cc, value }).then(() => undefined);
+  }
+
+  /** Forget device `device`'s CC values (it was removed, or its port changed). */
+  deviceDrop(device: number): Promise<void> {
+    return this.send({ type: "device-drop", device }).then(() => undefined);
   }
 
   /** Debug read (DK10.2): the base the destination table keeps for an engine's parameter

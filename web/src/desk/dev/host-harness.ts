@@ -20,6 +20,7 @@ import { ClockOut, DeskClock, type TransportState } from "../../kit/audio/transp
 import { pedalById } from "../../pedals";
 import { SeqClient } from "../../kit/seq/client";
 import { blankStep, emptyPattern, LfoMode, Trig, Wave, type SeqProgram, type SeqStep } from "../../kit/seq/model";
+import { deviceAim } from "../../kit/seq/devices";
 
 const outs = (KETTLE.jacks ?? []).filter((j) => j.direction === "out").map((j) => j.id);
 const ins = (KETTLE.jacks ?? []).filter((j) => j.direction === "in").map((j) => j.id);
@@ -356,5 +357,67 @@ async function seqRender(spec: SeqRunSpec): Promise<{ left: number[]; dests: { b
   return { left: Array.from(buf.getChannelData(0)), dests, reports };
 }
 
-Object.assign(window, { seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
+export interface DeviceRunSpec {
+  /** "notes": a track on device 0, channel 3, notes at steps 2 (48, gate 2) and 5 (50, gate
+   * 1); "lock": a lock on device 1's CC 74 (base 20) at step 1, a lock trig without it at
+   * step 3; "lfo": a sine LFO on device 1's CC 74 (base 64) over 2 steps (fast enough
+   * to change the CC every block), depth 0.25. */
+  what: "notes" | "lock" | "lfo";
+  /** Turn device 1's CC 74 to `value` at `at` s (the page's knob), if given. */
+  turn?: { at: number; value: number };
+  stopAt?: number;
+  seconds: number;
+}
+
+/** DK12.1: a sequencer (slot 5) aimed at outside devices, started at 120 BPM: the MIDI the
+ * host posts, as [frame, device, status, data1, data2] records. */
+async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
+  const ctx = new OfflineAudioContext(2, Math.round(spec.seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 8);
+  host.node.connect(ctx.destination);
+  const out: number[][] = [];
+  host.onMidi = (d, n) => {
+    for (let k = 0; k < n; k++) out.push(Array.from(d.subarray(k * 5, k * 5 + 5)));
+  };
+  const cc = { slot: deviceAim(1, 0), param: 74, min: 0, max: 127 };
+  const p = emptyPattern();
+  const t = p.tracks[0];
+  const step = (o: Partial<SeqStep>): SeqStep => ({ ...blankStep(), ...o });
+  if (spec.what === "notes") {
+    t.slot = deviceAim(0, 2);
+    t.steps[2] = step({ notes: [48], vel: 100, gate: 2 });
+    t.steps[5] = step({ notes: [50], vel: 127, gate: 1 });
+  } else {
+    await host.deviceSet(cc.slot, cc.param, spec.what === "lock" ? 20 : 64);
+    if (spec.what === "lock") {
+      t.lanes = [cc];
+      t.steps[1] = step({ trig: Trig.Lock, locks: [{ lane: 0, value: 100 }] });
+      t.steps[3] = step({ trig: Trig.Lock });
+    } else t.lfos = [{ dest: cc, wave: Wave.Sine, rate: 2, depth: 0.25, mode: LfoMode.Free, phase: 0 }];
+  }
+  const program: SeqProgram = { patterns: [p], pattern: 0, chain: [], seed: 1, fill: false };
+  const seq = await SeqClient.create(host, 5, "step");
+  seq.program(program);
+  await seq.sync();
+  await host.transport({ bpm: 120, realtime: 0xfa });
+  if (spec.turn) {
+    const turn = spec.turn;
+    void ctx.suspend(turn.at).then(async () => {
+      await host.deviceSet(cc.slot, cc.param, turn.value);
+      await ctx.resume();
+    });
+  }
+  if (spec.stopAt !== undefined) {
+    void ctx.suspend(spec.stopAt).then(async () => {
+      await host.transport({ realtime: 0xfc });
+      await ctx.resume();
+    });
+  }
+  await ctx.startRendering();
+  // A round trip: every batch posted before the answer has arrived.
+  await host.transportState();
+  return out;
+}
+
+Object.assign(window, { deviceRender, seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";
