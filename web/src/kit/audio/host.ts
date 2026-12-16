@@ -125,6 +125,11 @@ export class EngineHost {
     return this.send({ type: "device-set", slot, cc, value, send }).then(() => undefined);
   }
 
+  /** Send the desk's clock to outside gear (DK12.3): records for CLOCK_DEVICE in `onMidi`. */
+  clockOut(on: boolean): Promise<void> {
+    return this.send({ type: "clock-out", on }).then(() => undefined);
+  }
+
   /** Forget device `device`'s CC values (it was removed, or its port changed). */
   deviceDrop(device: number): Promise<void> {
     return this.send({ type: "device-drop", device }).then(() => undefined);

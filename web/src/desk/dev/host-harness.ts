@@ -362,7 +362,10 @@ export interface DeviceRunSpec {
    * 1); "lock": a lock on device 1's CC 74 (base 20) at step 1, a lock trig without it at
    * step 3; "lfo": a sine LFO on device 1's CC 74 (base 64) over 2 steps (fast enough
    * to change the CC every block), depth 0.25. */
-  what: "notes" | "lock" | "lfo";
+  what: "notes" | "lock" | "lfo" | "clock";
+  /** "clock": the tempo (120 when absent), and CONTINUE at this time (s) after `stopAt`. */
+  bpm?: number;
+  continueAt?: number;
   /** Turn device 1's CC 74 to `value` at `at` s (the page's knob), if given. */
   turn?: { at: number; value: number };
   stopAt?: number;
@@ -399,7 +402,14 @@ async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
   const seq = await SeqClient.create(host, 5, "step");
   seq.program(program);
   await seq.sync();
-  await host.transport({ bpm: 120, realtime: 0xfa });
+  if (spec.what === "clock") await host.clockOut(true);
+  await host.transport({ bpm: spec.bpm ?? 120, realtime: 0xfa });
+  if (spec.continueAt !== undefined) {
+    void ctx.suspend(spec.continueAt).then(async () => {
+      await host.transport({ realtime: 0xfb });
+      await ctx.resume();
+    });
+  }
   if (spec.turn) {
     const turn = spec.turn;
     void ctx.suspend(turn.at).then(async () => {

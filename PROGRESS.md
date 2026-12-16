@@ -633,3 +633,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12 planned (D-189): MIDI DEVICE item, MIDI out and clock out from the host with browser timestamps, LINE UP and MEASURE; tasks DK12.1–DK12.9
 2026-12-16 DK12.1 MIDI out from the desk host: DeviceOut/DeviceSender, aim ids per (device, channel), CCs gap 5 ms; desk-midi-out 7/7 (D-190)
 2026-12-16 DK12.2 the MIDI DEVICE item: port by name, channel, CC knobs per channel with Learn, a channel per RECIPE track, notes ended on removal; desk-device 4/4 (D-191)
+2026-12-16 DK12.3 clock out: ticks on their frames, CONTINUE from the next sixteenth, Send clock per port in the Clock menu; desk-midi-out 10/10, desk-device 5/5 (D-192)

@@ -669,8 +669,60 @@ function applyClock(): void {
     row.append(all, none);
     clockBox.append(row);
   }
+  clockPortsMenu();
   // Sequencers show which of their targets run their own sequencer (DK10.6).
   itemsChanged();
+}
+
+// ---- Clock out to outside gear (DK12.3): SEND CLOCK per MIDI output port. ----
+const CLOCK_OUT_KEY = "desk.clockout.v1";
+const clockPorts = new Set<string>(
+  ((): string[] => {
+    const v = readJson(CLOCK_OUT_KEY);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 32) : [];
+  })(),
+);
+/** The ports in the Clock menu, and the host and sender told who gets the clock. None
+ * while the desk itself follows MIDI clock (no loop back to the gear it comes from). */
+function clockPortsMenu(): void {
+  const follows = tempo.tempo.source === "midi";
+  const names = midiOut ? outputs().map((o) => o.name ?? o.id) : undefined;
+  const box = document.createElement("div");
+  box.className = "desk-clock-ports";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Send clock to MIDI ports");
+  const h = document.createElement("p");
+  h.className = "desk-clock-help";
+  h.textContent = follows
+    ? "The desk follows MIDI clock, so it sends none to the ports."
+    : names === undefined
+      ? "Start audio to reach the MIDI ports and send them the desk's clock."
+      : names.length
+        ? "Ticked ports get the desk's clock (24 a beat), START, STOP and CONTINUE: set the gear to receive clock."
+        : midiOutOk === null
+          ? "This browser has no Web MIDI."
+          : "No MIDI output ports.";
+  box.append(h);
+  for (const name of names ?? []) {
+    const label = document.createElement("label");
+    const b = document.createElement("input");
+    b.type = "checkbox";
+    b.checked = clockPorts.has(name);
+    b.disabled = follows;
+    b.addEventListener("change", () => {
+      if (b.checked) clockPorts.add(name);
+      else clockPorts.delete(name);
+      localStorage.setItem(CLOCK_OUT_KEY, JSON.stringify([...clockPorts]));
+      clockPortsMenu();
+    });
+    label.append(b, ` Send clock to ${name}`);
+    box.append(label);
+  }
+  clockBox.querySelector(".desk-clock-ports")?.remove();
+  clockBox.append(box);
+  const to: MidiPort[] = follows ? [] : outputs().filter((o) => clockPorts.has(o.name ?? o.id)).map((o) => portOf(o));
+  devSender?.setClockPorts(to);
+  void host?.clockOut(to.length > 0);
 }
 
 // ---- The transport (DK4.3a): tempo, source, PLAY / STOP; kept with the desk. ----
@@ -687,7 +739,11 @@ const tempo = new TempoBar(
   {
     transport: (t) => host?.transport(t),
     state: () => host?.transportState(),
-    changed: (t) => localStorage.setItem(TEMPO_KEY, JSON.stringify(t)),
+    changed: (t) => {
+      localStorage.setItem(TEMPO_KEY, JSON.stringify(t));
+      // Following MIDI clock turns clock out off (DK12.3).
+      clockPortsMenu();
+    },
   },
   savedTempo(),
 );
@@ -742,6 +798,16 @@ let devSender: DeviceSender | undefined;
 /** Each device's port, kept before audio runs and given to the sender when it does. */
 const devPorts: (MidiPort | undefined)[] = Array(DEV_SLOTS).fill(undefined);
 const outputs = (): MIDIOutput[] => (midiOut ? [...midiOut.outputs.values()] : []);
+/** One sender port per Web MIDI output (the same object each time: the sender compares). */
+const portsByOutput = new WeakMap<MIDIOutput, MidiPort>();
+function portOf(o: MIDIOutput): MidiPort {
+  let p = portsByOutput.get(o);
+  if (!p) {
+    p = { send: (data, at) => o.send(data, at) };
+    portsByOutput.set(o, p);
+  }
+  return p;
+}
 /** Ask for Web MIDI's outputs once (Start audio, or a device added). */
 async function startMidiOut(): Promise<void> {
   if (midiOut || midiOutOk === null) return;
@@ -752,12 +818,14 @@ async function startMidiOut(): Promise<void> {
       midiOut = await navigator.requestMIDIAccess({ sysex: false });
       midiOut.addEventListener("statechange", () => {
         for (const m of filled) if (m instanceof DeviceModule) m.portsChanged();
+        clockPortsMenu();
       });
     } catch {
       midiOutOk = null;
     }
   }
   for (const m of filled) if (m instanceof DeviceModule) m.portsChanged();
+  clockPortsMenu();
 }
 /** A device's name shows on its item once given. */
 function paintNames(): void {
@@ -776,7 +844,7 @@ function deviceEnv(slot: number): ConstructorParameters<typeof DeviceModule>[1] 
     ports: () => (midiOutOk === null ? null : midiOut ? outputs().map((o) => o.name ?? o.id) : undefined),
     port: (name) => {
       const o = outputs().find((x) => (x.name ?? x.id) === name);
-      return o ? { send: (data, at) => o.send(data, at) } : undefined;
+      return o ? portOf(o) : undefined;
     },
     setPort: (p) => {
       devPorts[device] = p;
@@ -1516,6 +1584,7 @@ start.addEventListener("click", async () => {
     devSender = sender;
     host.onMidi = (d, n) => sender.take(d, n);
     devPorts.forEach((p, k) => sender.setPort(k, p));
+    clockPortsMenu();
     // The meters read the host's output, after its limiter.
     const split = ctx.createChannelSplitter(2);
     host.node.connect(split);

@@ -17,12 +17,12 @@
 import { EventKind, EventRing, ringBytes } from "../audio/ring";
 import { audioOrder, INPUT, OUTPUT, portOf, type AudioCable } from "../audio/graph";
 import { OutputStage } from "../audio/output";
-import { ClockOut, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
+import { ClockOut, ClockTicks, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
 import { GenCore } from "../seq/gen-core";
 import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
-import { DeviceOut, isDeviceAim } from "../seq/devices";
+import { CLOCK_DEVICE, DeviceOut, isDeviceAim } from "../seq/devices";
 
 /// <reference path="./globals.d.ts" />
 
@@ -512,7 +512,10 @@ export type HostCommand =
    * holds it; without, the value as loaded. */
   | { type: "device-set"; slot: number; cc: number; value: number; send: boolean }
   /** Forget device `device`'s values (removed, or its port changed). */
-  | { type: "device-drop"; device: number };
+  | { type: "device-drop"; device: number }
+  /** DK12.3: send the desk's clock to outside gear (as device CLOCK_DEVICE, devices.ts):
+   * each tick, START, STOP and a song position with CONTINUE, on its frame. */
+  | { type: "clock-out"; on: boolean };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -581,6 +584,13 @@ class HostProcessor extends AudioWorkletProcessor {
   /** MIDI out to outside devices (DK12.1). */
   private readonly devices = new DeviceOut(sampleRate);
   private readonly devCurrent = (slot: number, cc: number): number => this.dests.current(slot, cc);
+  /** The desk's clock for outside gear (DK12.3): followed always, sent while `clockTo`. */
+  private readonly ticks = new ClockTicks();
+  private clockTo = false;
+  private blkStart = 0;
+  private readonly emitTick = (f: number, st: number, d1: number, d2: number): void => {
+    if (this.clockTo) this.devices.raw(this.blkStart + f, CLOCK_DEVICE, st, d1, d2);
+  };
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
@@ -639,6 +649,11 @@ class HostProcessor extends AudioWorkletProcessor {
           break;
         case "device-drop":
           this.devices.drop(c.device);
+          break;
+        case "clock-out":
+          // Switched on while running: the gear joins with a song position and CONTINUE.
+          if (c.on && !this.clockTo) this.ticks.resync();
+          this.clockTo = c.on;
           break;
         case "dests-state":
           this.port.postMessage({ type: "dests", base: this.dests.baseOf(c.slot, c.param), active: this.dests.active, value: this.dests.read(c.slot, c.param) } satisfies HostReply);
@@ -801,6 +816,8 @@ class HostProcessor extends AudioWorkletProcessor {
     this.dests.end();
     // The outside devices' share of the queue as MIDI, stamped with absolute frames (DK12.1).
     this.devices.collect(q, currentFrame, frames, this.devCurrent);
+    this.blkStart = currentFrame;
+    this.ticks.step(running === 1, beat, bpm, frames, sampleRate, this.clock.startsNow, this.emitTick);
     if (this.devices.batch.n > 0) this.port.postMessage(this.devices.batch);
     for (let j = 0; j < order.length; j++) {
       const k = order[j];

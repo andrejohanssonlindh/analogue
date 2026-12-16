@@ -13,6 +13,9 @@ export const DEVICE_BASE = 64;
 /** Devices the host takes, and channels each. */
 export const DEVICES = 16;
 export const CHANNELS = 16;
+/** The device number of the desk's MIDI clock (DK12.3): the page sends it to every port
+ * that has SEND CLOCK on. */
+export const CLOCK_DEVICE = 255;
 /** Records in one block's batch: [frame, device, status, data1, data2]. */
 export const RECORD = 5;
 const RECORDS = 1024;
@@ -67,6 +70,11 @@ export class DeviceOut {
     this.sent.fill(-1, a, b);
     this.sentAt.fill(-Infinity, a, b);
     this.wait.fill(-1, a, b);
+  }
+
+  /** A message as it is (the desk's clock, DK12.3), at absolute frame `frame`. */
+  raw(frame: number, device: number, status: number, d1: number, d2: number): void {
+    this.push(frame, device, status, d1, d2);
   }
 
   private push(frame: number, device: number, status: number, d1: number, d2: number): void {

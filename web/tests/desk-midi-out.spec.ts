@@ -5,10 +5,12 @@
 // a knob moved under a lock is held back and becomes the base. The page sends each message
 // with the time its frame is heard (Web MIDI timestamps).
 import { expect, test, type Page } from "@playwright/test";
-import { DeviceSender, heardAt, type MidiPort } from "../src/kit/seq/devices-send";
+import { bytesOf, DeviceSender, heardAt, type MidiPort } from "../src/kit/seq/devices-send";
 
 interface Spec {
-  what: "notes" | "lock" | "lfo";
+  what: "notes" | "lock" | "lfo" | "clock";
+  bpm?: number;
+  continueAt?: number;
   turn?: { at: number; value: number };
   stopAt?: number;
   seconds: number;
@@ -85,6 +87,32 @@ test.describe("in the host", () => {
     expect(Math.max(...r.map((m) => m[4]))).toBeGreaterThanOrEqual(93);
     expect(Math.min(...r.map((m) => m[4]))).toBeLessThanOrEqual(35);
   });
+
+  // DK12.3: the desk's clock for outside gear (device 255), each message on its frame.
+  const clock = (r: number[][]) => r.filter((m) => m[1] === 255).map((m) => [m[0], m[2], m[3]]);
+
+  test("clock out: START, a tick every 1/24 beat on its frame, STOP; a song position and CONTINUE go on from the next sixteenth", async ({ page }) => {
+    // 120 BPM: a tick is 1000 frames. Stopped at 23 040 (beat 0.96), continued at 30 720.
+    const r = clock(await render(page, { what: "clock", stopAt: 0.48, continueAt: 0.64, seconds: 0.72 }));
+    const ticks = (from: number, to: number) => r.filter((m) => m[1] === 0xf8 && m[0] >= from && m[0] < to).map((m) => m[0]);
+    expect(r[0]).toEqual([0, 0xfa, 0]);
+    expect(ticks(0, 23_040)).toEqual(Array.from({ length: 24 }, (_, k) => k * 1000));
+    // STOP on its block, nothing while stopped.
+    const stopAt = r.findIndex((m) => m[1] === 0xfc);
+    expect(r[stopAt]).toEqual([23_040, 0xfc, 0]);
+    expect(r[stopAt + 1]).toEqual([30_720, 0xf2, 4]);
+    expect(r[stopAt + 2]).toEqual([30_720, 0xfb, 0]);
+    // The next sixteenth is beat 1: its tick 960 frames on, then one every 1000.
+    expect(ticks(23_040, 34_560)).toEqual([31_680, 32_680, 33_680]);
+  });
+
+  test("clock out at 133 BPM: one tick every 1/24 beat, each within a frame", async ({ page }) => {
+    const r = clock(await render(page, { what: "clock", bpm: 133, seconds: 1 }));
+    const per = (48000 * 60) / (133 * 24);
+    const t = r.filter((m) => m[1] === 0xf8).map((m) => m[0]);
+    expect(t.length).toBe(Math.floor((48000 - 1) / per) + 1);
+    t.forEach((f, k) => expect(Math.abs(f - k * per)).toBeLessThanOrEqual(1));
+  });
 });
 
 test.describe("on the page", () => {
@@ -108,6 +136,23 @@ test.describe("on the page", () => {
     expect(a.sent).toEqual([[[0x92, 48, 100], 10_500]]);
     expect(b.sent[0][0]).toEqual([0xb0, 74, 9]);
     expect(b.sent[0][1]).toBeCloseTo(10_600, 6);
+  });
+
+  test("the clock goes to every clock port, one byte a real-time message; a port left out gets STOP", () => {
+    const s = new DeviceSender(ctx, () => 9990);
+    const a = new Port();
+    const b = new Port();
+    s.setClockPorts([a, b]);
+    s.take(Float64Array.from([2.5 * 48000, 255, 0xfa, 0, 0, 2.5 * 48000, 255, 0xf8, 0, 0]), 2);
+    expect(a.sent).toEqual([
+      [[0xfa], 10_500],
+      [[0xf8], 10_500],
+    ]);
+    expect(b.sent).toEqual(a.sent);
+    s.setClockPorts([a]);
+    expect(b.sent[2]).toEqual([[0xfc], undefined]);
+    expect(bytesOf(0xf2, 4, 0)).toEqual([0xf2, 4, 0]);
+    expect(bytesOf(0xc3, 7, 0)).toEqual([0xc3, 7]);
   });
 
   test("a time already past, or no timestamp yet, goes out at once", () => {

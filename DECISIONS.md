@@ -197,6 +197,7 @@ and golden-file regenerations need an entry here first.
 - D-189 Outside gear: MIDI out and clock out from the desk host, timestamped by the browser; lining up by delaying the desk's own instruments (DK12 plan, 2026-12-16)
 - D-190 Outside devices are aimed at per (device, channel); their CCs are parameters; the host posts each block's MIDI (DK12.1, 2026-12-16)
 - D-191 The MIDI DEVICE item: knobs as CCs with a value per channel, loaded without sending, learnt from the gear; a RECIPE track picks its channel (DK12.2, 2026-12-16)
+- D-192 Clock out: each tick on its frame; CONTINUE from the next sixteenth; none while the desk follows MIDI clock (DK12.3, 2026-12-16)
 
 ---
 
@@ -2922,3 +2923,8 @@ Choice and reason: aim ids DEVICE_BASE + device · 16 + channel, so a RECIPE tra
 Options considered: lanes on any CC number (a value the gear never told us would be sent back when a lock ends); knob values sent to the gear when the desk loads (it would overwrite the gear's sound); one item per channel.
 Evidence: desk-device.spec (4 tests): port, name and channel over a reload; channel 3 notes and the lock's CC on the right port, the knob's 40 back at STOP; a knob's CC; Learn; removal sends the held note's off and CC 123 (the channel and removal checks fail with their parts removed).
 Choice and reason: one item per piece of gear, with up to 16 named knobs, each a CC with a value per channel, which is the base a lock goes back to. Lanes list the knobs only. Loading tells the host the values without sending them; turning a knob sends. Learn takes the CC of the next knob turned on the gear. A RECIPE track aimed at the item picks a channel (the item's by default), so one item plays every track of a multi-track groove box.
+
+## D-192 Clock out: each tick on its frame; CONTINUE from the next sixteenth; none while the desk follows MIDI clock (DK12.3, 2026-12-16)
+Options considered: the engines' clock (ClockOut, ticks at a block's start: up to 2.7 ms of jitter at 128 frames); a song position at the sixteenth just passed; greying out only the port the clock comes from (the desk's MIDI in does not say which port a message came from).
+Evidence: desk-midi-out: 120 BPM ticks at k · 1000 frames exactly, STOP at 23 040, a song position of 4 and CONTINUE at 30 720, the next tick 960 frames on; 133 BPM: 54 ticks in a second, each within a frame of k · 902.26; desk-device: the Clock menu sends START, ticks and STOP to the ticked port only.
+Choice and reason: ClockTicks places every tick on the first frame at or after its 1/24 beat (the sequencers' rule), and the browser sends it at that frame's heard time. On CONTINUE the song position is the next sixteenth, and the first tick sent after it is that sixteenth's, so the gear lands exactly on the desk. A port switched on while running joins the same way. While the desk follows MIDI clock it sends no clock at all: no loop is possible, and relaying clock back out is rarely wanted.

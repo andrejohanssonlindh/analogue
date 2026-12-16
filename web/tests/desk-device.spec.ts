@@ -160,3 +160,29 @@ test("removing the item ends the notes it holds, with All Notes Off", async ({ p
   await has(page, "Test synth A", [0x82, 60, 0]);
   await has(page, "Test synth A", [0xb2, 123, 0]);
 });
+
+test("DK12.3: the Clock menu sends the desk's clock to a ticked port; not while the desk follows MIDI clock; kept over a reload", async ({ page }) => {
+  await open(page, []);
+  await startAudio(page);
+  await page.locator(".desk-clock-menu > summary").click();
+  const ports = page.getByRole("group", { name: "Send clock to MIDI ports" });
+  const a = ports.getByRole("checkbox", { name: "Send clock to Test synth A" });
+  await expect(ports.getByRole("checkbox")).toHaveCount(2);
+  await a.check();
+  await play(page);
+  await has(page, "Test synth A", [0xfa]);
+  await has(page, "Test synth A", [0xf8]);
+  await stop(page);
+  await has(page, "Test synth A", [0xfc]);
+  // Only the ticked port.
+  expect((await sent(page)).every((m) => m.port === "Test synth A")).toBe(true);
+  // Following MIDI clock: no clock out, the box greyed.
+  await page.getByRole("combobox", { name: "Clock source" }).selectOption("midi");
+  await expect(a).toBeDisabled();
+  await page.getByRole("combobox", { name: "Clock source" }).selectOption("internal");
+  await expect(a).toBeEnabled();
+  await page.reload();
+  await startAudio(page);
+  await page.locator(".desk-clock-menu > summary").click();
+  await expect(page.getByRole("group", { name: "Send clock to MIDI ports" }).getByRole("checkbox", { name: "Send clock to Test synth A" })).toBeChecked();
+});

@@ -182,3 +182,60 @@ export class ClockOut {
     this.last = tick;
   }
 }
+
+/** DK12.3: the desk transport as MIDI clock for outside gear, each message on its frame.
+ * Called once a block with the clock's state at the block's start: START (then the tick on
+ * beat 0, the downbeat) when the clock started; a song position and CONTINUE when it runs on
+ * from elsewhere, the position being the next sixteenth, whose tick is the first one sent
+ * after; a tick (0xF8) on the first frame at or after each 1/24 beat; STOP when it stops.
+ * `resync()` makes a running clock send a song position and CONTINUE again (a port just
+ * switched on). No allocation. */
+export class ClockTicks {
+  private was = false;
+  private starts = 0;
+  /** The last tick sent (tick k is at beat k / 24). */
+  private last = -1;
+  private again = false;
+
+  resync(): void {
+    this.again = true;
+  }
+
+  step(
+    running: boolean,
+    beat: number,
+    bpm: number,
+    frames: number,
+    rate: number,
+    starts: number,
+    emit: (frame: number, status: number, d1: number, d2: number) => void,
+  ): void {
+    const bpf = bpm / (60 * rate);
+    if (starts !== this.starts) {
+      this.starts = starts;
+      if (running) {
+        emit(0, 0xfa, 0, 0);
+        this.last = Math.ceil(beat * PPQ - 1e-6) - 1;
+        this.again = false;
+      }
+    } else if (running && (!this.was || this.again)) {
+      // Go on from the next sixteenth: its tick is the first after CONTINUE.
+      const six = Math.ceil(beat * 4 - 1e-6);
+      emit(0, 0xf2, six & 127, (six >> 7) & 127);
+      emit(0, 0xfb, 0, 0);
+      this.last = six * (PPQ / 4) - 1;
+      this.again = false;
+    } else if (!running && this.was) emit(0, 0xfc, 0, 0);
+    this.was = running;
+    if (!running) return;
+    // Ticks with beats in (beat − 1 frame, beat + frames − 1 frames], each on the first frame
+    // at or after it (the sequencers' rule).
+    const hi = beat + (frames - 1) * bpf;
+    let n = 0;
+    for (let k = this.last + 1; k / PPQ <= hi + 1e-9 && n < MAX_TICKS_PER_BLOCK; k++, n++) {
+      const f = Math.ceil((k / PPQ - beat) / bpf - 1e-6);
+      emit(f < 0 ? 0 : f >= frames ? frames - 1 : f, 0xf8, 0, 0);
+      this.last = k;
+    }
+  }
+}

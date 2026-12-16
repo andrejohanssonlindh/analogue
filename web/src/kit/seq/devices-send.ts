@@ -3,7 +3,7 @@
 // each device's Web MIDI output with the time that frame is heard, so the browser's MIDI
 // scheduler does the timing, not the page's timers.
 
-import { DEVICES, RECORD } from "./devices";
+import { CLOCK_DEVICE, DEVICES, RECORD } from "./devices";
 
 /** A Web MIDI output, as far as sending goes. */
 export interface MidiPort {
@@ -25,7 +25,19 @@ export function heardAt(frame: number, rate: number, ts: AudioTimestamp): number
   return pt + (frame / rate - ct) * 1000;
 }
 
+/** A message's bytes: one for real-time ones (clock, START, STOP), two for a program
+ * change or channel pressure, three for the rest. */
+export function bytesOf(status: number, d1: number, d2: number): number[] {
+  if (status >= 0xf8) return [status];
+  const kind = status & 0xf0;
+  return kind === 0xc0 || kind === 0xd0 ? [status, d1] : [status, d1, d2];
+}
+
 export class DeviceSender {
+  /** The ports the desk's clock goes to (DK12.3). */
+  private clock: MidiPort[] = [];
+  private clockRunning = false;
+
   /** Each device's output (index = device); none: its messages are dropped. Change it with
    * `setPort`, which ends the old port's notes first. */
   readonly ports: (MidiPort | undefined)[] = new Array<MidiPort | undefined>(DEVICES).fill(undefined);
@@ -39,6 +51,12 @@ export class DeviceSender {
     private readonly ctx: StampSource,
     private readonly now: () => number = () => performance.now(),
   ) {}
+
+  /** The desk's clock goes to these ports from now; a port left out gets STOP if it ran. */
+  setClockPorts(ports: MidiPort[]): void {
+    for (const p of this.clock) if (!ports.includes(p) && this.clockRunning) p.send([0xfc]);
+    this.clock = [...ports];
+  }
 
   /** Device `device` sends on `port` from now; the old port's notes end first. */
   setPort(device: number, port: MidiPort | undefined): void {
@@ -77,11 +95,20 @@ export class DeviceSender {
     for (let k = 0; k < n; k++) {
       const o = k * RECORD;
       const dev = data[o + 1];
-      const port = this.ports[dev];
-      if (!port) continue;
       const at = heardAt(data[o], rate, ts);
       const st = data[o + 2];
-      const bytes = [st, data[o + 3], data[o + 4]];
+      const bytes = bytesOf(st, data[o + 3], data[o + 4]);
+      if (dev === CLOCK_DEVICE) {
+        if (st === 0xfa || st === 0xfb) this.clockRunning = true;
+        else if (st === 0xfc) this.clockRunning = false;
+        for (const p of this.clock) {
+          if (at === at && at > now) p.send(bytes, at);
+          else p.send(bytes);
+        }
+        continue;
+      }
+      const port = this.ports[dev];
+      if (!port) continue;
       const kind = st & 0xf0;
       const key = ((st & 15) << 7) | (data[o + 3] & 127);
       if (kind === 0x90 && data[o + 4] > 0) this.held[dev].add(key);
