@@ -373,3 +373,48 @@ Each instrument gets a short manual in `docs/manuals/<id>.md` (the user's reques
 - [ ] MAN.1 (feature) Manuals for Fivefold, Kettle, Skillet, Colander and Whisk in docs/manuals/, with an index (docs/manuals/README.md) — each checked against controls.json (every label it names exists) by a test
 - [ ] MAN.2 (feature) The manuals on the site: /manual/<id>/ pages rendered from the Markdown, linked from the lander and each desk item's header (deps: MAN.1)
 ```
+
+### DK12 — Outside gear: MIDI out, clock out, lining up
+The user asked (2026-12-16) whether outside gear, such as their USB groove box, could work with the desk the way it does in FXboard. Its audio already comes in through the INPUT item (DK6.1), with the browser's latency: WASAPI shared mode on Windows, roughly 20–40 ms (not measured). What was missing is the other way: the desk sends no MIDI to outside gear, so RECIPE and FERMENT cannot play it, and its sound comes back late. DK12 adds MIDI out and clock out, plus a way to line the gear's sound up with the desk's own instruments, without a native engine (D-189).
+
+**The MIDI DEVICE item** (Add → Outside gear) stands for one piece of gear on one Web MIDI output port:
+- **Settings:** a name the user gives it, the port (saved by name and found again on reload), and a default channel.
+- **Knobs:** up to 16, each with a label and a CC number. The user adds them or learns them: turn a knob on the gear and the item takes the CC from the gear's MIDI in. Turning one of the item's knobs sends its CC.
+- **Sequencers aim at it like an instrument:**
+  - A RECIPE track aimed at a device has its own channel (the item's by default), so one item can play every track of a multi-track groove box.
+  - Lock lanes and LFOs list the item's knobs and can also take any CC number. A lock or LFO goes out as a CC on the track's channel. The knob's value is the base: it is sent again when the lock ends and at STOP.
+  - FERMENT's notes and MOD go to a device the same way.
+- **No stuck notes:** STOP, removing the item, changing its port and leaving the page send note-offs for every held note, then All Notes Off (CC 123).
+- **Program changes:** a RECIPE pattern can send a program change to each device it plays when the pattern starts, so the gear changes pattern with the desk.
+- **Browser support:** Web MIDI exists in Chromium browsers and Firefox but not in Safari; there, the item says so.
+
+**Clock out:** the transport bar's MIDI menu lists the output ports, each with **SEND CLOCK**:
+- It sends 24 ticks a beat, START, STOP and CONTINUE, plus a song position before a CONTINUE. The ticks are the host's clock ticks (D-179).
+- The port the desk takes MIDI clock from cannot send clock back to itself: it is greyed out with a hint, to prevent a loop.
+
+**Timing (kit, the desk host):**
+- Device items take host ids in a range of their own, as the sequencers do.
+- Sequencer events aimed at a device, and the clock ticks for a port, go into a preallocated out queue. Each record holds its frame and the MIDI bytes.
+- The host posts the queue to the page once per block, only when it is not empty. The page turns each frame into the time it is heard, using `AudioContext.getOutputTimestamp()`, and sends the bytes with Web MIDI's timestamped `send`. The browser does the exact timing; the page's own jitter doesn't matter.
+- A CC goes out only when its 7-bit value changes. LFOs are thinned to one message per CC every 5 ms, so a DIN-MIDI interface keeps up.
+
+**Lining up:**
+- Each output port has a **HEARD AFTER** time L: how long the gear takes from a MIDI message to its sound reaching the speakers, through the INPUT item if that is how it is heard.
+- **MEASURE** finds L: it sends a note, finds its onset in an INPUT item, repeats five times and takes the median, then shows L and the spread.
+- With **LINE UP** on, the host delays its own instruments' audio by A = max(0, the largest L + 5 ms − the output latency). It uses a delay line on each engine's output, preallocated up to 150 ms. Pedals, the INPUT item and the recorder are not delayed.
+- MIDI then goes out at the frame's heard time + A − L, so the gear's sound and the desk's land together.
+- The cost: the desk's own instruments answer keys and knobs A later. LINE UP is off until a port has an L, then on; the transport bar shows "+A ms".
+- With LINE UP off, A = 0: MIDI goes out at heard − L, or at once if that time has passed.
+
+```
+## Desk — Phase DK12: outside gear, MIDI out, clock out, lining up (the user's question, 2026-12-16; docs/desk/PLAN.md DK12)
+- [ ] DK12.1 (feature, kit) MIDI out from the desk host: device ids; notes, CCs (locks, LFOs, knobs; the base sent back) and program changes from the sequencers into a preallocated out queue with frames; posted per block when not empty; the page sends them with Web MIDI timestamps from getOutputTimestamp (deps: DK11.6) — Playwright (harness, OfflineAudioContext): a RECIPE program aimed at a device id gives note on/off at the steps' exact frames on the track's channel; an LFO's CCs only on a 7-bit change and at most one per 5 ms; a lock's base CC at its end and on STOP; Chromium page with a fake MIDI access: send() timestamps = the heard time of each frame within 1 ms; the out path allocation-free
+- [ ] DK12.2 (feature) The MIDI DEVICE item: Add → Outside gear; name, port (by name, found on reload), channel, up to 16 knobs (label, CC; learn from the gear's MIDI in) that send CC; RECIPE tracks and FERMENT aim at it, a RECIPE track's channel, lanes list its knobs or any CC; note-offs and CC 123 on STOP, removal, port change and pagehide; saved, in scenes; a message where there is no Web MIDI (deps: DK12.1) — Playwright with a fake MIDI access: a track on channel 3 sends its notes on channel 3; a lane lock sends its CC; a knob sends its CC; learn takes the CC; reload finds the port; removal sends the offs and CC 123
+- [ ] DK12.3 (feature, kit) Clock out: SEND CLOCK per output port in the transport bar's MIDI menu; ticks, START/STOP/CONTINUE and a song position from the host's clock ticks; the port the desk follows clock from greyed out (deps: DK12.1) — harness: 24 ticks a beat at 120 and 133 BPM, timestamps 1/24 beat apart within 0.1 ms; START before the first tick, STOP after the last; song position then CONTINUE; Playwright: the clock-source port cannot be ticked
+- [ ] DK12.4 (feature, kit) Lining up: HEARD AFTER per port; LINE UP delays the engines' outputs by A (preallocated, up to 150 ms; pedals, INPUT and the recorder not delayed); MIDI at heard + A − L; "+A ms" in the transport bar; off until a port has an L (deps: DK12.3) — harness: with L = 30 ms, the probe's DC step comes out exactly A frames late and the device note's timestamp is heard + A − 30 ms; INPUT not delayed; A = 0 with LINE UP off; the delay allocation-free
+- [ ] DK12.5 (feature) MEASURE: a note out, its onset found in an INPUT item, five times, the median and spread; messages for no INPUT, no onset and a spread over 5 ms (deps: DK12.4, DK6.1) — Playwright: a fake MIDI port whose send() starts a click in a fake getUserMedia stream 37 ms later measures 37 ± 3 ms; no onset → the message
+- [ ] DK12.6 (feature) Program changes: a RECIPE pattern may send a program change to each device it plays at its start (none by default) (deps: DK12.2) — harness: a queued pattern's program change lands on the pattern's first frame, before its first note
+- [ ] DK12.7 The manual: docs/manuals/midi-device.md (hooking up a USB groove box: its audio into INPUT, its MIDI port, the gear's own clock and channel settings, a channel per track, knobs and learn, MEASURE and LINE UP, troubleshooting); RECIPE's and FERMENT's manuals point to it; listed on the site (deps: DK12.5, DK12.6)
+- [ ] DK12.8 Try the desk with your groove box [HUMAN] (deps: DK12.7)
+- [ ] DK12.9 Phase DK12 verifier sign-off, feature mode (deps: DK12.1, DK12.2, DK12.3, DK12.4, DK12.5, DK12.6, DK12.7)
+```

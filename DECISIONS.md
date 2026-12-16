@@ -194,6 +194,7 @@ and golden-file regenerations need an entry here first.
 - D-187 The manuals on the site: one /manual/ page, the Markdown bundled and rendered by a small renderer of our own (MAN.2, 2026-12-15)
 - D-186 Knob moves under a sequencer's writes: the host takes the page's events before the table reads, and reads back its own writes after (DK10.10, 2026-12-15)
 - D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
+- D-189 Outside gear: MIDI out and clock out from the desk host, timestamped by the browser; lining up by delaying the desk's own instruments (DK12 plan, 2026-12-16)
 
 ---
 
@@ -2905,3 +2906,7 @@ Options considered: step sequencers before generators (fixed by kind); an order 
 Evidence: the DK11 verifier's probe: with FERMENT in a lower slot than RECIPE, an ARP missed the chord's downbeat (first note at b1.25 instead of b1.0); desk-ferment-audio DK11.6: step 1 plays −1 in slot order, 60 with the order.
 Choice and reason: each sequencer keeps the slots its program plays (`HostSeq.aims`, set when a program arrives), and each block the host orders them so none runs before one that plays it (a loop, which the desk prevents, falls back to slot order). No allocation; four sequencers make it a few dozen comparisons a block. A kind-based order would break a generator playing a generator.
 
+## D-189 Outside gear: MIDI out and clock out from the desk host, timestamped by the browser; lining up by delaying the desk's own instruments (DK12 plan, 2026-12-16)
+Options considered: a native engine on ASIO like FXboard's (lowest latency, but a second program to install, and D-146 keeps it in FXboard); MIDI sent from the page as the sequencers' positions arrive (jitters by the page's timer and message delay); MIDI stamped in the host and sent with Web MIDI timestamps. For lining up: running the sequencers ahead of the audio (live input to FERMENT and knob-recorded locks cannot be known ahead, and every sequencer path changes); delaying the whole mix (would delay the INPUT too); delaying only the engines' outputs.
+Evidence: none measured yet. The INPUT item's latency in Chrome on Windows (WASAPI shared) is expected at 20–40 ms; FXboard's README gives about 10 ms per direction for WASAPI and 1.5–3 ms for ASIO.
+Choice and reason: the host stamps each outgoing message with its frame, and the page sends it with the frame's heard time (getOutputTimestamp), so timing is the browser's MIDI scheduler's, not the page's. A MIDI DEVICE item is a sequencer target like an instrument: a channel per RECIPE track and CC knobs with a base. With LINE UP, the engines' outputs are delayed by A = max(0, largest HEARD AFTER + 5 ms − output latency), and MIDI goes out at heard + A − L. The sequencers stay as they are, and the gear's sound, coming back through INPUT, lands with the desk's. The cost is A of extra latency on the desk's own instruments, so LINE UP can be switched off. MEASURE finds L from a note's onset in the INPUT.
