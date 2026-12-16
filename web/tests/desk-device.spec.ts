@@ -218,3 +218,25 @@ test("DK12.4: LINE UP comes on once a port in use has a HEARD AFTER, delays the 
   await page.reload();
   await expect(page.getByRole("button", { name: "Line up: delay the desk's instruments to meet outside gear" })).toHaveAttribute("aria-pressed", "false");
 });
+
+test("DK12.6: a RECIPE track on a device picks a program change for the pattern; it reaches the program", async ({ page }) => {
+  type P = { program(): { patterns: { tracks: { program?: number }[] }[] }; saveState(): { patterns: ({ tracks: { pc?: number }[] } | null)[] } };
+  await open(page, [item(R, "recipe", 0, 0), item(D, "mididevice", 0, 900)]);
+  await face(page, D, GEAR);
+  const recipe = page.locator('[data-module="recipe"]');
+  await recipe.getByRole("combobox", { name: "Track 1 plays" }).selectOption({ label: "Groove" });
+  const ed = recipe.locator(".recipe-editor");
+  await ed.getByRole("tab", { name: "Track" }).click();
+  const pc = ed.getByRole("combobox", { name: "Program change when this pattern starts" });
+  await expect(pc).toHaveValue("");
+  await pc.selectOption({ label: "5" });
+  const got = await page.evaluate((r) => {
+    const m = (window as unknown as { desk: { slots: P[] } }).desk.slots[r];
+    return [m.saveState().patterns[0]!.tracks[0].pc, m.program().patterns[0].tracks[0].program];
+  }, R);
+  expect(got).toEqual([4, 4]);
+  // A track on an instrument has no program menu.
+  await recipe.getByRole("combobox", { name: "Track 1 plays" }).selectOption({ label: "— none —" });
+  await ed.getByRole("tab", { name: "Track" }).click();
+  await expect(ed.getByRole("combobox", { name: "Program change when this pattern starts" })).toHaveCount(0);
+});

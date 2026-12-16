@@ -906,6 +906,23 @@ export class RecipeModule implements SlotModule {
       field("Gate", select(GATES.map((g): [string, string] => [String(g), gateName(g)]), String(tp.gate), "Track gate", (v) => ((tp.gate = Number(v)), this.changed()))),
       field("Transpose", number(ts.transpose, -48, 48, "Transpose (semitones, every pattern)", (v) => ((ts.transpose = v), this.changed()))),
     );
+    // On an outside device: the program it switches to when this pattern starts (DK12.6).
+    if (ts.target !== null && this.env.items().some((i) => i.slot === ts.target && i.channel !== undefined))
+      row.append(
+        field(
+          "Program",
+          select(
+            [["", "— none —"], ...Array.from({ length: 128 }, (_, n): [string, string] => [String(n), String(n + 1)])],
+            tp.pc === undefined ? "" : String(tp.pc),
+            "Program change when this pattern starts",
+            (v) => {
+              if (v === "") delete tp.pc;
+              else tp.pc = Number(v);
+              this.changed();
+            },
+          ),
+        ),
+      );
     body.append(row);
     const prow = el("div", "recipe-fields");
     const swingOut = el("output", "", `${p.swing} %`);

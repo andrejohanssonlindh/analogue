@@ -157,6 +157,12 @@ export class DeviceOut {
         case EventKind.Set:
           if (q.a[k] >= 0 && q.a[k] < 128) this.cc(aim * 128 + q.a[k], at, q.b[k]);
           break;
+        case EventKind.Midi: {
+          // A channel message (a program change, DK12.6) on the aim's channel.
+          const b = q.b[k] | 0;
+          this.push(at, dev, (q.a[k] & 0xf0) | ch, b & 127, (b >> 8) & 127);
+          break;
+        }
       }
     }
   }

@@ -55,6 +55,9 @@ export interface TrackPattern {
   steps: Record<string, StepState>;
   lanes: DestState[];
   lfos: LfoState[];
+  /** A program change (0..127) to the track's outside device when the pattern starts
+   * (DK12.6); absent none. */
+  pc?: number;
 }
 
 export interface PatternState {
@@ -205,6 +208,10 @@ function cleanTrackPattern(x: unknown): TrackPattern {
       const s = cleanStep(v, t.lanes.length);
       if (s) t.steps[k] = s;
     }
+  if (x.pc !== undefined) {
+    const pc = int(x.pc, 0, 127, -1);
+    if (pc >= 0) t.pc = pc;
+  }
   return t;
 }
 
@@ -293,6 +300,7 @@ export function compile(r: RecipeState, z: Resolver): SeqProgram {
         steps,
         lanes: tp.lanes.map(dest),
         lfos,
+        ...(tp.pc !== undefined ? { program: tp.pc } : {}),
       };
     });
     return { tracks, swing: ps.swing, cycle: ps.cycle };

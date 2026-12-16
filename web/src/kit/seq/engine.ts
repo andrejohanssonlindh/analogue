@@ -239,6 +239,16 @@ export class StepSeq {
     this.lastHi = -Infinity;
     this.lastCond.fill(0);
     this.lfoTrig.fill(-Infinity);
+    this.programs(p.patterns[this.cur], this.blk.frame(0), sink);
+  }
+
+  /** The program changes `pat` sends when it starts (DK12.6), before its notes there. */
+  private programs(pat: SeqPattern | undefined, frame: number, sink: SeqSink): void {
+    if (!pat || !sink.program) return;
+    for (let k = 0; k < pat.tracks.length && k < MAX_TRACKS; k++) {
+      const t = pat.tracks[k];
+      if (t.slot >= 0 && t.program !== undefined && t.program >= 0) sink.program(t.slot, frame, t.program & 127);
+    }
   }
 
   /** The cycle ended at `bound`: the chain moves on, or a queued pattern starts. */
@@ -266,6 +276,7 @@ export class StepSeq {
     this.lfoTrig.fill(-Infinity);
     this.cur = next;
     this.p0 = bound;
+    if (changes) this.programs(p.patterns[next], f, sink);
   }
 
   /** Every trig of `pat` with its time in (lo, hi]. */

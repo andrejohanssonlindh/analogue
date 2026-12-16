@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { bytesOf, DeviceSender, heardAt, type MidiPort } from "../src/kit/seq/devices-send";
 
 interface Spec {
-  what: "notes" | "lock" | "lfo" | "clock";
+  what: "notes" | "lock" | "lfo" | "clock" | "programs";
   bpm?: number;
   continueAt?: number;
   turn?: { at: number; value: number };
@@ -86,6 +86,19 @@ test.describe("in the host", () => {
     for (const m of r) expect(Math.abs(m[4] - want(m[0]))).toBeLessThanOrEqual(5);
     expect(Math.max(...r.map((m) => m[4]))).toBeGreaterThanOrEqual(93);
     expect(Math.min(...r.map((m) => m[4]))).toBeLessThanOrEqual(35);
+  });
+
+  test("DK12.6: a pattern's program change goes out on its first frame, before its first note", async ({ page }) => {
+    // A chain of patterns 0 and 1, a beat (24 000 frames) each.
+    const r = (await render(page, { what: "programs", seconds: 1.1 })).filter((m) => (m[2] & 0xf0) !== 0x80);
+    expect(r).toEqual([
+      [0, 0, 0xc0, 5, 0],
+      [0, 0, 0x90, 60, 100],
+      [24_000, 0, 0xc0, 9, 0],
+      [24_000, 0, 0x90, 62, 100],
+      [48_000, 0, 0xc0, 5, 0],
+      [48_000, 0, 0x90, 60, 100],
+    ]);
   });
 
   // DK12.3: the desk's clock for outside gear (device 255), each message on its frame.

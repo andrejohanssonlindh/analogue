@@ -128,6 +128,8 @@ export interface SeqTrack {
   steps: (SeqStep | null)[];
   lanes: Dest[];
   lfos: SeqLfo[];
+  /** A program change (0..127) sent to `slot` when this pattern starts (DK12.6); absent none. */
+  program?: number;
 }
 
 export interface SeqPattern {

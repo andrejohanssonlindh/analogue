@@ -14,6 +14,8 @@ export interface SeqSink {
   unlock(owner: number, d: Dest, frame: number): void;
   /** An LFO's offset on `d` this block, in the control's units (offsets add up). */
   mod(d: Dest, offset: number): void;
+  /** A program change to `slot` (DK12.6: outside gear switching patterns with the sequencer). */
+  program?(slot: number, frame: number, program: number): void;
 }
 
 /** One block of the transport: beats map to frames. An event at beat t lands on the first

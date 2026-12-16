@@ -190,6 +190,10 @@ export class Dests implements SeqSink {
     this.q.push(slot, frame, EventKind.NoteOff, note, 0);
   }
 
+  program(slot: number, frame: number, program: number): void {
+    this.q.push(slot, frame, EventKind.Midi, 0xc0, program & 127);
+  }
+
   lock(owner: number, d: Dest, frame: number, value: number): void {
     const e = this.entry(d);
     if (e < 0) return;

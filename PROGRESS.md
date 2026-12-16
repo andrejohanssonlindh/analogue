@@ -635,3 +635,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.2 the MIDI DEVICE item: port by name, channel, CC knobs per channel with Learn, a channel per RECIPE track, notes ended on removal; desk-device 4/4 (D-191)
 2026-12-16 DK12.3 clock out: ticks on their frames, CONTINUE from the next sixteenth, Send clock per port in the Clock menu; desk-midi-out 10/10, desk-device 5/5 (D-192)
 2026-12-16 DK12.4 LINE UP: instruments delayed in the host (exact to the frame), HEARD AFTER per port, MIDI moved by A − L; desk-midi-out 12/12, desk-device 6/6 (D-193)
+2026-12-16 DK12.6 program changes per track and pattern at the pattern's start, before its notes; RECIPE's Track tab Program menu; desk-midi-out 13/13, desk-device 7/7 (D-194)

@@ -199,6 +199,7 @@ and golden-file regenerations need an entry here first.
 - D-191 The MIDI DEVICE item: knobs as CCs with a value per channel, loaded without sending, learnt from the gear; a RECIPE track picks its channel (DK12.2, 2026-12-16)
 - D-192 Clock out: each tick on its frame; CONTINUE from the next sixteenth; none while the desk follows MIDI clock (DK12.3, 2026-12-16)
 - D-193 LINE UP delays the instruments (an audio out, no audio in); it comes on by itself once a port in use has a HEARD AFTER (DK12.4, 2026-12-16)
+- D-194 Program changes per track and pattern, on the track's channel, when the pattern starts (DK12.6, 2026-12-16)
 
 ---
 
@@ -2934,3 +2935,8 @@ Choice and reason: ClockTicks places every tick on the first frame at or after i
 Options considered: delaying every engine (a pedal fed by a delayed instrument would add the delay twice); a delay per item the player picks; LINE UP always off until switched on.
 Evidence: desk-midi-out: the probe's DC lock comes out exactly 1440 frames late, every sample matching the undelayed run; a port's shift moves its messages (+25 ms, −15 ms, a time past goes at once); desk-device: HEARD AFTER 30 ms on a device's port turns LINE UP on, the delay is 35 ms less the output latency, only Kettle is delayed (not the DELAY pedal), off stays off over a reload.
 Choice and reason: the host delays the engines with an audio out and no audio in (the instruments), so pedals, the recorders and INPUT carry the instruments' delay once, without adding their own. The delay is the longest HEARD AFTER of the ports in use (the devices' and the clock's) + 5 ms of margin − the context's output latency, at most 150 ms. Each port's messages move by the delay less its own HEARD AFTER. It comes on by itself when a port in use has a HEARD AFTER, since the player set one to line up, and stays as the player sets it after that (desk.lineup.v1).
+
+## D-194 Program changes per track and pattern, on the track's channel, when the pattern starts (DK12.6, 2026-12-16)
+Options considered: one program change per pattern to each device (on the device's own channel); one per track and pattern, on the track's channel.
+Evidence: desk-midi-out DK12.6: a chain of two one-beat patterns gives 5 at frame 0, 9 at 24 000 and 5 at 48 000, each before the note on the same frame; desk-device DK12.6: the Track tab's menu reaches the compiled program, and is absent on an instrument's track.
+Choice and reason: per track and pattern, so gear that changes pattern from a program change on one channel (a groove box's auto channel) and gear with a sound per channel both work; it goes out when the pattern starts, not when a chain repeats it, so the gear is not told to reload what it plays.

@@ -365,7 +365,7 @@ export interface DeviceRunSpec {
    * 1); "lock": a lock on device 1's CC 74 (base 20) at step 1, a lock trig without it at
    * step 3; "lfo": a sine LFO on device 1's CC 74 (base 64) over 2 steps (fast enough
    * to change the CC every block), depth 0.25. */
-  what: "notes" | "lock" | "lfo" | "clock";
+  what: "notes" | "lock" | "lfo" | "clock" | "programs";
   /** "clock": the tempo (120 when absent), and CONTINUE at this time (s) after `stopAt`. */
   bpm?: number;
   continueAt?: number;
@@ -393,7 +393,7 @@ async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
     t.slot = deviceAim(0, 2);
     t.steps[2] = step({ notes: [48], vel: 100, gate: 2 });
     t.steps[5] = step({ notes: [50], vel: 127, gate: 1 });
-  } else {
+  } else if (spec.what === "lock" || spec.what === "lfo") {
     await host.deviceSet(cc.slot, cc.param, spec.what === "lock" ? 20 : 64);
     if (spec.what === "lock") {
       t.lanes = [cc];
@@ -401,7 +401,23 @@ async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
       t.steps[3] = step({ trig: Trig.Lock });
     } else t.lfos = [{ dest: cc, wave: Wave.Sine, rate: 2, depth: 0.25, mode: LfoMode.Free, phase: 0 }];
   }
-  const program: SeqProgram = { patterns: [p], pattern: 0, chain: [], seed: 1, fill: false };
+  // "programs" (DK12.6): patterns 0 and 1 in a chain, a beat long, each starting with a
+  // program change (5, then 9) and a note on device 0's channel 1.
+  const patterns = [p];
+  if (spec.what === "programs") {
+    const q = emptyPattern();
+    for (const [pat, pc, note] of [[p, 5, 60], [q, 9, 62]] as const) {
+      const tr = pat.tracks[0];
+      tr.slot = deviceAim(0, 0);
+      tr.length = 4;
+      tr.program = pc;
+      tr.steps = [step({ notes: [note], vel: 100, gate: 1 }), null, null, null];
+      // Pattern changes every beat (four sixteenths), whatever the empty tracks' length.
+      pat.cycle = 4;
+    }
+    patterns.push(q);
+  }
+  const program: SeqProgram = { patterns, pattern: 0, chain: spec.what === "programs" ? [0, 1] : [], seed: 1, fill: false };
   const seq = await SeqClient.create(host, 5, "step");
   seq.program(program);
   await seq.sync();
