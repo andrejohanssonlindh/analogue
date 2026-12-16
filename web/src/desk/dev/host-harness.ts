@@ -133,7 +133,9 @@ async function transportRender(bpm: number, seconds: number): Promise<{ host: Tr
   await host.transport({ bpm, realtime: 0xfa });
   await ctx.startRendering();
   const state = await host.transportState();
-  await s.flush();
+  // A round trip on the probe's own port: its last indicator report (posted before the
+  // answer) has arrived. flush() alone returns at once with a shared ring.
+  await s.debug();
   return { host: state, probe: [...s.indicators] };
 }
 
@@ -153,7 +155,9 @@ async function clockRender(bpm: number, seconds: number, follow: number[], stopA
     await ctx.resume();
   });
   await ctx.startRendering();
-  await Promise.all(probes.map((p) => p.flush()));
+  // A round trip on each probe's own port, so its last indicator report has arrived
+  // (flush() returns at once with a shared ring; the CI WebKit run read a stale report).
+  await Promise.all(probes.map((p) => p.debug()));
   return probes.map((p) => [...p.indicators]);
 }
 
