@@ -73,7 +73,7 @@ The top bar's **Clock** menu has a group **Send clock to MIDI ports**, with a bo
 
 - 24 clock ticks per beat at the desk's tempo, each on its exact audio frame;
 - START when you press PLAY, and STOP when you press STOP;
-- CONTINUE when you press PLAY again after you paused, from the next sixteenth.
+- CONTINUE when you press PLAY again after you paused, from the next sixteenth. MIDI can only name the first 1024 bars (in 4/4) as a place to go on from: past that, the gear goes on from an earlier place.
 
 Set the gear to follow outside clock (often called *clock receive* or *sync in*) and to start on transport. The boxes are greyed out while the desk itself follows MIDI clock from outside: the desk then sends no clock of its own.
 
@@ -105,7 +105,7 @@ If it says:
 - the MIDI to each port goes out early by the right amount, so the gear's sound lands with the instruments;
 - the clock goes out early too, so the gear's sequencer is in time with the desk's.
 
-Only the instruments are delayed. The pedals carry their delay on from there, and the Input item is not delayed. LINE UP turns itself on the first time a port in use has a **heard after**. After that it stays as you set it. The delay is 150 ms at most.
+Only the instruments are delayed. The pedals carry their delay on from there, and the Input item is not delayed. When the delay changes while LINE UP is on (a new **heard after**, or a Measure), the instruments slide to the new delay over 10 ms: a short smear, no click. LINE UP turns itself on the first time a port in use has a **heard after**. After that it stays as you set it. The delay is 150 ms at most.
 
 The cost is that everything on the desk answers you later by that delay: keys you play, knobs you turn. Turn LINE UP off while you play live, and on to record.
 

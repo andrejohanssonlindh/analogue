@@ -40,8 +40,12 @@ export class DeviceOut {
   private readonly moved = new Int32Array(256);
   private movedN = 0;
   private readonly gap: number;
-  /** This block's batch, posted by the host when `n` > 0. */
+  /** This block's batch, gathered here; the host posts `packet()` when `n` > 0. */
   readonly batch = { type: "midi" as const, n: 0, data: new Float64Array(RECORDS * RECORD) };
+  /** Buffers of 4, 16, 64, 256 and 1024 records: a packet goes in the smallest that holds
+   * it, so posting it (a copy of the whole buffer) costs what its records need (DK12.10). */
+  private readonly sizes = [4, 16, 64, 256, RECORDS].map((n) => new Float64Array(n * RECORD));
+  private readonly pkt = { type: "midi" as const, n: 0, data: this.sizes[0] };
 
   constructor(rate: number) {
     this.gap = Math.round(CC_GAP_S * rate);
@@ -72,6 +76,20 @@ export class DeviceOut {
     this.wait.fill(-1, a, b);
   }
 
+  /** This block's records in the smallest buffer that holds them (the same buffers each
+   * block: no allocation), for the host to post. */
+  packet(): { type: "midi"; n: number; data: Float64Array } {
+    const n = this.batch.n;
+    let k = 0;
+    while (this.sizes[k].length < n * RECORD) k++;
+    const to = this.sizes[k];
+    const from = this.batch.data;
+    for (let j = n * RECORD - 1; j >= 0; j--) to[j] = from[j];
+    this.pkt.n = n;
+    this.pkt.data = to;
+    return this.pkt;
+  }
+
   /** A message as it is (the desk's clock, DK12.3), at absolute frame `frame`. */
   raw(frame: number, device: number, status: number, d1: number, d2: number): void {
     this.push(frame, device, status, d1, d2);
@@ -94,8 +112,19 @@ export class DeviceOut {
   private cc(i: number, at: number, value: number): void {
     const v = value < 0 ? 0 : value > 127 ? 127 : Math.round(value);
     if (at - this.sentAt[i] < this.gap) {
-      if (this.wait[i] < 0 && v !== this.sent[i] && this.waitN < this.waiting.length) this.waiting[this.waitN++] = i;
-      this.wait[i] = v !== this.sent[i] ? v : -1;
+      if (v === this.sent[i]) {
+        this.wait[i] = -1;
+        return;
+      }
+      if (this.wait[i] < 0) {
+        // The waiting list full (DK12.10): early rather than lost.
+        if (this.waitN >= this.waiting.length) {
+          this.send(i, at, v);
+          return;
+        }
+        this.waiting[this.waitN++] = i;
+      }
+      this.wait[i] = v;
       return;
     }
     this.wait[i] = -1;

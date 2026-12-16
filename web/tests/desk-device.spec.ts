@@ -5,7 +5,7 @@
 // A fake Web MIDI records what is sent. Chromium (WebKit in CI).
 import { expect, test, type Page } from "@playwright/test";
 
-type Sent = { port: string; data: number[]; at?: number };
+type Sent = { port: string; data: number[]; at?: number; ts?: { contextTime?: number; performanceTime?: number }; now?: number };
 type Face = { saveState(): Record<string, unknown>; restoreState(x: unknown): void };
 type W = {
   sent: Sent[];
@@ -34,7 +34,14 @@ async function fakeMidi(page: Page): Promise<void> {
       id: name,
       name,
       send: (data: number[], at?: number) => {
-        w.sent.push({ port: name, data: [...data], at });
+        // With the output clock as the page read it (DK12.11: the stamps are checked).
+        let stamp: AudioTimestamp | undefined;
+        try {
+          stamp = (w as unknown as { desk: { ctx(): AudioContext | undefined } }).desk.ctx()?.getOutputTimestamp();
+        } catch {
+          stamp = undefined;
+        }
+        w.sent.push({ port: name, data: [...data], at, ts: stamp && { contextTime: stamp.contextTime, performanceTime: stamp.performanceTime }, now: performance.now() });
         // DK12.5: gear on port A that answers a note with a short burst on the desk's input,
         // heard `echo` ms after the note.
         const e = (w as unknown as { echo?: number }).echo;
@@ -129,15 +136,31 @@ test("a RECIPE track on channel 3 plays the gear on channel 3; a lock sends its 
   await face(page, D, GEAR);
   await startAudio(page);
   await face(page, R, recipeFace(0.5));
+  // The host's records as they reach the page: [frame, status, data1].
+  await page.evaluate(() => {
+    const w = window as unknown as { frames: number[][]; desk: { host(): { onMidi?: (d: Float64Array, n: number) => void } } };
+    w.frames = [];
+    const h = w.desk.host();
+    const take = h.onMidi!;
+    h.onMidi = (d, n) => {
+      for (let k = 0; k < n; k++) w.frames.push([d[k * 5], d[k * 5 + 2], d[k * 5 + 3]]);
+      take(d, n);
+    };
+  });
   // The track's channel menu shows on the device's track.
   await expect(page.getByRole("combobox", { name: "Track 1 MIDI channel" })).toHaveValue("3");
   await play(page);
   await has(page, "Test synth A", [0x92, 60, 100]);
   await has(page, "Test synth A", [0x82, 60, 0]);
   await has(page, "Test synth A", [0xb2, 74, 100]);
-  // Notes are stamped with the time they are heard (in the page's clock).
+  // Notes are stamped with the time their frame is heard (in the page's clock), within
+  // 1 ms; one already due goes at once (no stamp).
   const on = (await sent(page)).find((m) => m.data[0] === 0x92)!;
-  expect(typeof on.at === "number" || on.at === undefined).toBe(true);
+  const f = await page.evaluate(() => (window as unknown as { frames: number[][] }).frames.find((r) => r[1] === 0x92 && r[2] === 60)![0]);
+  const rate = await page.evaluate(() => (window as unknown as { desk: { ctx(): AudioContext } }).desk.ctx().sampleRate);
+  const heard = on.ts!.performanceTime! + (f / rate - on.ts!.contextTime!) * 1000;
+  if (on.at === undefined) expect(heard).toBeLessThanOrEqual(on.now! + 1);
+  else expect(Math.abs(on.at - heard)).toBeLessThanOrEqual(1);
   await stop(page);
   await has(page, "Test synth A", [0xb2, 74, 40]);
   // Nothing went to the other port.
@@ -291,5 +314,20 @@ test("DK12.5: MEASURE times the gear's answer through the Input item and sets HE
   // Port B does not answer.
   await page.getByRole("button", { name: "Measure Test synth B" }).click();
   await expect(page.getByRole("status", { name: "Test synth B measure" })).toHaveText(/^No sound came back within 0.5 s/, { timeout: 15_000 });
+});
+
+test("DK12.11: a browser with no Web MIDI: the item says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "requestMIDIAccess", { value: undefined, configurable: true });
+  });
+  await page.setViewportSize({ width: 1800, height: 1200 });
+  await page.goto("./desk/");
+  await page.evaluate((items) => {
+    localStorage.clear();
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 2, items, theme: "black" }));
+  }, [item(D, "mididevice", 0, 0)]);
+  await page.reload();
+  await startAudio(page);
+  await expect(device(page).locator(".device-status")).toHaveText("This browser has no Web MIDI: use a Chromium browser or Firefox to reach outside gear.");
 });
 

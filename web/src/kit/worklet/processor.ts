@@ -679,9 +679,12 @@ class HostProcessor extends AudioWorkletProcessor {
           const on = new Set(d > 0 ? c.slots.filter((k) => k >= 0 && k < this.cores.length) : []);
           for (let k = 0; k < this.cores.length; k++) {
             if (on.has(k)) {
-              const line = (this.lines[k] ??= new LineDelay(max));
-              if (!this.lineOn[k]) line.clear();
-              line.frames = d;
+              // A change while on crossfades over 10 ms (DK12.12).
+              const line = (this.lines[k] ??= new LineDelay(max, Math.round(0.01 * sampleRate)));
+              if (!this.lineOn[k]) {
+                line.clear();
+                line.frames = d;
+              } else line.setDelay(d);
               this.lineOn[k] = 1;
             } else this.lineOn[k] = 0;
           }
@@ -882,7 +885,7 @@ class HostProcessor extends AudioWorkletProcessor {
     this.devices.collect(q, currentFrame, frames, this.devCurrent);
     this.blkStart = currentFrame;
     this.ticks.step(running === 1, beat, bpm, frames, sampleRate, this.clock.startsNow, this.emitTick);
-    if (this.devices.batch.n > 0) this.port.postMessage(this.devices.batch);
+    if (this.devices.batch.n > 0) this.port.postMessage(this.devices.packet());
     for (let j = 0; j < order.length; j++) {
       const k = order[j];
       const core = this.cores[k];

@@ -377,12 +377,38 @@ export interface DeviceRunSpec {
 
 /** DK12.1: a sequencer (slot 5) aimed at outside devices, started at 120 BPM: the MIDI the
  * host posts, as [frame, device, status, data1, data2] records. */
+/** DK12.11: a step of 0.5 into the host's input from frame `at`; the frame the host's
+ * onset finds from `from` (−1: none). */
+async function onsetRender(at: number, from: number, level = 0.5): Promise<number> {
+  const ctx = new OfflineAudioContext(2, Math.round(0.5 * RATE), RATE);
+  const host = await EngineHost.create(ctx, 8);
+  host.node.connect(ctx.destination);
+  const src = ctx.createConstantSource();
+  src.offset.value = level;
+  src.connect(host.node);
+  src.start(at / RATE);
+  const found = host.onset(0.05, from, Math.round(0.4 * RATE));
+  // A command the worklet answers, sent after: the onset is set before rendering starts.
+  await host.lineUp(0, []);
+  await ctx.startRendering();
+  return found;
+}
+
+/** The length of each MIDI packet the host posted (DK12.10). */
+const deviceSizesSeen: number[] = [];
+async function deviceSizes(): Promise<number[]> {
+  deviceSizesSeen.length = 0;
+  await deviceRender({ what: "clock", bpm: 120, seconds: 1 } as DeviceRunSpec);
+  return [...deviceSizesSeen];
+}
+
 async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
   const ctx = new OfflineAudioContext(2, Math.round(spec.seconds * RATE), RATE);
   const host = await EngineHost.create(ctx, 8);
   host.node.connect(ctx.destination);
   const out: number[][] = [];
   host.onMidi = (d, n) => {
+    deviceSizesSeen.push(d.length);
     for (let k = 0; k < n; k++) out.push(Array.from(d.subarray(k * 5, k * 5 + 5)));
   };
   const cc = { slot: deviceAim(1, 0), param: 74, min: 0, max: 127 };
@@ -448,5 +474,5 @@ async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
   return out;
 }
 
-Object.assign(window, { deviceRender, seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
+Object.assign(window, { deviceRender, deviceSizes, onsetRender, seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

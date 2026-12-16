@@ -3,6 +3,23 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-16, end of run after DK12: outside gear)
+- Done: phase DK12 is signed off. The first verifier run failed one item: DK12.5 in WebKit CI, fixed in e9749ea and 31dcbd2. The re-run passed (D-189 to D-196). The desk now reaches outside gear over Web MIDI:
+  - Add → Outside gear → MIDI device: a port, a channel, and knobs that send CCs, with Learn (DK12.2).
+  - Recipe tracks play it on a channel per track. Locks and LFOs move its CCs, and each pattern can send a program change when it starts (DK12.1, DK12.6). Ferment plays it too.
+  - Clock out: 24 ticks per beat on their exact frames, plus START, STOP and CONTINUE, to the ports ticked in the Clock menu (DK12.3).
+  - HEARD AFTER per port, and MEASURE, which times a note's sound coming back through the Input item (five takes; DK12.5). LINE UP delays the desk's instruments and sends the MIDI early, so the gear lands in time (DK12.4).
+  - A manual: docs/manuals/mididevice.md, on the site and behind the item's "?" (DK12.7).
+  - The verifier's non-blocking findings are fixed and tested (DK12.10–DK12.12): smaller MIDI packets, no CC lost, a crossfade when the LINE UP delay changes, and closed test gaps.
+  - check.py is green at HEAD.
+- Blocked (unchanged):
+  - S4.4a and S5.7 wait on S5.5 (Skillet listening).
+  - DK3.7b waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - DK12.8: try the desk with your groove box (new). Use Chrome or Edge; Safari has no Web MIDI.
+  - DK10.8: try RECIPE. DK11.4: try FERMENT.
+  - Earlier ones: DK9.9, DK8.10, DK7.5, DK5.3, DK3.6, DK1.5, W5.4, S5.5, K5.3, P14.4, P14.5, P1.8.
+
 ## Run summary (2026-12-16, end of run after DK11: the desk's sequencers and the manuals)
 - Done:
   - Phase DK10 signed off (verifier: first run FAIL with two blocking findings, fixed in DK10.10 and DK10.11; re-run PASS). RECIPE is the desk's step sequencer, at Add → Sequencers → Recipe (D-182, D-184).
@@ -641,3 +658,6 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.5 fix: MEASURE in frames from one output-clock reading (WebKit CI read 41 ms for 37 with two readings)
 2026-12-16 DK12.5 test: WebKit's fixed source-to-host lag calibrated by a direct burst (lag ≤ 2 quanta), MEASURE expected at 37 ms + lag within 3
 2026-12-16 DK12.9 phase DK12 verifier sign-off PASS (re-run of DK12.5 after the WebKit fix; WebKit CI 165/165); follow-ups DK12.10–DK12.12
+2026-12-16 DK12.10 MIDI packets in the smallest of five reused buffers (≤ 16 records with the clock on), no CC lost to a full waiting list; desk-midi-out +3 (D-196)
+2026-12-16 DK12.11 DK12 test gaps closed: send stamps within 1 ms of heard time, no-Web-MIDI message, setPort silencing, the host's onset on the exact frame (offline); STOP text corrected (D-196)
+2026-12-16 DK12.12 a new LINE UP delay crossfades over 10 ms (max step 0.012 vs 1.48 without); song position wrap stated (D-196)

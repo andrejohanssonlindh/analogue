@@ -7,6 +7,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bytesOf, DeviceSender, heardAt, type MidiPort } from "../src/kit/seq/devices-send";
 import { measureHeard, type MeasureEnv } from "../src/kit/audio/measure";
+import { DeviceOut, deviceAim, RECORD } from "../src/kit/seq/devices";
+import { LineDelay } from "../src/kit/audio/lineup";
+import { EventQueue } from "../src/kit/seq/dests";
+import { EventKind } from "../src/kit/audio/ring";
 
 interface Spec {
   what: "notes" | "lock" | "lfo" | "clock" | "programs";
@@ -89,6 +93,16 @@ test.describe("in the host", () => {
     expect(Math.min(...r.map((m) => m[4]))).toBeLessThanOrEqual(35);
   });
 
+  test("DK12.11: the host's onset is the step's own frame; none before `from`, or under the level", async ({ page }) => {
+    const onset = (at: number, from: number, level?: number) =>
+      page.evaluate(([a, f, l]) => (window as unknown as { onsetRender(a: number, f: number, l?: number): Promise<number> }).onsetRender(a, f, l), [at, from, level] as const);
+    expect(await onset(12_345, 0)).toBe(12_345);
+    expect(await onset(9_600, 4_000)).toBe(9_600);
+    // A step that started before `from` is found at `from` (it is still loud there).
+    expect(await onset(1_000, 5_000)).toBe(5_000);
+    expect(await onset(12_345, 0, 0.04)).toBe(-1);
+  });
+
   test("DK12.6: a pattern's program change goes out on its first frame, before its first note", async ({ page }) => {
     // A chain of patterns 0 and 1, a beat (24 000 frames) each.
     const r = (await render(page, { what: "programs", seconds: 1.1 })).filter((m) => (m[2] & 0xf0) !== 0x80);
@@ -154,6 +168,29 @@ test.describe("LINE UP in the host", () => {
   });
 });
 
+test("DK12.12: a new delay while LINE UP is on crossfades from the old one: no jump, no gap", () => {
+  // A 50 Hz sine at 48 kHz through a 100-frame delay, changed to 50 frames, then to 400.
+  const line = new LineDelay(7200, 480);
+  line.setDelay(100);
+  const sig = (f: number) => Math.fround(Math.sin((2 * Math.PI * 50 * f) / 48000));
+  const out: number[] = [];
+  const buf = new Float32Array(256);
+  for (let b = 0; b < 60; b++) {
+    if (b === 20) line.setDelay(50);
+    if (b === 40) line.setDelay(400);
+    for (let f = 0; f < 128; f++) buf[f] = buf[128 + f] = sig(b * 128 + f);
+    line.run(buf, 128, 128);
+    for (let f = 0; f < 128; f++) out.push(buf[f]);
+  }
+  // The sine moves at most 0.0066 a frame; a jump would be up to 0.3 (50 frames) or 1.
+  let most = 0;
+  for (let f = 101; f < out.length; f++) most = Math.max(most, Math.abs(out[f] - out[f - 1]));
+  expect(most).toBeLessThan(0.012);
+  // After each fade, exactly the new delay.
+  for (let f = 20 * 128 + 480; f < 40 * 128; f += 37) expect(out[f]).toBe(sig(f - 50));
+  for (let f = 40 * 128 + 480; f < 60 * 128; f += 37) expect(out[f]).toBe(sig(f - 400));
+});
+
 test.describe("on the page", () => {
   class Port implements MidiPort {
     sent: [number[], number | undefined][] = [];
@@ -210,6 +247,27 @@ test.describe("on the page", () => {
     expect(b.sent[2]).toEqual([[0xfc], undefined]);
     expect(bytesOf(0xf2, 4, 0)).toEqual([0xf2, 4, 0]);
     expect(bytesOf(0xc3, 7, 0)).toEqual([0xc3, 7]);
+  });
+
+  test("DK12.11: a device moved to another port ends its notes on the old one, now and after what is scheduled", () => {
+    const s = new DeviceSender(ctx, () => 9990);
+    const a = new Port();
+    const b = new Port();
+    s.ports[0] = a;
+    // A note on channel 3 heard at 10 500 ms (still to come at 9990).
+    s.take(Float64Array.from([2.5 * 48000, 0, 0x92, 48, 100]), 1);
+    s.setPort(0, b);
+    expect(a.sent).toEqual([
+      [[0x92, 48, 100], 10_500],
+      [[0x82, 48, 0], undefined],
+      [[0xb2, 123, 0], undefined],
+      [[0x82, 48, 0], 10_501],
+      [[0xb2, 123, 0], 10_501],
+    ]);
+    expect(b.sent).toEqual([]);
+    s.take(Float64Array.from([2.5 * 48000, 0, 0x92, 50, 90]), 1);
+    expect(b.sent).toEqual([[[0x92, 50, 90], 10_500]]);
+    expect(a.sent.length).toBe(5);
   });
 
   test("a time already past, or no timestamp yet, goes out at once", () => {
@@ -282,3 +340,52 @@ test.describe("MEASURE", () => {
     expect(await measureHeard(fake(() => 37, 100).env, { channel: 1 })).toEqual({ error: "not-quiet" });
   });
 });
+
+test.describe("DK12.10 DeviceOut's packets", () => {
+  const none = () => NaN;
+  /** A block at `start` with a CC event per (aim, cc, value). */
+  function block(out: DeviceOut, start: number, ccs: [number, number, number][]): number[][] {
+    const q = new EventQueue(4096);
+    for (const [aim, cc, v] of ccs) q.push(aim, 0, EventKind.Set, cc, v);
+    out.collect(q, start, 128, none);
+    const p = out.packet();
+    const rows: number[][] = [];
+    for (let k = 0; k < p.n; k++) rows.push(Array.from(p.data.slice(k * RECORD, k * RECORD + RECORD)));
+    return rows;
+  }
+  test("a packet holds the block's records in the smallest buffer that fits them", () => {
+    const out = new DeviceOut(48000);
+    const two = block(out, 0, [[deviceAim(0, 0), 1, 10], [deviceAim(0, 0), 2, 20]]);
+    expect(two).toEqual([[0, 0, 0xb0, 1, 10], [0, 0, 0xb0, 2, 20]]);
+    expect(out.packet().data.length).toBe(4 * RECORD);
+    block(out, 128, Array.from({ length: 100 }, (_, i): [number, number, number] => [deviceAim(1, 0), i, 5]));
+    expect(out.packet().n).toBe(100);
+    expect(out.packet().data.length).toBe(256 * RECORD);
+    // The same buffers each time (no allocation).
+    const a = out.packet().data;
+    block(out, 512, Array.from({ length: 100 }, (_, i): [number, number, number] => [deviceAim(1, 0), i, 6]));
+    expect(out.packet().n).toBe(100);
+    expect(out.packet().data).toBe(a);
+  });
+  test("more CCs waiting for their gap than the waiting list holds: none is lost", () => {
+    const out = new DeviceOut(48000);
+    // 1100 CCs across two devices (2·16·128 = 4096 > 1100), sent once in two blocks.
+    const all = Array.from({ length: 1100 }, (_, i): [number, number] => [deviceAim(Math.floor(i / 128) % 16, 0) + (i >= 1024 ? 1 : 0), i % 128]);
+    const got = new Map<string, number>();
+    const take = (rows: number[][]) => rows.forEach((r) => got.set(`${r[1]}:${r[2]}:${r[3]}`, r[4]));
+    take(block(out, 0, all.slice(0, 1000).map(([a, c]) => [a, c, 1])));
+    take(block(out, 128, all.slice(1000).map(([a, c]) => [a, c, 1])));
+    // New values for all of them inside their gap: 1100 wait, more than the list's 1024.
+    take(block(out, 200, all.map(([a, c]) => [a, c, 2])));
+    for (let b = 1; b <= 4; b++) take(block(out, 200 + b * 128, []));
+    expect(got.size).toBe(1100);
+    expect([...got.values()].every((v) => v === 2)).toBe(true);
+  });
+  test("the host posts packets no larger than their records need", async ({ page }) => {
+    await page.goto("./dev/host.html");
+    const sizes = await page.evaluate(() => (window as unknown as { deviceSizes(): Promise<number[]> }).deviceSizes());
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(16 * 5);
+  });
+});
+

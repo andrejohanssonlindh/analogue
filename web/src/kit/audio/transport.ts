@@ -221,6 +221,8 @@ export class ClockTicks {
     } else if (running && (!this.was || this.again)) {
       // Go on from the next sixteenth: its tick is the first after CONTINUE.
       const six = Math.ceil(beat * 4 - 1e-6);
+      // A song position is 14 bits: past 16 383 sixteenths (1024 bars of 4/4) it wraps, and
+      // the gear goes on from an earlier place (DK12.12; the manual says so).
       emit(0, 0xf2, six & 127, (six >> 7) & 127);
       emit(0, 0xfb, 0, 0);
       this.last = six * (PPQ / 4) - 1;
