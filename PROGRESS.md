@@ -661,3 +661,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.10 MIDI packets in the smallest of five reused buffers (≤ 16 records with the clock on), no CC lost to a full waiting list; desk-midi-out +3 (D-196)
 2026-12-16 DK12.11 DK12 test gaps closed: send stamps within 1 ms of heard time, no-Web-MIDI message, setPort silencing, the host's onset on the exact frame (offline); STOP text corrected (D-196)
 2026-12-16 DK12.12 a new LINE UP delay crossfades over 10 ms (max step 0.012 vs 1.48 without); song position wrap stated (D-196)
+2026-12-16 DK12.5 test: WebKit's clock wobble between readings measured in the test (Chromium 0.03 ms) and allowed on top of the 3 ms (WebKit CI was 4 ms off again)

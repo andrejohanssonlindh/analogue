@@ -300,6 +300,20 @@ test("DK12.5: MEASURE times the gear's answer through the Input item and sets HE
   });
   expect(lag.ms).toBeGreaterThanOrEqual(-0.05);
   expect(lag.ms).toBeLessThanOrEqual(2 * lag.quantum + 0.05);
+  // How far the browser's output clock wobbles against the page's clock between readings
+  // (the fake gear and MEASURE each take one): none in Chromium, a few ms in WebKit.
+  const wobble = await page.evaluate(async () => {
+    const c = (window as unknown as { desk: { ctx(): AudioContext } }).desk.ctx();
+    const off: number[] = [];
+    for (let k = 0; k < 50; k++) {
+      const ts = c.getOutputTimestamp();
+      off.push(ts.contextTime! * 1000 - ts.performanceTime!);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return Math.max(...off) - Math.min(...off);
+  });
+  test.info().annotations.push({ type: "clock wobble (ms)", description: wobble.toFixed(2) });
+  expect(wobble).toBeLessThan(10);
   await page.evaluate(() => ((window as unknown as { echo: number }).echo = 37));
   await page.locator(".desk-clock-menu > summary").click();
   await page.getByRole("button", { name: "Measure Test synth A" }).click();
@@ -307,7 +321,7 @@ test("DK12.5: MEASURE times the gear's answer through the Input item and sets HE
   await expect(msg).toHaveText(/^\d+ ms \(spread [\d.]+ ms\)/, { timeout: 15_000 });
   const ms = Number(/^(\d+)/.exec((await msg.textContent())!)![1]);
   // The gear's 37 ms and the browser's own lag, which a player hears too.
-  expect(Math.abs(ms - (37 + lag.ms))).toBeLessThanOrEqual(3);
+  expect(Math.abs(ms - (37 + lag.ms))).toBeLessThanOrEqual(3 + wobble);
   await expect(page.getByRole("spinbutton", { name: "Test synth A heard after (ms)" })).toHaveValue(String(ms));
   // The note went out on the device's channel (1), five times.
   expect((await sent(page)).filter((m) => m.port === "Test synth A" && m.data[0] === 0x90 && m.data[2] === 127).length).toBe(5);
