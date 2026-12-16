@@ -47,7 +47,7 @@ test.describe("MAN.2 the Markdown renderer", () => {
 test("MAN.2 /manual/ lists every manual and shows one", async ({ page }) => {
   await page.goto("./manual/");
   const nav = page.getByRole("navigation", { name: "Manuals" });
-  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Recipe", "Ferment"]);
+  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Recipe", "Ferment", "MIDI device"]);
   await nav.getByRole("link", { name: "Kettle" }).click();
   await expect(page).toHaveURL(/manual\/\?m=kettle$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kettle: user manual");
@@ -75,4 +75,24 @@ test("MAN.2 the lander and each desk instrument and sequencer link to their manu
   await page.reload();
   await expect(page.getByRole("link", { name: "Kettle 1: manual" })).toHaveAttribute("href", /manual\/\?m=kettle$/);
   await expect(page.getByRole("link", { name: "Ferment 1: manual" })).toHaveAttribute("href", /manual\/\?m=ferment$/);
+});
+
+test("DK12.7 the MIDI device manual: on the list after the sequencers, linked from the device item and from Recipe's and Ferment's manuals", async ({ page }) => {
+  await page.goto("./manual/?m=mididevice");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("MIDI device: user manual");
+  const names = await page.getByRole("navigation", { name: "Manuals" }).getByRole("listitem").allTextContents();
+  expect(names.slice(-3)).toEqual(["Recipe", "Ferment", "MIDI device"]);
+  for (const m of ["recipe", "ferment"]) {
+    await page.goto(`./manual/?m=${m}`);
+    await expect(page.locator(".manual-text").getByRole("link", { name: /MIDI device manual/ }).first()).toHaveAttribute("href", /^\?m=mididevice(#.*)?$/);
+  }
+  await page.setViewportSize({ width: 1800, height: 1200 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const item = (slot: number, kind: string, y: number) => ({ slot, kind, x: 0, y, midi: "off", theme: "desk" });
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 2, items: [item(22, "mididevice", 0)], theme: "black" }));
+  });
+  await page.reload();
+  await expect(page.getByRole("link", { name: /: manual$/ })).toHaveAttribute("href", /manual\/\?m=mididevice$/);
 });

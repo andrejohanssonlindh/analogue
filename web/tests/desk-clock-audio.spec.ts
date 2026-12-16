@@ -29,6 +29,8 @@ test("a Kettle on the desk clock starts and stops with the desk's PLAY; the othe
   // It steps on the desk clock.
   const seen = new Set<number>();
   await expect.poll(async () => (seen.add(await step(page, 0)), seen.size), { timeout: 5000 }).toBeGreaterThan(2);
+  // The other reports once it has (its first report may come late in WebKit), and stays stopped.
+  await expect.poll(() => running(page, 1), { timeout: 5000 }).not.toBe(-1);
   expect(await running(page, 1)).toBe(0);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await expect.poll(() => running(page, 0), { timeout: 5000 }).toBe(0);

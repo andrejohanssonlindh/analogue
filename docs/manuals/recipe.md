@@ -154,6 +154,7 @@ Whatever you play is also heard on the selected track's instrument, with REC on 
   To let Recipe play the instrument, take it off the desk clock; the ⏱ button in Recipe's grid does it in one click. Both can run together too: for example, Kettle can run its own pattern on the desk clock while Recipe only locks its knobs.
 - **Effects**: lock lanes and LFOs can reach the pedals as well, for example a delay's TIME on one step, or a filter sweep from an LFO.
 - **Several Recipes**: you can add more than one. They all run on the same clock.
+- **Outside gear**: a track can play a groove box or synth over MIDI, on a channel per track, with locks on its CCs and a program change when a pattern starts. See the [MIDI device manual](mididevice.md).
 
 ## 7. Three things to try
 

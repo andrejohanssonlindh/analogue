@@ -134,6 +134,7 @@ Ferment's own notes go to the instrument in **PLAYS**. So Recipe → Ferment →
 - Ferment's settings are its sound: they are kept when the desk reloads and stored in scenes, like any instrument's.
 - An instrument with its own sequencer (Kettle, Skillet, Colander, Whisk) may ignore notes while that sequencer runs on the desk clock. Stop it or take it off the desk clock (its ⏱ button) if Ferment seems silent.
 - Two Ferments, or a Ferment and a Recipe, can play the same instrument.
+- Ferment can play outside gear too, on the device's channel, and MOD can turn one of its knobs. See the [MIDI device manual](mididevice.md).
 
 ## 7. Three things to try
 

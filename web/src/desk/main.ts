@@ -121,7 +121,7 @@ const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe:
 /** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
 const SEQUENCERS = ["recipe", "ferment"];
 /** The kinds with a manual in docs/manuals (MAN.2). */
-const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS];
+const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS, "mididevice"];
 /** Each sequencer's check of its saved state (a string says what is wrong). */
 const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
   recipe: (x) => {

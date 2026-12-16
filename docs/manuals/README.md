@@ -9,3 +9,4 @@ These are the user manuals, written for someone learning the instruments; panel 
 - [Whisk](whisk.md): a generative synthesizer with a wavefolder, a ring modulator and two bit-pattern sequencers.
 - [Recipe](recipe.md): the desk's step sequencer. It plays the instruments by notes and moves their knobs from step to step.
 - [Ferment](ferment.md): the desk's algorithmic sequencer: seven modes that make up notes or answer the ones you play.
+- [MIDI device](mididevice.md): outside gear on the desk: playing it from the sequencers, sending it the clock, and lining it up in time.
