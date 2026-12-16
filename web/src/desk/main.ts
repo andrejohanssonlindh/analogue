@@ -716,13 +716,95 @@ function clockPortsMenu(): void {
       clockPortsMenu();
     });
     label.append(b, ` Send clock to ${name}`);
-    box.append(label);
+    // LINE UP (DK12.4): how long the gear on this port takes to be heard.
+    const heard = document.createElement("input");
+    heard.type = "number";
+    heard.min = "0";
+    heard.max = "150";
+    heard.step = "1";
+    heard.value = String(portHeard(name));
+    heard.setAttribute("aria-label", `${name} heard after (ms)`);
+    heard.title = "How long this gear takes from a MIDI message to its sound in your speakers (through the desk's Input if you hear it there). LINE UP uses it.";
+    heard.addEventListener("change", () => {
+      const v = Math.round(Number(heard.value));
+      portSettings[name] = { heard: Number.isFinite(v) ? Math.max(0, Math.min(150, v)) : 0 };
+      localStorage.setItem(PORTS_KEY, JSON.stringify(portSettings));
+      heard.value = String(portHeard(name));
+      applyLineUp();
+    });
+    const heardLabel = document.createElement("label");
+    heardLabel.className = "desk-port-heard";
+    heardLabel.append("heard after ", heard, " ms");
+    const row = document.createElement("div");
+    row.className = "desk-port-row";
+    row.append(label, heardLabel);
+    box.append(row);
   }
   clockBox.querySelector(".desk-clock-ports")?.remove();
   clockBox.append(box);
   const to: MidiPort[] = follows ? [] : outputs().filter((o) => clockPorts.has(o.name ?? o.id)).map((o) => portOf(o));
   devSender?.setClockPorts(to);
   void host?.clockOut(to.length > 0);
+  applyLineUp();
+}
+
+// ---- LINE UP (DK12.4): the desk's own instruments delayed to meet outside gear. ----
+const PORTS_KEY = "desk.ports.v1";
+const LINEUP_KEY = "desk.lineup.v1";
+/** Each MIDI port's HEARD AFTER (ms), by name. */
+const portSettings: Record<string, { heard: number }> = ((): Record<string, { heard: number }> => {
+  const v = readJson(PORTS_KEY);
+  const out: Record<string, { heard: number }> = {};
+  if (v && typeof v === "object" && !Array.isArray(v))
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      const h = (x as { heard?: unknown } | null)?.heard;
+      if (typeof h === "number" && Number.isFinite(h)) out[k] = { heard: Math.max(0, Math.min(150, Math.round(h))) };
+    }
+  return out;
+})();
+const portHeard = (name: string) => portSettings[name]?.heard ?? 0;
+/** LINE UP: true or false as the player set it; undefined, on once a port in use has a
+ * HEARD AFTER. */
+let lineUpSet: boolean | undefined = ((): boolean | undefined => {
+  const v = readJson(LINEUP_KEY) as { on?: unknown } | null;
+  return typeof v?.on === "boolean" ? v.on : undefined;
+})();
+const lineUpBtn = button("desk-lineup", "LINE UP", "Line up: delay the desk's instruments to meet outside gear");
+lineUpBtn.title = "LINE UP: delay the desk's own instruments so outside gear (its MIDI sent early) is heard with them. Set each port's HEARD AFTER in the Clock menu.";
+const lineUpOut = document.createElement("output");
+lineUpOut.className = "desk-lineup-ms";
+lineUpOut.setAttribute("aria-label", "Desk delay");
+lineUpBtn.addEventListener("click", () => {
+  lineUpSet = !lineUp().on;
+  localStorage.setItem(LINEUP_KEY, JSON.stringify({ on: lineUpSet }));
+  applyLineUp();
+});
+/** The ports in use: the devices' and the clock's. */
+function portsInUse(): string[] {
+  const names = new Set<string>();
+  for (const m of filled) if (m instanceof DeviceModule && m.state.port !== null) names.add(m.state.port);
+  if (tempo.tempo.source !== "midi") for (const n of clockPorts) names.add(n);
+  return [...names];
+}
+/** What LINE UP does now: on or not, the delay (ms, frames) and the engines it delays (the
+ * instruments: an audio out and no audio in). */
+function lineUp(): { on: boolean; ms: number; frames: number; slots: number[] } {
+  const heard = portsInUse().map(portHeard);
+  const longest = Math.max(0, ...heard);
+  const on = lineUpSet ?? longest > 0;
+  const out = ctx ? (ctx.outputLatency || ctx.baseLatency || 0) * 1000 : 0;
+  const ms = on ? Math.min(150, Math.max(0, Math.round(longest + 5 - out))) : 0;
+  const slots = [...items.keys()].filter((k) => k < SLOTS && sounding(k) && audioEnds(filled[k]).join() === "out");
+  return { on, ms, frames: ctx ? Math.round((ms * ctx.sampleRate) / 1000) : 0, slots };
+}
+function applyLineUp(): void {
+  const l = lineUp();
+  lineUpBtn.setAttribute("aria-pressed", String(l.on));
+  lineUpOut.textContent = l.on ? `+${l.ms} ms` : "";
+  lineUpOut.hidden = !l.on;
+  void host?.lineUp(l.frames, l.slots);
+  // Each port's messages go out at their heard time + the delay − its HEARD AFTER.
+  for (const o of outputs()) portOf(o).shift = l.ms - portHeard(o.name ?? o.id);
 }
 
 // ---- The transport (DK4.3a): tempo, source, PLAY / STOP; kept with the desk. ----
@@ -747,7 +829,7 @@ const tempo = new TempoBar(
   },
   savedTempo(),
 );
-topbar.append(heading, start, status, midiStatus, tempo.root, clockMenu, add, todoMenu(), zoomBar, kbdToggle, settingsSheet.button, deskTheme, cables.list, audio.list, audio.message, help);
+topbar.append(heading, start, status, midiStatus, tempo.root, lineUpBtn, lineUpOut, clockMenu, add, todoMenu(), zoomBar, kbdToggle, settingsSheet.button, deskTheme, cables.list, audio.list, audio.message, help);
 
 /** The jack selected in one item's bay: a tap on another item's jack of the other
  * direction makes a desk cable between them (DK8.11). */
@@ -854,6 +936,7 @@ function deviceEnv(slot: number): ConstructorParameters<typeof DeviceModule>[1] 
       soonSaveSounds();
       paintNames();
       itemsChanged();
+      applyLineUp();
     },
   };
 }
@@ -1663,6 +1746,8 @@ declare global {
       hostState: () => Promise<{ from: number; to: number; gain: number }[]>;
       /** The engine host, once audio runs (tests read sequencer locks through it). */
       host: () => EngineHost | undefined;
+      /** LINE UP now (DK12.4). */
+      lineup: typeof lineUp;
     };
   }
 }
@@ -1691,4 +1776,5 @@ window.desk = {
   samples: library,
   samplesView,
   loadSample,
+  lineup: lineUp,
 };

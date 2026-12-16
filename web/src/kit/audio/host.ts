@@ -125,6 +125,12 @@ export class EngineHost {
     return this.send({ type: "device-set", slot, cc, value, send }).then(() => undefined);
   }
 
+  /** LINE UP (DK12.4): delay the outputs of the engines in `slots` by `frames` (at most
+   * 0.15 s); every other engine none. */
+  lineUp(frames: number, slots: readonly number[]): Promise<void> {
+    return this.send({ type: "line-up", frames, slots: [...slots] }).then(() => undefined);
+  }
+
   /** Send the desk's clock to outside gear (DK12.3): records for CLOCK_DEVICE in `onMidi`. */
   clockOut(on: boolean): Promise<void> {
     return this.send({ type: "clock-out", on }).then(() => undefined);

@@ -115,9 +115,35 @@ test.describe("in the host", () => {
   });
 });
 
+test.describe("LINE UP in the host", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("./dev/host.html");
+    await expect(page.locator("#ready")).toHaveText("ready");
+  });
+  type SeqRun = { left: number[] };
+  const seqRender = (page: Page, spec: object) => page.evaluate((s) => (window as unknown as { seqRender(s: object): Promise<SeqRun> }).seqRender(s), spec);
+
+  test("an engine's output comes out exactly the delay later; none, unchanged", async ({ page }) => {
+    // A lock on the probe's DC at step 1 (frame 6000), base 0.1, lock 0.5.
+    const f32 = (x: number) => Math.fround(x);
+    const plain = await seqRender(page, { what: "lock", base: 0.1, seconds: 0.25 });
+    expect(plain.left[5999]).toBe(f32(0.1));
+    expect(plain.left[6000]).toBe(f32(0.5));
+    // 30 ms at 48 kHz.
+    const late = await seqRender(page, { what: "lock", base: 0.1, delay: 1440, seconds: 0.25 });
+    // Silence until the delay has passed, then the probe as it was, 1440 frames on.
+    expect(late.left[1439]).toBe(0);
+    expect(late.left[1440]).toBe(f32(0.1));
+    expect(late.left[7439]).toBe(f32(0.1));
+    expect(late.left[7440]).toBe(f32(0.5));
+    for (let f = 1440; f < 12_000; f += 97) expect(late.left[f]).toBe(plain.left[f - 1440]);
+  });
+});
+
 test.describe("on the page", () => {
   class Port implements MidiPort {
     sent: [number[], number | undefined][] = [];
+    shift?: number;
     send(data: number[], timestamp?: number): void {
       this.sent.push([data, timestamp]);
     }
@@ -136,6 +162,23 @@ test.describe("on the page", () => {
     expect(a.sent).toEqual([[[0x92, 48, 100], 10_500]]);
     expect(b.sent[0][0]).toEqual([0xb0, 74, 9]);
     expect(b.sent[0][1]).toBeCloseTo(10_600, 6);
+  });
+
+  test("DK12.4: a port's shift (the desk's delay less its HEARD AFTER) moves its messages", () => {
+    const s = new DeviceSender(ctx, () => 9990);
+    const a = new Port();
+    const c = new Port();
+    a.shift = 25;
+    c.shift = -15;
+    s.ports[0] = a;
+    s.setClockPorts([c]);
+    s.take(Float64Array.from([2.5 * 48000, 0, 0x90, 60, 9, 2.5 * 48000, 255, 0xf8, 0, 0, 2.0 * 48000, 255, 0xf8, 0, 0]), 3);
+    expect(a.sent).toEqual([[[0x90, 60, 9], 10_525]]);
+    // 15 ms early; the second is already past, so at once.
+    expect(c.sent).toEqual([
+      [[0xf8], 10_485],
+      [[0xf8], undefined],
+    ]);
   });
 
   test("the clock goes to every clock port, one byte a real-time message; a port left out gets STOP", () => {

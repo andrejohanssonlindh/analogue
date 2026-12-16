@@ -634,3 +634,22 @@ body {
   background: #3d5a2a;
   border-color: #7fbf5a;
 }
+
+/* DK12.3, DK12.4: MIDI ports in the Clock menu; LINE UP in the top bar. */
+.desk-port-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.desk-port-heard input {
+  width: 52px;
+}
+.desk-lineup[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+}
+.desk-lineup-ms {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  opacity: 0.85;
+}

@@ -23,6 +23,7 @@ import { GenCore } from "../seq/gen-core";
 import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
 import { CLOCK_DEVICE, DeviceOut, isDeviceAim } from "../seq/devices";
+import { LineDelay } from "../audio/lineup";
 
 /// <reference path="./globals.d.ts" />
 
@@ -515,7 +516,10 @@ export type HostCommand =
   | { type: "device-drop"; device: number }
   /** DK12.3: send the desk's clock to outside gear (as device CLOCK_DEVICE, devices.ts):
    * each tick, START, STOP and a song position with CONTINUE, on its frame. */
-  | { type: "clock-out"; on: boolean };
+  | { type: "clock-out"; on: boolean }
+  /** DK12.4: LINE UP. The engines in `slots` have their outputs delayed by `frames` (at most
+   * LINE_MAX_S); the others none. */
+  | { type: "line-up"; frames: number; slots: number[] };
 
 export type HostReply =
   | { type: "added"; slot: number }
@@ -529,6 +533,9 @@ export type HostReply =
    * data2], frames absolute (the context's), posted after a block that made any. */
   | { type: "midi"; n: number; data: Float64Array }
   | { type: "error"; message: string };
+
+/** The longest LINE UP delay (DK12.4), seconds. */
+export const LINE_MAX_S = 0.15;
 
 /** Sequencer ids the host takes: 0..SEQ_IDS-1. */
 const SEQ_IDS = 64;
@@ -588,6 +595,10 @@ class HostProcessor extends AudioWorkletProcessor {
   private readonly ticks = new ClockTicks();
   private clockTo = false;
   private blkStart = 0;
+  /** LINE UP (DK12.4): each engine slot's delay line, made when first asked, and whether
+   * it is on. */
+  private readonly lines: (LineDelay | undefined)[];
+  private readonly lineOn: Uint8Array;
   private readonly emitTick = (f: number, st: number, d1: number, d2: number): void => {
     if (this.clockTo) this.devices.raw(this.blkStart + f, CLOCK_DEVICE, st, d1, d2);
   };
@@ -599,6 +610,8 @@ class HostProcessor extends AudioWorkletProcessor {
     this.order = Int32Array.from(this.cores.keys());
     this.inStart = new Int32Array(slots + 1);
     this.direct = new Uint8Array(slots).fill(1);
+    this.lines = new Array<LineDelay | undefined>(slots).fill(undefined);
+    this.lineOn = new Uint8Array(slots);
     // Sequencer ids are their own (a page may number its sequencers after its engines).
     this.seqs = new Array<HostSeq | undefined>(SEQ_IDS).fill(undefined);
     this.dests = new Dests(this.queue, (slot, param) => {
@@ -650,6 +663,20 @@ class HostProcessor extends AudioWorkletProcessor {
         case "device-drop":
           this.devices.drop(c.device);
           break;
+        case "line-up": {
+          const max = Math.round(LINE_MAX_S * sampleRate);
+          const d = Math.max(0, Math.min(max, Math.round(c.frames)));
+          const on = new Set(d > 0 ? c.slots.filter((k) => k >= 0 && k < this.cores.length) : []);
+          for (let k = 0; k < this.cores.length; k++) {
+            if (on.has(k)) {
+              const line = (this.lines[k] ??= new LineDelay(max));
+              if (!this.lineOn[k]) line.clear();
+              line.frames = d;
+              this.lineOn[k] = 1;
+            } else this.lineOn[k] = 0;
+          }
+          break;
+        }
         case "clock-out":
           // Switched on while running: the gear joins with a song position and CONTINUE.
           if (c.on && !this.clockTo) this.ticks.resync();
@@ -844,6 +871,8 @@ class HostProcessor extends AudioWorkletProcessor {
         }
       }
       core.run(frames, null, q, this.evIdx, q.n > 0 ? q.select(k, this.evIdx) : 0);
+      // LINE UP: this engine is heard later, and so is what it feeds (DK12.4).
+      if (this.lineOn[k]) this.lines[k]!.run(core.out, BLOCK, frames);
       if (this.direct[k]) {
         const so = core.out;
         for (let f = 0; f < frames; f++) {

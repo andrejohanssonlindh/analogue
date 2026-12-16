@@ -298,6 +298,8 @@ export interface SeqRunSpec {
   turn?: { at: number; value: number };
   /** STOP at this time (s). */
   stopAt?: number;
+  /** LINE UP (DK12.4): the probe's output delayed by this many frames. */
+  delay?: number;
   seconds: number;
 }
 
@@ -317,6 +319,7 @@ async function seqRender(spec: SeqRunSpec): Promise<{ left: number[]; dests: { b
     const k = await host.engine(1, { settleSeconds: 0 });
     await k.flush();
   }
+  if (spec.delay !== undefined) await host.lineUp(spec.delay, [0]);
   const dc = { slot: 0, param: probe.indexOf("dc"), min: -1, max: 1 };
   const p = emptyPattern();
   const t = p.tracks[0];

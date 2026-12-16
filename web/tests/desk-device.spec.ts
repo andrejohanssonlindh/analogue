@@ -186,3 +186,35 @@ test("DK12.3: the Clock menu sends the desk's clock to a ticked port; not while 
   await page.locator(".desk-clock-menu > summary").click();
   await expect(page.getByRole("group", { name: "Send clock to MIDI ports" }).getByRole("checkbox", { name: "Send clock to Test synth A" })).toBeChecked();
 });
+
+test("DK12.4: LINE UP comes on once a port in use has a HEARD AFTER, delays the instruments only, and can be switched off", async ({ page }) => {
+  type L = { on: boolean; ms: number; frames: number; slots: number[] };
+  const lineup = () => page.evaluate(() => (window as unknown as { desk: { lineup(): L } }).desk.lineup());
+  await open(page, [item(0, "kettle", 0, 0), item(1, "delay", 1000, 0), item(D, "mididevice", 0, 900)]);
+  await face(page, D, GEAR);
+  await startAudio(page);
+  const btn = page.getByRole("button", { name: "Line up: delay the desk's instruments to meet outside gear" });
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  expect((await lineup()).ms).toBe(0);
+  await page.locator(".desk-clock-menu > summary").click();
+  const heard = page.getByRole("spinbutton", { name: "Test synth A heard after (ms)" });
+  await heard.fill("30");
+  await heard.press("Enter");
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  const out = await page.evaluate(() => {
+    const c = (window as unknown as { desk: { ctx(): AudioContext } }).desk.ctx();
+    return ((c.outputLatency || c.baseLatency || 0) * 1000) as number;
+  });
+  const l = await lineup();
+  expect(l.ms).toBe(Math.min(150, Math.max(0, Math.round(35 - out))));
+  expect(l.frames).toBe(Math.round((l.ms * 48000) / 1000));
+  // Kettle (an instrument) is delayed, the DELAY pedal (audio in and out) is not.
+  expect(l.slots).toEqual([0]);
+  await expect(page.getByRole("status", { name: "Desk delay" }).or(page.locator(".desk-lineup-ms"))).toHaveText(`+${l.ms} ms`);
+  // Switched off: no delay, kept over a reload.
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  expect((await lineup()).ms).toBe(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Line up: delay the desk's instruments to meet outside gear" })).toHaveAttribute("aria-pressed", "false");
+});

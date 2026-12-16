@@ -8,6 +8,9 @@ import { CLOCK_DEVICE, DEVICES, RECORD } from "./devices";
 /** A Web MIDI output, as far as sending goes. */
 export interface MidiPort {
   send(data: number[], timestamp?: number): void;
+  /** LINE UP (DK12.4): ms added to each message's heard time on this port (the desk's
+   * delay less the port's HEARD AFTER); absent 0. */
+  shift?: number;
 }
 
 /** What maps the context's time to the page's clock: an AudioContext. */
@@ -102,7 +105,8 @@ export class DeviceSender {
         if (st === 0xfa || st === 0xfb) this.clockRunning = true;
         else if (st === 0xfc) this.clockRunning = false;
         for (const p of this.clock) {
-          if (at === at && at > now) p.send(bytes, at);
+          const t = at + (p.shift ?? 0);
+          if (t === t && t > now) p.send(bytes, t);
           else p.send(bytes);
         }
         continue;
@@ -115,9 +119,10 @@ export class DeviceSender {
       else if (kind === 0x80 || kind === 0x90) this.held[dev].delete(key);
       this.used[dev] |= 1 << (st & 15);
       // A time already past (or none yet) goes out at once.
-      if (at === at && at > now) {
-        port.send(bytes, at);
-        if (at > this.last[dev]) this.last[dev] = at;
+      const t = at + (port.shift ?? 0);
+      if (t === t && t > now) {
+        port.send(bytes, t);
+        if (t > this.last[dev]) this.last[dev] = t;
       } else port.send(bytes);
     }
   }

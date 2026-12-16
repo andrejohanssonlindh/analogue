@@ -198,6 +198,7 @@ and golden-file regenerations need an entry here first.
 - D-190 Outside devices are aimed at per (device, channel); their CCs are parameters; the host posts each block's MIDI (DK12.1, 2026-12-16)
 - D-191 The MIDI DEVICE item: knobs as CCs with a value per channel, loaded without sending, learnt from the gear; a RECIPE track picks its channel (DK12.2, 2026-12-16)
 - D-192 Clock out: each tick on its frame; CONTINUE from the next sixteenth; none while the desk follows MIDI clock (DK12.3, 2026-12-16)
+- D-193 LINE UP delays the instruments (an audio out, no audio in); it comes on by itself once a port in use has a HEARD AFTER (DK12.4, 2026-12-16)
 
 ---
 
@@ -2928,3 +2929,8 @@ Choice and reason: one item per piece of gear, with up to 16 named knobs, each a
 Options considered: the engines' clock (ClockOut, ticks at a block's start: up to 2.7 ms of jitter at 128 frames); a song position at the sixteenth just passed; greying out only the port the clock comes from (the desk's MIDI in does not say which port a message came from).
 Evidence: desk-midi-out: 120 BPM ticks at k · 1000 frames exactly, STOP at 23 040, a song position of 4 and CONTINUE at 30 720, the next tick 960 frames on; 133 BPM: 54 ticks in a second, each within a frame of k · 902.26; desk-device: the Clock menu sends START, ticks and STOP to the ticked port only.
 Choice and reason: ClockTicks places every tick on the first frame at or after its 1/24 beat (the sequencers' rule), and the browser sends it at that frame's heard time. On CONTINUE the song position is the next sixteenth, and the first tick sent after it is that sixteenth's, so the gear lands exactly on the desk. A port switched on while running joins the same way. While the desk follows MIDI clock it sends no clock at all: no loop is possible, and relaying clock back out is rarely wanted.
+
+## D-193 LINE UP delays the instruments (an audio out, no audio in); it comes on by itself once a port in use has a HEARD AFTER (DK12.4, 2026-12-16)
+Options considered: delaying every engine (a pedal fed by a delayed instrument would add the delay twice); a delay per item the player picks; LINE UP always off until switched on.
+Evidence: desk-midi-out: the probe's DC lock comes out exactly 1440 frames late, every sample matching the undelayed run; a port's shift moves its messages (+25 ms, −15 ms, a time past goes at once); desk-device: HEARD AFTER 30 ms on a device's port turns LINE UP on, the delay is 35 ms less the output latency, only Kettle is delayed (not the DELAY pedal), off stays off over a reload.
+Choice and reason: the host delays the engines with an audio out and no audio in (the instruments), so pedals, the recorders and INPUT carry the instruments' delay once, without adding their own. The delay is the longest HEARD AFTER of the ports in use (the devices' and the clock's) + 5 ms of margin − the context's output latency, at most 150 ms. Each port's messages move by the delay less its own HEARD AFTER. It comes on by itself when a port in use has a HEARD AFTER, since the player set one to line up, and stays as the player sets it after that (desk.lineup.v1).
