@@ -638,3 +638,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.6 program changes per track and pattern at the pattern's start, before its notes; RECIPE's Track tab Program menu; desk-midi-out 13/13, desk-device 7/7 (D-194)
 2026-12-16 DK12.5 MEASURE: onset in the host to the frame, five takes, median 37 ms within 3 on the fake gear; desk-midi-out 15/15, desk-device 8/8 (D-195)
 2026-12-16 DK12.7 the MIDI device manual (docs/manuals/mididevice.md), pointers from Recipe and Ferment, on the site's list and the item's ?; manual.spec 5/5. DK12.8 ready for the user
+2026-12-16 DK12.5 fix: MEASURE in frames from one output-clock reading (WebKit CI read 41 ms for 37 with two readings)

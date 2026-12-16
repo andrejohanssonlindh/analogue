@@ -3,7 +3,7 @@
 // (to the frame), and take the time that frame is heard less the time the note went out.
 // Five takes; the median, and the spread (the largest less the smallest).
 
-import { heardAt, type StampSource } from "../seq/devices-send";
+import type { StampSource } from "../seq/devices-send";
 
 export interface MeasureEnv {
   ctx: StampSource;
@@ -60,7 +60,9 @@ export async function measureHeard(env: MeasureEnv, o: MeasureOptions): Promise<
     env.send([0x80 | ch, note, 0], t + 80);
     const f = await heard;
     if (f < 0) return { error: "no-onset" };
-    takes.push(heardAt(f, rate, env.ctx.getOutputTimestamp()) - t);
+    // In frames from the note's own frame: one reading of the output clock (taken as the
+    // note is sent), not a second one when the onset comes back, which may have drifted.
+    takes.push(((f - from) / rate) * 1000);
     await env.wait(100);
   }
   const s = [...takes].sort((a, b) => a - b);
