@@ -260,13 +260,31 @@ test("DK12.5: MEASURE times the gear's answer through the Input item and sets HE
   await open(page, [item(17, "input", 0, 0), item(D, "mididevice", 0, 900)]);
   await face(page, D, GEAR);
   await startAudio(page);
+  // The browser's own lag from a source to the host's input (WebKit adds a fixed one):
+  // a burst at a known time, its onset found by the host as MEASURE finds it.
+  const lag = await page.evaluate(async () => {
+    const d = (window as unknown as { desk: { ctx(): AudioContext; host(): { node: AudioNode; onset(t: number, from: number, until: number): Promise<number> } } }).desk;
+    const c = d.ctx();
+    const when = c.currentTime + 0.2;
+    const src = c.createConstantSource();
+    src.offset.value = 0.5;
+    src.connect(d.host().node);
+    src.start(when);
+    src.stop(when + 0.02);
+    const f = await d.host().onset(0.05, Math.round((when - 0.05) * c.sampleRate), Math.round((when + 0.3) * c.sampleRate));
+    await new Promise((r) => setTimeout(r, 300));
+    return { ms: f < 0 ? NaN : (f / c.sampleRate - when) * 1000, quantum: (128 / c.sampleRate) * 1000 };
+  });
+  expect(lag.ms).toBeGreaterThanOrEqual(-0.05);
+  expect(lag.ms).toBeLessThanOrEqual(2 * lag.quantum + 0.05);
   await page.evaluate(() => ((window as unknown as { echo: number }).echo = 37));
   await page.locator(".desk-clock-menu > summary").click();
   await page.getByRole("button", { name: "Measure Test synth A" }).click();
   const msg = page.getByRole("status", { name: "Test synth A measure" });
   await expect(msg).toHaveText(/^\d+ ms \(spread [\d.]+ ms\)/, { timeout: 15_000 });
   const ms = Number(/^(\d+)/.exec((await msg.textContent())!)![1]);
-  expect(Math.abs(ms - 37)).toBeLessThanOrEqual(3);
+  // The gear's 37 ms and the browser's own lag, which a player hears too.
+  expect(Math.abs(ms - (37 + lag.ms))).toBeLessThanOrEqual(3);
   await expect(page.getByRole("spinbutton", { name: "Test synth A heard after (ms)" })).toHaveValue(String(ms));
   // The note went out on the device's channel (1), five times.
   expect((await sent(page)).filter((m) => m.port === "Test synth A" && m.data[0] === 0x90 && m.data[2] === 127).length).toBe(5);
