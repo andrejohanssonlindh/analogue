@@ -640,3 +640,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.7 the MIDI device manual (docs/manuals/mididevice.md), pointers from Recipe and Ferment, on the site's list and the item's ?; manual.spec 5/5. DK12.8 ready for the user
 2026-12-16 DK12.5 fix: MEASURE in frames from one output-clock reading (WebKit CI read 41 ms for 37 with two readings)
 2026-12-16 DK12.5 test: WebKit's fixed source-to-host lag calibrated by a direct burst (lag ≤ 2 quanta), MEASURE expected at 37 ms + lag within 3
+2026-12-16 DK12.9 phase DK12 verifier sign-off PASS (re-run of DK12.5 after the WebKit fix; WebKit CI 165/165); follow-ups DK12.10–DK12.12
