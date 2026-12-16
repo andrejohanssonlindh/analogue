@@ -632,3 +632,4 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK11.9 [x] run order as kit/seq/order.ts with Node tests (chains in reversed slots, loops, 2000 random desks)
 2026-12-16 DK12 planned (D-189): MIDI DEVICE item, MIDI out and clock out from the host with browser timestamps, LINE UP and MEASURE; tasks DK12.1–DK12.9
 2026-12-16 DK12.1 MIDI out from the desk host: DeviceOut/DeviceSender, aim ids per (device, channel), CCs gap 5 ms; desk-midi-out 7/7 (D-190)
+2026-12-16 DK12.2 the MIDI DEVICE item: port by name, channel, CC knobs per channel with Learn, a channel per RECIPE track, notes ended on removal; desk-device 4/4 (D-191)

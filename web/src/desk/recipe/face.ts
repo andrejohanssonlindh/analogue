@@ -44,6 +44,8 @@ export interface DeskItem {
   name: string;
   notes: boolean;
   controls: readonly ControlDef[];
+  /** An outside device (DK12.2): a track aimed at it picks a MIDI channel; its own here. */
+  channel?: number;
 }
 
 /** What RECIPE uses of the desk. */
@@ -551,6 +553,21 @@ export class RecipeModule implements SlotModule {
         },
       );
       target.className = "recipe-target";
+      // A track on an outside device picks its MIDI channel (DK12.2).
+      const dev = ts.target === null ? undefined : items.find((i) => i.slot === ts.target && i.channel !== undefined);
+      const chan = dev
+        ? select(
+            [["", `Ch ${dev.channel} (the device's)`], ...Array.from({ length: 16 }, (_, c): [string, string] => [String(c + 1), `Ch ${c + 1}`])],
+            ts.channel === null ? "" : String(ts.channel),
+            `Track ${k + 1} MIDI channel`,
+            (v) => {
+              ts.channel = v === "" ? null : Number(v);
+              this.sel = k;
+              this.changed();
+            },
+          )
+        : undefined;
+      if (chan) chan.className = "recipe-channel";
       const mute = btn("recipe-mute", "M", `Mute track ${k + 1}`, "Mute");
       mute.setAttribute("aria-pressed", String(ts.mute));
       mute.addEventListener("click", () => {
@@ -588,7 +605,7 @@ export class RecipeModule implements SlotModule {
       this.cells.push(cellRow);
       const len = el("span", "recipe-len", `${tp.len}`);
       len.title = `${tp.len} steps at ${SPEED_NAMES[tp.speed]}`;
-      row.append(pick, target, mute, solo, steps, len);
+      row.append(pick, target, ...(chan ? [chan] : []), mute, solo, steps, len);
       if (ts.target !== null && this.env.clocked(ts.target)) {
         const warn = btn("recipe-clocked", "⏱", `${nameOf(ts.target)} runs its own sequencer`, `${nameOf(ts.target)} follows the desk clock, so its own sequencer runs on PLAY and ignores these notes. Click to take it off the desk clock.`);
         warn.addEventListener("click", () => {

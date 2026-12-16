@@ -1,0 +1,59 @@
+/* DK12.2: the MIDI DEVICE item. */
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  min-width: 420px;
+  font-size: 12px;
+}
+.device-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+}
+.device-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  opacity: 0.9;
+}
+.device-name {
+  width: 170px;
+}
+.device-port {
+  max-width: 220px;
+}
+.device-status {
+  margin: 0;
+  opacity: 0.8;
+}
+.device-knobs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.device-knobs-head {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+.device-knobs-title {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.device-knob {
+  display: grid;
+  grid-template-columns: 110px 52px 1fr 28px auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.device-knob-out {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.device-learn[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+}

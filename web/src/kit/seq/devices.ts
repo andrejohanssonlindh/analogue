@@ -50,13 +50,13 @@ export class DeviceOut {
     return this.knob[(slot - DEVICE_BASE) * 128 + cc];
   }
 
-  /** The page moved a knob (or set a CC's value before a lane uses it): it is sent at the
-   * next block unless a lock holds it. NaN forgets the value. */
-  set(slot: number, cc: number, value: number): void {
+  /** The page moved a knob (`send`: it is sent at the next block unless a lock holds it)
+   * or tells the CC's value (not sent: the item loaded). NaN forgets the value. */
+  set(slot: number, cc: number, value: number, send = true): void {
     if (!isDeviceAim(slot) || cc < 0 || cc > 127) return;
     const i = (slot - DEVICE_BASE) * 128 + cc;
     this.knob[i] = value;
-    if (value === value && this.movedN < this.moved.length) this.moved[this.movedN++] = i;
+    if (send && value === value && this.movedN < this.moved.length) this.moved[this.movedN++] = i;
   }
 
   /** Forget a device (removed or re-ported): its values, what was sent and what waits. */

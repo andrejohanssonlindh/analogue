@@ -169,7 +169,7 @@ export function compileFerment(s: FermentState, z: Resolver): GenProgram {
   const b = (id: string) => v[id] === true;
   return {
     mode: s.mode,
-    slot: s.target !== null && z.plays(s.target) ? s.target : -1,
+    slot: s.target !== null && z.plays(s.target) ? (z.aim?.(s.target, null) ?? s.target) : -1,
     rate: int(n("rate")),
     length: int(n("length")),
     density: n("density"),

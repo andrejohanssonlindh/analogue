@@ -118,10 +118,11 @@ export class EngineHost {
     return this.send({ type: "seq-remove", slot }).then(() => undefined);
   }
 
-  /** An outside device's CC (aim id `slot`, kit/seq/devices.ts) is at `value` (0..127): a
-   * knob moved, sent at the next block unless a lock holds it; NaN forgets it (DK12.1). */
-  deviceSet(slot: number, cc: number, value: number): Promise<void> {
-    return this.send({ type: "device-set", slot, cc, value }).then(() => undefined);
+  /** An outside device's CC (aim id `slot`, kit/seq/devices.ts) is at `value` (0..127; NaN
+   * forgets it): `send`, a knob moved, sent at the next block unless a lock holds it; not,
+   * the value as loaded, not sent (DK12.1). */
+  deviceSet(slot: number, cc: number, value: number, send = true): Promise<void> {
+    return this.send({ type: "device-set", slot, cc, value, send }).then(() => undefined);
   }
 
   /** Forget device `device`'s CC values (it was removed, or its port changed). */

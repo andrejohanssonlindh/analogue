@@ -329,3 +329,9 @@ h4.recipe-sub {
   padding: 4px 0;
   border-bottom: 1px solid var(--rc-edge);
 }
+
+/* DK12.2: a track's MIDI channel, when it plays an outside device. */
+.recipe .recipe-channel {
+  width: 56px;
+  font-size: 11px;
+}

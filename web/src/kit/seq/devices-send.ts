@@ -26,13 +26,48 @@ export function heardAt(frame: number, rate: number, ts: AudioTimestamp): number
 }
 
 export class DeviceSender {
-  /** Each device's output (index = device); none: its messages are dropped. */
+  /** Each device's output (index = device); none: its messages are dropped. Change it with
+   * `setPort`, which ends the old port's notes first. */
   readonly ports: (MidiPort | undefined)[] = new Array<MidiPort | undefined>(DEVICES).fill(undefined);
+  /** Per device: notes sounding (channel · 128 + note), the channels used, and the latest
+   * time a message was scheduled for (ms). */
+  private readonly held = Array.from({ length: DEVICES }, () => new Set<number>());
+  private readonly used = new Uint16Array(DEVICES);
+  private readonly last = new Float64Array(DEVICES);
 
   constructor(
     private readonly ctx: StampSource,
     private readonly now: () => number = () => performance.now(),
   ) {}
+
+  /** Device `device` sends on `port` from now; the old port's notes end first. */
+  setPort(device: number, port: MidiPort | undefined): void {
+    if (this.ports[device] === port) return;
+    this.silence(device);
+    this.ports[device] = port;
+  }
+
+  /** End device `device`'s sounding notes and send All Notes Off on each channel it used:
+   * now, and again after the latest message already scheduled (a note-on stamped later
+   * would otherwise sound after the off). */
+  silence(device: number): void {
+    const port = this.ports[device];
+    if (port) {
+      const after = this.last[device] > this.now() ? this.last[device] + 1 : undefined;
+      for (const at of after === undefined ? [undefined] : [undefined, after]) {
+        for (const h of this.held[device]) port.send([0x80 | (h >> 7), h & 127, 0], at);
+        for (let ch = 0; ch < 16; ch++) if (this.used[device] & (1 << ch)) port.send([0xb0 | ch, 123, 0], at);
+      }
+    }
+    this.held[device].clear();
+    this.used[device] = 0;
+    this.last[device] = 0;
+  }
+
+  /** Every device's notes end (the page is left). */
+  silenceAll(): void {
+    for (let d = 0; d < DEVICES; d++) this.silence(d);
+  }
 
   /** One batch from the host (EngineHost.onMidi). */
   take(data: Float64Array, n: number): void {
@@ -41,13 +76,22 @@ export class DeviceSender {
     const now = this.now();
     for (let k = 0; k < n; k++) {
       const o = k * RECORD;
-      const port = this.ports[data[o + 1]];
+      const dev = data[o + 1];
+      const port = this.ports[dev];
       if (!port) continue;
       const at = heardAt(data[o], rate, ts);
-      const bytes = [data[o + 2], data[o + 3], data[o + 4]];
+      const st = data[o + 2];
+      const bytes = [st, data[o + 3], data[o + 4]];
+      const kind = st & 0xf0;
+      const key = ((st & 15) << 7) | (data[o + 3] & 127);
+      if (kind === 0x90 && data[o + 4] > 0) this.held[dev].add(key);
+      else if (kind === 0x80 || kind === 0x90) this.held[dev].delete(key);
+      this.used[dev] |= 1 << (st & 15);
       // A time already past (or none yet) goes out at once.
-      if (at === at && at > now) port.send(bytes, at);
-      else port.send(bytes);
+      if (at === at && at > now) {
+        port.send(bytes, at);
+        if (at > this.last[dev]) this.last[dev] = at;
+      } else port.send(bytes);
     }
   }
 }

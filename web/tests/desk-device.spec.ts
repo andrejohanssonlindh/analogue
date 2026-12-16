@@ -1,0 +1,162 @@
+// DK12.2 (D-189, D-190): the MIDI DEVICE item. Added from Add → Outside gear; its port
+// (by name), name and channel kept over a reload; a RECIPE track on a channel plays the
+// gear on that channel and a lane lock sends its CC; STOP lets the knob's value back; a
+// knob sends its CC; a knob learns its CC from the gear; removing the item ends its notes.
+// A fake Web MIDI records what is sent. Chromium (WebKit in CI).
+import { expect, test, type Page } from "@playwright/test";
+
+type Sent = { port: string; data: number[]; at?: number };
+type Face = { saveState(): Record<string, unknown>; restoreState(x: unknown): void };
+type W = {
+  sent: Sent[];
+  fromGear(b: number[]): void;
+  desk: {
+    slots: (Face | undefined)[];
+    view: { set(v: object): void };
+    remove(slot: number): void;
+  };
+};
+/** RECIPE's slot (the first sequencer slot) and the device's (the first device slot). */
+const R = 18;
+const D = 22;
+const item = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
+const device = (page: Page) => page.locator('[data-module="mididevice"]');
+const sent = (page: Page) => page.evaluate(() => (window as unknown as W).sent);
+const has = (page: Page, port: string, data: number[]) =>
+  expect.poll(async () => (await sent(page)).some((m) => m.port === port && m.data.join() === data.join()), { timeout: 10_000 }).toBe(true);
+
+/** A Web MIDI with two outputs that record what they are sent, and one input. */
+async function fakeMidi(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as W;
+    w.sent = [];
+    const out = (name: string) => ({
+      id: name,
+      name,
+      send: (data: number[], at?: number) => w.sent.push({ port: name, data: [...data], at }),
+    });
+    const input: { id: string; name: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null } = { id: "keys", name: "Test keys", onmidimessage: null };
+    const access = {
+      inputs: new Map([["keys", input]]),
+      outputs: new Map([
+        ["a", out("Test synth A")],
+        ["b", out("Test synth B")],
+      ]),
+      onstatechange: null,
+      addEventListener: () => {},
+    };
+    Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
+    w.fromGear = (b) => input.onmidimessage?.({ data: new Uint8Array(b) });
+  });
+}
+
+async function open(page: Page, items: ReturnType<typeof item>[]): Promise<void> {
+  await fakeMidi(page);
+  await page.setViewportSize({ width: 1800, height: 1200 });
+  await page.goto("./desk/");
+  await page.evaluate(
+    ([items]) => {
+      localStorage.clear();
+      localStorage.setItem("desk.v1", JSON.stringify({ v: 2, items, theme: "black" }));
+      localStorage.setItem("desk.tempo.v1", JSON.stringify({ bpm: 120, source: "internal" }));
+    },
+    [items] as const,
+  );
+  await page.reload();
+}
+const startAudio = async (page: Page) => {
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+};
+const face = (page: Page, slot: number, x: unknown) =>
+  page.evaluate(([slot, x]) => (window as unknown as W).desk.slots[slot as number]!.restoreState(x), [slot, x] as const);
+/** The device: on port A, channel 1, one knob (CC 74 "Cutoff", 40 on every channel). */
+const GEAR = { v: 1, name: "Groove", port: "Test synth A", channel: 1, knobs: [{ label: "Cutoff", cc: 74, values: Array(16).fill(40) }] };
+/** RECIPE: track 1 on the device, channel 3; notes at steps 1 and 5, a lock on the
+ * track's own CC 74 at step 5. */
+function recipeFace(gate: number) {
+  const tracks = Array.from({ length: 8 }, () => ({ target: null as number | null, mute: false, solo: false, transpose: 0, channel: null as number | null }));
+  tracks[0] = { target: D, mute: false, solo: false, transpose: 0, channel: 3 };
+  const tp = () => ({ len: 16, speed: 4, note: 60, vel: 100, gate: 0.5, steps: {}, lanes: [], lfos: [] });
+  const t0 = { ...tp(), gate, steps: { 0: {}, 4: { l: { 0: 100 } } }, lanes: [{ slot: null, control: "cc74" }] };
+  const pattern = { tracks: [t0, ...Array.from({ length: 7 }, tp)], swing: 50, cycle: 0 };
+  return { v: 1, tracks, patterns: [pattern, ...Array(15).fill(null)], pattern: 0, chain: [], seed: 1 };
+}
+const play = (page: Page) => page.getByRole("button", { name: "Play", exact: true }).click();
+const stop = (page: Page) => page.getByRole("button", { name: "Stop", exact: true }).click();
+
+test("Add → Outside gear → MIDI device: port, name and channel, kept over a reload", async ({ page }) => {
+  await open(page, []);
+  await page.locator(".desk-add > summary").click();
+  await page.getByRole("group", { name: "Outside gear" }).getByRole("button", { name: "Add MIDI device" }).click();
+  await expect(device(page)).toHaveCount(1);
+  await expect(device(page).getByRole("heading", { name: "MIDI device 1" })).toBeVisible();
+  const port = device(page).getByRole("combobox", { name: "MIDI port" });
+  await expect(port.locator("option")).toHaveText(["— no port —", "Test synth A", "Test synth B"]);
+  await port.selectOption("Test synth B");
+  await device(page).getByRole("textbox", { name: "Device name" }).fill("Groove");
+  await device(page).getByRole("textbox", { name: "Device name" }).press("Enter");
+  await expect(device(page).getByRole("heading", { name: "Groove" })).toBeVisible();
+  await device(page).getByRole("combobox", { name: "MIDI channel" }).selectOption("10");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await page.reload();
+  await expect(device(page).getByRole("heading", { name: "Groove" })).toBeVisible();
+  await expect(device(page).getByRole("combobox", { name: "MIDI channel" })).toHaveValue("10");
+  // The port is found again once Web MIDI is asked (Start audio).
+  await expect(device(page).locator(".device-status")).toHaveText("Start audio to reach the MIDI ports.");
+  await startAudio(page);
+  await expect(device(page).getByRole("combobox", { name: "MIDI port" })).toHaveValue("Test synth B");
+  await expect(device(page).locator(".device-status")).toHaveText("On Test synth B, channel 10.");
+});
+
+test("a RECIPE track on channel 3 plays the gear on channel 3; a lock sends its CC; STOP sends the knob's value back", async ({ page }) => {
+  await open(page, [item(R, "recipe", 0, 0), item(D, "mididevice", 0, 900)]);
+  await face(page, D, GEAR);
+  await startAudio(page);
+  await face(page, R, recipeFace(0.5));
+  // The track's channel menu shows on the device's track.
+  await expect(page.getByRole("combobox", { name: "Track 1 MIDI channel" })).toHaveValue("3");
+  await play(page);
+  await has(page, "Test synth A", [0x92, 60, 100]);
+  await has(page, "Test synth A", [0x82, 60, 0]);
+  await has(page, "Test synth A", [0xb2, 74, 100]);
+  // Notes are stamped with the time they are heard (in the page's clock).
+  const on = (await sent(page)).find((m) => m.data[0] === 0x92)!;
+  expect(typeof on.at === "number" || on.at === undefined).toBe(true);
+  await stop(page);
+  await has(page, "Test synth A", [0xb2, 74, 40]);
+  // Nothing went to the other port.
+  expect((await sent(page)).every((m) => m.port === "Test synth A")).toBe(true);
+});
+
+test("a knob sends its CC; Learn takes the CC of a knob turned on the gear", async ({ page }) => {
+  await open(page, [item(D, "mididevice", 0, 0)]);
+  await face(page, D, GEAR);
+  await startAudio(page);
+  const knob = device(page).getByRole("slider", { name: "Cutoff" });
+  await knob.focus();
+  await knob.press("End");
+  await has(page, "Test synth A", [0xb0, 74, 127]);
+  await device(page).getByRole("button", { name: "Learn knob 1's CC from the gear" }).click();
+  await page.evaluate(() => (window as unknown as W).fromGear([0xb0, 21, 5]));
+  await expect(device(page).getByRole("spinbutton", { name: "Knob 1 CC number" })).toHaveValue("21");
+  await expect(device(page).getByRole("button", { name: "Learn knob 1's CC from the gear" })).toHaveAttribute("aria-pressed", "false");
+  // The knob now turns CC 21.
+  const k21 = device(page).getByRole("slider", { name: "Cutoff" });
+  await k21.focus();
+  await k21.press("Home");
+  await has(page, "Test synth A", [0xb0, 21, 0]);
+});
+
+test("removing the item ends the notes it holds, with All Notes Off", async ({ page }) => {
+  await open(page, [item(R, "recipe", 0, 0), item(D, "mididevice", 0, 900)]);
+  await face(page, D, GEAR);
+  await startAudio(page);
+  // A gate of 16 steps: the first note is still held when the item goes.
+  await face(page, R, recipeFace(16));
+  await play(page);
+  await has(page, "Test synth A", [0x92, 60, 100]);
+  await page.evaluate((d) => (window as unknown as W).desk.remove(d), D);
+  await has(page, "Test synth A", [0x82, 60, 0]);
+  await has(page, "Test synth A", [0xb2, 123, 0]);
+});

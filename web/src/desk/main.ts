@@ -47,6 +47,8 @@ import { DeskSettingsSheet, loadDeskSettings } from "./settings";
 import { RecipeModule, type DeskItem, type RecipeEnv } from "./recipe/face";
 import { cleanRecipe } from "./recipe/state";
 import { cleanFerment, FermentModule } from "./ferment/ferment";
+import { cleanDevice, DeviceModule } from "./device/device";
+import { DeviceSender, type MidiPort } from "../kit/seq/devices-send";
 import type { NoteSink } from "../kit/input/notes";
 
 ensureIsolation();
@@ -102,8 +104,11 @@ const IN_SLOT = SLOTS + 1;
 /** Sequencers (DK10) take slots of their own after the Input's: no engine slot. */
 const SEQ_SLOT = SLOTS + 2;
 const SEQ_SLOTS = 4;
-/** Every desk slot: engines, Output, Input, sequencers. */
-const ALL_SLOTS = SEQ_SLOT + SEQ_SLOTS;
+/** Outside MIDI devices (DK12.2) after them: no engine slot; device k = slot − DEV_SLOT. */
+const DEV_SLOT = SEQ_SLOT + SEQ_SLOTS;
+const DEV_SLOTS = 8;
+/** Every desk slot: engines, Output, Input, sequencers, devices. */
+const ALL_SLOTS = DEV_SLOT + DEV_SLOTS;
 /** The desk slot of an audio cable end (OUTPUT and INPUT are the host's own ends). */
 const deskSlot = (end: number) => (end === OUTPUT ? OUT_SLOT : end === INPUT ? IN_SLOT : end);
 /** The audio cable end of a desk slot. */
@@ -111,7 +116,7 @@ const cableEnd = (slot: number) => (slot === OUT_SLOT ? OUTPUT : slot === IN_SLO
 /** The items there is one of, by kind, and their slots. */
 const SINGLE: Record<string, number> = { output: OUT_SLOT, input: IN_SLOT };
 /** Desk items that are not instruments (DK2.1). */
-const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe", ferment: "Ferment" };
+const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe", ferment: "Ferment", mididevice: "MIDI device" };
 /** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
 const SEQUENCERS = ["recipe", "ferment"];
 /** The kinds with a manual in docs/manuals (MAN.2). */
@@ -126,12 +131,18 @@ const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
     const r = cleanFerment(x);
     return typeof r === "string" ? r : null;
   },
+  mididevice: (x) => {
+    const r = cleanDevice(x);
+    return typeof r === "string" ? r : null;
+  },
 };
 const kindName = (kind: string) => byId(kind)?.name ?? pedalById(kind)?.name ?? EXTRA[kind] ?? kind;
 const kindOk = (kind: unknown, slot: number) =>
   typeof kind === "string" &&
   (SEQUENCERS.includes(kind)
-    ? slot >= SEQ_SLOT && slot < ALL_SLOTS
+    ? slot >= SEQ_SLOT && slot < DEV_SLOT
+    : kind === "mididevice"
+      ? slot >= DEV_SLOT && slot < ALL_SLOTS
     : kind in SINGLE
       ? slot === SINGLE[kind]
       : slot < SLOTS && (!!byId(kind) || !!pedalById(kind) || kind === "probe"));
@@ -262,7 +273,18 @@ const addPedals = {
   looper: addGroup("Loopers and samplers"),
 };
 const addSequencers = addGroup("Sequencers");
+const addGear = addGroup("Outside gear");
 const addDesk = addGroup("Desk");
+{
+  const b = button("", "", "Add MIDI device");
+  b.dataset.add = "mididevice";
+  b.innerHTML = `<span class="pick-name">MIDI device</span><span class="pick-kind">gear on a MIDI port: sequencers play it, knobs send CCs</span>`;
+  b.addEventListener("click", () => {
+    add.open = false;
+    addItem("mididevice");
+  });
+  addGear.append(b);
+}
 {
   const b = button("", "", "Add Recipe");
   b.dataset.add = "recipe";
@@ -389,8 +411,11 @@ const nameOf = (slot: number) => {
   if (slot === OUT_SLOT || slot === OUTPUT) return "Output";
   if (slot === IN_SLOT || slot === INPUT) return "Input";
   const it = items.get(slot);
-  // Sequencers count from 1 in their own slots.
-  const n = slot >= SEQ_SLOT ? slot - SEQ_SLOT + 1 : slot + 1;
+  // An outside device by the name it was given (DK12.2).
+  const dm = filled[slot];
+  if (dm instanceof DeviceModule && dm.state.name) return dm.state.name;
+  // Sequencers and devices count from 1 in their own slots.
+  const n = slot >= DEV_SLOT ? slot - DEV_SLOT + 1 : slot >= SEQ_SLOT ? slot - SEQ_SLOT + 1 : slot + 1;
   return it ? `${kindName(it.kind)} ${n}` : `Item ${n}`;
 };
 
@@ -417,6 +442,8 @@ function midiIn(data: Uint8Array | number[]): void {
   // position sets it while stopped. Items see them too, as before.
   if (d[0] === 0xf8 || d[0] === 0xfa || d[0] === 0xfb || d[0] === 0xfc) void host?.transport({ realtime: d[0] });
   else if (d[0] === 0xf2 && d.length >= 3) void host?.transport({ songPosition: d[1] | (d[2] << 7) });
+  // An outside device's knob may be learning its CC (DK12.2).
+  for (const m of filled) if (m instanceof DeviceModule) m.heard(d);
   for (const [slot, it] of items) {
     const m = filled[slot];
     if (!midied(m) || it.midi === "off") continue;
@@ -707,6 +734,62 @@ function connectInput(): void {
   if (ctx && host && m instanceof InputModule) m.connect(ctx, host.node);
 }
 
+// ---- Outside MIDI devices (DK12.2): their ports, and the sender once audio runs. ----
+let midiOut: MIDIAccess | undefined;
+/** null: this browser has no Web MIDI (or refused it). */
+let midiOutOk: boolean | null = true;
+let devSender: DeviceSender | undefined;
+/** Each device's port, kept before audio runs and given to the sender when it does. */
+const devPorts: (MidiPort | undefined)[] = Array(DEV_SLOTS).fill(undefined);
+const outputs = (): MIDIOutput[] => (midiOut ? [...midiOut.outputs.values()] : []);
+/** Ask for Web MIDI's outputs once (Start audio, or a device added). */
+async function startMidiOut(): Promise<void> {
+  if (midiOut || midiOutOk === null) return;
+  if (typeof navigator.requestMIDIAccess !== "function") {
+    midiOutOk = null;
+  } else {
+    try {
+      midiOut = await navigator.requestMIDIAccess({ sysex: false });
+      midiOut.addEventListener("statechange", () => {
+        for (const m of filled) if (m instanceof DeviceModule) m.portsChanged();
+      });
+    } catch {
+      midiOutOk = null;
+    }
+  }
+  for (const m of filled) if (m instanceof DeviceModule) m.portsChanged();
+}
+/** A device's name shows on its item once given. */
+function paintNames(): void {
+  for (let k = DEV_SLOT; k < ALL_SLOTS; k++) {
+    const c = cells[k];
+    if (!c) continue;
+    c.setAttribute("aria-label", nameOf(k));
+    const h = c.querySelector(".slot-head h2");
+    if (h) h.textContent = nameOf(k);
+  }
+}
+function deviceEnv(slot: number): ConstructorParameters<typeof DeviceModule>[1] {
+  const device = slot - DEV_SLOT;
+  return {
+    device,
+    ports: () => (midiOutOk === null ? null : midiOut ? outputs().map((o) => o.name ?? o.id) : undefined),
+    port: (name) => {
+      const o = outputs().find((x) => (x.name ?? x.id) === name);
+      return o ? { send: (data, at) => o.send(data, at) } : undefined;
+    },
+    setPort: (p) => {
+      devPorts[device] = p;
+      devSender?.setPort(device, p);
+    },
+    changed: () => {
+      soonSaveSounds();
+      paintNames();
+      itemsChanged();
+    },
+  };
+}
+
 function make(id: string, slot: number): SlotModule {
   if (id === "input")
     return new InputModule(inputSettings, (s) => {
@@ -722,6 +805,7 @@ function make(id: string, slot: number): SlotModule {
   if (id === "probe") return new ProbeModule(slot);
   if (id === "recipe") return new RecipeModule(slot, recipeEnv(slot));
   if (id === "ferment") return new FermentModule(slot, recipeEnv(slot));
+  if (id === "mididevice") return new DeviceModule(slot, deviceEnv(slot));
   const pedal = pedalById(id);
   if (pedal)
     return new PedalModule(pedal, slot, {
@@ -766,15 +850,29 @@ function recipeEnv(own: number): RecipeEnv {
   return {
     items: () =>
       [...items.keys()]
-        .filter((k) => (k < SLOTS || (filled[k] instanceof FermentModule && !loopsBack(k, own))) && k !== own)
+        .filter((k) => (k < SLOTS || (filled[k] instanceof FermentModule && !loopsBack(k, own)) || filled[k] instanceof DeviceModule) && k !== own)
         .sort((a, b) => a - b)
-        .map((k): DeskItem => ({ slot: k, name: nameOf(k), notes: playsNotes(filled[k]), controls: kindControls(items.get(k)!.kind) })),
+        .map((k): DeskItem => {
+          const m = filled[k];
+          return m instanceof DeviceModule
+            ? { slot: k, name: nameOf(k), notes: true, controls: m.controls(), channel: m.state.channel }
+            : { slot: k, name: nameOf(k), notes: playsNotes(m), controls: kindControls(items.get(k)!.kind) };
+        }),
     resolver: {
       plays: (k) => {
         const m = filled[k];
-        return m instanceof FermentModule ? m.attached && !loopsBack(k, own) : playsNotes(m) && !!engineOf(k);
+        return m instanceof FermentModule ? m.attached && !loopsBack(k, own) : m instanceof DeviceModule ? m.attached : playsNotes(m) && !!engineOf(k);
       },
-      dest: (k, id) => {
+      aim: (k, ch) => {
+        const m = filled[k];
+        return m instanceof DeviceModule ? m.aim(ch) : k;
+      },
+      dest: (k, id, ch) => {
+        const dm = filled[k];
+        if (dm instanceof DeviceModule) {
+          const cc = /^cc(\d{1,3})$/.exec(id);
+          return cc && Number(cc[1]) <= 127 && dm.attached ? { slot: dm.aim(ch ?? null), param: Number(cc[1]), min: 0, max: 127 } : undefined;
+        }
         const synth = engineOf(k);
         const kind = items.get(k)?.kind;
         const c = kind === undefined ? undefined : kindControls(kind).find((x) => x.id === id);
@@ -868,11 +966,18 @@ function grow(): void {
 function addItem(kind: string): number {
   const single = SINGLE[kind];
   const seq = SEQUENCERS.includes(kind);
+  const dev = kind === "mididevice";
   const free = (from: number, n: number) => [...Array(n).keys()].map((k) => from + k).find((k) => !items.has(k));
-  const slot = single !== undefined ? (items.has(single) ? undefined : single) : seq ? free(SEQ_SLOT, SEQ_SLOTS) : free(0, SLOTS);
+  const slot = single !== undefined ? (items.has(single) ? undefined : single) : seq ? free(SEQ_SLOT, SEQ_SLOTS) : dev ? free(DEV_SLOT, DEV_SLOTS) : free(0, SLOTS);
   if (slot === undefined) {
     help.textContent =
-      single !== undefined ? `The desk has its ${kindName(kind)} already.` : seq ? `The desk holds ${SEQ_SLOTS} sequencers at most.` : `The desk holds ${SLOTS} instruments at most.`;
+      single !== undefined
+        ? `The desk has its ${kindName(kind)} already.`
+        : seq
+          ? `The desk holds ${SEQ_SLOTS} sequencers at most.`
+          : dev
+            ? `The desk holds ${DEV_SLOTS} MIDI devices at most.`
+            : `The desk holds ${SLOTS} instruments at most.`;
     return -1;
   }
   const c = view.centre();
@@ -895,6 +1000,7 @@ function addItem(kind: string): number {
     meterOutput();
   }
   if (kind === "input") connectInput();
+  if (dev) void startMidiOut();
   showAddOutput();
   audio.refresh();
   applyClock();
@@ -1015,7 +1121,7 @@ const sceneRules: SceneRules = {
  * state, DK5.1). */
 function soundOf(m: SlotModule): ItemSound {
   if (m.programs) return m.programs.snapshot();
-  if (m instanceof RecipeModule || m instanceof FermentModule) return { face: m.saveState() };
+  if (m instanceof RecipeModule || m instanceof FermentModule || m instanceof DeviceModule) return { face: m.saveState() };
   const s: ItemSound = { values: Object.fromEntries(m.panel.values()) };
   const face = m instanceof PedalModule ? m.faceState() : undefined;
   if (face !== undefined) s.face = face;
@@ -1028,7 +1134,7 @@ function restoreSound(slot: number, st: ItemSound): void {
   if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
   else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
   if (m instanceof PedalModule) m.restoreFace(st.face);
-  if ((m instanceof RecipeModule || m instanceof FermentModule) && st.face !== undefined) m.restoreState(st.face);
+  if ((m instanceof RecipeModule || m instanceof FermentModule || m instanceof DeviceModule) && st.face !== undefined) m.restoreState(st.face);
 }
 
 // ---- Each item's sound over a reload (DK2.4a): saved when the page is hidden or left,
@@ -1405,6 +1511,11 @@ start.addEventListener("click", async () => {
     master.connect(ctx.destination);
     host = await EngineHost.create(ctx, SLOTS);
     host.node.connect(master);
+    // MIDI out to outside devices, timed by the browser (DK12.1).
+    const sender = new DeviceSender(ctx);
+    devSender = sender;
+    host.onMidi = (d, n) => sender.take(d, n);
+    devPorts.forEach((p, k) => sender.setPort(k, p));
     // The meters read the host's output, after its limiter.
     const split = ctx.createChannelSplitter(2);
     host.node.connect(split);
@@ -1423,6 +1534,7 @@ start.addEventListener("click", async () => {
     c.onstatechange = () => show(c);
   }
   await ctx.resume();
+  await startMidiOut();
   for (const m of filled) if (m?.attach) await m.attach(host!), wire(m);
   show(ctx);
   if (!midiStarted) {
@@ -1441,6 +1553,7 @@ function show(c: AudioContext): void {
   status.dataset.state = c.state;
 }
 window.addEventListener("pagehide", () => {
+  devSender?.silenceAll();
   view.save();
   saveSounds();
 });

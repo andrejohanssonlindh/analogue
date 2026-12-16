@@ -106,6 +106,7 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
     Recorders: ["Tape", "Reel"],
     "Loopers and samplers": ["Tangle", "Spool", "Crumb"],
     Sequencers: ["Recipe", "Ferment"],
+    "Outside gear": ["MIDI device"],
     Desk: ["Output", "Input"],
   };
   const groups = menu.getByRole("group");
@@ -121,6 +122,8 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
 });
 
 test("DK8.9: every kind in the Add menu adds itself", async ({ page }) => {
+  // Twenty-odd items one after another: about 15 s alone in WebKit, more under a full run.
+  test.slow();
   await fresh(page);
   const kinds = await page.locator(".desk-add-list button[data-add]").evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.add!));
   expect(kinds.length).toBeGreaterThan(15);

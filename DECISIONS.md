@@ -196,6 +196,7 @@ and golden-file regenerations need an entry here first.
 - D-184 RECIPE's face: one grid of eight tracks, a tabbed editor, its state kept as the item's sound (DK10.3–DK10.6, 2026-12-15)
 - D-189 Outside gear: MIDI out and clock out from the desk host, timestamped by the browser; lining up by delaying the desk's own instruments (DK12 plan, 2026-12-16)
 - D-190 Outside devices are aimed at per (device, channel); their CCs are parameters; the host posts each block's MIDI (DK12.1, 2026-12-16)
+- D-191 The MIDI DEVICE item: knobs as CCs with a value per channel, loaded without sending, learnt from the gear; a RECIPE track picks its channel (DK12.2, 2026-12-16)
 
 ---
 
@@ -2916,3 +2917,8 @@ Choice and reason: the host stamps each outgoing message with its frame, and the
 Options considered: a channel field on each sequencer track (a model change in every sequencer and in the event queue); an aim id per (device, channel). For the out path: a SharedArrayBuffer ring read on a page timer (timers are throttled in a hidden tab); a batch posted after a block that made MIDI.
 Evidence: desk-midi-out.spec (7 tests): notes on the steps' exact frames and the aim's channel; lock, knob under a lock, STOP; a fast LFO spaced by the 5 ms gap (each check fails with its part removed).
 Choice and reason: aim ids DEVICE_BASE + device · 16 + channel, so a RECIPE track picks a channel by picking an aim and the sequencers, the queue and the destination table stay as they are; a device parameter is a CC number in CC units, with the page's knob as its base (unknown CCs refuse a lock, so nothing is sent back to a made-up value). The batch is a preallocated object posted only when a block made MIDI, like the engines' indicator reports; posting copies it, which the worklet already does for indicators.
+
+## D-191 The MIDI DEVICE item: knobs as CCs with a value per channel, loaded without sending, learnt from the gear; a RECIPE track picks its channel (DK12.2, 2026-12-16)
+Options considered: lanes on any CC number (a value the gear never told us would be sent back when a lock ends); knob values sent to the gear when the desk loads (it would overwrite the gear's sound); one item per channel.
+Evidence: desk-device.spec (4 tests): port, name and channel over a reload; channel 3 notes and the lock's CC on the right port, the knob's 40 back at STOP; a knob's CC; Learn; removal sends the held note's off and CC 123 (the channel and removal checks fail with their parts removed).
+Choice and reason: one item per piece of gear, with up to 16 named knobs, each a CC with a value per channel, which is the base a lock goes back to. Lanes list the knobs only. Loading tells the host the values without sending them; turning a knob sends. Learn takes the CC of the next knob turned on the gear. A RECIPE track aimed at the item picks a channel (the item's by default), so one item plays every track of a multi-track groove box.

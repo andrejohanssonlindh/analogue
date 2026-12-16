@@ -70,6 +70,8 @@ export interface TrackState {
   mute: boolean;
   solo: boolean;
   transpose: number;
+  /** For an outside device (DK12.2): the MIDI channel 1..16 it plays on; null the item's own. */
+  channel: number | null;
 }
 
 export interface RecipeState {
@@ -100,7 +102,7 @@ export function patternState(): PatternState {
 export function recipeState(): RecipeState {
   return {
     v: 1,
-    tracks: Array.from({ length: TRACKS }, () => ({ target: null, mute: false, solo: false, transpose: 0 })),
+    tracks: Array.from({ length: TRACKS }, () => ({ target: null, mute: false, solo: false, transpose: 0, channel: null })),
     patterns: Array(PATTERNS).fill(null),
     pattern: 0,
     chain: [],
@@ -214,7 +216,7 @@ export function cleanRecipe(x: unknown): RecipeState | string {
   if (Array.isArray(x.tracks))
     x.tracks.slice(0, TRACKS).forEach((t, k) => {
       if (!obj(t)) return;
-      r.tracks[k] = { target: slotOrNull(t.target), mute: t.mute === true, solo: t.solo === true, transpose: int(t.transpose, -48, 48, 0) };
+      r.tracks[k] = { target: slotOrNull(t.target), mute: t.mute === true, solo: t.solo === true, transpose: int(t.transpose, -48, 48, 0), channel: t.channel === null || t.channel === undefined ? null : int(t.channel, 1, 16, 1) };
     });
   if (Array.isArray(x.patterns))
     x.patterns.slice(0, PATTERNS).forEach((p, i) => {
@@ -235,8 +237,12 @@ export function cleanRecipe(x: unknown): RecipeState | string {
 export interface Resolver {
   /** The item in `slot` runs and takes notes. */
   plays(slot: number): boolean;
-  /** Control `control` of the running engine in `slot`. */
-  dest(slot: number, control: string): Dest | undefined;
+  /** Control `control` of the running engine in `slot`; for an outside device, on MIDI
+   * channel `channel` (1..16; null or absent, the item's own). */
+  dest(slot: number, control: string, channel?: number | null): Dest | undefined;
+  /** The host's aim id for notes to `slot` on `channel` (an outside device has one per
+   * channel, DK12.2); absent or for other items, the slot itself. */
+  aim?(slot: number, channel: number | null): number;
 }
 
 const NO_DEST: Dest = { slot: -1, param: -1, min: 0, max: 1 };
@@ -251,7 +257,8 @@ export function compile(r: RecipeState, z: Resolver): SeqProgram {
       const own = ts.target;
       const dest = (d: DestState): Dest => {
         const slot = d.slot ?? own;
-        return (slot !== null && z.dest(slot, d.control)) || NO_DEST;
+        // A lane on the track's own target follows the track's channel.
+        return (slot !== null && z.dest(slot, d.control, d.slot === null ? ts.channel : null)) || NO_DEST;
       };
       const steps: (SeqStep | null)[] = [];
       for (let i = 0; i < tp.len; i++) {
@@ -278,7 +285,7 @@ export function compile(r: RecipeState, z: Resolver): SeqProgram {
       }
       const lfos: SeqLfo[] = tp.lfos.map((l) => ({ dest: dest(l), wave: l.wave, rate: l.rate, depth: l.depth, mode: l.mode, phase: l.phase }));
       return {
-        slot: own !== null && z.plays(own) ? own : -1,
+        slot: own !== null && z.plays(own) ? (z.aim?.(own, ts.channel) ?? own) : -1,
         length: tp.len,
         speed: tp.speed,
         transpose: ts.transpose,

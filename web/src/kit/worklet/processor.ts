@@ -508,8 +508,9 @@ export type HostCommand =
    * entries are in use (a "dests" reply). */
   | { type: "dests-state"; slot: number; param: number }
   /** DK12.1: an outside device's CC `cc` on aim id `slot` (devices.ts) is at `value`
-   * (0..127; a knob moved, sent at the next block unless a lock holds it; NaN forgets). */
-  | { type: "device-set"; slot: number; cc: number; value: number }
+   * (0..127; NaN forgets): with `send`, a knob moved, sent at the next block unless a lock
+   * holds it; without, the value as loaded. */
+  | { type: "device-set"; slot: number; cc: number; value: number; send: boolean }
   /** Forget device `device`'s values (removed, or its port changed). */
   | { type: "device-drop"; device: number };
 
@@ -634,7 +635,7 @@ class HostProcessor extends AudioWorkletProcessor {
           this.seqs[c.slot] = undefined;
           break;
         case "device-set":
-          this.devices.set(c.slot, c.cc, c.value);
+          this.devices.set(c.slot, c.cc, c.value, c.send);
           break;
         case "device-drop":
           this.devices.drop(c.device);
