@@ -6,8 +6,9 @@ import { StepSeq } from "./engine";
 import type { SeqProgram } from "./model";
 import type { SeqSink } from "./notes";
 
-/** The kinds of sequencer the host can run: a step sequencer, a generator (gen-core.ts). */
-export type SeqKind = "step" | "gen";
+/** The kinds of sequencer the host can run: a step sequencer, a generator (gen-core.ts),
+ * a step-order clock (timer-core.ts). */
+export type SeqKind = "step" | "gen" | "timer";
 
 /** Host slots a sequencer can aim at (engines and sequencers both number below this). */
 export const AIM_SLOTS = 64;

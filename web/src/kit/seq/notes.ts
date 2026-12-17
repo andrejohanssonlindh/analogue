@@ -16,6 +16,11 @@ export interface SeqSink {
   mod(d: Dest, offset: number): void;
   /** A program change to `slot` (DK12.6: outside gear switching patterns with the sequencer). */
   program?(slot: number, frame: number, program: number): void;
+  /** Run action control `param` of the engine in `slot` (a button such as ADVANCE) on
+   * `frame` (DK13.1). */
+  action?(slot: number, frame: number, param: number): void;
+  /** Indicator `k` of the engine in `slot` as the last block left it (NaN: none; DK13.1). */
+  indicator?(slot: number, k: number): number;
 }
 
 /** One block of the transport: beats map to frames. An event at beat t lands on the first

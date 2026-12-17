@@ -662,3 +662,6 @@ which HUMAN tasks are waiting. -->
 2026-12-16 DK12.11 DK12 test gaps closed: send stamps within 1 ms of heard time, no-Web-MIDI message, setPort silencing, the host's onset on the exact frame (offline); STOP text corrected (D-196)
 2026-12-16 DK12.12 a new LINE UP delay crossfades over 10 ms (max step 0.012 vs 1.48 without); song position wrap stated (D-196)
 2026-12-16 DK12.5 test: WebKit's clock wobble between readings measured in the test (Chromium 0.03 ms) and allowed on top of the 3 ms (WebKit CI was 4 ms off again)
+2026-12-17 DK13.1 done: TIMER's step-order clock in the desk host (kit/seq/timer.ts, timer-core.ts, kind `timer`); SeqSink action and indicator; seq-timer 12 tests × 2 browsers, every frame exact (D-197)
+2026-12-17 DK13.2 done: TIMER on the desk (web/src/desk/timer): face, PLAYS (Kettle), step row, Micro/Plays per step, CUSTOM; desk-timer 3 × 2 browsers; desk-timer-audio 2 on a real Kettle (REVERSE steps back each step, RUN held and back at STOP; a RECIPE E picks step 3)
+2026-12-17 DK13.3 done: docs/manuals/timer.md on the site, linked from the item and the Kettle manual; manual.spec DK13.3

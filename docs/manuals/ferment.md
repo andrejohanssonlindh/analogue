@@ -11,7 +11,7 @@ Each mode is a well-known technique with a few knobs, so you can learn one at a 
 
 Ferment makes no sound of its own. It runs on the desk's clock, in the audio engine, like Recipe. It also has a **MOD** output that moves one knob of any item along with its notes.
 
-It lives on the desk at `/desk/`: **Add → Sequencers → Ferment**. The desk holds four sequencers at most (Recipes and Ferments together).
+It lives on the desk at `/desk/`: **Add → Sequencers → Ferment**. The desk holds four sequencers at most (Recipes, Ferments and Timers together).
 
 ## 2. Quick start
 

@@ -1,0 +1,126 @@
+/* DK13.2: TIMER's face above its knobs: RUN, RESET, the clock and its target; the row of
+ * eight steps (the target's step lit, the picked step outlined, its micro and plays marked
+ * under it); the picked step's editor; CUSTOM's steps. */
+.timer-panel {
+  --tm-edge: var(--panel-edge, #2e2e2c);
+  --tm-text: var(--legend, #f2f0ea);
+  --tm-dim: var(--legend-dim, #b5b3ac);
+  --tm-on: #e8e4d8;
+  --tm-now: #e0a23a;
+  --tm-cell: #262624;
+  padding: 10px 12px 12px;
+}
+.desk-item .slot-body > .panel.timer-panel {
+  width: 560px;
+}
+.timer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--tm-text);
+}
+.timer-panel button,
+.timer-panel select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--tm-text);
+  background: #1f1f1d;
+  border: 1px solid var(--tm-edge);
+  border-radius: 4px;
+  padding: 2px 8px;
+  min-height: 26px;
+}
+.timer-panel button:hover:not(:disabled) {
+  border-color: var(--tm-dim);
+}
+.timer-panel .timer-run[aria-pressed="true"],
+.timer-panel .timer-record[aria-pressed="true"] {
+  background: var(--tm-on);
+  color: #111;
+  border-color: var(--tm-on);
+}
+.timer-panel button:focus-visible,
+.timer-panel select:focus-visible,
+.timer-panel input:focus-visible {
+  outline: 2px solid var(--tm-now);
+  outline-offset: 1px;
+}
+.timer-top,
+.timer-editor,
+.timer-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.timer-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.timer-field-name,
+.timer-edit-label {
+  color: var(--tm-dim);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.timer-edit-label {
+  color: var(--tm-text);
+  min-width: 4em;
+}
+.timer-note,
+.timer-help {
+  margin: 0;
+  color: var(--tm-dim);
+  font-size: 12px;
+}
+.timer-note:empty {
+  display: none;
+}
+.timer-steps {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+.timer-panel .timer-step {
+  position: relative;
+  min-height: 40px;
+  padding-bottom: 12px;
+  background: var(--tm-cell);
+}
+.timer-panel .timer-step::after {
+  content: attr(data-marks);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  font-size: 10px;
+  color: var(--tm-dim);
+}
+.timer-panel .timer-step[aria-pressed="true"] {
+  border-color: var(--tm-on);
+}
+.timer-panel .timer-step.out {
+  opacity: 0.45;
+}
+.timer-panel .timer-step.now {
+  background: var(--tm-now);
+  color: #111;
+}
+.timer-panel .timer-step.now::after {
+  color: #111;
+}
+.timer-micro-out {
+  min-width: 2.5em;
+  font-variant-numeric: tabular-nums;
+}
+.timer-custom-steps {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.timer-custom[hidden] {
+  display: none;
+}

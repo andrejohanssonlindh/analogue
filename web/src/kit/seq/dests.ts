@@ -185,6 +185,17 @@ export class Dests implements SeqSink {
     this.q.push(slot, frame, EventKind.NoteOn, note, vel);
   }
 
+  /** How the host reads an engine's indicator (DK13.1; unset: none). */
+  indicatorReader: ((slot: number, k: number) => number) | undefined;
+
+  action(slot: number, frame: number, param: number): void {
+    this.q.push(slot, frame, EventKind.Action, param, 1);
+  }
+
+  indicator(slot: number, k: number): number {
+    return this.indicatorReader ? this.indicatorReader(slot, k) : NaN;
+  }
+
   off(slot: number, frame: number, note: number): void {
     if (this.route?.(slot, frame, note, 0)) return;
     this.q.push(slot, frame, EventKind.NoteOff, note, 0);

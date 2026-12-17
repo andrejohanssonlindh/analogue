@@ -47,7 +47,7 @@ test.describe("MAN.2 the Markdown renderer", () => {
 test("MAN.2 /manual/ lists every manual and shows one", async ({ page }) => {
   await page.goto("./manual/");
   const nav = page.getByRole("navigation", { name: "Manuals" });
-  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Recipe", "Ferment", "MIDI device"]);
+  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Recipe", "Ferment", "Timer", "MIDI device"]);
   await nav.getByRole("link", { name: "Kettle" }).click();
   await expect(page).toHaveURL(/manual\/\?m=kettle$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kettle: user manual");
@@ -81,7 +81,7 @@ test("DK12.7 the MIDI device manual: on the list after the sequencers, linked fr
   await page.goto("./manual/?m=mididevice");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("MIDI device: user manual");
   const names = await page.getByRole("navigation", { name: "Manuals" }).getByRole("listitem").allTextContents();
-  expect(names.slice(-3)).toEqual(["Recipe", "Ferment", "MIDI device"]);
+  expect(names.slice(-4)).toEqual(["Recipe", "Ferment", "Timer", "MIDI device"]);
   for (const m of ["recipe", "ferment"]) {
     await page.goto(`./manual/?m=${m}`);
     await expect(page.locator(".manual-text").getByRole("link", { name: /MIDI device manual/ }).first()).toHaveAttribute("href", /^\?m=mididevice(#.*)?$/);
@@ -95,4 +95,21 @@ test("DK12.7 the MIDI device manual: on the list after the sequencers, linked fr
   });
   await page.reload();
   await expect(page.getByRole("link", { name: /: manual$/ })).toHaveAttribute("href", /manual\/\?m=mididevice$/);
+});
+
+test("DK13.3 the Timer manual: on the list after Ferment, linked from the Timer item and from Kettle's manual", async ({ page }) => {
+  await page.goto("./manual/?m=timer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timer: user manual");
+  await expect(page.getByRole("heading", { name: "4. The patterns" })).toBeVisible();
+  await page.goto("./manual/?m=kettle");
+  await expect(page.locator(".manual-text").getByRole("link", { name: "the Timer manual" })).toHaveAttribute("href", /^\?m=timer$/);
+  await page.setViewportSize({ width: 1800, height: 1200 });
+  await page.goto("./desk/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    const item = (slot: number, kind: string, y: number) => ({ slot, kind, x: 0, y, midi: "off", theme: "desk" });
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 2, items: [item(18, "timer", 0)], theme: "black" }));
+  });
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Timer 1: manual" })).toHaveAttribute("href", /manual\/\?m=timer$/);
 });

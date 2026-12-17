@@ -20,6 +20,7 @@ import { OutputStage } from "../audio/output";
 import { ClockOut, ClockTicks, DeskClock, type ClockSource, type TransportState } from "../audio/transport";
 import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
 import { GenCore } from "../seq/gen-core";
+import { TimerCore } from "../seq/timer-core";
 import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
 import { CLOCK_DEVICE, DeviceOut, isDeviceAim } from "../seq/devices";
@@ -629,6 +630,11 @@ class HostProcessor extends AudioWorkletProcessor {
       const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
       return core && param >= 0 && param < core.x.inst_param_count() ? core.x.inst_get(param) : NaN;
     });
+    // A step-order clock reads where its target's sequencer is (DK13.1).
+    this.dests.indicatorReader = (slot, k) => {
+      const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
+      return core && k >= 0 && k < core.x.inst_indicator_count() ? core.x.inst_indicator(k) : NaN;
+    };
     // A sequencer aimed at another (a step sequencer into a generator, DK11.2): its notes go there, on
     // their beat. A slot that is neither an engine nor a sequencer drops them.
     this.dests.route = (slot, frame, note, vel) => {
@@ -661,7 +667,8 @@ class HostProcessor extends AudioWorkletProcessor {
           if (c.slot < 0 || c.slot >= this.seqs.length) throw new Error(`no slot ${c.slot}`);
           this.seqs[c.slot]?.dispose(this.dests);
           // Lock owners: 16 ids a sequencer (its tracks).
-          this.seqs[c.slot] = c.kind === "gen" ? new GenCore(c.port, sampleRate) : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
+          this.seqs[c.slot] =
+            c.kind === "gen" ? new GenCore(c.port, sampleRate) : c.kind === "timer" ? new TimerCore(c.port, sampleRate, c.slot * 16) : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
           break;
         case "seq-remove":
           this.seqs[c.slot]?.dispose(this.dests);

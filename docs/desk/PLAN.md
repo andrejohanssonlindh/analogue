@@ -418,3 +418,31 @@ The user asked (2026-12-16) whether outside gear, such as their USB groove box, 
 - [ ] DK12.8 Try the desk with your groove box [HUMAN] (deps: DK12.7)
 - [ ] DK12.9 Phase DK12 verifier sign-off, feature mode (deps: DK12.1, DK12.2, DK12.3, DK12.4, DK12.5, DK12.6, DK12.7)
 ```
+
+### DK13 — TIMER: a step-order clock for a step sequencer
+The user asked (2026-12-17) for a desk version of a sequencer add-on made for the 2018 semi-modular percussion synth that Kettle follows (reading notes from the maker's pages: `refs/timer/notes.md`, not committed). The add-on holds the synth's own 8-step sequencer and drives its ADV/CLOCK input: a burst of advance pulses moves to any step, so the same eight steps play in other orders, lengths, repeats and timings. TIMER does this on the desk with the host's frame-exact events instead of pulses on cables (the desk's CV cables are block-rate, D-085), so no alignment is needed: the host reads where the target's sequencer is (D-197).
+
+**What it drives:** any instrument item whose controls have ADVANCE and TRIGGER actions, a RUN switch and a step light (Kettle today). While TIMER runs it holds the target's RUN off (a lock, released at STOP: the target's own RUN comes back). On each TIMER step it sends as many ADVANCE actions as reach the step it wants, then one TRIGGER, all on that step's frame.
+
+**The face:**
+- **RUN** and **RESET** (back to the pattern's first step on the next step).
+- **CLOCK:** DESK (the desk's transport and tempo, which may follow MIDI clock) or OWN (its own **TEMPO**, running with RUN alone).
+- **RATE:** ×1 ×2 ×3 ×4 ÷2 ÷3 ÷4 of a sixteenth (the add-on's clock factors).
+- **PATTERN:** NORMAL, REVERSE, BOUNCE (forward then back, the end steps once), ODD/EVEN (the odd steps, then the even), SHUFFLE (a seeded order of the steps, kept; a new one each time SHUFFLE is picked), RANDOM (a seeded step each time), CUSTOM (up to 16 steps, recorded by clicking the step row).
+- **LENGTH** 1–8 (CUSTOM has its own length).
+- **SWING:** every second step 1/3 of a step late.
+- **MICRO** and **MULTI** switches apply each step's microtiming (±60 in 1/180 of a step, at most ±1/3 step) and plays (1–8: the step plays on that many steps of the clock before the pattern moves on). Each step's values are edited from the step row: pick a step, set its MICRO and PLAYS.
+- **The step row:** eight buttons that light the target's step.
+
+**Notes in** (its MIDI channel, the computer keys, a RECIPE track aimed at it): C D E F G A B♭ B pick steps 1–8 in any octave, as the add-on's MIDI mode does. While running, the picked step plays on the next step and the pattern goes on from its place; other notes do nothing. Stopped, a step's note plays it at once and any other note plays the pattern's next step.
+
+**Not taken:** the jacks (Clock out, Cycle out, Trigger in, Reset in: the desk's transport, MIDI clock and RESET stand in), the add-on's MIDI CCs for length, pattern and clock factor, its screen settings and V/Oct calibration, and alignment (not needed).
+
+```
+## Desk — Phase DK13: TIMER, a step-order clock for a step sequencer (the user's request, 2026-12-17; docs/desk/PLAN.md DK13)
+- [ ] DK13.1 (feature, kit) The step-order clock in the desk host (deps: DK11.6)
+- [ ] DK13.2 (feature) TIMER on the desk (deps: DK13.1, DK10.3)
+- [ ] DK13.3 TIMER's manual (deps: DK13.2)
+- [ ] DK13.4 Try TIMER with Kettle [HUMAN] (deps: DK13.3)
+- [ ] DK13.5 Phase DK13 verifier sign-off, feature mode (deps: DK13.1, DK13.2, DK13.3)
+```

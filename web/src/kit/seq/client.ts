@@ -6,6 +6,8 @@ import type { SeqCommand, SeqKind, SeqReport } from "./core";
 import type { GenProgram } from "./gen";
 import type { GenCommand, GenReport } from "./gen-core";
 import type { SeqProgram } from "./model";
+import type { TimerProgram } from "./timer";
+import type { TimerCommand, TimerReport } from "./timer-core";
 
 export class SeqClient {
   /** Where it plays, about 30 times a second while something moves. */
@@ -109,6 +111,64 @@ export class GenClient {
   }
 
   private post(c: GenCommand): void {
+    this.port.postMessage(c);
+  }
+
+  async dispose(): Promise<void> {
+    this.port.onmessage = null;
+    await this.host.removeSeq(this.slot);
+    this.port.close();
+  }
+}
+
+/** The page's side of a step-order clock (DK13.1): its program, RESET, the notes played into
+ * it, and the target's step it played. */
+export class TimerClient {
+  onReport?: (r: TimerReport) => void;
+  last: TimerReport | undefined;
+  private pongs: (() => void)[] = [];
+
+  private constructor(
+    private readonly host: EngineHost,
+    readonly slot: number,
+    private readonly port: MessagePort,
+  ) {
+    port.onmessage = (e: MessageEvent<TimerReport | { type: "ready" } | { type: "pong" }>) => {
+      if (e.data.type === "pong") this.pongs.shift()?.();
+      if (e.data.type !== "timer") return;
+      this.last = e.data;
+      this.onReport?.(e.data);
+    };
+  }
+
+  static async create(host: EngineHost, slot: number): Promise<TimerClient> {
+    const ch = new MessageChannel();
+    const c = new TimerClient(host, slot, ch.port1);
+    await host.addSeq(slot, "timer", ch.port2);
+    return c;
+  }
+
+  program(program: TimerProgram): void {
+    this.post({ type: "program", program });
+  }
+
+  /** A note in (velocity 0 is ignored). */
+  input(note: number, vel: number): void {
+    this.post({ type: "input", note, vel });
+  }
+
+  reset(): void {
+    this.post({ type: "reset" });
+  }
+
+  sync(): Promise<void> {
+    return new Promise((resolve) => {
+      this.pongs.push(resolve);
+      this.post({ type: "ping" });
+    });
+  }
+
+  private post(c: TimerCommand): void {
     this.port.postMessage(c);
   }
 

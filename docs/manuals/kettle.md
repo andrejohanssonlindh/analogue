@@ -153,6 +153,7 @@ Add Kettle with the **Add** menu on `/desk/`. It has the same panel, step lights
 - **Desk clock.** The top bar has PLAY / STOP and a tempo. Tick Kettle in the **Clock** menu (or its clock toggle, shown as a clock) to make it follow them: Kettle then runs from the desk clock as MIDI clock, at its own CLOCK SCALE, and its Clock setting is MIDI while ticked. Untick it and it uses its own TEMPO again.
 - **CV cables.** Drag a cable from a jack on Kettle's bay to a jack on another item's bay (for example another instrument's output into Kettle's VCO 1 CV). Cables between items work block by block, so keep them to slow control signals rather than audio.
 - **Recipe.** On the desk, add Recipe (Add, then Sequencers, then Recipe) and aim a track at Kettle to play it from Recipe's steps. Recipe's lock lanes and LFOs can move any of Kettle's knobs, step by step; see `recipe.md`. If Kettle follows the desk clock, its own sequencer runs on PLAY and Kettle then ignores incoming notes. To let Recipe play it, take it off the desk clock (Recipe's ⏱ button on that track does this). Ferment, the desk's algorithmic sequencer (Add, then Sequencers, then Ferment), plays Kettle the same way: pick Kettle in its PLAYS menu; see `ferment.md`.
+- **Timer.** Timer (Add, then Sequencers, then Timer) plays Kettle's own sequencer in other orders: backwards, shuffled, at random or in your own order, with swing, micro timing and repeats. It holds Kettle's RUN off and steps it with ADVANCE and TRIGGER; see [the Timer manual](timer.md).
 
 ## 8. Five sound recipes
 
