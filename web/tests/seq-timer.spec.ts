@@ -334,3 +334,17 @@ test.describe("DK13.6 the DK13 verifier's findings", () => {
     expect(many.steps).toContain(7);
   });
 });
+
+test("DK13.8: a note routed at a desk beat just before a switch to its own clock is taken at once too", () => {
+  // The desk runs at beat 32; TIMER on the desk clock gets the note, then goes to its own clock.
+  const r = run({}, 2, {
+    running: false,
+    during: (n, t) => {
+      if (n === 5) {
+        t.input(64, 100, 32);
+        t.setProgram(program({ own: true }));
+      }
+    },
+  });
+  expect(r.steps.slice(0, 4)).toEqual([2, 0, 1, 2]);
+});

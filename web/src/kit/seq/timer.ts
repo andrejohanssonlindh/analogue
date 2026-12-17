@@ -165,6 +165,8 @@ export class TimerSeq {
       this.release(sink, 0);
     }
     if (p.slot !== was.slot) this.at = -1;
+    // Notes waiting with a desk beat: on its own clock that beat means nothing, take them now.
+    if (p.own && !was.own) this.inT.fill(NaN, 0, this.inN);
   }
 
   /** RESET: the pattern's first step on the next clock step. */

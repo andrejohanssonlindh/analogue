@@ -3,6 +3,23 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-17, end of run after DK13: TIMER)
+- Done: phase DK13 is signed off. The first verifier run failed two blocking items: an object allocated at each stop on the audio path, and own-clock notes timed against the wrong beat. Both are fixed in DK13.6; the re-run passed (D-197). TIMER is a step-order clock for Kettle's own sequencer, after a hardware add-on for the drum synth Kettle follows:
+  - Add → Sequencers → Timer, PLAYS → a Kettle. It holds Kettle's RUN off and steps it with ADVANCE and TRIGGER on exact frames, reading Kettle's step light, so nothing needs aligning (DK13.1, DK13.2).
+  - Patterns NORMAL, REVERSE, BOUNCE, ODD/EVEN, SHUFFLE, RANDOM and CUSTOM (up to 16 steps); LENGTH 1–8; RATE ×1–×4 and ÷2–÷4; the desk clock or its own TEMPO; SWING; per-step MICRO (±1/3 step) and PLAYS (×1–×8).
+  - Notes C D E F G A B♭ B pick steps 1–8, from its MIDI channel, the keys, a RECIPE track or FERMENT.
+  - A manual: docs/manuals/timer.md, on the site and behind the item's "?" (DK13.3).
+  - The verifier's non-blocking findings are fixed (DK13.7, DK13.8), and check.py's tree hash now leaves out REPORT.md and reports/.
+  - check.py is green at HEAD.
+- Blocked (unchanged):
+  - S4.4a and S5.7 wait on S5.5 (Skillet listening).
+  - DK3.7b waits on DK3.6.
+- CI note: WebKit's DK12.5 MEASURE test failed once more (4 ms off against 3 ms allowed) and FERMENT DRIFT once; both passed on a rerun. DK12.5 stays a known WebKit flake.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - DK13.4: try TIMER with Kettle (new).
+  - DK12.8: try the desk with your groove box. DK10.8: try RECIPE. DK11.4: try FERMENT.
+  - Earlier ones: DK9.9, DK8.10, DK7.5, DK5.3, DK3.6, DK1.5, W5.4, S5.5, K5.3, P14.4, P14.5, P1.8.
+
 ## Run summary (2026-12-16, end of run after DK12: outside gear)
 - Done: phase DK12 is signed off. The first verifier run failed one item: DK12.5 in WebKit CI, fixed in e9749ea and 31dcbd2. The re-run passed (D-189 to D-196). The desk now reaches outside gear over Web MIDI:
   - Add → Outside gear → MIDI device: a port, a channel, and knobs that send CCs, with Learn (DK12.2).
@@ -667,3 +684,5 @@ which HUMAN tasks are waiting. -->
 2026-12-17 DK13.3 done: docs/manuals/timer.md on the site, linked from the item and the Kettle manual; manual.spec DK13.3
 2026-12-17 DK13.6 done: verifier blocking fixes: one preallocated Dest for TIMER's release (identity test over stops and a target change); own-clock routed notes taken at once (desk at beat 32 picks the next step); seq-timer 14 tests
 2026-12-17 DK13.7 done: verifier non-blocking: scene test, seed per slot, PLAYS menu kept across knob turns, pending bound comment; check.py tree hash leaves out REPORT.md and reports/ (test_check)
+2026-12-17 DK13.5 PASS: DK13 verifier re-run on 0296cf0 (first run FAIL, two blocking → DK13.6)
+2026-12-17 DK13.8 done: waiting notes taken at once on a switch to TIMER's own clock; seq-timer 15 tests
