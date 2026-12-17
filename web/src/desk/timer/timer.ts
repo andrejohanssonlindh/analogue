@@ -368,6 +368,8 @@ export class TimerModule implements SlotModule {
       set: () => {},
     };
     this.router.attach(this.input);
+    // Each new TIMER its own seed (two on SHUFFLE or RANDOM do not play alike).
+    this.state.seed = slot + 1;
     this.restoreState(this.state);
   }
 
@@ -479,8 +481,24 @@ export class TimerModule implements SlotModule {
     this.showSteps();
   }
 
+  /** The PLAYS menu as last drawn (its options and value): drawn again only when they change,
+   * so a knob turn does not close an open menu or take its focus. */
+  private targetKey = "";
+
   private renderTarget(): void {
     const ts = this.env.targets();
+    const key = JSON.stringify([this.state.target, ts.map((x) => [x.slot, x.name])]);
+    if (key !== this.targetKey) this.drawTarget(ts);
+    this.targetKey = key;
+    if (!ts.length) this.note.textContent = "Add a Kettle to the desk: Timer plays its sequencer's steps.";
+    else {
+      const tgt = this.target();
+      if (tgt && this.env.clocked(tgt.slot)) this.note.textContent = `${tgt.name} follows the desk clock: set PLAYS to none and back to give its steps to Timer.`;
+      else if (this.note.textContent?.startsWith("Add a")) this.note.textContent = "";
+    }
+  }
+
+  private drawTarget(ts: TimerTarget[]): void {
     const t = select(
       [["", "— none —"], ...ts.map((x): [string, string] => [String(x.slot), x.name])],
       this.state.target === null ? "" : String(this.state.target),
@@ -499,12 +517,6 @@ export class TimerModule implements SlotModule {
     const label = el("label", "timer-field");
     label.append(el("span", "timer-field-name", "Plays"), t);
     this.targetBox.replaceChildren(label);
-    if (!ts.length) this.note.textContent = "Add a Kettle to the desk: Timer plays its sequencer's steps.";
-    else {
-      const tgt = this.target();
-      if (tgt && this.env.clocked(tgt.slot)) this.note.textContent = `${tgt.name} follows the desk clock: pick it again here to give its steps to Timer.`;
-      else if (this.note.textContent?.startsWith("Add a")) this.note.textContent = "";
-    }
   }
 
   private showSteps(): void {

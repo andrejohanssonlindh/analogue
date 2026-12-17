@@ -117,3 +117,44 @@ test("SHUFFLE picked again gives a new order; CUSTOM records the steps pressed, 
   await timer(page).getByRole("button", { name: "Clear custom steps" }).click();
   await expect.poll(async () => (await prog(page)).custom).toEqual([]);
 });
+
+test("DK13.6: a new TIMER seeds from its slot; the PLAYS menu is not redrawn by a knob turn", async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate((t) => ((window as unknown as W).desk.slots[t]!.program() as unknown as { seed: number }).seed, T)).toBe(T + 1);
+  const plays = timer(page).getByRole("combobox", { name: "Timer plays" });
+  const before = await plays.elementHandle();
+  await knob(page, "Play Length", "ArrowDown");
+  await knob(page, "Play Pattern", "ArrowUp");
+  await timer(page).getByRole("button", { name: "Step 4", exact: true }).click();
+  expect(await before!.evaluate((e) => e.isConnected)).toBe(true);
+  // A change of target does redraw it, with the new value.
+  await plays.selectOption({ label: "Kettle 1" });
+  await expect(timer(page).getByRole("combobox", { name: "Timer plays" })).toHaveValue("0");
+});
+
+test("DK13.7: a scene keeps TIMER's face and per-step values", async ({ page }) => {
+  await open(page);
+  const scenes = page.getByRole("group", { name: "Scenes" });
+  const openScenes = async () => {
+    const t = page.getByRole("button", { name: /^Scene:/ });
+    if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  };
+  await knob(page, "Play Pattern", "Home", "ArrowUp");
+  await timer(page).getByRole("button", { name: "Step 3", exact: true }).click();
+  await timer(page).getByRole("slider", { name: "Step 3 micro" }).fill("-12");
+  await expect.poll(async () => (await prog(page)).microSteps[2]).toBe(-12);
+  await openScenes();
+  await scenes.getByRole("textbox", { name: "Scene name" }).fill("Backwards");
+  await scenes.getByRole("button", { name: "Save as", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Saved “Backwards”.");
+  // Change it all, then load the scene.
+  await knob(page, "Play Pattern", "End");
+  await timer(page).getByRole("button", { name: "Clear every step's micro and plays" }).click();
+  await expect.poll(async () => (await prog(page)).pattern).toBe(6);
+  await openScenes();
+  await scenes.getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Backwards" });
+  await scenes.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Loaded “Backwards”.");
+  await expect.poll(async () => (await prog(page)).pattern).toBe(1);
+  expect((await prog(page)).microSteps[2]).toBe(-12);
+});

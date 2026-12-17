@@ -665,3 +665,5 @@ which HUMAN tasks are waiting. -->
 2026-12-17 DK13.1 done: TIMER's step-order clock in the desk host (kit/seq/timer.ts, timer-core.ts, kind `timer`); SeqSink action and indicator; seq-timer 12 tests × 2 browsers, every frame exact (D-197)
 2026-12-17 DK13.2 done: TIMER on the desk (web/src/desk/timer): face, PLAYS (Kettle), step row, Micro/Plays per step, CUSTOM; desk-timer 3 × 2 browsers; desk-timer-audio 2 on a real Kettle (REVERSE steps back each step, RUN held and back at STOP; a RECIPE E picks step 3)
 2026-12-17 DK13.3 done: docs/manuals/timer.md on the site, linked from the item and the Kettle manual; manual.spec DK13.3
+2026-12-17 DK13.6 done: verifier blocking fixes: one preallocated Dest for TIMER's release (identity test over stops and a target change); own-clock routed notes taken at once (desk at beat 32 picks the next step); seq-timer 14 tests
+2026-12-17 DK13.7 done: verifier non-blocking: scene test, seed per slot, PLAYS menu kept across knob turns, pending bound comment; check.py tree hash leaves out REPORT.md and reports/ (test_check)

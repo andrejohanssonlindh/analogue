@@ -361,10 +361,12 @@ def tree_hash() -> str:
     """The git tree of the working files as checked (tracked and untracked, not ignored),
     through a throwaway index: when the run's files are committed as they are, it equals
     that commit's `git rev-parse HEAD^{tree}`, so a verifier can reuse a run made before
-    the commit (W3.10)."""
+    the commit (W3.10). The files the check itself writes (REPORT.md, reports/) count as
+    HEAD has them: they are not committed with the run's work (DK13.7)."""
     with tempfile.TemporaryDirectory() as d:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(d) / "index")}
-        for args in (["read-tree", "HEAD"], ["add", "-A"]):
+        own = ["REPORT.md", "reports"]
+        for args in (["read-tree", "HEAD"], ["add", "-A"], ["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *own], ["reset", "-q", "HEAD", "--", *own]):
             if subprocess.run(["git", *args], cwd=ROOT, env=env, capture_output=True).returncode:
                 return "?"
         r = subprocess.run(["git", "write-tree"], cwd=ROOT, env=env, capture_output=True, text=True)

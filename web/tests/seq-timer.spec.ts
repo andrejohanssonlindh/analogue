@@ -263,3 +263,74 @@ test.describe("DK13.1 the step-order clock", () => {
     expect(target.hits.map((h) => h.step).slice(0, 8)).toEqual([0, 1, 2, 3, 0, 1, 0, 1]);
   });
 });
+
+test.describe("DK13.6 the DK13 verifier's findings", () => {
+  /** A sink that records which Dest objects lock and unlock get, for two targets. */
+  function recorder() {
+    const locks: { d: Dest; at: number }[] = [];
+    const unlocks: { d: Dest; at: number }[] = [];
+    const trig: { slot: number; at: number }[] = [];
+    let base = 0;
+    const sink: SeqSink = {
+      note: () => {},
+      off: () => {},
+      mod: () => {},
+      lock: (_o, d, f) => locks.push({ d, at: base + f }),
+      unlock: (_o, d, f) => unlocks.push({ d, at: base + f }),
+      action: (slot, f, param) => param === TRIG && trig.push({ slot, at: base + f }),
+      indicator: () => 0,
+    };
+    return { sink, locks, unlocks, trig, setBase: (b: number) => (base = b) };
+  }
+
+  test("no Dest is made on the block path: every unlock gets one object, made before the blocks", () => {
+    const r = recorder();
+    const t = new TimerSeq(RATE, 7);
+    const a = program({});
+    const b = program({ slot: 5, hold: { slot: 5, param: RUN, min: 0, max: 1 } });
+    t.setProgram(a, r.sink);
+    let running = true;
+    for (let n = 0; n < 600; n++) {
+      r.setBase(n * BLOCK);
+      // Stop and start the desk twice, then change the target while running.
+      if (n === 100 || n === 300) running = false;
+      if (n === 200 || n === 400) running = true;
+      if (n === 500) t.setProgram(b, r.sink);
+      t.block((n * BLOCK) / 24000, 120, BLOCK, running, n < 200 ? 1 : n < 400 ? 2 : 3, r.sink);
+    }
+    // Held on each start, let go on each stop and on the target change.
+    expect(r.locks.map((l) => [l.d.slot, l.at])).toEqual([
+      [SLOT, 0],
+      [SLOT, 200 * BLOCK],
+      [SLOT, 400 * BLOCK],
+      [5, 500 * BLOCK],
+    ]);
+    expect(r.unlocks.map((u) => [u.d.slot, u.at])).toEqual([
+      [SLOT, 100 * BLOCK],
+      [SLOT, 300 * BLOCK],
+      [SLOT, 500 * BLOCK],
+    ]);
+    // The lock gets the program's own Dest; every unlock the same object, not a new one.
+    expect(r.locks[0].d).toBe(a.hold);
+    expect(r.locks[3].d).toBe(b.hold);
+    expect(r.unlocks[1].d).toBe(r.unlocks[0].d);
+    expect(r.unlocks[2].d).toBe(r.unlocks[0].d);
+    // After the change, the new target plays and the old one does not.
+    expect(r.trig.filter((x) => x.at >= 500 * BLOCK).every((x) => x.slot === 5)).toBe(true);
+    expect(r.trig.some((x) => x.at >= 500 * BLOCK)).toBe(true);
+  });
+
+  test("on its own clock, a note routed at the desk's beat picks the next step (the desk far ahead)", () => {
+    // The desk is at beat 32 and runs on; TIMER started on its own clock at beat 0.
+    const r = run({ own: true, bpm: 120 }, 2, { during: (n, t) => n === 57 && t.input(64, 100, 32 + (n * BLOCK) / 24000) });
+    expect(r.steps.slice(0, 6)).toEqual([0, 1, 2, 2, 3, 4]);
+    // And many of them do not fill its list: each is taken.
+    const many = run({ own: true, bpm: 60 }, 2, {
+      during: (n, t) => {
+        if (n < 100) t.input(62, 100, 64 + n);
+        if (n === 150) t.input(71, 100, 400);
+      },
+    });
+    expect(many.steps).toContain(7);
+  });
+});

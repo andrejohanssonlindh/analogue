@@ -132,9 +132,11 @@ export class TimerSeq {
   private lastT = -Infinity;
   /** Where the target is, as far as this block knows. */
   private at = -1;
-  /** The RUN switch held (its slot and param), or slot −1. */
+  /** The RUN switch held (its slot and param), or slot −1, and the Dest its release is
+   * sent with (made here, not on the block path). */
   private heldSlot = -1;
   private heldParam = -1;
+  private readonly held: Dest = { slot: -1, param: -1, min: 0, max: 1 };
   /** Notes in, waiting for their beat: note, beat (NaN: now). */
   private readonly inNote = new Int16Array(IN_CAP);
   private readonly inT = new Float64Array(IN_CAP);
@@ -170,11 +172,12 @@ export class TimerSeq {
     this.resetNow = true;
   }
 
-  /** A note in (velocity 0 is ignored) at beat `t` (NaN: the next block's start). */
+  /** A note in (velocity 0 is ignored) at the desk's beat `t` (NaN: the next block's start).
+   * On its own clock the desk's beats mean nothing here: the note is taken at once. */
   input(note: number, vel: number, t = NaN): void {
     if (vel <= 0 || this.inN >= IN_CAP) return;
     this.inNote[this.inN] = note;
-    this.inT[this.inN] = t;
+    this.inT[this.inN] = this.prog.own ? NaN : t;
     this.inN++;
   }
 
@@ -186,7 +189,9 @@ export class TimerSeq {
 
   private release(sink: SeqSink, frame: number): void {
     if (this.heldSlot < 0) return;
-    sink.unlock(this.owner, { slot: this.heldSlot, param: this.heldParam, min: 0, max: 1 }, frame);
+    this.held.slot = this.heldSlot;
+    this.held.param = this.heldParam;
+    sink.unlock(this.owner, this.held, frame);
     this.heldSlot = -1;
     this.heldParam = -1;
   }
@@ -375,6 +380,8 @@ export class TimerSeq {
       if (t < this.lastT) t = this.lastT;
       if (t < b.lo + EPS) t = b.lo + EPS;
       this.lastT = t;
+      // At most two steps wait (decided a third of a step early, sent up to two thirds
+      // late), so the list never fills at any rate; a step past it would be dropped.
       if (this.pendN < PENDING) {
         this.pendT[this.pendN] = t;
         this.pendS[this.pendN] = s;

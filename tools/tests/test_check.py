@@ -99,3 +99,30 @@ def test_resolve_exe_prefers_runnable_windows_file():
 
 def test_resolve_exe_missing_returns_none():
     assert check.resolve_exe("definitely-not-a-real-binary-xyz") is None
+
+
+def test_tree_hash_leaves_out_the_files_the_check_writes(tmp_path, monkeypatch):
+    # DK13.7: a run made before a commit names that commit's tree, though the check itself
+    # rewrote REPORT.md and reports/ (never committed with it); any other change shows.
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.invalid")
+    git("config", "user.name", "t")
+    (tmp_path / "REPORT.md").write_text("old\n")
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "x.json").write_text("{}\n")
+    (tmp_path / "a.txt").write_text("a\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "c")
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    head = git("rev-parse", "HEAD^{tree}")[:12]
+    (tmp_path / "REPORT.md").write_text("new\n")
+    (tmp_path / "reports" / "x.json").write_text('{"n": 1}\n')
+    (tmp_path / "reports" / "y.json").write_text("{}\n")
+    assert check.tree_hash() == head
+    (tmp_path / "a.txt").write_text("b\n")
+    assert check.tree_hash() != head
