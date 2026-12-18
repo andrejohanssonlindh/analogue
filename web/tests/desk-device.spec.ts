@@ -279,7 +279,7 @@ test("DK12.6: a RECIPE track on a device picks a program change for the pattern;
   await expect(ed.getByRole("combobox", { name: "Program change when this pattern starts" })).toHaveCount(0);
 });
 
-test("DK12.5: MEASURE times the gear's answer through the Input item and sets HEARD AFTER; no answer says so", async ({ page }) => {
+test("DK12.5: MEASURE times the gear's answer through the Input item and sets HEARD AFTER; no answer says so", async ({ page, browserName }) => {
   await open(page, [item(17, "input", 0, 0), item(D, "mididevice", 0, 900)]);
   await face(page, D, GEAR);
   await startAudio(page);
@@ -320,8 +320,12 @@ test("DK12.5: MEASURE times the gear's answer through the Input item and sets HE
   const msg = page.getByRole("status", { name: "Test synth A measure" });
   await expect(msg).toHaveText(/^\d+ ms \(spread [\d.]+ ms\)/, { timeout: 15_000 });
   const ms = Number(/^(\d+)/.exec((await msg.textContent())!)![1]);
-  // The gear's 37 ms and the browser's own lag, which a player hears too.
-  expect(Math.abs(ms - (37 + lag.ms))).toBeLessThanOrEqual(3 + wobble);
+  // The gear's 37 ms and the browser's own lag, which a player hears too. WebKit gets one
+  // render quantum more: its lag moves by up to a quantum between the calibration burst
+  // and the takes (4 ms off in 3 of 4 CI runs; D-198). Chromium stays at 3 ms + wobble.
+  const quantum = browserName === "webkit" ? lag.quantum : 0;
+  test.info().annotations.push({ type: "MEASURE error (ms)", description: (ms - (37 + lag.ms)).toFixed(2) });
+  expect(Math.abs(ms - (37 + lag.ms))).toBeLessThanOrEqual(3 + wobble + quantum);
   await expect(page.getByRole("spinbutton", { name: "Test synth A heard after (ms)" })).toHaveValue(String(ms));
   // The note went out on the device's channel (1), five times.
   expect((await sent(page)).filter((m) => m.port === "Test synth A" && m.data[0] === 0x90 && m.data[2] === 127).length).toBe(5);

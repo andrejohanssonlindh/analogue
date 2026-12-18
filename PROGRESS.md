@@ -686,3 +686,4 @@ which HUMAN tasks are waiting. -->
 2026-12-17 DK13.7 done: verifier non-blocking: scene test, seed per slot, PLAYS menu kept across knob turns, pending bound comment; check.py tree hash leaves out REPORT.md and reports/ (test_check)
 2026-12-17 DK13.5 PASS: DK13 verifier re-run on 0296cf0 (first run FAIL, two blocking → DK13.6)
 2026-12-17 DK13.8 done: waiting notes taken at once on a switch to TIMER's own clock; seq-timer 15 tests
+2026-12-18 DK12.13 done: DK12.5 MEASURE test allows WebKit one render quantum more (3 ms + wobble + 2.67 ms); Chromium unchanged (D-198)
