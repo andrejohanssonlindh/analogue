@@ -201,7 +201,7 @@ CCs for the envelope times and sub dividers move the panel knob itself. There is
 
 Add Colander from the Add menu at `/desk/`. Each item has its own panel and bay.
 
-- **Audio:** an instrument with no audio cable plays straight to the mix. To route it, click its **OUT**, then an **IN** on another item (an effect pedal, say), or drag between them.
+- **Audio:** only what is patched into the **Output** item is heard: an instrument with no audio cable is silent. To route it, click its **OUT**, then an **IN** on the Output or another item (an effect pedal, say, itself patched into the Output), or drag between them.
 - **MIDI channel:** each item has its own MIDI channel selector (off, all, or 1 to 16). Set Colander to a channel and a MIDI keyboard or the desk's sequencer on that channel plays it.
 - **Computer keys:** they play the item marked **Keys**, which is the last one you touched. The floating Keyboard button shows the same keys on screen.
 - **Desk clock:** click **⏱ Desk clock** on the item and its clock follows the desk transport. PLAY and STOP on the desk run the sequencers, and the desk tempo sets the pulse rate (as MIDI clock, 24 per beat, six ticks per Colander pulse). Click it again to run on its own TEMPO. The top bar's **Clock** menu switches several at once.

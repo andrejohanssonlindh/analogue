@@ -225,7 +225,7 @@ Velocity does nothing, and every note is full strength. Whisk plays one note at 
 
 At `/desk/`, Whisk is an item you add from the Add menu.
 
-- **Audio.** Whisk has an **OUT** jack. Click OUT and then an IN on a pedal or on OUTPUT, or drag between them. With no audio cable, it plays straight to OUTPUT.
+- **Audio.** Whisk has an **OUT** jack. Click OUT and then an IN on a pedal or on OUTPUT, or drag between them. With no audio cable it is silent: only what is patched into OUTPUT is heard.
 - **MIDI channel.** Each item has its own menu: MIDI off, MIDI all, or MIDI ch 1 to 16. Choose a channel to have Whisk answer notes, clock and start/stop on that channel only. The Settings sheet is not on the desk. An item runs with Omni, bipolar CV and no recall on RESET.
 - **Computer keys.** They play the item you touched last, while its sequencer is stopped. Touch a panel to aim them.
 - **Desk clock.** Press **⏱ Desk clock** in the item's header and Whisk follows the desk's PLAY / STOP and tempo, as a MIDI clock. While it is on, Whisk ignores outside MIDI clock. Press it again for Whisk's own clock.

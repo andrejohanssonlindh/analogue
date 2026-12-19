@@ -75,8 +75,9 @@ export interface ItemState {
   clock?: "desk";
 }
 interface Saved {
-  /** 2 from DK8.5 on (panels at one scale); older desks are spread out once (DK8.9). */
-  v?: 2;
+  /** 2 from DK8.5 on (panels at one scale); older desks are spread out once (DK8.9). 3
+   * from DK2.6 on (only what is wired to OUTPUT is heard); older desks are wired once. */
+  v?: 2 | 3;
   items: ItemState[];
   theme: string;
 }
@@ -177,10 +178,14 @@ let grown = false;
 /** Items saved without a place (a desk file written by hand or by a test): arranged two by
  * two once their sizes are known, and the view fits them (M6). */
 const unplaced: number[] = [];
+/** True when the saved desk predates DK2.6, when an item with no audio cable out played
+ * straight into the mix: it is wired to OUTPUT once (wireUnwired). */
+let unwiredHeard = false;
 function loadDesk(): Saved {
   const raw = readJson(KEY) as Partial<Saved> | null;
   if (raw && Array.isArray(raw.items)) {
-    grown = raw.v !== 2;
+    grown = raw.v !== 2 && raw.v !== 3;
+    unwiredHeard = raw.v !== 3;
     const used = new Set<number>();
     const items = raw.items.filter((it): it is ItemState => {
       const ok =
@@ -212,7 +217,7 @@ function loadDesk(): Saved {
 
 const desk = loadDesk();
 const items = new Map<number, ItemState>(desk.items.map((it) => [it.slot, it]));
-const save = () => localStorage.setItem(KEY, JSON.stringify({ v: 2, items: [...items.values()], theme: desk.theme } satisfies Saved));
+const save = () => localStorage.setItem(KEY, JSON.stringify({ v: 3, items: [...items.values()], theme: desk.theme } satisfies Saved));
 
 // ---- Page. ----
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -248,7 +253,7 @@ help.className = "help";
 help.textContent =
   "Drag the empty desk to move around; the wheel zooms, Shift + wheel in small steps (over a knob it turns the knob). Add instruments, drag them by their grip. " +
   "Computer keys play the instrument marked Keys (the last one touched) while its sequencer is stopped. Drag from a jack to a jack on another instrument to patch between them. " +
-  "Audio: click an OUT, then an IN (or drag between them); an instrument with no audio cable plays straight to the mix.";
+  "Audio: click an OUT, then an IN (or drag between them); only what is patched into the Output is heard.";
 
 // Add menu: every module, placed in the middle of the view, in groups (DK8.2).
 const add = document.createElement("details");
@@ -1460,6 +1465,7 @@ function putScene(sc: Scene): void {
   applyClock();
   cables.replace(sc.cables);
   audio.replace(sc.audio);
+  if (sc.wireUnwired) wireUnwired();
   aimFirst();
   showAddOutput();
   applyOutput();
@@ -1700,6 +1706,31 @@ function arrange(slots: number[]): void {
   save();
 }
 
+/** Desks and scenes from before DK2.6 played an item with no audio cable out straight
+ * into the mix; the desk now plays only what is wired to OUTPUT (D-200). Such a desk gets
+ * a cable to OUTPUT at gain 1 (what the mix did) from each of those items, and an Output
+ * item beside the others if it had none, so it sounds as before. */
+function wireUnwired(): void {
+  const wired = new Set(audio.all.map((c) => c.from));
+  const loose = [...items.values()].filter(
+    (it) => it.kind !== "input" && kindEnds(it.kind).includes("out") && !wired.has(cableEnd(it.slot)),
+  );
+  if (!loose.length) return;
+  if (!items.has(OUT_SLOT)) {
+    const all = [...items.values()];
+    const x = Math.max(...all.map((it) => it.x + (cells[it.slot]?.offsetWidth ?? 0))) + GAP;
+    const y = Math.min(...all.map((it) => it.y));
+    items.set(OUT_SLOT, { slot: OUT_SLOT, kind: "output", x, y, midi: "off", theme: "desk" });
+    build(OUT_SLOT);
+    raise(OUT_SLOT);
+    save();
+    grow();
+    showAddOutput();
+    applyOutput();
+  }
+  audio.replace([...audio.all, ...loose.map((it) => ({ from: cableEnd(it.slot), to: OUTPUT, gain: 1 }))]);
+}
+
 /** Spread out items that overlap, once, for a desk saved before its panels grew (DK8.9):
  * top to bottom, left to right, an item moves below one it overlaps that starts above
  * it, else to the right of it, so rows and columns keep their order. */
@@ -1725,6 +1756,10 @@ for (const slot of [...items.keys()].sort((a, b) => a - b)) build(slot);
 applyClock();
 if (grown) spread();
 if (unplaced.length) arrange(unplaced);
+if (unwiredHeard) {
+  wireUnwired();
+  save(); // as version 3, so it is wired once
+}
 cables.refresh();
 grow();
 if (unplaced.length) view.fit(rects());
@@ -1747,7 +1782,7 @@ start.addEventListener("click", async () => {
     ctx = new AudioContext({ latencyHint: "interactive" });
     master = ctx.createGain();
     master.connect(ctx.destination);
-    host = await EngineHost.create(ctx, SLOTS);
+    host = await EngineHost.create(ctx, SLOTS, "silent"); // only what is wired to OUTPUT is heard (DK2.6)
     host.node.connect(master);
     // MIDI out to outside devices, timed by the browser (DK12.1).
     const sender = new DeviceSender(ctx);

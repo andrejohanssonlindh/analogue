@@ -688,3 +688,4 @@ which HUMAN tasks are waiting. -->
 2026-12-17 DK13.8 done: waiting notes taken at once on a switch to TIMER's own clock; seq-timer 15 tests
 2026-12-18 DK12.13 done: DK12.5 MEASURE test allows WebKit one render quantum more (3 ms + wobble + 2.67 ms); Chromium unchanged (D-198)
 2026-12-19 J16 done: ladder LP bass compensation (lp_comp 0.5, faded out past the onset): a 110 Hz saw's RMS within 4 dB of resonance 0 up to the onset (bare: −11.4 dB); Skillet renders −2.5..−4.0 dB (were −7.2..−12.3); full resonance bit-identical; factory banks re-levelled to their old loudness (D-199)
+2026-12-19 DK2.6 done: the desk plays only what is wired to the Output (host option unwired "silent"); v2 desks and version 1 scenes wired to the Output once at load, an Output item added where missing; desk specs 199/199 Chromium (D-200)

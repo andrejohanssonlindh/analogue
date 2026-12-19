@@ -72,13 +72,14 @@ test("each engine maps its own bay's cables by its own jack table, beside other 
   expect(await page.evaluate(() => (window.desk.slots[0] as unknown as S).bay.get())).toHaveProperty("in_trigger", "out_vco1");
 });
 
-test("DK2.1: the host plays the audio cables: an instrument patched only into a silent pass-through is silent", async ({ page }) => {
+test("DK2.1, DK2.6: the host plays the audio cables; only what is patched into the Output is heard", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("./desk/");
   await page.evaluate(() => {
     localStorage.clear();
     const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "1", theme: "desk" });
-    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "fivefold", 0, 0), it(1, "probe", 0, 1400)], theme: "black" }));
+    const items = [it(0, "fivefold", 0, 0), it(1, "probe", 0, 1400), it(16, "output", 1600, 0)];
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
   });
   await page.reload();
   await page.evaluate(() => (window as unknown as { desk: { view: { set(v: object): void } } }).desk.view.set({ x: 10, y: 10, zoom: 0.4 }));
@@ -104,12 +105,26 @@ test("DK2.1: the host plays the audio cables: an instrument patched only into a 
       a.getFloatTimeDomainData(buf);
       return Math.max(...buf.map(Math.abs));
     });
-  // Unpatched, Fivefold plays straight to the mix.
+  const patch = async (out: string, inp: string) => {
+    await page.getByRole("button", { name: `Audio out of ${out}`, exact: true }).click();
+    await page.getByRole("button", { name: `Audio in of ${inp}`, exact: true }).click();
+  };
+  // Unpatched, Fivefold is not heard (DK2.6): a held note, and silence over half a second.
   await page.evaluate(() => (window as unknown as R).desk.midiIn([0x90, 60, 110]));
+  for (let k = 0; k < 5; k++) {
+    await page.waitForTimeout(100);
+    expect(await level()).toBe(0);
+  }
+  // Patched into the Output: heard.
+  await patch("Fivefold 1", "Output");
   await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
-  // Patched only into the silent pass-through: silent.
-  await page.getByRole("button", { name: "Audio out of Fivefold 1", exact: true }).click();
-  await page.getByRole("button", { name: "Audio in of Test pass-through 2", exact: true }).click();
+  // Unplugged again: silent.
+  await page.locator(".desk-audio-cables summary").click();
+  await page.getByRole("button", { name: "Remove audio cable Fivefold 1 → Output" }).click();
+  await expect.poll(level, { timeout: 10_000 }).toBeLessThan(1e-4);
+  // Patched only into the silent pass-through, which is patched into the Output: silent.
+  await patch("Fivefold 1", "Test pass-through 2");
+  await patch("Test pass-through 2", "Output");
   await expect.poll(level, { timeout: 10_000 }).toBeLessThan(1e-4);
   // Pass-through up again: the note comes through it.
   await page.evaluate(() => (window as unknown as R).desk.slots[1].synth!.set("gain", 1));
@@ -123,7 +138,7 @@ test("DK2.2: the send level the tag sets is what the host plays, and an offline 
   await page.evaluate(() => {
     localStorage.clear();
     const it = (slot: number, kind: string, x: number, y: number) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
-    localStorage.setItem("desk.v1", JSON.stringify({ items: [it(0, "probe", 0, 0), it(1, "probe", 0, 900)], theme: "black" }));
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items: [it(0, "probe", 0, 0), it(1, "probe", 0, 900)], theme: "black" }));
     localStorage.setItem("desk.audio.v1", JSON.stringify([{ from: 0, to: 1, gain: 1 }]));
   });
   await page.reload();

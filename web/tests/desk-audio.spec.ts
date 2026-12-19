@@ -5,7 +5,7 @@ import { deskJson } from "./support/desk";
 
 async function fillAll(page: Page, ids: (string | null)[], midi: string[] = []): Promise<void> {
   await page.goto("./desk/");
-  await page.evaluate((v) => localStorage.setItem("desk.v1", v), deskJson(ids, { midi }));
+  await page.evaluate((v) => localStorage.setItem("desk.v1", v), deskJson(ids, { midi, wired: true }));
   await page.reload();
 }
 const slot = (page: Page, i: number) => page.locator(`.slot[data-slot="${i}"]`);

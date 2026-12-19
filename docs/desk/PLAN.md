@@ -39,7 +39,7 @@ DELAY, BITCRUSH, FRAY, TAPE, TANGLE, SPOOL) are FXboard's own.
   - **CV cables** between patch bays, as now (block rate, D-085), drawn as sagging cables across the desk;
   - **audio cables** from any audio out to any audio in. Each has a send level from 0 to 200 % (a tag on the cable to drag; tap or double-click unplugs it);
   - an audio input sums everything patched into it;
-  - an instrument with no audio cable plays straight to OUTPUT, so a migrated rack sounds as before;
+  - an instrument with no audio cable plays straight to OUTPUT, so a migrated rack sounds as before; (DK2.6, D-200: no longer. Only what is patched into the Output is heard; desks and scenes saved before are wired to the Output once when loaded.)
   - a cable that would close an audio loop is refused, with a message.
 - **Audio runs in one worklet**:
   - engines render in patch order each block, so a chain of pedals adds no latency;

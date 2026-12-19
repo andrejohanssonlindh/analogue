@@ -14,7 +14,7 @@ async function open(page: Page, items: Item[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((items) => {
     localStorage.clear();
-    localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
   }, items);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
@@ -231,4 +231,93 @@ test("one Output per desk: Add offers it only while there is none", async ({ pag
   await expect(page.getByRole("button", { name: "Add Output" })).toBeDisabled();
   // The test pass-through is not in the menu.
   await expect(page.getByRole("button", { name: /Add Test/ })).toHaveCount(0);
+});
+
+// DK2.6 (D-200): desks and scenes from before it played an item with no audio cable out
+// straight into the mix; on load they are wired to the Output so they sound as before.
+test("DK2.6: a desk saved before only-wired-is-heard gets its loose items wired to the Output, once", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./desk/");
+  const seed = (desk: object, audio: object[]) =>
+    page.evaluate(
+      ([d, a]) => {
+        localStorage.clear();
+        localStorage.setItem("desk.v1", JSON.stringify(d));
+        localStorage.setItem("desk.audio.v1", JSON.stringify(a));
+      },
+      [desk, audio] as const,
+    );
+  const desk = () => page.evaluate(() => JSON.parse(localStorage.getItem("desk.v1") ?? "null") as { v: number; items: Item[] });
+  // Kettle already into the Output, Skillet and a pedal loose (the pedal fed by nothing).
+  await seed({ v: 2, items: [item(0, "kettle", 0, 0), item(1, "skillet", 0, 900), item(2, "thru", 1200, 900), item(OUT, "output", 1500, 0)], theme: "black" }, [
+    { from: 0, to: -1, gain: 0.5 },
+  ]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+  expect(await saved(page)).toEqual([
+    { from: 0, to: -1, gain: 0.5 },
+    { from: 1, to: -1, gain: 1 },
+    { from: 2, to: -1, gain: 1 },
+  ]);
+  expect((await desk()).v).toBe(3);
+  // Once: a reload adds nothing, and a cable unplugged now stays unplugged.
+  await page.reload();
+  await expect(list(page)).toHaveCount(3);
+  await page.locator(".desk-audio-cables summary").click();
+  await page.getByRole("button", { name: "Remove audio cable Skillet 2 → Output" }).click();
+  await page.reload();
+  await expect(list(page)).toHaveCount(2);
+  // No Output item: one is added, to the right of the items and level with the top one.
+  await seed({ v: 2, items: [item(0, "kettle", 100, 50), item(1, "skillet", 100, 900)], theme: "black" }, []);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+  expect(await saved(page)).toEqual([
+    { from: 0, to: -1, gain: 1 },
+    { from: 1, to: -1, gain: 1 },
+  ]);
+  const d = await desk();
+  const out = d.items.find((i) => i.kind === "output")!;
+  expect(out.slot).toBe(OUT);
+  expect(out.y).toBe(50);
+  const kettleRight = await page.locator('.desk-item[data-slot="0"]').evaluate((el) => (el as HTMLElement).offsetWidth);
+  expect(out.x).toBeGreaterThanOrEqual(100 + kettleRight);
+  // A current desk is left alone: a loose item stays loose (and silent).
+  await seed({ v: 3, items: [item(0, "kettle", 0, 0)], theme: "black" }, []);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+  expect(await saved(page)).toEqual([]);
+  expect((await desk()).items.map((i) => i.kind)).toEqual(["kettle"]);
+});
+
+test("DK2.6: a version 1 scene gets its loose items wired to the Output, and is kept wired", async ({ page }) => {
+  await open(page, []);
+  const old = {
+    format: "desk-scene",
+    version: 1,
+    name: "Old",
+    desk: { items: [item(0, "kettle", 0, 0), item(3, "whisk", 0, 900)], theme: "black" },
+    cables: [],
+    audio: [],
+    output: { level: 0 },
+    states: {},
+  };
+  await page.locator("#desk-scene-import").setInputFiles({ name: "Old.desk.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(page.locator(".desk-scene-msg")).toHaveText("Imported “Old”.");
+  expect(await saved(page)).toEqual([
+    { from: 0, to: -1, gain: 1 },
+    { from: 3, to: -1, gain: 1 },
+  ]);
+  await expect(jack(page, "Audio in of Output")).toBeVisible();
+  // Kept wired: cleared, then loaded back from the scene list, it is wired as imported.
+  const t = page.getByRole("button", { name: /^Scene:/ });
+  if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  const scenes = page.getByRole("group", { name: "Scenes" });
+  await scenes.getByRole("button", { name: "Clear desk", exact: true }).click();
+  expect(await saved(page)).toEqual([]);
+  await scenes.getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Old" });
+  await scenes.getByRole("button", { name: "Load", exact: true }).click();
+  await expect.poll(() => saved(page)).toEqual([
+    { from: 0, to: -1, gain: 1 },
+    { from: 3, to: -1, gain: 1 },
+  ]);
 });

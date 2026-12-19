@@ -17,7 +17,7 @@ async function open(page: Page, cables: object[] = [], tape = false) {
       localStorage.clear();
       const it = (slot: number, kind: string, x: number, y = 0) => ({ slot, kind, x, y, midi: "off", theme: "desk" });
       const items = [it(0, "probe", 480), it(1, "reel", 0), ...(tape ? [it(2, "tape", 480, 400)] : [])];
-      localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
+      localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
       localStorage.setItem("desk.audio.v1", JSON.stringify(cables));
     },
     [cables, tape] as const,

@@ -256,7 +256,7 @@ Settings apply to every program and are kept in your browser.
 
 Add Skillet from the **Add** menu on `/desk/`. It shows the same panel with its bay, program menu and step lights.
 
-- **Audio.** Skillet has an audio **OUT** jack. Click it, then an IN (or drag between them), to run it to an effect or the **Output** item. With no audio cable, it plays straight into the mix.
+- **Audio.** Skillet has an audio **OUT** jack. Click it, then an IN (or drag between them), to run it to an effect or the **Output** item. With no audio cable it is silent: only what is patched into the Output is heard.
 - **MIDI channel.** Each desk item has its own MIDI menu. It starts on *MIDI off*. Choose *MIDI all* or a channel from 1 to 16. Two items on different channels can play different parts from one keyboard.
 - **Computer keys.** They play the item marked **Keys**, the last one you touched, while its sequencer is stopped. On the desk they play notes directly (they do not press panel buttons). The **Keyboard** button in the top bar shows a clickable keyboard for the same item.
 - **Pattern memory.** It is the same 64 slots as on the Skillet page. A save on the desk is kept for both.

@@ -151,11 +151,11 @@ test("DK8.9: a desk saved before panels grew is spread out once, keeping its ord
   expect(at("skillet").y).toBeLessThan(at("whisk").y);
   // Once: saved as the new version, and a reload leaves it.
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("desk.v1")!));
-  expect(saved.v).toBe(2);
+  expect(saved.v).toBe(3);
   await page.reload();
   expect(await items(page)).toEqual(after);
   // A newer desk keeps its overlap (the user put them there).
-  await fresh(page, { "desk.v1": { v: 2, items: old, theme: "black" } });
+  await fresh(page, { "desk.v1": { v: 3, items: old, theme: "black" } });
   expect((await items(page)).map((i) => [i.x, i.y])).toEqual(old.map((i) => [i.x, i.y]));
 });
 

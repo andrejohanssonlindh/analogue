@@ -9,12 +9,16 @@ export interface DeskSeed {
   theme?: (string | undefined)[];
   /** The desk's own theme ("black" when absent). */
   deskTheme?: string;
+  /** Every item heard: the desk is stored as one from before DK2.6, which the desk wires
+   * to OUTPUT on load (an Output item and a cable from each item, D-200). Otherwise only
+   * what is patched into the Output is heard. */
+  wired?: boolean;
 }
 
 /** The `desk.v1` value: pass it to `localStorage.setItem("desk.v1", JSON.stringify(...))`. */
 export function deskItems(kinds: readonly (string | null)[], seed: DeskSeed = {}) {
   return {
-    v: 2,
+    v: seed.wired ? 2 : 3,
     theme: seed.deskTheme ?? "black",
     items: kinds.flatMap((kind, slot) =>
       kind ? [{ slot, kind, midi: seed.midi?.[slot] ?? "off", theme: seed.theme?.[slot] ?? "desk" }] : [],

@@ -147,7 +147,7 @@ Programs and cables are saved in the browser. The factory list has twelve progra
 
 Add Kettle with the **Add** menu on `/desk/`. It has the same panel, step lights, patch bay and programs as the page.
 
-- **Audio OUT.** Kettle's audio out jack sits in the item's header. Drag a cable from it to a pedal or to the OUTPUT item. With no cable, Kettle plays straight to OUTPUT. Cables carry a send level (0 to 200 %).
+- **Audio OUT.** Kettle's audio out jack sits in the item's header. Drag a cable from it to a pedal or to the OUTPUT item. With no cable, Kettle is silent: only what is patched into OUTPUT is heard. Cables carry a send level (0 to 200 %).
 - **MIDI channel.** Each item has its own MIDI selector in its header: off, all, or channel 1 to 16. Kettle only hears notes on its channel.
 - **Computer keys** play the item you touched last (it is marked Keys). Touch Kettle, then play.
 - **Desk clock.** The top bar has PLAY / STOP and a tempo. Tick Kettle in the **Clock** menu (or its clock toggle, shown as a clock) to make it follow them: Kettle then runs from the desk clock as MIDI clock, at its own CLOCK SCALE, and its Clock setting is MIDI while ticked. Untick it and it uses its own TEMPO again.

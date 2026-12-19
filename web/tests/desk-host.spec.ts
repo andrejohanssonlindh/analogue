@@ -60,6 +60,32 @@ test("a send level of 0.5 measures −6.02 dB; inputs and OUTPUT sum their cable
   expect(fan.left[300]).toBeCloseTo(0.75, 6);
 });
 
+test("DK2.6: with unwired \"silent\" only what is wired to OUTPUT is heard", async ({ page }) => {
+  type Silent = (p: Probe[], s: Cable[][], frames: number, keep: number, first: boolean, out: undefined, u: "silent") => Promise<Run>;
+  const silent = (probes: Probe[], sets: Cable[][]) =>
+    page.evaluate(
+      ([p, s]) => (window as unknown as { deskRender: Silent }).deskRender(p, s, 1024, 512, false, undefined, "silent"),
+      [probes, sets] as const,
+    );
+  // One engine and no cable: nothing (the default host plays it, the first test above).
+  const alone = await silent([{ slot: 3, dc: 0.5 }], [[]]);
+  expect(alone.left.every((v) => v === 0) && alone.right.every((v) => v === 0)).toBe(true);
+  // A → B with B unwired: nothing; B wired: heard.
+  const chain = await silent([{ slot: 3, dc: 0.5 }, { slot: 1 }], [[{ from: 3, to: 1, gain: 1 }]]);
+  expect(chain.left.every((v) => v === 0)).toBe(true);
+  const wired = await silent([{ slot: 3, dc: 0.5 }, { slot: 1 }], [[{ from: 3, to: 1, gain: 1 }, { from: 1, to: OUTPUT, gain: 1 }]]);
+  expect(wired.left[300]).toBeCloseTo(0.5, 6);
+  // The summing case of the test above: the engine with no cable (+0.125) is not heard.
+  const sum = await silent([{ slot: 0, dc: 0.25 }, { slot: 1, dc: 0.5 }, { slot: 2, gain: 2 }, { slot: 5, dc: 0.125 }], [
+    [{ from: 0, to: 2, gain: 1 }, { from: 1, to: 2, gain: 0.5 }, { from: 2, to: OUTPUT, gain: 1 }],
+  ]);
+  expect(sum.left[300]).toBeCloseTo(1.0, 6);
+  expect(sum.right[300]).toBeCloseTo(1.0, 6);
+  // Unpatching a cable to OUTPUT silences its engine again.
+  const off = await silent([{ slot: 0, dc: 0.5 }], [[{ from: 0, to: OUTPUT, gain: 1 }], []]);
+  expect(off.left[300]).toBe(0);
+});
+
 test("a loop is refused and the cables before it stay", async ({ page }) => {
   const run = await desk(page, [{ slot: 0, impulse: true }, { slot: 1 }, { slot: 2 }], [
     [{ from: 0, to: 1, gain: 1 }, { from: 1, to: OUTPUT, gain: 0.5 }],

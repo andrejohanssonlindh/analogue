@@ -5,10 +5,11 @@
 //   input jack for the next block (D-085).
 // - Audio cables (graph.ts) carry an engine's output into another engine's audio input,
 //   or into OUTPUT, at a send level. Engines render in cable order each block, so a chain
-//   adds no delay. An engine with no audio cable out plays straight into the mix.
+//   adds no delay. An engine with no audio cable out plays straight into the mix, or with
+//   `unwired: "silent"` is not heard (DK2.6).
 // - One transport (DK0.3): a tempo or MIDI clock, given to every engine each block.
 
-import type { HostCommand, HostReply, ProcessorOptions } from "../worklet/processor";
+import type { HostCommand, HostOptions, HostReply, ProcessorOptions } from "../worklet/processor";
 import { audioOrder, portOf, type AudioCable } from "./graph";
 import type { ClockSource, TransportState } from "./transport";
 import type { SeqKind } from "../seq/core";
@@ -54,8 +55,10 @@ export class EngineHost {
   }
 
   /** A host for up to `slots` engines; its node's one output is the stereo mix, and its
-   * one input (stereo; a mono source on both sides) is INPUT for audio cables (DK6.1). */
-  static async create(ctx: BaseAudioContext, slots = 16): Promise<EngineHost> {
+   * one input (stereo; a mono source on both sides) is INPUT for audio cables (DK6.1).
+   * `unwired`: an engine with no audio cable out plays into the mix ("mix", the default) or
+   * is not heard ("silent", DK2.6). */
+  static async create(ctx: BaseAudioContext, slots = 16, unwired: "mix" | "silent" = "mix"): Promise<EngineHost> {
     await loadWorklet(ctx);
     const node = new AudioWorkletNode(ctx, "kit-host", {
       numberOfInputs: 1,
@@ -64,7 +67,7 @@ export class EngineHost {
       channelInterpretation: "speakers",
       numberOfOutputs: 1,
       outputChannelCount: [2],
-      processorOptions: { slots },
+      processorOptions: { slots, unwired } satisfies HostOptions,
     });
     return new EngineHost(node, slots);
   }

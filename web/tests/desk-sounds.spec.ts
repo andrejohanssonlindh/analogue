@@ -19,7 +19,7 @@ async function open(page: Page, items: Item[]): Promise<void> {
   await page.goto("./desk/");
   await page.evaluate((items) => {
     localStorage.clear();
-    localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
+    localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
   }, items);
   await page.reload();
   await page.evaluate(() => (window as unknown as W).desk.view.set({ x: 10, y: 10, zoom: 0.4 }));

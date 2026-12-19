@@ -18,7 +18,7 @@ type W = {
 };
 
 /** A desk of `items`, counting getUserMedia calls; `refuse` makes the browser refuse. */
-async function open(page: Page, items: Item[], refuse = false): Promise<void> {
+async function open(page: Page, items: Item[], refuse = false, audio: object[] = []): Promise<void> {
   await page.addInitScript((refuse) => {
     const w = window as unknown as W;
     w.gumCalls = 0;
@@ -31,10 +31,14 @@ async function open(page: Page, items: Item[], refuse = false): Promise<void> {
   }, refuse);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("./desk/");
-  await page.evaluate((items) => {
-    localStorage.clear();
-    localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
-  }, items);
+  await page.evaluate(
+    ([items, audio]) => {
+      localStorage.clear();
+      localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
+      localStorage.setItem("desk.audio.v1", JSON.stringify(audio));
+    },
+    [items, audio] as const,
+  );
   await page.reload();
 }
 
@@ -100,7 +104,7 @@ test("the Input item comes from the Add menu, Off: no device opens until one is 
 });
 
 test("a chosen device is heard only when patched: Input → a pedal → the mix", async ({ page }) => {
-  await open(page, [item(0, "thru", 0, 0), item(17, "input", 0, 500)]);
+  await open(page, [item(0, "thru", 0, 0), item(17, "input", 0, 500), item(16, "output", 600, 0)], false, [{ from: 0, to: -1, gain: 1 }]);
   await startAudio(page);
   await expect.poll(() => page.evaluate(() => !!(window as unknown as W).desk.slots[0]?.synth), { timeout: 10_000 }).toBe(true);
   const input = page.locator('.desk-item[data-module="input"]');
@@ -111,11 +115,14 @@ test("a chosen device is heard only when patched: Input → a pedal → the mix"
   // Its meters show the device; the mix does not have it (no cable: no feedback).
   expect(await inputMeter(page)).toBeGreaterThan(-40);
   expect(await peak(page)).toBe(0);
-  // Patched into the pedal (which plays into the mix), it is heard.
+  // Patched into the pedal (which is patched into the Output), it is heard.
   await input.getByRole("button", { name: "Audio out of Input", exact: true }).click();
   await page.getByRole("button", { name: "Audio in of Thru 1", exact: true }).click();
   await expect(page.locator(".desk-audio-msg")).toHaveText("Input → Thru 1 patched.");
-  expect(await page.evaluate(() => (window as unknown as W).desk.hostAudio())).toEqual([{ from: -2, to: 0, gain: 1 }]);
+  expect(await page.evaluate(() => (window as unknown as W).desk.hostAudio())).toEqual([
+    { from: 0, to: -1, gain: 1 },
+    { from: -2, to: 0, gain: 1 },
+  ]);
   expect(await peak(page)).toBeGreaterThan(0.01);
   // GAIN at its bottom is off.
   const gain = input.getByRole("slider", { name: "Input Gain" });
@@ -130,7 +137,7 @@ test("a chosen device is heard only when patched: Input → a pedal → the mix"
   // Removing the item drops its cable.
   await input.getByRole("button", { name: /^Remove/ }).click();
   await input.getByRole("button", { name: /^Confirm: remove/ }).click();
-  expect(await page.evaluate(() => (window as unknown as W).desk.hostAudio())).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as W).desk.hostAudio())).toEqual([{ from: 0, to: -1, gain: 1 }]);
 });
 
 test("a refused permission shows a message and leaves the input Off", async ({ page }) => {

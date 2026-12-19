@@ -46,7 +46,7 @@ export class OutputModule implements SlotModule {
     this.panel.root.classList.add("desk-output-panel");
     const note = document.createElement("p");
     note.className = "desk-output-note";
-    note.textContent = "The desk's mix: what is patched here, and every item with no audio cable out. A limiter keeps it under 0 dBFS.";
+    note.textContent = "The desk's mix: only what is patched here is heard. A limiter keeps it under 0 dBFS.";
     this.panel.root.append(this.meters.root, note);
   }
 

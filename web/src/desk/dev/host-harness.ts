@@ -10,6 +10,8 @@
 //   pedal with the given control values.
 // - DK3.4: DELAY on the desk transport, as window.delayRender: the probe's impulse into
 //   DELAY, the tempo changed partway through the render.
+// - DK2.6: deskRender's `unwired` "silent" (the desk's): an engine with no audio cable out
+//   is not heard.
 // - DK6.1: the host's own input, as window.inputRender: a known buffer into the host node,
 //   patched from INPUT (or not).
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
@@ -77,9 +79,10 @@ async function deskRender(
   keep = 512,
   cablesFirst = false,
   output?: { level?: number; limit?: boolean },
+  unwired: "mix" | "silent" = "mix",
 ): Promise<DeskRun> {
   const ctx = new OfflineAudioContext(2, frames, RATE);
-  const host = await EngineHost.create(ctx, 8);
+  const host = await EngineHost.create(ctx, 8, unwired);
   host.node.connect(ctx.destination);
   const refusals: (string | null)[] = [];
   // DK0.5: cables patched before their engines arrive stay.

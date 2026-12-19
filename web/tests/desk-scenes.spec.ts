@@ -22,7 +22,7 @@ async function open(page: Page): Promise<void> {
   await page.evaluate(
     ([items]) => {
       localStorage.clear();
-      localStorage.setItem("desk.v1", JSON.stringify({ items, theme: "black" }));
+      localStorage.setItem("desk.v1", JSON.stringify({ v: 3, items, theme: "black" }));
       localStorage.setItem("desk.cables.v1", JSON.stringify([{ from: 0, out: "out_trigger", to: 1, inp: "in_run_stop" }]));
       localStorage.setItem("desk.audio.v1", JSON.stringify([{ from: 0, to: -1, gain: 0.75 }]));
       localStorage.setItem("desk.output.v1", JSON.stringify({ level: -3 }));
@@ -156,7 +156,7 @@ test("export and import as a file; a bad file is refused", async ({ page }) => {
   const text = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"));
   const file = JSON.parse(text) as { format: string; version: number; name: string };
   expect(file.format).toBe("desk-scene");
-  expect(file.version).toBe(1);
+  expect(file.version).toBe(2);
   expect(file.name).toBe("Trip");
   await scenes(page).getByRole("button", { name: "Clear desk", exact: true }).click();
   await scenes(page).getByRole("combobox", { name: "Scenes" }).selectOption({ label: "Trip" });

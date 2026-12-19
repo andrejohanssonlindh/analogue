@@ -543,14 +543,22 @@ export type HostReply =
 /** The longest LINE UP delay (DK12.4), seconds. */
 export const LINE_MAX_S = 0.15;
 
+/** The desk host's options: how many engines, and what becomes of an engine with no audio
+ * cable out: "mix" plays it straight into OUTPUT, "silent" leaves it unheard (DK2.6). */
+export interface HostOptions {
+  slots?: number;
+  unwired?: "mix" | "silent";
+}
+
 /** Sequencer ids the host takes: 0..SEQ_IDS-1. */
 const SEQ_IDS = 64;
 
 /** The desk host (R2b, DK0.2, DK0.3): several engines in one worklet with one stereo output.
  * Each block the engines render in the order of the audio cables between them (graph.ts),
  * so audio passes along a chain of engines in the same block; an audio input sums every
- * cable into it, each at its gain. OUTPUT, the node's output, sums the cables into it and
- * every engine that has no audio cable out. CV cables carry a jack's value at the end of a
+ * cable into it, each at its gain. OUTPUT, the node's output, sums the cables into it and,
+ * with `unwired` "mix" (the default), every engine that has no audio cable out; with
+ * "silent" (the desk, DK2.6) such an engine is not heard. CV cables carry a jack's value at the end of a
  * block to the next block (D-085). One transport (DeskClock) for all engines. */
 class HostProcessor extends AudioWorkletProcessor {
   private readonly cores: (EngineCore | undefined)[];
@@ -570,6 +578,8 @@ class HostProcessor extends AudioWorkletProcessor {
   private outFrom = new Int32Array(0);
   private outGain = new Float32Array(0);
   private direct: Uint8Array;
+  /** Whether an engine with no audio cable out plays straight into OUTPUT (DK2.6). */
+  private readonly mixUnwired: boolean;
   private readonly clock = new DeskClock(sampleRate);
   /** The transport as MIDI clock (DK8.14), for the slots in `follow`. */
   private readonly clockOut = new ClockOut();
@@ -616,11 +626,13 @@ class HostProcessor extends AudioWorkletProcessor {
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
-    const slots = (options.processorOptions as { slots?: number } | undefined)?.slots ?? 16;
+    const po = options.processorOptions as HostOptions | undefined;
+    const slots = po?.slots ?? 16;
+    this.mixUnwired = (po?.unwired ?? "mix") === "mix";
     this.cores = new Array<EngineCore | undefined>(slots).fill(undefined);
     this.order = Int32Array.from(this.cores.keys());
     this.inStart = new Int32Array(slots + 1);
-    this.direct = new Uint8Array(slots).fill(1);
+    this.direct = new Uint8Array(slots).fill(this.mixUnwired ? 1 : 0);
     this.lines = new Array<LineDelay | undefined>(slots).fill(undefined);
     this.lineOn = new Uint8Array(slots);
     // Sequencer ids are their own (a page may number its sequencers after its engines).
@@ -800,7 +812,7 @@ class HostProcessor extends AudioWorkletProcessor {
       inAt[j] = 2 * portOf(c) * BLOCK;
     }
     const toOut = cables.filter((c) => c.to === OUTPUT);
-    const direct = new Uint8Array(n).fill(1);
+    const direct = new Uint8Array(n).fill(this.mixUnwired ? 1 : 0);
     for (const c of cables) if (c.from !== INPUT) direct[c.from] = 0;
     this.order = Int32Array.from(order);
     this.inStart = inStart;

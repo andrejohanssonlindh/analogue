@@ -12,7 +12,9 @@ import type { DeskCable } from "./cables";
 
 export const AUTO = "previous desk (auto)";
 const FORMAT = "desk-scene";
-const VERSION = 1;
+/** 2 from DK2.6: only what is wired to OUTPUT is heard. A version 1 scene played an item
+ * with no audio cable out straight into the mix; it is read with `wireUnwired` set. */
+const VERSION = 2;
 
 export interface SceneItem {
   slot: number;
@@ -47,6 +49,9 @@ export interface Scene {
   states: Record<string, ItemSound>;
   /** The transport's tempo and source (DK4.3a); absent in older scenes. */
   transport?: Tempo;
+  /** A version 1 scene (before DK2.6): the desk wires its items with no audio cable out
+   * to OUTPUT, as they were heard (D-200). Never written. */
+  wireUnwired?: true;
 }
 
 /** What the desk checks in a scene: the parts only the page knows. Each returns why a
@@ -73,7 +78,7 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
   };
   if (!isObj(raw) || raw.format !== FORMAT) no("not a desk scene file");
   const r = raw as Record<string, unknown>;
-  if (r.version !== VERSION) no(`version ${String(r.version)} is not one this page reads (${VERSION})`);
+  if (r.version !== VERSION && r.version !== 1) no(`version ${String(r.version)} is not one this page reads (1 or ${VERSION})`);
   const name = typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 60) : no("it has no name");
   const desk = isObj(r.desk) ? r.desk : no("it has no desk");
   if (!Array.isArray(desk.items)) no("it has no items");
@@ -133,7 +138,18 @@ export function parseScene(raw: unknown, rules: SceneRules): Scene {
     const t = r.transport as Tempo;
     transport = { bpm: t.bpm, source: t.source };
   }
-  return { format: FORMAT, version: VERSION, name, desk: { items, theme }, cables: desks, audio, output: { level }, states, ...(transport ? { transport } : {}) };
+  return {
+    format: FORMAT,
+    version: VERSION,
+    name,
+    desk: { items, theme },
+    cables: desks,
+    audio,
+    output: { level },
+    states,
+    ...(transport ? { transport } : {}),
+    ...(r.version === 1 ? { wireUnwired: true as const } : {}),
+  };
 }
 
 /** A new scene object (the desk fills it in). */
@@ -388,7 +404,8 @@ export class ScenesView {
     const s = parseScene(raw, this.host.rules);
     if (s.name === AUTO) s.name = "Imported desk";
     await this.swap(s);
-    await this.store.put(s);
+    // A version 1 scene is kept as the desk now has it: wired to the Output (DK2.6).
+    await this.store.put(s.wireUnwired ? this.host.capture(s.name) : s);
     this.setCurrent(s.name);
     await this.list(s.name);
     this.say(`Imported “${s.name}”.`);
