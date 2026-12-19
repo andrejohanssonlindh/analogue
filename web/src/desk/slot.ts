@@ -8,6 +8,8 @@ import type { ExternalCable, PatchBayView } from "../kit/ui/patchbay";
 import { PatchBayView as Bay } from "../kit/ui/patchbay";
 import { Panel as PanelView } from "../kit/ui/panel";
 import type { ModuleInfo } from "./modules";
+import { engineHook, type ItemHook } from "./hook";
+import type { NoteRouter } from "../kit/input/notes";
 
 /** What the desk gives a module's patch bay (R2c). */
 export interface BayHooks {
@@ -46,6 +48,10 @@ export interface SlotModule {
   readonly header: HTMLElement[];
   /** Its programs (instruments): a desk scene keeps and restores the sound through it. */
   readonly programs?: ProgramsView;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  readonly hook: ItemHook;
+  /** Its MIDI in (its channel's messages), for items that take MIDI. */
+  readonly router?: NoteRouter;
   /** Follow the desk clock (MIDI clock from the host, DK8.14) or the item's own; present
    * on the items that can. */
   followClock?(on: boolean): void;
@@ -75,7 +81,9 @@ export class PreviewModule implements SlotModule {
     note.className = "slot-note";
     note.textContent = "Panel only: no sound yet";
     this.header.push(note);
+    this.hook = engineHook({ slot, def, panel: this.panel, synth: () => undefined });
   }
+  readonly hook: ItemHook;
 
   dispose(): void {}
 }

@@ -7,8 +7,8 @@ import type { SeqProgram } from "./model";
 import type { SeqSink } from "./notes";
 
 /** The kinds of sequencer the host can run: a step sequencer, a generator (gen-core.ts),
- * a step-order clock (timer-core.ts). */
-export type SeqKind = "step" | "gen" | "timer";
+ * a step-order clock (timer-core.ts), a song arranger (song-core.ts). */
+export type SeqKind = "step" | "gen" | "timer" | "song";
 
 /** Host slots a sequencer can aim at (engines and sequencers both number below this). */
 export const AIM_SLOTS = 64;
@@ -21,6 +21,8 @@ export interface HostSeq {
   block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void;
   /** A note from another sequencer aimed at this one (velocity 0: let go), at beat `t`. */
   input(note: number, vel: number, t: number): void;
+  /** Start pattern `pattern` from its first step at beat `t` (a pattern sequencer; DK14.2). */
+  cue?(pattern: number, t: number): void;
   dispose(sink: SeqSink): void;
 }
 
@@ -88,6 +90,10 @@ export class SeqCore implements HostSeq {
 
   /** A step sequencer takes no notes in the host. */
   input(): void {}
+
+  cue(pattern: number, t: number): void {
+    this.seq.cue(pattern, t);
+  }
 
   block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void {
     if (this.pendingProgram) {

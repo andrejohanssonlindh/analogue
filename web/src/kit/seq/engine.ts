@@ -143,6 +143,16 @@ export class StepSeq {
     }
   }
 
+  /** A pattern cued from outside (a song arranger, DK14.2): it starts from its first step
+   * at beat `cueAt` and becomes the pattern asked for (a chain stops); −1 none. */
+  private cuePat = -1;
+  private cueAt = 0;
+
+  cue(pattern: number, t: number): void {
+    this.cuePat = pattern;
+    this.cueAt = t;
+  }
+
   /** FILL held or let go (conditions FILL and NOT FILL). */
   setFill(on: boolean): void {
     if (this.prog) this.prog.fill = on;
@@ -177,6 +187,12 @@ export class StepSeq {
     if (!p || p.patterns.length === 0) return;
     if (!running) {
       if (this.wasRunning) this.silence(sink);
+      if (this.cuePat >= 0) {
+        // Stopped: the cued pattern is the one START plays.
+        p.pattern = this.cur = this.clampPat(this.cuePat);
+        p.chain.length = 0;
+        this.cuePat = -1;
+      }
       this.wasRunning = false;
       this.position.fill(-1);
       return;
@@ -196,6 +212,19 @@ export class StepSeq {
     }
     let lo = Math.max(b.lo, this.lastHi);
     const hi = b.hi;
+    if (this.cuePat >= 0) {
+      const at = Math.max(this.cueAt, lo + EPS);
+      if (at <= hi + EPS) {
+        this.scan(p.patterns[this.cur], lo, at - EPS, sink);
+        const next = this.clampPat(this.cuePat);
+        this.cuePat = -1;
+        p.pattern = next;
+        p.chain.length = 0;
+        this.chainPos = 0;
+        this.switchTo(p, next, at, true, sink);
+        lo = at - EPS;
+      }
+    }
     // Segments split at the cycle's end, where the next pattern may start.
     for (let guard = 0; guard < 64; guard++) {
       const pat = p.patterns[this.cur];
@@ -259,11 +288,16 @@ export class StepSeq {
       next = this.clampPat(p.chain[this.chainPos]);
     } else next = this.clampPat(p.pattern);
     if (next === this.cur && !p.chain.length) return;
+    this.switchTo(p, next, bound, false, sink);
+  }
+
+  /** Pattern `next` starts at `bound` (a cue starts it again even when it plays). */
+  private switchTo(p: SeqProgram, next: number, bound: number, cued: boolean, sink: SeqSink): void {
     // The old pattern's locks go; notes sound on to their offs, tied ones end here (DK10.11)
     // unless the chain plays the same pattern again (they tie on to its next trig).
     const pat = p.patterns[this.cur];
     const f = this.blk.frame(bound);
-    const changes = next !== this.cur;
+    const changes = next !== this.cur || cued;
     for (let k = 0; k < MAX_TRACKS; k++) {
       if (changes && this.heldN[k]) this.release(k, bound, -1, sink);
       const m = this.locked[k];

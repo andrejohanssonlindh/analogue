@@ -25,6 +25,7 @@ import { Panel, type Value } from "../../kit/ui/panel";
 import type { Resolver } from "../recipe/state";
 import type { SlotModule } from "../slot";
 import "./timer.css";
+import { stateHook, type ItemHook } from "../hook";
 
 /** An item TIMER can drive: its step count and the indicator that tells its step. */
 export interface TimerTarget {
@@ -217,6 +218,11 @@ const PATTERN_HELP = [
 ];
 
 export class TimerModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= stateHook({ keys: () => this.input, plays: true, running: () => this.attached, state: () => this.saveState(), restore: (s) => this.restoreState(s), itemsChanged: () => this.itemsChanged() }));
+  }
   readonly id = "timer";
   readonly jacks = [];
   readonly panel: Panel;

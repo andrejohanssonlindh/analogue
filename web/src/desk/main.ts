@@ -36,7 +36,7 @@ import { audioOrder } from "../kit/audio/graph";
 import { fromDict } from "../kit/programs/patch";
 import type { InstrumentDef } from "../kit/instrument";
 import { FIVEFOLD } from "../instruments/fivefold/instrument";
-import { INDICATOR as KETTLE_INDICATOR, KETTLE, STEPS as KETTLE_STEPS } from "../instruments/kettle/instrument";
+import { KETTLE } from "../instruments/kettle/instrument";
 import { SKILLET } from "../instruments/skillet/instrument";
 import { COLANDER } from "../instruments/colander/instrument";
 import { WHISK } from "../instruments/whisk/instrument";
@@ -86,19 +86,14 @@ interface Saved {
 type Playable = FivefoldModule | KettleModule | SkilletModule | ColanderModule | WhiskModule;
 const playable = (m: SlotModule | undefined): m is Playable =>
   m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
-/** Takes notes: an instrument, or a pedal that plays them (SPOOL, DK5.2): a MIDI channel
- * and the computer keys. */
-type Noted = Playable | (PedalModule & { router: NoteRouter }) | RecipeModule | FermentModule | TimerModule;
-const noted = (m: SlotModule | undefined): m is Noted =>
-  playable(m) || (m instanceof PedalModule && !!m.router && m.info.notes === true) || m instanceof RecipeModule || m instanceof FermentModule || m instanceof TimerModule;
+/** Takes notes (an instrument, a pedal that plays them, a sequencer): the computer keys
+ * and the floating keyboard go where its hook says (DK14.1). */
+const noted = (m: SlotModule | undefined): m is SlotModule => !!m?.hook.keys;
 /** Where the computer keys go when the item is aimed: its engine, or a sequencer's input. */
-const keysOf = (m: Noted): NoteSink | undefined => (m instanceof RecipeModule || m instanceof FermentModule || m instanceof TimerModule ? m.input : m.synth);
-/** An item that plays notes from a sequencer: an instrument, a pedal that plays notes, or
- * FERMENT (it takes notes in; RECIPE does not). */
-const playsNotes = (m: SlotModule | undefined) => noted(m) && !(m instanceof RecipeModule);
-/** An item that takes MIDI on its channel: one that plays notes, or a pedal that takes
- * CCs and program changes (DK9.8). */
-const midied = (m: SlotModule | undefined): m is Noted => noted(m) || (m instanceof PedalModule && !!m.router);
+const keysOf = (m: SlotModule): NoteSink | undefined => m.hook.keys?.();
+/** An item that takes MIDI on its channel: one with a note router of its own (it plays
+ * notes, or a pedal takes CCs and program changes, DK9.8). */
+const midied = (m: SlotModule | undefined): m is SlotModule & { router: NoteRouter } => !!m?.router;
 const midiOk = (v: unknown): v is string => typeof v === "string" && (v === "all" || v === "off" || /^(1[0-6]|[1-9])$/.test(v));
 /** The Output item's slot (one per desk; not an engine). */
 const OUT_SLOT = SLOTS;
@@ -469,7 +464,7 @@ function midiIn(data: Uint8Array | number[]): void {
     // An item on the desk clock takes its clock from the host only (DK8.14).
     if (it.clock === "desk" && d[0] >= 0xf8) continue;
     // An item's MIDI IN light shows any MIDI data reaching it, every channel (D-125).
-    if ("midiActivity" in m) m.midiActivity();
+    if ("midiActivity" in m && typeof m.midiActivity === "function") m.midiActivity();
     handleMidi(m.router, d, it.midi === "all" ? 0 : Number(it.midi));
   }
 }
@@ -1051,17 +1046,14 @@ function make(id: string, slot: number): SlotModule {
 }
 
 // ---- Sequencers (DK10): what RECIPE reaches of the desk. ----
-/** An item kind's controls (lanes and LFOs of a sequencer aim at them). */
-const kindControls = (kind: string): readonly ControlDef[] => DEFS[kind]?.controls ?? pedalById(kind)?.def.controls ?? (kind === "probe" ? PROBE_CONTROLS : []);
-const engineOf = (slot: number) => (filled[slot] as { synth?: Synth } | undefined)?.synth;
-/** Whether FERMENT `from`'s chain of targets (one FERMENT playing the next) comes back to
+/** Whether the chain of targets from `from` (one FERMENT playing the next) comes back to
  * `own`: aiming `own` at `from` would make a loop (DK11.7). */
 function loopsBack(from: number, own: number): boolean {
   let k = from;
   for (let hops = 0; hops < SEQ_SLOTS + 1; hops++) {
-    const m = filled[k];
-    if (!(m instanceof FermentModule)) return false;
-    const t = m.state.target;
+    const target = filled[k]?.hook.target;
+    if (!target) return false;
+    const t = target();
     if (t === null || t === undefined) return false;
     if (t === own) return true;
     k = t;
@@ -1073,49 +1065,25 @@ function recipeEnv(own: number): RecipeEnv {
   return {
     items: () =>
       [...items.keys()]
-        .filter((k) => (k < SLOTS || (filled[k] instanceof FermentModule && !loopsBack(k, own)) || filled[k] instanceof TimerModule || filled[k] instanceof DeviceModule) && k !== own)
+        .filter((k) => k !== own && !!filled[k] && (k < SLOTS || filled[k]!.hook.plays) && !loopsBack(k, own))
         .sort((a, b) => a - b)
         .map((k): DeskItem => {
-          const m = filled[k];
-          return m instanceof DeviceModule
-            ? { slot: k, name: nameOf(k), notes: true, controls: m.controls(), channel: m.state.channel }
-            : { slot: k, name: nameOf(k), notes: playsNotes(m), controls: kindControls(items.get(k)!.kind) };
+          const h = filled[k]!.hook;
+          const it: DeskItem = { slot: k, name: nameOf(k), notes: h.plays, controls: h.controls() };
+          if (h.channel) it.channel = h.channel();
+          return it;
         }),
     resolver: {
       plays: (k) => {
-        const m = filled[k];
-        return m instanceof FermentModule
-          ? m.attached && !loopsBack(k, own)
-          : m instanceof DeviceModule || m instanceof TimerModule
-            ? m.attached
-            : playsNotes(m) && !!engineOf(k);
+        const h = filled[k]?.hook;
+        return !!h && h.plays && h.running() && !loopsBack(k, own);
       },
-      aim: (k, ch) => {
-        const m = filled[k];
-        return m instanceof DeviceModule ? m.aim(ch) : k;
-      },
-      dest: (k, id, ch) => {
-        const dm = filled[k];
-        if (dm instanceof DeviceModule) {
-          const cc = /^cc(\d{1,3})$/.exec(id);
-          return cc && Number(cc[1]) <= 127 && dm.attached ? { slot: dm.aim(ch ?? null), param: Number(cc[1]), min: 0, max: 127 } : undefined;
-        }
-        const synth = engineOf(k);
-        const kind = items.get(k)?.kind;
-        const c = kind === undefined ? undefined : kindControls(kind).find((x) => x.id === id);
-        if (!synth || !c) return undefined;
-        try {
-          const param = synth.indexOf(id);
-          const flag = c.kind === "switch" || typeof c.default === "boolean";
-          return { slot: k, param, min: flag ? 0 : (c.min ?? 0), max: flag ? 1 : (c.max ?? 1) };
-        } catch {
-          return undefined;
-        }
-      },
+      aim: (k, ch) => filled[k]?.hook.aim?.(ch) ?? k,
+      dest: (k, id, ch) => filled[k]?.hook.dest(id, ch),
     },
     sink: (k) => {
-      const m = filled[k];
-      return playsNotes(m) ? keysOf(m as Noted) : undefined;
+      const h = filled[k]?.hook;
+      return h?.plays ? h.keys?.() : undefined;
     },
     clocked: (k) => items.get(k)?.clock === "desk" && !!filled[k]?.followClock,
     unclock: (k) => setClock([k], false),
@@ -1124,23 +1092,21 @@ function recipeEnv(own: number): RecipeEnv {
       soonSaveSounds();
       // A FERMENT aimed elsewhere: the others' lists change (a loop is left out, DK11.7).
       const m = filled[own];
-      if (m instanceof FermentModule && fermentAims.get(own) !== m.state.target) {
-        fermentAims.set(own, m.state.target);
-        for (const o of filled) if (o instanceof FermentModule && o !== m) o.itemsChanged();
+      const target = m?.hook.target?.();
+      if (target !== undefined && fermentAims.get(own) !== target) {
+        fermentAims.set(own, target);
+        for (const o of filled) if (o?.hook.target && o !== m) o.hook.itemsChanged?.();
       }
     },
   };
 }
-/** The instruments whose own step sequencer TIMER can drive (DK13.2): ADVANCE, TRIGGER and
- * RUN controls, their step count and the indicator of their step. */
-const STEPPED: Record<string, { steps: number; light: number }> = { kettle: { steps: KETTLE_STEPS, light: KETTLE_INDICATOR.step } };
 function timerEnv(r: RecipeEnv): TimerEnv {
   return {
     targets: () =>
       [...items.keys()]
-        .filter((k) => k < SLOTS && STEPPED[items.get(k)!.kind] !== undefined)
+        .filter((k) => k < SLOTS && !!filled[k]?.hook.steps)
         .sort((a, b) => a - b)
-        .map((k): TimerTarget => ({ slot: k, name: nameOf(k), ...STEPPED[items.get(k)!.kind] })),
+        .map((k): TimerTarget => ({ slot: k, name: nameOf(k), ...filled[k]!.hook.steps! })),
     resolver: r.resolver,
     clocked: r.clocked,
     unclock: r.unclock,
@@ -1151,7 +1117,7 @@ function timerEnv(r: RecipeEnv): TimerEnv {
 const fermentAims = new Map<number, number | null>();
 /** The desk's items changed (or started, or their clocks): sequencers aim anew. */
 function itemsChanged(): void {
-  for (const m of filled) if (m instanceof RecipeModule || m instanceof FermentModule || m instanceof TimerModule) m.itemsChanged();
+  for (const m of filled) m?.hook.itemsChanged?.();
 }
 
 /** The item the computer keys play: the playable one last touched (R3a). */
@@ -1362,22 +1328,9 @@ const sceneRules: SceneRules = {
 };
 /** An item's sound: its program snapshot, or its control values (and a pedal face's own
  * state, DK5.1). */
-function soundOf(m: SlotModule): ItemSound {
-  if (m.programs) return m.programs.snapshot();
-  if (m instanceof RecipeModule || m instanceof FermentModule || m instanceof TimerModule || m instanceof DeviceModule) return { face: m.saveState() };
-  const s: ItemSound = { values: Object.fromEntries(m.panel.values()) };
-  const face = m instanceof PedalModule ? m.faceState() : undefined;
-  if (face !== undefined) s.face = face;
-  return s;
-}
 /** Put a (checked) sound back on the item in `slot`. */
 function restoreSound(slot: number, st: ItemSound): void {
-  const m = filled[slot];
-  if (!m) return;
-  if (st.patch !== undefined && m.programs) m.programs.restore({ program: st.program, patch: st.patch });
-  else if (st.values) for (const [id, v] of Object.entries(st.values)) m.panel.set(id, v, true);
-  if (m instanceof PedalModule) m.restoreFace(st.face);
-  if ((m instanceof RecipeModule || m instanceof FermentModule || m instanceof TimerModule || m instanceof DeviceModule) && st.face !== undefined) m.restoreState(st.face);
+  filled[slot]?.hook.restore(st);
 }
 
 // ---- Each item's sound over a reload (DK2.4a): saved when the page is hidden or left,
@@ -1386,8 +1339,8 @@ const SOUNDS_KEY = "desk.sounds.v1";
 function saveSounds(): void {
   const all: Record<string, ItemSound> = {};
   for (const slot of items.keys()) {
-    const m = filled[slot];
-    if (m && !(m instanceof OutputModule) && !(m instanceof InputModule)) all[slot] = soundOf(m);
+    const st = filled[slot]?.hook.sound();
+    if (st) all[slot] = st;
   }
   localStorage.setItem(SOUNDS_KEY, JSON.stringify(all));
 }
@@ -1416,9 +1369,8 @@ function loadSounds(): void {
 function capture(name: string): Scene {
   const states: Record<string, ItemSound> = {};
   for (const slot of items.keys()) {
-    const m = filled[slot];
-    if (!m || m instanceof OutputModule || m instanceof InputModule) continue;
-    states[slot] = soundOf(m);
+    const st = filled[slot]?.hook.sound();
+    if (st) states[slot] = st;
   }
   return scene(name, {
     desk: { items: [...items.values()].map((it) => ({ ...it })), theme: desk.theme },

@@ -11,6 +11,7 @@ import type { MidiPort } from "../../kit/seq/devices-send";
 import { Panel } from "../../kit/ui/panel";
 import type { SlotModule } from "../slot";
 import "./device.css";
+import { stateHook, type ItemHook } from "../hook";
 
 export const DEVICE_KNOBS = 16;
 
@@ -77,6 +78,24 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""):
 export const knobName = (k: DeviceKnob) => k.label.trim() || `CC ${k.cc}`;
 
 export class DeviceModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= stateHook({
+      plays: true,
+      running: () => this.attached,
+      state: () => this.saveState(),
+      restore: (s) => this.restoreState(s),
+      controls: () => this.controls(),
+      // Its knobs are MIDI CCs: cc<n> on the channel's aim (DK12.2).
+      dest: (id, ch) => {
+        const cc = /^cc(\d{1,3})$/.exec(id);
+        return cc && Number(cc[1]) <= 127 && this.attached ? { slot: this.aim(ch ?? null), param: Number(cc[1]), min: 0, max: 127 } : undefined;
+      },
+      aim: (ch) => this.aim(ch),
+      channel: () => this.state.channel,
+    }));
+  }
   readonly id = "mididevice";
   readonly jacks = [];
   readonly panel: Panel;

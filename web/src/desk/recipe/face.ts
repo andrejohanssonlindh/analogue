@@ -37,6 +37,7 @@ import {
   type TrackPattern,
 } from "./state";
 import "./recipe.css";
+import { stateHook, type ItemHook } from "../hook";
 
 /** An item RECIPE can reach: its slot and name, whether it plays notes, its controls. */
 export interface DeskItem {
@@ -125,6 +126,11 @@ function slider(value: number, min: number, max: number, step: number | "any", l
 }
 
 export class RecipeModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= stateHook({ keys: () => this.input, plays: false, running: () => true, state: () => this.saveState(), restore: (s) => this.restoreState(s), itemsChanged: () => this.itemsChanged() }));
+  }
   readonly id = "recipe";
   readonly jacks = [];
   readonly panel: Panel;

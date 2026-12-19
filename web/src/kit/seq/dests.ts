@@ -56,6 +56,15 @@ export class EventQueue {
 /** The host side: how to read a parameter now (NaN: no engine there). */
 export type ParamReader = (slot: number, param: number) => number;
 
+/** What only the host can do of a sequencer's timed changes (DK14.2). */
+export interface HostOps {
+  data(slot: number, frame: number, k: number, values: Float32Array): void;
+  mute(slot: number, frame: number, on: boolean): void;
+  cue(slot: number, frame: number, pattern: number): void;
+  tempo(bpm: number): void;
+  stop(frame: number): void;
+}
+
 const NONE = -1;
 
 export class Dests implements SeqSink {
@@ -199,6 +208,44 @@ export class Dests implements SeqSink {
   off(slot: number, frame: number, note: number): void {
     if (this.route?.(slot, frame, note, 0)) return;
     this.q.push(slot, frame, EventKind.NoteOff, note, 0);
+  }
+
+  /** The host's own part of the timed changes (DK14.2): the processor sets it. */
+  ops: HostOps | undefined;
+
+  set(slot: number, frame: number, param: number, value: number): void {
+    const e = this.find(slot, param);
+    if (e < 0) {
+      this.q.push(slot, frame, EventKind.Set, param, value);
+      return;
+    }
+    // In the table (locked or moved by an LFO): the new base, heard now unless locked.
+    this.base[e] = value;
+    if (this.lockV[e] !== this.lockV[e]) this.log(e, frame, NaN);
+  }
+
+  cable(slot: number, frame: number, inp: number, out: number): void {
+    this.q.push(slot, frame, EventKind.Cable, inp, out);
+  }
+
+  data(slot: number, frame: number, k: number, values: Float32Array): void {
+    this.ops?.data(slot, frame, k, values);
+  }
+
+  mute(slot: number, frame: number, on: boolean): void {
+    this.ops?.mute(slot, frame, on);
+  }
+
+  cue(slot: number, frame: number, pattern: number): void {
+    this.ops?.cue(slot, frame, pattern);
+  }
+
+  tempo(bpm: number): void {
+    this.ops?.tempo(bpm);
+  }
+
+  stop(frame: number): void {
+    this.ops?.stop(frame);
   }
 
   program(slot: number, frame: number, program: number): void {

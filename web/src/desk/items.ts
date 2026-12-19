@@ -18,6 +18,7 @@ import type { SlotModule } from "./slot";
 import type { Face, PedalInfo } from "../pedals";
 import type { SampleLibrary } from "../kit/samples/library";
 import { NoteRouter } from "../kit/input/notes";
+import { engineHook, QUIET_HOOK, type ItemHook } from "./hook";
 
 const OUTPUT_SECTIONS: readonly SectionDef[] = [{ id: "out", label: "Output" }];
 const OUTPUT_CONTROLS: readonly ControlDef[] = [
@@ -28,6 +29,7 @@ export const levelGain = (db: number) => (db <= -60 ? 0 : 10 ** (db / 20));
 const METER_FLOOR = -60;
 
 export class OutputModule implements SlotModule {
+  readonly hook = QUIET_HOOK;
   readonly id = "output";
   readonly jacks = [];
   readonly panel: Panel;
@@ -148,6 +150,7 @@ export function channelChoices(n: number): string[] {
 }
 
 export class InputModule implements SlotModule {
+  readonly hook = QUIET_HOOK;
   readonly id = "input";
   readonly jacks = [];
   readonly panel: Panel;
@@ -377,6 +380,11 @@ export const PROBE_CONTROLS: readonly ControlDef[] = [
 ];
 
 export class ProbeModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= engineHook({ slot: this.slot, def: { controls: PROBE_CONTROLS }, panel: this.panel, synth: () => this.synth }));
+  }
   readonly id = "probe";
   readonly jacks = [];
   readonly panel: Panel;
@@ -408,6 +416,18 @@ export class ProbeModule implements SlotModule {
 /** A pedal on the desk (DK3.1): its face in the pedal look, its engine in the desk's host
  * (audio in and out), no programs or patch bay. */
 export class PedalModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= engineHook({
+      slot: this.slot,
+      def: this.info.def,
+      panel: this.panel,
+      synth: () => this.synth,
+      keys: this.info.notes ? () => this.synth : undefined,
+      face: this.face?.state ? { state: () => this.faceState(), restore: (s) => this.restoreFace(s) } : undefined,
+    }));
+  }
   readonly jacks = [];
   /** No patch bay: the desk patches a pedal's audio. */
   readonly bay = undefined;

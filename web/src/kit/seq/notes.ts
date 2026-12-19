@@ -21,6 +21,21 @@ export interface SeqSink {
   action?(slot: number, frame: number, param: number): void;
   /** Indicator `k` of the engine in `slot` as the last block left it (NaN: none; DK13.1). */
   indicator?(slot: number, k: number): number;
+  /** Timed changes for good (DK14.2, a song arranger): parameter `param` of `slot` to
+   * `value` on `frame`, as its new base (a lock over it comes back to this value). */
+  set?(slot: number, frame: number, param: number, value: number): void;
+  /** Patch output jack `out` (−1 none) into input jack `inp` of `slot` on `frame`. */
+  cable?(slot: number, frame: number, inp: number, out: number): void;
+  /** Data block `k` of `slot`, from the block that holds `frame`. */
+  data?(slot: number, frame: number, k: number, values: Float32Array): void;
+  /** The output of the engine in `slot` muted or let sound from `frame` (a short ramp). */
+  mute?(slot: number, frame: number, on: boolean): void;
+  /** The pattern sequencer in `slot` starts pattern `pattern` from its first step on `frame`. */
+  cue?(slot: number, frame: number, pattern: number): void;
+  /** The desk tempo, from the next block. */
+  tempo?(bpm: number): void;
+  /** The transport stops after this block. */
+  stop?(frame: number): void;
 }
 
 /** One block of the transport: beats map to frames. An event at beat t lands on the first

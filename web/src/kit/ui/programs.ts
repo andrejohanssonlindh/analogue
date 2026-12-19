@@ -160,7 +160,7 @@ export class ProgramsView {
     for (const c of patchControls(this.store.def)) this.panel.set(c.id, p.params[c.id]);
     this.bay?.set(p.cables);
     this.opts.data?.set(copyData(p.data));
-    this.onLoad(p.params, p.cables, copyData(p.data));
+    if (!this.quiet) this.onLoad(p.params, p.cables, copyData(p.data));
     if (this.opts.dropdown) this.open(false);
     this.nameInput.value = p.name;
     this.status("");
@@ -193,6 +193,29 @@ export class ProgramsView {
     }
     this.renderList();
     this.refresh();
+  }
+
+  /** As restore, for a sound the engine already has (a desk host applied it on a frame,
+   * DK14.2): the page shows it without loading it into the engine again. */
+  reflect(s: ProgramSnapshot): void {
+    this.quiet = true;
+    try {
+      this.restore(s);
+    } finally {
+      this.quiet = false;
+    }
+  }
+  private quiet = false;
+
+  /** The stored programs (factory and the user's), by id and name. */
+  list(): { id: string; name: string }[] {
+    return this.store.all().map((p) => ({ id: p.id, name: p.name }));
+  }
+
+  /** Stored program `id` as a snapshot (as `snapshot` gives the page's sound), or undefined. */
+  snapshotOf(id: string): ProgramSnapshot | undefined {
+    const p = this.store.get(id);
+    return p && { program: p.id, patch: toDict(p.name, p.params, p.cables, p.data, this.store.def) };
   }
 
   private panelParams(): Params {

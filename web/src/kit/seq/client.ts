@@ -8,6 +8,8 @@ import type { GenCommand, GenReport } from "./gen-core";
 import type { SeqProgram } from "./model";
 import type { TimerProgram } from "./timer";
 import type { TimerCommand, TimerReport } from "./timer-core";
+import type { SongProgram } from "./song";
+import type { SongCommand, SongReport } from "./song-core";
 
 export class SeqClient {
   /** Where it plays, about 30 times a second while something moves. */
@@ -169,6 +171,67 @@ export class TimerClient {
   }
 
   private post(c: TimerCommand): void {
+    this.port.postMessage(c);
+  }
+
+  async dispose(): Promise<void> {
+    this.port.onmessage = null;
+    await this.host.removeSeq(this.slot);
+    this.port.close();
+  }
+}
+
+/** The page's side of a song arranger (DK14.3): its song, launches, jumps, sections applied
+ * at once, and where the song is. */
+export class SongClient {
+  onReport?: (r: SongReport) => void;
+  last: SongReport | undefined;
+  private pongs: (() => void)[] = [];
+
+  private constructor(
+    private readonly host: EngineHost,
+    readonly slot: number,
+    private readonly port: MessagePort,
+  ) {
+    port.onmessage = (e: MessageEvent<SongReport | { type: "ready" } | { type: "pong" }>) => {
+      if (e.data.type === "pong") this.pongs.shift()?.();
+      if (e.data.type !== "song") return;
+      this.last = e.data;
+      this.onReport?.(e.data);
+    };
+  }
+
+  static async create(host: EngineHost, slot: number): Promise<SongClient> {
+    const ch = new MessageChannel();
+    const c = new SongClient(host, slot, ch.port1);
+    await host.addSeq(slot, "song", ch.port2);
+    return c;
+  }
+
+  program(program: SongProgram): void {
+    this.post({ type: "program", program });
+  }
+
+  launch(section: number): void {
+    this.post({ type: "launch", section });
+  }
+
+  jump(entry: number): void {
+    this.post({ type: "jump", entry });
+  }
+
+  apply(section: number): void {
+    this.post({ type: "apply", section });
+  }
+
+  sync(): Promise<void> {
+    return new Promise((resolve) => {
+      this.pongs.push(resolve);
+      this.post({ type: "ping" });
+    });
+  }
+
+  private post(c: SongCommand): void {
     this.port.postMessage(c);
   }
 

@@ -14,13 +14,17 @@
 //   is not heard.
 // - DK6.1: the host's own input, as window.inputRender: a known buffer into the host node,
 //   patched from INPUT (or not).
+// - DK14.2: SUPPER's timed changes in the host, as window.songRender: a song (slot 6) sets
+//   the probe's DC, mutes it, cues a RECIPE pattern (slot 5), sets the tempo and stops.
 import { KETTLE } from "../../instruments/kettle/instrument"; // registers Kettle: first
 import { EngineHost } from "../../kit/audio/host";
 import { Synth } from "../../kit/audio/synth";
 import { INPUT, OUTPUT, type AudioCable } from "../../kit/audio/graph";
 import { ClockOut, DeskClock, type TransportState } from "../../kit/audio/transport";
 import { pedalById } from "../../pedals";
-import { SeqClient } from "../../kit/seq/client";
+import { SeqClient, SongClient } from "../../kit/seq/client";
+import { NEXT, SongOp, STOP, type SongProgram, type SongSection, type SongStep } from "../../kit/seq/song";
+import type { SongReport } from "../../kit/seq/song-core";
 import { blankStep, emptyPattern, LfoMode, Trig, Wave, type SeqProgram, type SeqStep } from "../../kit/seq/model";
 import { deviceAim } from "../../kit/seq/devices";
 
@@ -363,6 +367,75 @@ async function seqRender(spec: SeqRunSpec): Promise<{ left: number[]; dests: { b
   return { left: Array.from(buf.getChannelData(0)), dests, reports };
 }
 
+export interface SongRunSpec {
+  /** "set": DC 0.2 at beat 0, 0.5 at beat 1; "lock": RECIPE locks DC to 0.9 over beats
+   * 0.25–0.75 while the song sets 0.5 at beat 0.5; "mute": DC 0.5, muted at beat 1, back at
+   * beat 2; "cue": RECIPE's pattern 0 locks DC to 0.2, pattern 1 to 0.7, the song cues 1 at
+   * beat 2; "end": one 1-beat section at 60 BPM, the song's end stops the transport. */
+  what: "set" | "lock" | "mute" | "cue" | "end";
+  seconds: number;
+}
+
+/** DK14.2: a song in the host on a probe (slot 0), with RECIPE (slot 5) where asked, from
+ * START at 120 BPM; the mix's left channel, the transport after, the song's last report. */
+async function songRender(spec: SongRunSpec): Promise<{ left: number[]; transport: TransportState; report: SongReport | undefined }> {
+  const ctx = new OfflineAudioContext(2, Math.round(spec.seconds * RATE), RATE);
+  const host = await EngineHost.create(ctx, 8);
+  host.node.connect(ctx.destination);
+  const probe = await host.engine(0, { wasmUrl: `${import.meta.env.BASE_URL}wasm/probe.wasm`, settleSeconds: 0 });
+  probe.set("dc", 0.1);
+  await probe.flush();
+  const param = probe.indexOf("dc");
+  const dc = { slot: 0, param, min: -1, max: 1 };
+  const sec = (beats: number, ops: SongStep[], o: Partial<SongSection> = {}): SongSection => ({ beats, ops, ramps: [], tempo: 0, tempoTo: 0, tempoBeats: 0, ...o });
+  const set = (v: number): SongStep => ({ op: SongOp.Set, slot: 0, a: param, b: v });
+  const mute = (on: boolean): SongStep => ({ op: SongOp.Mute, slot: 0, a: 0, b: on ? 1 : 0 });
+  // The last entry plays on (a go-to itself), so the song does not stop the render.
+  const on = (sections: SongSection[]): SongProgram => ({
+    sections,
+    entries: sections.map((_, k) => ({ section: k, repeats: 1, next: k === sections.length - 1 ? k : NEXT, once: false })),
+    live: false,
+    start: 0,
+    loop: false,
+    quantize: 4,
+  });
+  const step = (o: Partial<SeqStep>): SeqStep => ({ ...blankStep(), ...o });
+  let program: SongProgram;
+  let recipe: SeqProgram | undefined;
+  if (spec.what === "set") program = on([sec(1, [set(0.2)]), sec(1, [set(0.5)])]);
+  else if (spec.what === "lock") {
+    const p = emptyPattern();
+    p.tracks[0].lanes = [dc];
+    p.tracks[0].steps[1] = step({ trig: Trig.Lock, locks: [{ lane: 0, value: 0.9 }] });
+    p.tracks[0].steps[3] = step({ trig: Trig.Lock });
+    recipe = { patterns: [p], pattern: 0, chain: [], seed: 1, fill: false };
+    program = on([sec(0.5, [set(0.2)]), sec(0.5, [set(0.5)])]);
+  } else if (spec.what === "mute") program = on([sec(1, [set(0.5)]), sec(1, [mute(true)]), sec(1, [mute(false)])]);
+  else if (spec.what === "cue") {
+    const pats = [0.2, 0.7].map((v) => {
+      const p = emptyPattern();
+      p.tracks[0].lanes = [dc];
+      p.tracks[0].steps[0] = step({ trig: Trig.Lock, locks: [{ lane: 0, value: v }] });
+      return p;
+    });
+    recipe = { patterns: pats, pattern: 0, chain: [], seed: 1, fill: false };
+    program = on([sec(2, []), sec(2, [{ op: SongOp.Cue, slot: 5, a: 1, b: 0 }])]);
+  } else {
+    program = { ...on([sec(1, [set(0.3)], { tempo: 60 })]), entries: [{ section: 0, repeats: 1, next: STOP, once: false }] };
+  }
+  if (recipe) {
+    const seq = await SeqClient.create(host, 5, "step");
+    seq.program(recipe);
+    await seq.sync();
+  }
+  const song = await SongClient.create(host, 6);
+  song.program(program);
+  await song.sync();
+  await host.transport({ bpm: 120, realtime: 0xfa });
+  const buf = await ctx.startRendering();
+  return { left: Array.from(buf.getChannelData(0)), transport: await host.transportState(), report: song.last };
+}
+
 export interface DeviceRunSpec {
   /** "notes": a track on device 0, channel 3, notes at steps 2 (48, gate 2) and 5 (50, gate
    * 1); "lock": a lock on device 1's CC 74 (base 20) at step 1, a lock trig without it at
@@ -477,5 +550,5 @@ async function deviceRender(spec: DeviceRunSpec): Promise<number[][]> {
   return out;
 }
 
-Object.assign(window, { deviceRender, deviceSizes, onsetRender, seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
+Object.assign(window, { songRender, deviceRender, deviceSizes, onsetRender, seqRender, hostRender: render, deskRender, portsRender, pedalRender, delayRender, inputRender, INPUT, transportRender, clockRender, cableIntoInstrument, standaloneInput, DeskClock, ClockOut, OUTPUT });
 document.getElementById("ready")!.textContent = "ready";

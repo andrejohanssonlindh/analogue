@@ -16,6 +16,7 @@ import { modulable, type DeskItem } from "../recipe/face";
 import type { Resolver } from "../recipe/state";
 import { noteName } from "../recipe/state";
 import "./ferment.css";
+import { stateHook, type ItemHook } from "../hook";
 
 /** What FERMENT uses of the desk. */
 export interface FermentEnv {
@@ -238,6 +239,11 @@ const MODE_HELP = [
 ];
 
 export class FermentModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
+  get hook(): ItemHook {
+    return (this.ownHook ??= stateHook({ keys: () => this.input, plays: true, running: () => this.attached, state: () => this.saveState(), restore: (s) => this.restoreState(s), itemsChanged: () => this.itemsChanged(), target: () => this.state.target ?? null }));
+  }
   readonly id = "ferment";
   readonly jacks = [];
   readonly panel: Panel;

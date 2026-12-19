@@ -13,8 +13,22 @@ import { PatchBayView } from "../../kit/ui/patchbay";
 import { ProgramStore } from "../../kit/programs/store";
 import { ProgramsView } from "../../kit/ui/programs";
 import { bayOptions, type BayHooks, type SlotModule } from "../slot";
+import { engineHook, type ItemHook } from "../hook";
 
 export class KettleModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1); made once it is built. */
+  get hook(): ItemHook {
+    return (this.ownHook ??= engineHook({
+      slot: this.slot,
+      def: KETTLE,
+      panel: this.panel,
+      synth: () => this.synth,
+      programs: () => this.programs,
+      keys: () => this.synth,
+      steps: { steps: STEPS, light: INDICATOR.step },
+    }));
+  }
   readonly id = "kettle";
   readonly jacks = KETTLE.jacks ?? [];
   private host?: EngineHost;

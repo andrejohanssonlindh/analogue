@@ -16,10 +16,23 @@ import { Panel } from "../../kit/ui/panel";
 import { PatchBayView } from "../../kit/ui/patchbay";
 import { ProgramsView } from "../../kit/ui/programs";
 import { bayOptions, type BayHooks, type SlotModule } from "../slot";
+import { engineHook, type ItemHook } from "../hook";
 
 const PATTERN_K = (SKILLET.data ?? []).findIndex((b) => b.id === "pattern");
 
 export class SkilletModule implements SlotModule {
+  private ownHook?: ItemHook;
+  /** What it can do, for scenes, sequencers and SUPPER (DK14.1); made once it is built. */
+  get hook(): ItemHook {
+    return (this.ownHook ??= engineHook({
+      slot: this.slot,
+      def: SKILLET,
+      panel: this.panel,
+      synth: () => this.synth,
+      programs: () => this.programs,
+      keys: () => this.synth,
+    }));
+  }
   readonly id = "skillet";
   readonly jacks = SKILLET.jacks ?? [];
   private host?: EngineHost;

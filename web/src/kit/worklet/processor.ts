@@ -21,6 +21,7 @@ import { ClockOut, ClockTicks, DeskClock, type ClockSource, type TransportState 
 import { SeqCore, type HostSeq, type SeqKind } from "../seq/core";
 import { GenCore } from "../seq/gen-core";
 import { TimerCore } from "../seq/timer-core";
+import { SongCore } from "../seq/song-core";
 import { orderSeqs } from "../seq/order";
 import { Dests, EventQueue } from "../seq/dests";
 import { CLOCK_DEVICE, DeviceOut, isDeviceAim } from "../seq/devices";
@@ -414,6 +415,19 @@ class EngineCore {
   /** Take the page's events now (the desk host, before its sequencers read the knobs). The
    * block's run then takes none: a knob event arriving in between (a shared ring) waits for
    * the next block, so the table sees it there (DK10.16). */
+  /** Data block `k` from a sequencer (a song section, DK14.2), between quanta: no object
+   * made (a view on the engine's memory is kept until the memory grows). */
+  writeData(k: number, values: Float32Array): boolean {
+    const x = this.x;
+    const n = x.inst_data_len(k);
+    if (n === 0 || values.length !== n) return false;
+    if (this.mem.buffer !== x.memory.buffer) this.mem = new Float32Array(x.memory.buffer);
+    const at = x.inst_data_ptr() >> 2;
+    for (let i = 0; i < n; i++) this.mem[at + i] = values[i];
+    return !!x.inst_set_data(k);
+  }
+  private mem = new Float32Array(0);
+
   drain(): void {
     this.ring.drain(this.apply);
     this.drained = true;
@@ -620,6 +634,15 @@ class HostProcessor extends AudioWorkletProcessor {
   private onsetFrom = 0;
   private onsetUntil = -1;
   private readonly onsetMsg = { type: "onset" as const, frame: -1 };
+  /** Each engine's output gain (DK14.2: a song mutes it): now, its target, and the frame
+   * this block where the ramp starts. */
+  private readonly muteG: Float32Array;
+  private readonly muteT: Float32Array;
+  private readonly muteFrom: Int32Array;
+  private readonly muteStep = 1 / (0.005 * sampleRate);
+  /** A tempo and a STOP a sequencer asked for, taken after the block. */
+  private askBpm = 0;
+  private askStop = false;
   private readonly emitTick = (f: number, st: number, d1: number, d2: number): void => {
     if (this.clockTo) this.devices.raw(this.blkStart + f, CLOCK_DEVICE, st, d1, d2);
   };
@@ -635,6 +658,9 @@ class HostProcessor extends AudioWorkletProcessor {
     this.direct = new Uint8Array(slots).fill(this.mixUnwired ? 1 : 0);
     this.lines = new Array<LineDelay | undefined>(slots).fill(undefined);
     this.lineOn = new Uint8Array(slots);
+    this.muteG = new Float32Array(slots).fill(1);
+    this.muteT = new Float32Array(slots).fill(1);
+    this.muteFrom = new Int32Array(slots);
     // Sequencer ids are their own (a page may number its sequencers after its engines).
     this.seqs = new Array<HostSeq | undefined>(SEQ_IDS).fill(undefined);
     this.dests = new Dests(this.queue, (slot, param) => {
@@ -657,6 +683,27 @@ class HostProcessor extends AudioWorkletProcessor {
       s?.input(note, vel, this.blkBeat + frame * this.blkBpf);
       return slot >= this.cores.length || !!s;
     };
+    this.dests.ops = {
+      data: (slot, _frame, k, values) => {
+        const core = slot >= 0 && slot < this.cores.length ? this.cores[slot] : undefined;
+        core?.writeData(k, values);
+      },
+      mute: (slot, frame, on) => {
+        if (slot < 0 || slot >= this.cores.length) return;
+        this.muteT[slot] = on ? 0 : 1;
+        this.muteFrom[slot] = frame;
+      },
+      cue: (slot, frame, pattern) => {
+        const s = slot >= 0 && slot < this.seqs.length ? this.seqs[slot] : undefined;
+        s?.cue?.(pattern, this.blkBeat + frame * this.blkBpf);
+      },
+      tempo: (bpm) => {
+        this.askBpm = bpm;
+      },
+      stop: () => {
+        this.askStop = true;
+      },
+    };
     this.port.onmessage = (e: MessageEvent<HostCommand>) => this.command(e.data);
   }
 
@@ -668,19 +715,27 @@ class HostProcessor extends AudioWorkletProcessor {
           this.unplug(c.slot);
           this.dests.dropSlot(c.slot);
           this.cores[c.slot] = new EngineCore(c.options, c.port);
+          this.muteG[c.slot] = this.muteT[c.slot] = 1;
           this.port.postMessage({ type: "added", slot: c.slot } satisfies HostReply);
           return;
         case "remove":
           this.unplug(c.slot);
           this.dests.dropSlot(c.slot);
           this.cores[c.slot] = undefined;
+          this.muteG[c.slot] = this.muteT[c.slot] = 1;
           break;
         case "seq-add":
           if (c.slot < 0 || c.slot >= this.seqs.length) throw new Error(`no slot ${c.slot}`);
           this.seqs[c.slot]?.dispose(this.dests);
           // Lock owners: 16 ids a sequencer (its tracks).
           this.seqs[c.slot] =
-            c.kind === "gen" ? new GenCore(c.port, sampleRate) : c.kind === "timer" ? new TimerCore(c.port, sampleRate, c.slot * 16) : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
+            c.kind === "gen"
+              ? new GenCore(c.port, sampleRate)
+              : c.kind === "timer"
+                ? new TimerCore(c.port, sampleRate, c.slot * 16)
+                : c.kind === "song"
+                  ? new SongCore(c.port, sampleRate)
+                  : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
           break;
         case "seq-remove":
           this.seqs[c.slot]?.dispose(this.dests);
@@ -827,6 +882,21 @@ class HostProcessor extends AudioWorkletProcessor {
   /** Drop the CV cables into and out of `slot`'s engine (it is being replaced or
    * removed). Audio cables stay: they are the page's (a cable to an empty slot carries
    * nothing), so one patched before its engine arrives works (DK0.5). */
+  /** Engine `k`'s output at its mute gain, moving toward the target from its frame. */
+  private muted(k: number, out: Float32Array, frames: number): void {
+    let g = this.muteG[k];
+    const t = this.muteT[k];
+    const from = this.muteFrom[k];
+    const step = this.muteStep;
+    for (let f = 0; f < frames; f++) {
+      if (f >= from && g !== t) g = g < t ? Math.min(t, g + step) : Math.max(t, g - step);
+      out[f] *= g;
+      out[BLOCK + f] *= g;
+    }
+    this.muteG[k] = g;
+    this.muteFrom[k] = 0;
+  }
+
   private unplug(slot: number): void {
     const keep: number[] = [];
     for (let i = 0; i + 3 < this.cables.length; i += 4) {
@@ -930,6 +1000,8 @@ class HostProcessor extends AudioWorkletProcessor {
         }
       }
       core.run(frames, null, q, this.evIdx, q.n > 0 ? q.select(k, this.evIdx) : 0);
+      // Muted or coming back (a song, DK14.2): a 5 ms ramp from its frame.
+      if (this.muteG[k] !== 1 || this.muteT[k] !== 1) this.muted(k, core.out, frames);
       // LINE UP: this engine is heard later, and so is what it feeds (DK12.4).
       if (this.lineOn[k]) this.lines[k]!.run(core.out, BLOCK, frames);
       if (this.direct[k]) {
@@ -953,6 +1025,14 @@ class HostProcessor extends AudioWorkletProcessor {
     this.dests.settle();
     this.stage.process(l, r, frames);
     this.clock.advance(frames);
+    if (this.askBpm > 0) {
+      this.clock.setBpm(this.askBpm);
+      this.askBpm = 0;
+    }
+    if (this.askStop) {
+      this.clock.realtime(0xfc);
+      this.askStop = false;
+    }
     // Each CV cable carries its output's value at the end of this block to the input for
     // the next one (CV between instruments at the block rate, D-085).
     const c = this.cables;

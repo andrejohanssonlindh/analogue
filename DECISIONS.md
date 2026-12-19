@@ -207,6 +207,7 @@ and golden-file regenerations need an entry here first.
 - D-199 Ladder LP bass compensation: resonance no longer buries the note (J16, 2026-12-19)
 - D-200 The desk plays only what is wired to the Output; older desks and scenes are wired once (DK2.6, 2026-12-19)
 - D-201 Colander starts with EG and RHYTHM 1 → SEQ 1 lit (C5.6, 2026-12-20)
+- D-202 SUPPER, the desk's song arranger, and the common item hook it reaches items through (DK14, 2026-12-20)
 
 ---
 
@@ -2982,3 +2983,7 @@ Choice and reason: the user's request: an item is heard only when patched into t
 Options considered: every button off at start (ours, C1, "the panel drawings do not show button lights"); EG on only; the state the manual's first session plays from.
 Evidence: renders of Init with PLAY on and VOLUME 7: silent with EG off or on while no rhythm generator drives a sequencer, sound only in Held (rms 0.17); with EG on and RHYTHM 1 → SEQ 1, rms 0.029, peak 0.18. [CM p.15]: "Rhythm Generator 1 is currently producing a division of the master tempo to drive Sequencer 1, indicated by the illuminated SEQ 1 button", after "Press the blinking EG button so that it remains lit … press the PLAY button".
 Choice and reason: EG default On and RHYTHM 1 → SEQ 1 default lit, from that session; VOLUME stays at 0, as the setup text and basic settings have it [CM p.7, p.11]. The factory bank keeps every program as it was (its programs were written over an all-off Init: the bank script keeps RHYTHM 1 → SEQ 1 off where a program does not set it).
+
+## D-202 SUPPER, the desk's song arranger, and the common item hook it reaches items through (DK14, 2026-12-20)
+Options considered: (a) a song as a list of whole desk scenes loaded in turn (exists today by hand; every change rebuilds engines: a gap, and nothing on the beat); (b) a page-side player that restores item sounds at section starts on a timer (tens of ms late and jittery: a note on the downbeat plays the old sound); (c) a sequencer in the host, like RECIPE, with the sounds compiled ahead into timed host operations, and the page doing only what it alone can, a block or so later. For reaching items: more `instanceof` branches in the desk (what RECIPE, FERMENT, TIMER and scenes do now), or one hook every item implements.
+Choice and reason: (c), with (a) kept as a song entry for changes a section cannot make (a different desk). One hook (`ItemHook`) for every item, which the desk code uses instead of class tests; the host gains `set`, `cable`, `data`, `mute`, `cue`, `tempo` and `stop` so a sound changes for good on a frame (locks only hold). The name is a meal served course by course. Plan in docs/desk/PLAN.md DK14.

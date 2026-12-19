@@ -446,3 +446,55 @@ The user asked (2026-12-17) for a desk version of a sequencer add-on made for th
 - [ ] DK13.4 Try TIMER with Kettle [HUMAN] (deps: DK13.3)
 - [ ] DK13.5 Phase DK13 verifier sign-off, feature mode (deps: DK13.1, DK13.2, DK13.3)
 ```
+
+### DK14 — SUPPER: the desk's song arranger (scene controller)
+The user asked (2026-12-20) for "a scene controller: a sequencer that can shift a full scene, load and start a full desk, or load a saved setting for an instrument", so that a whole song can be made on the desk; it should reach every item through one common hook rather than code per instrument, after a look at how the sequencers reach items now. SUPPER is that item (D-202). A meal served course by course: a song played section by section.
+
+**How the sequencers reach items now (read 2026-12-20).** In the host it is done well: sequencers write to one sink (`SeqSink`: notes, locks, LFO offsets, actions, program changes, indicators), every event on its frame, no allocation, a lock's base kept and given back (`Dests`). On the page it is not: the desk decides what an item can do by its class (`soundOf`, `restoreSound`, the scene checks, `recipeEnv`'s item list, `resolver.plays` and `dest` each test `instanceof` for RECIPE, FERMENT, TIMER, a MIDI device, a pedal), TIMER's targets come from a table that names Kettle, and a sequencer can only hold a value for a while (a lock), never change a sound for good. Program changes reach outside gear only. SUPPER needs all of that, so it comes first.
+
+**The common hook (`ItemHook`, every desk item has one).** What any item can do, asked of the item instead of tested on its class:
+- `name`, `kind`; `controls()`: the controls a sequencer may set, lock, move or press (knobs, switches, buttons, actions);
+- `notes`: where its notes go (instruments, note-playing pedals, FERMENT, TIMER, a MIDI device);
+- `sound()`, `check(s)`, `restore(s)`: its whole sound now, a stored sound's check (scenes, the reload, SUPPER), and putting one back (as `soundOf`/`restoreSound` did);
+- `compile(s)`: a sound as what the host can apply on a frame: parameter values, patch cables and data blocks for an engine (absent where a sound is page-only, e.g. a sequencer's or a pedal face's own state);
+- `reflect(s)`: show a sound the host has already applied (knobs, the program's name) without writing to the engine again;
+- `programs()`: its stored programs (id, name), for "load program X";
+- `steps`: a step sequencer of its own that TIMER can drive (count, step light, ADVANCE, TRIGGER, RUN), replacing the table;
+- `patterns`: a pattern sequencer (RECIPE) SUPPER can cue;
+- `follows`: whether it can follow the desk clock.
+The desk code (scenes, sounds over a reload, RECIPE/FERMENT/TIMER's item lists, SUPPER) goes through the hook only. Kit code names no instrument: an instrument's hook is built from its `InstrumentDef` and its `ProgramsView`.
+
+**New host operations (kit, `SeqSink`):** `set` (a value written for good on a frame: it becomes the control's base, so a lock over it comes back to the new value), `cable` (a patch cable of an engine on a frame), `data` (a data block, at the block that holds the frame), `mute` (an engine's output to its cables muted or not, a 5 ms ramp), `cue` (a pattern sequencer starts pattern N from its first step on the frame), `tempo` (the desk tempo from that block; a ramp is a tempo each block) and `stop` (the transport stops after the frame).
+
+**SUPPER's song:**
+- **Snapshots.** "Take" copies sounds from the desk through the hook: every item, or the ones ticked. A snapshot holds, for each item, its sound (program and patch, values, the face's state), and for the desk: each item's mute and each audio cable's send level, the OUTPUT level and the tempo. A snapshot can be taken again (update from the desk) or shown on the desk (apply now).
+- **Sections** (Intro, Verse, …): a name, a colour and a length (bars × beats per bar, 1–64 bars; a bar is 1–16 beats, 4 by default). What happens at its first beat:
+  - **items:** for each item, keep (default), a snapshot's sound, a stored program (a link: editing that program changes the song), mute or unmute;
+  - **patterns:** a RECIPE (or any item with `patterns`) starts a pattern or a chain;
+  - **sets:** any control of any item to a value (an instrument's own RUN, a pedal's bypass, Kettle's TEMPO, …), or an action pressed (RESET, TRIGGER);
+  - **ramps:** any knob of any item from a value to another over the section (or over N bars), linear or curved, written each block;
+  - **tempo:** keep, a tempo, or a ramp to a tempo over the section;
+  - **send levels:** each audio cable's level from the snapshot (fades between sections are ramps).
+- **The song (arrangement):** a list of entries, each a section × repeats (1–64) and what follows it: the next entry, another entry (go to, for a loop: once, or every time), stop, or the end of the song (stop or loop to the start). One section can be used in several entries.
+- **Desk scenes in the song** (a set list): an entry may load a desk scene instead of a section. This is not seamless: the transport stops, the desk changes (SUPPER stays, with its song), and when every engine is ready the transport starts again at the next entry if AUTO START is on. Sections that come after it reach the new desk's items by slot.
+
+**Playing it:**
+- **SONG:** PLAY on the desk plays the song from its first entry (or from the entry picked as the start); STOP stops; the playhead shows entry, repeat, bar and beat. Picking an entry while running jumps there at the next bar (or at once: a quantize setting).
+- **LIVE:** the transport runs; a section is launched by a click, a computer key (1–9, 0) while SUPPER has the keys, a MIDI note on its channel (C3 = section 1, up by semitones) or a MIDI program change (program n = section n+1); it starts at the next bar, beat, the playing section's end, or at once (QUANTIZE). The playing section loops until another is launched (or follows its entry's follow action if FOLLOW is on).
+- **Stopped:** a click on a section applies it at once (to audition a section's sound).
+- **The host does the timing.** The page compiles the song through the hooks into a program (every section's sets, cables, data, mutes, cues, ramps, tempi) whenever the song or the desk changes; SUPPER runs in the host on the desk transport and applies it on the exact frame of each section's first beat, so a note on that beat plays with the new sound. What only the page can do (a pedal face's state, a sequencer's own saved state, a desk scene) the page does when the host reports the section start (a block or so later), and the page reflects the new sounds on the panels.
+- **Saving:** SUPPER's song is its sound: kept over a reload, in desk scenes and in its own song file (export, import).
+
+**Not taken (yet):** per-section time signature changes in the transport (a section's bar length is SUPPER's own), recording a song from live launches, MIDI song position to entries beyond "beats since START", and a timeline view (the song is a list).
+
+```
+## Desk — Phase DK14: SUPPER, the desk's song arranger (the user's request, 2026-12-20; docs/desk/PLAN.md DK14)
+- [ ] DK14.1 (feature, kit) The common item hook: ItemHook on every desk item; scenes, sounds over a reload, RECIPE/FERMENT/TIMER's lists and the resolver go through it; TIMER's targets from `steps` (deps: DK13.5)
+- [ ] DK14.2 (feature, kit) Host operations for timed changes: set, cable, data, mute, cue, tempo, stop (deps: DK14.1)
+- [ ] DK14.3 (feature, kit) SUPPER's engine in the host: the song model, sections, entries, repeats, follow actions, live launches with quantize, ramps, tempo; reports (deps: DK14.2)
+- [ ] DK14.4 (feature) SUPPER on the desk: snapshots, sections, the song, SONG and LIVE, compile through the hooks, reflect, saving (deps: DK14.3)
+- [ ] DK14.5 (feature) Desk scenes in the song, MIDI and keys for live launches, song files (deps: DK14.4)
+- [ ] DK14.6 SUPPER's manual (deps: DK14.5)
+- [ ] DK14.7 Make a song with SUPPER [HUMAN] (deps: DK14.6)
+- [ ] DK14.8 Phase DK14 verifier sign-off, feature mode (deps: DK14.1, DK14.2, DK14.3, DK14.4, DK14.5, DK14.6)
+```
