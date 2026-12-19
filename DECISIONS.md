@@ -204,6 +204,7 @@ and golden-file regenerations need an entry here first.
 - D-196 DK12 follow-ups: MIDI packets sized to their records, no CC lost to a full list, a new LINE UP delay crossfaded, no CC 123 on STOP (DK12.10–DK12.12, 2026-12-16)
 - D-197 TIMER drives a step sequencer by its ADVANCE and TRIGGER actions on frames, reading the target's step (DK13.1, 2026-12-17)
 - D-198 DK12.5's MEASURE test allows WebKit one render quantum more (DK12.13, 2026-12-18)
+- D-199 Ladder LP bass compensation: resonance no longer buries the note (J16, 2026-12-19)
 
 ---
 
@@ -2061,7 +2062,7 @@ Choice and reason:
 - Model: the bipolar ladder, since the original is a transistor ladder [KV][KT].
 - Drive: `SCALE_V` = 10 V (UNVERIFIED).
 - Solver: the secant linearisation. It is cheap and fixed-cost, and passes the acceptance.
-- No gain compensation: the bass loss is stated.
+- No gain compensation: the bass loss is stated. (Superseded by D-199: half compensated.)
 - LP resonance law: k = 4 r / 0.8 up to the onset at 0.8 of the travel (D-058), then linear to 4.4 at full. With 5 at full, the oscillation sat 3 % flat (1938 Hz for 2 kHz).
 - HP: (a), with the same feedback from the fourth stage.
 - HP resonance: the feedback is 4.2 r / (1 + (log2(fc / 1 kHz))²), so it reaches the onset only with the cutoff within about ±0.2 octave of 1 kHz at full resonance, and is weak elsewhere.
@@ -2964,3 +2965,9 @@ Choice and reason: TIMER is a sequencer in the desk host that sends the target's
 Options considered: keep 3 ms plus the clock wobble in WebKit (red in 3 of the last 4 CI runs); skip the test in WebKit; one render quantum more in WebKit only (the user's choice).
 Evidence: WebKit CI runs on e06d1a5 (first attempt), 0296cf0 and 4d38e90 read 4 ms off the 37 ms echo plus the calibrated source-to-host lag, against an allowance of 3.01 ms (clock wobble 0.01 ms); the rerun of e06d1a5 passed. Chromium is within 0.03 ms. Tried first, under DK12.5 (D-195): MEASURE from one output-clock reading (still 41 ms for 37), calibrating WebKit's source-to-host lag before MEASURE (passed, then failed again), measuring the clock wobble and allowing it (passed, then failed 3 of 4 runs with a wobble near 0).
 Choice and reason: WebKit's lag from a source to the host's input moves by up to a render quantum (2.67 ms at 48 kHz) between the calibration burst and the five takes, which the calibration cannot see; the allowance in WebKit is 3 ms + wobble + one quantum (about 5.7 ms). Chromium keeps 3 ms + wobble. The test records each run's error as an annotation. In real use the same quantum is MEASURE's error in WebKit, and WebKit (Safari) has no Web MIDI, so no player measures there.
+
+## D-199 Ladder LP bass compensation: resonance no longer buries the note (J16, 2026-12-19)
+Options considered: the bare ladder as D-062/D-112 chose (DC gain 1 / (1 + k), −14 dB at the onset); a gain after the filter (also raises the self-oscillation, whose level D-062 set); an input gain 1 + c k inside the loop, c 0.4 / 0.5 / 0.6 / 1; that gain capped at the onset; that gain faded out from the onset to full resonance.
+Evidence: the user heard resonance lower the volume and hide the squelch on the ladder instruments (Kettle, Skillet, Colander share `dsp::ladder_bjt`). A 10 Vpp 110 Hz saw through the bare ladder at 192 kHz lost 3.9–6.5 dB RMS at r 0.25 and up to 11.4 dB at r 0.7 (cutoff 440 Hz / 1 kHz / 2.5 kHz), before any audible peak: k rises linearly, so half the knob is already k 2.5. With c 0.5: 0.0 to −3.5 dB over the travel, the fundamental still 1–4 dB down (the stated bass loss [KV][CB]), the harmonic at a 440 Hz cutoff 1.28 V against a 1.95 V fundamental at r 0.79 (bare: 1.26 against 0.67 under a quieter note). c 0.4 left up to −4.6 dB; c 0.6 was +0.8 dB at 440 Hz (a boost, not a loss). Skillet renders (low C, VCO saw, cutoff 500 Hz / 1.5 kHz, RESONANCE 3/5/7/8 against 0): bare −7.2 to −12.3 dB, now −2.5 to −4.0 dB. Compensation through full resonance pulled Skillet's self-oscillation with the VCO feeding it 4.1 % flat at 125 Hz (test_s2_render, 3 % allowed; bare 2.4 %); capped at k 4 still 4.1 % at 125 Hz and 3.2 % at 500 Hz.
+Choice and reason: `LadderConfig::lp_comp`, default 0.5 for every ladder user (kit option, LP only: the HP pass band is unity at any k). The input is driven by 1 + 0.5 k up to the onset, then the extra drive fades to none at `lp_k_max`, so full resonance is the bare ladder's clean sine, pitched as before (bit-identical at r 1). The depth of the hardware's bass loss is UNVERIFIED (the sources say it drops, not by how much); this is a playability choice at the user's request. Tests: dsp ladder_bjt lp_pass_band_follows_the_compensation, resonance_keeps_the_level_and_the_peak_stands_out (fails on the bare ladder), full_resonance_is_the_bare_ladder, hp_pass_band_is_not_compensated.
+Factory banks: the resonant programs came up 2–7 LU (Kettle Ringing Toms +7.0, Rubber Bass +6.9; Skillet Acid Steps +6.9; Colander's medians +2.3 to +6.5), out of the ±3 LU band. Each program is brought back to its loudness before this entry (within 0.2 LU): Skillet and Colander by their VOLUME in the bank scripts' LEVEL (medians −29.5 LUFS as before), Kettle (VOLUME not programmable) by scaling its mixer levels, except Click Kick and Snare Crack, which kept theirs and now sit nearer the median (+0.8 LU; Snare Crack's noise must stay ≥ 8).

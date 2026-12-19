@@ -1,42 +1,42 @@
 {
   "sample_rate": 48000,
   "seed": 1,
-  "median_lufs": -29.5,
+  "median_lufs": -29.51,
   "presets": [
     {
       "file": "factory/01-bouncing-octaves.json",
       "name": "Bouncing Octaves",
       "category": "lead",
       "demo": "run-stop",
-      "sha256": "503701c71d44a7da",
-      "peak": 0.1922,
-      "rms": 0.03201,
+      "sha256": "36fa429758e0cb28",
+      "peak": 0.1876,
+      "rms": 0.03219,
       "non_finite": 0,
-      "lufs": -29.49,
-      "lu_from_median": 0.01
+      "lufs": -29.51,
+      "lu_from_median": -0.0
     },
     {
       "file": "factory/02-noise-burst.json",
       "name": "Noise Burst",
       "category": "percussion",
       "demo": "run-stop",
-      "sha256": "0e5a8bbf2cc5ba5f",
-      "peak": 0.2151,
-      "rms": 0.03325,
+      "sha256": "e55a021eb711259f",
+      "peak": 0.2154,
+      "rms": 0.03334,
       "non_finite": 0,
-      "lufs": -29.5,
-      "lu_from_median": 0.0
+      "lufs": -29.48,
+      "lu_from_median": 0.03
     },
     {
       "file": "factory/03-tin-snare.json",
       "name": "Tin Snare",
       "category": "percussion",
       "demo": "run-stop",
-      "sha256": "316e0f470a3d3a5f",
+      "sha256": "d8db2bd026ee3e62",
       "peak": 0.2727,
-      "rms": 0.02276,
+      "rms": 0.02273,
       "non_finite": 0,
-      "lufs": -29.48,
+      "lufs": -29.49,
       "lu_from_median": 0.02
     },
     {
@@ -44,12 +44,12 @@
       "name": "Step Bass",
       "category": "bass",
       "demo": "run-stop",
-      "sha256": "6a56a3fe5d2bcac9",
-      "peak": 0.2087,
-      "rms": 0.03468,
+      "sha256": "834e7f63ea640b96",
+      "peak": 0.202,
+      "rms": 0.03474,
       "non_finite": 0,
       "lufs": -29.51,
-      "lu_from_median": -0.01
+      "lu_from_median": -0.0
     },
     {
       "file": "factory/05-high-pass-ring.json",
@@ -61,43 +61,43 @@
       "rms": 0.02787,
       "non_finite": 0,
       "lufs": -29.5,
-      "lu_from_median": 0.0
+      "lu_from_median": 0.01
     },
     {
       "file": "factory/06-chip-hits.json",
       "name": "Chip Hits",
       "category": "percussion",
       "demo": "run-stop",
-      "sha256": "09d2adf5a4c61128",
-      "peak": 0.3428,
-      "rms": 0.03193,
+      "sha256": "f221a3c4a509a0d8",
+      "peak": 0.2463,
+      "rms": 0.03201,
       "non_finite": 0,
-      "lufs": -29.52,
-      "lu_from_median": -0.02
+      "lufs": -29.5,
+      "lu_from_median": 0.01
     },
     {
       "file": "factory/07-tom-run.json",
       "name": "Tom Run",
       "category": "percussion",
       "demo": "run-stop",
-      "sha256": "e9f51a206743ef1a",
+      "sha256": "a2381fbfeaa41749",
       "peak": 0.1458,
       "rms": 0.0272,
       "non_finite": 0,
       "lufs": -30.01,
-      "lu_from_median": -0.51
+      "lu_from_median": -0.5
     },
     {
       "file": "factory/08-brass-stab.json",
       "name": "Brass Stab",
       "category": "lead",
       "demo": "lead",
-      "sha256": "df346dce1b13605c",
+      "sha256": "78caf540b394120f",
       "peak": 0.2542,
-      "rms": 0.02327,
+      "rms": 0.02326,
       "non_finite": 0,
       "lufs": -31.81,
-      "lu_from_median": -2.31
+      "lu_from_median": -2.3
     },
     {
       "file": "factory/09-thump-kick.json",
@@ -109,43 +109,43 @@
       "rms": 0.03392,
       "non_finite": 0,
       "lufs": -29.49,
-      "lu_from_median": 0.01
+      "lu_from_median": 0.02
     },
     {
       "file": "factory/10-acid-steps.json",
       "name": "Acid Steps",
       "category": "bass",
       "demo": "run-stop",
-      "sha256": "6fce783c09ae2a5f",
-      "peak": 0.1548,
-      "rms": 0.02622,
+      "sha256": "c01c7b7d1566a40a",
+      "peak": 0.157,
+      "rms": 0.02638,
       "non_finite": 0,
       "lufs": -31.31,
-      "lu_from_median": -1.81
+      "lu_from_median": -1.8
     },
     {
       "file": "factory/11-slow-sweep.json",
       "name": "Slow Sweep",
       "category": "drone",
       "demo": "hold",
-      "sha256": "10332755c83f7e27",
-      "peak": 0.102,
-      "rms": 0.03499,
+      "sha256": "fe4ca132076a655b",
+      "peak": 0.0927,
+      "rms": 0.03517,
       "non_finite": 0,
-      "lufs": -29.5,
-      "lu_from_median": 0.0
+      "lufs": -29.52,
+      "lu_from_median": -0.01
     },
     {
       "file": "factory/12-glide-lead.json",
       "name": "Glide Lead",
       "category": "lead",
       "demo": "lead",
-      "sha256": "edbee4ddc83c4bb5",
-      "peak": 0.0854,
-      "rms": 0.02877,
+      "sha256": "5bc5a7f2f8c2b39f",
+      "peak": 0.0819,
+      "rms": 0.02884,
       "non_finite": 0,
       "lufs": -29.49,
-      "lu_from_median": 0.01
+      "lu_from_median": 0.02
     }
   ]
 }

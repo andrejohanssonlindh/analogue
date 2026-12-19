@@ -199,7 +199,7 @@ PROGRAMS = [
 ]
 
 # VOLUME per program, levelled to the bank's median (tools/render_presets.py, +-3 LU).
-LEVEL: dict[str, float] = {"Undertone Organ": 1.36, "Pentagon Riff": 8.13, "Slow Beating Drone": 3.05, "PWM Pad": 2.4, "Just Fifths": 4.34, "Eight-Step Walk": 5.94, "Sub Bass Steps": 9.84, "Glass Undertones": 5.81, "Hocket": 7.01, "Ratio Swell": 3.0}
+LEVEL: dict[str, float] = {"Undertone Organ": 0.97, "Pentagon Riff": 4.19, "Slow Beating Drone": 1.44, "PWM Pad": 1.69, "Just Fifths": 2.85, "Eight-Step Walk": 3.44, "Sub Bass Steps": 5.05, "Glass Undertones": 3.32, "Hocket": 3.58, "Ratio Swell": 1.76, "Ping Kick": 7.7, "Resonant Chirp": 5.11}
 DEFAULT_VOLUME = 10.0
 
 

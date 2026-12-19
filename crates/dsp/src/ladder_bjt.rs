@@ -5,7 +5,9 @@
 //! the resonance feedback k y_4 and in_i = y_(i-1) after that. `V` (`SCALE_V`) sets how
 //! hard volts drive the transistors. Small signals reduce to the linear ladder
 //! H(s) = 1 / ((1 + s/wc)^4 + k): DC gain 1 / (1 + k) (the "bass-lightening" of high
-//! resonance) and self-oscillation at k = 4, a sine at the cutoff.
+//! resonance) and self-oscillation at k = 4, a sine at the cutoff. In LP the input is
+//! driven harder as k rises (`LadderConfig::lp_comp`, D-199), so the bass drops by
+//! (1 + lp_comp k) / (1 + k) only, −4.4 dB at the onset by default.
 //!
 //! Discretisation: trapezoidal integrators with the cutoff prewarped, zero-delay
 //! feedback. Each tanh is replaced by its secant gain at the previous sample's operating
@@ -33,6 +35,10 @@ pub const HP_K_MAX: f32 = 4.2;
 pub const HP_RES_CENTRE_HZ: f32 = 1000.0;
 /// Width of the HP resonance window, octaves (D-062).
 pub const HP_RES_WIDTH_OCT: f32 = 1.0;
+/// LP bass compensation at the default (D-199): at the onset (k = 4) the pass band is
+/// 3 / 5 of the input (−4.4 dB) instead of 1 / 5 (−14 dB), so the resonant peak is heard
+/// over the note rather than under it.
+pub const LP_COMP: f32 = 0.5;
 /// Highest cutoff as a fraction of the sample rate.
 pub const MAX_FC_RATIO: f32 = 0.45;
 
@@ -66,6 +72,11 @@ pub struct LadderConfig {
     /// LP feedback gain at full resonance.
     pub lp_k_max: f32,
     pub hp: HpResonance,
+    /// LP bass compensation (D-199): the input is driven by 1 + `lp_comp` k, so the LP's
+    /// pass band (DC gain 1 / (1 + k) uncompensated) falls only to
+    /// (1 + lp_comp k) / (1 + k). 0 is the bare ladder; 1 holds the bass flat. Past the
+    /// onset (k > 4) it fades out, none at `lp_k_max`.
+    pub lp_comp: f32,
 }
 
 impl Default for LadderConfig {
@@ -74,6 +85,7 @@ impl Default for LadderConfig {
             scale_v: SCALE_V,
             lp_osc_point: LP_OSC_POINT,
             lp_k_max: LP_K_MAX,
+            lp_comp: LP_COMP,
             hp: HpResonance::Window {
                 k_max: HP_K_MAX,
                 centre_hz: HP_RES_CENTRE_HZ,
@@ -135,6 +147,20 @@ pub fn feedback_k(mode: Mode, r: f32, fc_hz: f32) -> f32 {
     LadderConfig::default().feedback_k(mode, r, fc_hz)
 }
 
+/// The feedback the LP compensation answers (D-199): k up to the onset (k = 4), then
+/// falling to 0 at `k_max`, so full resonance is the bare ladder's clean sine, pitched as
+/// before, with no input pushing its stages harder.
+#[inline]
+fn comp_k(k: f32, k_max: f32) -> f32 {
+    if k <= 4.0 {
+        k
+    } else if k_max > 4.0 {
+        4.0 * ((k_max - k) / (k_max - 4.0)).max(0.0)
+    } else {
+        4.0
+    }
+}
+
 /// tanh(z) / z, 1 at 0.
 #[inline]
 fn secant(z: f32) -> f32 {
@@ -151,6 +177,8 @@ pub struct LadderBjt {
     cfg: LadderConfig,
     g: f32,
     k: f32,
+    /// Input gain, 1 + lp_comp k in LP, 1 in HP (D-199).
+    drive: f32,
     lp_mix: f32,
     mode: Mode,
     /// Trapezoidal states.
@@ -166,6 +194,7 @@ impl Default for LadderBjt {
             cfg: LadderConfig::default(),
             g: 0.0,
             k: 0.0,
+            drive: 1.0,
             lp_mix: 0.0,
             mode: Mode::LowPass,
             s: [0.0; 4],
@@ -194,16 +223,22 @@ impl LadderBjt {
         let r = (fc_hz / fs).clamp(1.0e-7, MAX_FC_RATIO);
         self.g = libm::tanf(core::f32::consts::PI * r);
         self.k = self.cfg.feedback_k(mode, resonance, fc_hz);
+        self.drive = match mode {
+            Mode::LowPass => 1.0 + self.cfg.lp_comp * comp_k(self.k, self.cfg.lp_k_max),
+            Mode::HighPass => 1.0,
+        };
         self.lp_mix = self.cfg.hp_lp_mix(resonance);
         self.mode = mode;
     }
 
     pub fn reset(&mut self) {
-        let (cfg, g, k, lp_mix, mode) = (self.cfg, self.g, self.k, self.lp_mix, self.mode);
+        let (cfg, g, k, drive, lp_mix, mode) =
+            (self.cfg, self.g, self.k, self.drive, self.lp_mix, self.mode);
         *self = Self::default();
         self.cfg = cfg;
         self.g = g;
         self.k = k;
+        self.drive = drive;
         self.lp_mix = lp_mix;
         self.mode = mode;
     }
@@ -229,7 +264,7 @@ impl LadderBjt {
             pp = p[i] + q[i] * pp;
             qq *= q[i];
         }
-        let u = (x - k * pp) / (1.0 + k * qq);
+        let u = (self.drive * x - k * pp) / (1.0 + k * qq);
         let mut inp = u;
         let mut y = [0.0f32; 4];
         for i in 0..4 {
@@ -395,6 +430,7 @@ mod tests {
         scale_v: SCALE_V,
         lp_osc_point: LP_OSC_POINT,
         lp_k_max: LP_K_MAX,
+        lp_comp: LP_COMP,
         hp: HpResonance::InputTaps,
     };
 
@@ -665,6 +701,108 @@ mod tests {
             for i in 0..48_000 {
                 let y = f.process(if i % 100 == 0 { 10.0 } else { 0.0 });
                 assert!(y.is_finite() && y.abs() < 200.0, "{fs}: {y}");
+            }
+        }
+    }
+    /// D-199: the LP pass band at resonance is (1 + lp_comp k) / (1 + k) for a small
+    /// signal; lp_comp 0 is the bare ladder's 1 / (1 + k).
+    #[test]
+    fn lp_pass_band_follows_the_compensation() {
+        for comp in [0.0f32, LP_COMP, 1.0] {
+            let cfg = LadderConfig {
+                lp_comp: comp,
+                ..LadderConfig::default()
+            };
+            for r in [0.0f32, 0.4, 0.7] {
+                let k = cfg.feedback_k(Mode::LowPass, r, 2000.0);
+                let want = 20.0 * f64::from((1.0 + comp * k) / (1.0 + k)).log10();
+                let got = gain_cfg_db(cfg, Mode::LowPass, 2000.0, r, 20.0);
+                assert!(
+                    (got - want).abs() < 0.1,
+                    "comp {comp} r {r}: {got:.2} dB, want {want:.2}"
+                );
+            }
+        }
+    }
+
+    /// D-199: a 10 Vpp saw an octave and more below the cutoff loses at most 4 dB RMS
+    /// on the resonance travel up to the onset (the bare ladder lost up to 11.4 dB), while its
+    /// fundamental still drops (the stated bass loss), and the harmonic at the cutoff
+    /// grows past it towards full resonance.
+    #[test]
+    fn resonance_keeps_the_level_and_the_peak_stands_out() {
+        const F0: f32 = 110.0;
+        // RMS, fundamental and the harmonic nearest the cutoff, volts.
+        let measure = |fc: f32, r: f32| {
+            let mut f = LadderBjt::new();
+            f.set(fc, FS, r, Mode::LowPass);
+            let n = FS as usize;
+            let h = f64::from((fc / F0).round());
+            let (mut s2, mut c1, mut s1, mut ch, mut sh) = (0.0f64, 0.0, 0.0, 0.0, 0.0);
+            for i in 0..2 * n {
+                let ph = (f64::from(F0) * i as f64 / f64::from(FS)).fract();
+                let y = f64::from(f.process((5.0 * (2.0 * ph - 1.0)) as f32));
+                if i >= n {
+                    let w = 2.0 * std::f64::consts::PI * ph;
+                    s2 += y * y;
+                    c1 += y * w.cos();
+                    s1 += y * w.sin();
+                    ch += y * (h * w).cos();
+                    sh += y * (h * w).sin();
+                }
+            }
+            let a = |c: f64, s: f64| 2.0 * (c * c + s * s).sqrt() / n as f64;
+            ((s2 / n as f64).sqrt(), a(c1, s1), a(ch, sh))
+        };
+        for fc in [440.0f32, 1000.0, 2500.0] {
+            let (rms0, fund0, _) = measure(fc, 0.0);
+            for r in [0.25f32, 0.5, 0.7, 0.8] {
+                let (rms, fund, _) = measure(fc, r);
+                let db = 20.0 * (rms / rms0).log10();
+                assert!(db > -4.0 && db < 1.0, "fc {fc} r {r}: {db:.1} dB");
+                assert!(
+                    fund < 0.95 * fund0,
+                    "fc {fc} r {r}: fundamental {fund:.2} of {fund0:.2}"
+                );
+            }
+        }
+        let (_, fund, peak) = measure(440.0, 0.79);
+        assert!(peak > 0.6 * fund, "{peak:.2} against {fund:.2}");
+    }
+
+    /// D-199: past the onset the compensation fades out; at full resonance the ladder is
+    /// the bare one, sample for sample.
+    #[test]
+    fn full_resonance_is_the_bare_ladder() {
+        let bare = LadderConfig {
+            lp_comp: 0.0,
+            ..LadderConfig::default()
+        };
+        let mut a = LadderBjt::new();
+        let mut b = LadderBjt::with_config(bare);
+        a.set(500.0, FS, 1.0, Mode::LowPass);
+        b.set(500.0, FS, 1.0, Mode::LowPass);
+        for i in 0..48_000 {
+            let x = 5.0 * (2.0 * ((i as f32 * 40.0 / FS).fract()) - 1.0);
+            assert_eq!(a.process(x), b.process(x), "{i}");
+        }
+        assert!((comp_k(4.2, LP_K_MAX) - 2.0).abs() < 1e-4);
+        assert_eq!(comp_k(3.0, LP_K_MAX), 3.0);
+        assert_eq!(comp_k(5.0, 4.0), 4.0);
+    }
+
+    /// D-199: the compensation is LP only; the HP pass band stays at unity.
+    #[test]
+    fn hp_pass_band_is_not_compensated() {
+        for comp in [0.0f32, LP_COMP] {
+            for hp in [HpResonance::InputTaps, LadderConfig::default().hp] {
+                let cfg = LadderConfig {
+                    lp_comp: comp,
+                    hp,
+                    ..LadderConfig::default()
+                };
+                let got = gain_cfg_db(cfg, Mode::HighPass, 1000.0, 0.7, 20_000.0);
+                assert!(got.abs() < 0.5, "comp {comp} {hp:?}: {got:.2} dB");
             }
         }
     }

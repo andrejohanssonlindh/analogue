@@ -53,7 +53,7 @@ the circuit does.
 | `expconv`, `pitch`, `drift` | 1 V/oct exponential converter with tracking error; pitch CV summing; slow drift |
 | `filter`, `filter_cv`, `oversample` | 4-pole OTA ladder (linear and nonlinear, `NlLadder4xN` for SIMD voices); cutoff control law; 2x/4x halfband oversampling |
 | `env` | CEM3310-style ADSR (RC segments) |
-| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (HP resonance `Window`, `Flat` or `InputTaps`: the taps against the input before the feedback, S2.1) (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10) |
+| `ladder_bjt` | bipolar transistor ladder, 4-pole LP/HP, tanh stages, zero-delay secant solve; LP self-oscillation sine; laws in `LadderConfig` (HP resonance `Window`, `Flat` or `InputTaps`: the taps against the input before the feedback, S2.1) (drive, LP onset and k at full, HP resonance as a window or flat with an LP blend, J10; LP bass compensation `lp_comp`, D-199) |
 | `decay_env` | attack-decay envelope for percussion (RC, velocity peak and decay scaling, retrigger from the current level) |
 | `ad_env` | attack-decay envelope with options: attack lockout, gate hold (attack, hold, decay on release) and a held state; peak 1 (C0.4) |
 | `saw_vco` | saw and pulse VCO on `blosc`, both ±5 V; PWM volts −5..+5 → duty 1..99 %; exact 1 V/oct `hz(v, zero_hz)`; phase and reset time exposed for dividers (C2.1) |

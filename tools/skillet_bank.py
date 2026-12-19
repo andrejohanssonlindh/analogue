@@ -122,7 +122,7 @@ PROGRAMS = [
 
 
 # VOLUME per program, levelled to the bank's median (tools/render_presets.py, +-3 LU).
-LEVEL = {"Bouncing Octaves": 9.44, "Noise Burst": 9.71, "Tin Snare": 9.69, "Step Bass": 9.0, "High-Pass Ring": 7.36, "Chip Hits": 9.49, "Tom Run": 9.0, "Brass Stab": 10.0, "Thump Kick": 9.14, "Acid Steps": 10.0, "Slow Sweep": 8.11, "Glide Lead": 7.97}
+LEVEL = {"Bouncing Octaves": 8.59, "Noise Burst": 9.49, "Tin Snare": 9.46, "Step Bass": 8.23, "High-Pass Ring": 7.36, "Chip Hits": 8.46, "Tom Run": 8.77, "Brass Stab": 9.77, "Thump Kick": 9.14, "Acid Steps": 8.44, "Slow Sweep": 6.87, "Glide Lead": 7.03}
 
 
 def main():

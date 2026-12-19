@@ -22,7 +22,8 @@
       "name": "Ping Kick",
       "category": "percussion",
       "demo": "play",
-      "notes": "A filter-ping kick: the ladder near self-oscillation at a low cutoff, a fast EG sweep down onto it, and a /16 sub for the click. Rhythm /2 of the tempo."
+      "notes": "A filter-ping kick: the ladder near self-oscillation at a low cutoff, a fast EG sweep down onto it, and a /16 sub for the click. Rhythm /2 of the tempo.",
+      "level_note": "VOLUME set to level the bank (ours)"
     },
     {
       "file": "factory/04-slow-beating-drone.json",
@@ -85,7 +86,8 @@
       "name": "Resonant Chirp",
       "category": "sequence",
       "demo": "play",
-      "notes": "A resonant low-pass swept by a fast filter envelope on every step: chirps at the cutoff, with rhythms /1, /3 and /4 combined on sequencer 1."
+      "notes": "A resonant low-pass swept by a fast filter envelope on every step: chirps at the cutoff, with rhythms /1, /3 and /4 combined on sequencer 1.",
+      "level_note": "VOLUME set to level the bank (ours)"
     },
     {
       "file": "factory/12-ratio-swell.json",

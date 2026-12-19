@@ -75,7 +75,7 @@ against the original's manual [KM] in K1.1a; none of them is stated there.
 | VCO decay range | 1 ms–6 s | D-058 |
 | VCO and VCF EG amount depths | ±5 and ±8 octaves | D-058 |
 | 1→2 FM depth; FM not through-zero | index 4 at C4 at depth 10 | D-058, D-061 |
-| Resonance law | LP self-oscillation from 0.8 of the travel, k 4.4 at full | D-058, D-062 |
+| Resonance law | LP self-oscillation from 0.8 of the travel, k 4.4 at full; LP bass loss (1 + 0.5 k) / (1 + k), −4.4 dB at the onset, none past it at full (UNVERIFIED: the sources state the bass-lightening, not its depth) | D-058, D-062, D-199 |
 | Noise / VCF mod depth | 2 octaves per unit RMS of noise at 10, rate-independent | D-058, D-063 |
 | Noise level | 2.5 V RMS in band at full level | D-063 |
 | Ladder drive | tanh scale 10 V | D-062 |

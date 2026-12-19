@@ -166,7 +166,7 @@ reviews give only what §1–§4 cite. Each row names its DECISIONS entry (C1.2:
 | 10 | What is quantized | knob + step + MIDI transpose, to the nearest degree; not the CV inputs or fine tune; SEQ outputs quantize the step alone (0 V = C) | D-111 |
 | 11 | Mixer level law and saturation | linear gain 0..1 per source; tanh limit 9 V of the sum (the Kettle mixer model) | D-112 |
 | 12 | CUTOFF taper | exponential, 20 Hz..20 kHz | D-112 |
-| 13 | Resonance law and ladder drive | LP self-oscillation from 0.7 of the travel (about 2 o'clock [CS]), clean at full; drive scale 10 V; no bass compensation [CB] | D-112 |
+| 13 | Resonance law and ladder drive | LP self-oscillation from 0.7 of the travel (about 2 o'clock [CS]), clean at full; drive scale 10 V; bass drops with resonance [CB], by (1 + 0.5 k) / (1 + k), −4.4 dB at the onset (UNVERIFIED depth) | D-112, D-199 |
 | 14 | VCF EG AMT depth | ±8 octaves at the ends (8 V EG at 1 V/oct) | D-112 |
 | 15 | Envelope curves and time definitions | RC segments; attack 0 to peak, decay to 10 % (the existing kit definition); exponential tapers over the stated ranges | D-112 |
 | 16 | Attack lockout with a gate | a trigger or gate edge during attack is ignored; a gate that ends during attack starts the decay when the attack ends; a gate that rises during a trigger's attack restarts nothing but holds the peak from the attack's end while it stays high | D-112, D-115 |

@@ -406,7 +406,7 @@ Every unknown, with the value Skillet will use and where it is settled. Each row
 | 8 | Noise level | 1.7 V RMS (±5 V peaks at about 3σ) | D-083 |
 | 9 | MIX crossfade law; AC coupling corner | linear crossfade of the two levels; 5 Hz one-pole high-pass | D-083 |
 | 10 | CUTOFF knob law; cutoff jack volts per octave | exponential 20 Hz–20 kHz; 1.0 oct/V at the jack ([SM p.49] spans 10 octaves over 10 V; [SS] says it does not track exactly) | D-083 |
-| 11 | Resonance law; RES jack depth | Kettle's ladder law: LP self-oscillation from 0.8 of the travel (3 o'clock), k 4.4 at full; jack 0.1 of the travel per volt | D-083 |
+| 11 | Resonance law; RES jack depth | Kettle's ladder law: LP self-oscillation from 0.8 of the travel (3 o'clock), k 4.4 at full; jack 0.1 of the travel per volt; LP bass loss (1 + 0.5 k) / (1 + k), −4.4 dB at the onset (UNVERIFIED) | D-083, D-199 |
 | 12 | HP output of the ladder; HP with resonance | 4-pole binomial tap mix taken against the input before the feedback subtraction: u − 4y1 + 6y2 − 4y3 + y4. At k = 0 it is a true 24 dB/oct HP; with k > 0 the bass returns as k/(1+k) and a peak forms at the cutoff (the peaking response of [SS]); same feedback law as LP | D-083, confirmed in S2.1 |
 | 13 | Ladder drive and filter-input saturation | tanh scale 10 V (Kettle's ladder); the mixer's ±5 V full scale | D-083 |
 | 14 | VCF MOD AMOUNT depth | full = 1 oct/V of the source (EG +7.5 oct, LFO ±5 oct), linear knob | D-083 |
