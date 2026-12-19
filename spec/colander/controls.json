@@ -1231,12 +1231,12 @@
       "kind": "switch",
       "scope": "patch",
       "programmable": true,
-      "default_on": false,
+      "default_on": true,
       "sources": [
         "CM p.6",
         "CM p.29"
       ],
-      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours).",
+      "notes": "Lit: rhythm generator 1 advances sequencer 1. Default on: in the manual's first session RHYTHM 1 drives SEQ 1, its SEQ 1 button lit [CM p.15] (D-201). Stored with the program (ours).",
       "at": [
         13.0,
         75.8
@@ -1468,7 +1468,7 @@
         "CM p.28",
         "CM p.29"
       ],
-      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default off is ours (the panel drawings do not show button lights). Stored with the program (ours); a long press gives Held.",
+      "notes": "Lit (on): sequencer steps trigger the EGs; unlit (off): they do not (TRIGGER button and trigger input still do). Third state Held (button blinks), entered by holding the button: both EGs held open at maximum until pressed again. Default on: the manual's first session has it lit when PLAY is pressed [CM p.15] (D-201). Stored with the program (ours); a long press gives Held.",
       "at": [
         51.8,
         98.8
@@ -1477,7 +1477,7 @@
       "panel": {
         "min": 0,
         "max": 2,
-        "default": 0
+        "default": 1
       },
       "button": {
         "mode": "tristate"

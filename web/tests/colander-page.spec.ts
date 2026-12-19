@@ -45,8 +45,8 @@ test("the step lights sit on the panel, four per sequencer", async ({ page }) =>
 
 test("MIDI start and clock move the step lights; stop stops PLAY", async ({ page }) => {
   await start(page);
-  // Rhythm 1 (at /1) drives sequencer 1: a step every 6 clock ticks.
-  await page.locator('[data-control="rhythm1_seq1"]').click();
+  // Rhythm 1 (at /1) drives sequencer 1, lit from the start (D-201): a step every 6 clock ticks.
+  await expect(page.locator('[data-control="rhythm1_seq1"]')).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => engineValue(page, "rhythm1_seq1")).toBe(1);
   await midi(page, [0xfa]); // start: PLAY lights
   await expect(page.locator('[data-control="play"]')).toHaveAttribute("aria-pressed", "true");

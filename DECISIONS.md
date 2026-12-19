@@ -206,6 +206,7 @@ and golden-file regenerations need an entry here first.
 - D-198 DK12.5's MEASURE test allows WebKit one render quantum more (DK12.13, 2026-12-18)
 - D-199 Ladder LP bass compensation: resonance no longer buries the note (J16, 2026-12-19)
 - D-200 The desk plays only what is wired to the Output; older desks and scenes are wired once (DK2.6, 2026-12-19)
+- D-201 Colander starts with EG and RHYTHM 1 → SEQ 1 lit (C5.6, 2026-12-20)
 
 ---
 
@@ -2976,3 +2977,8 @@ Factory banks: the resonant programs came up 2–7 LU (Kettle Ringing Toms +7.0,
 ## D-200 The desk plays only what is wired to the Output; older desks and scenes are wired once (DK2.6, 2026-12-19)
 Options considered: keep D-148's rule (an engine with no audio cable out plays straight into the mix); change the host for every page; a host option the desk sets. For desks and scenes saved under the old rule: leave them (they would go silent), or wire each loose item to the Output once at load, adding an Output item where there is none.
 Choice and reason: the user's request: an item is heard only when patched into the Output. `EngineHost.create(ctx, slots, unwired)` with "mix" (default, the harnesses and D-148's tests) or "silent" (the desk). A desk layout saved before (v 2 or older) and a version 1 scene get a gain-1 cable to OUTPUT from every item with an audio out and no audio cable out (the same signal the mix took: the host's direct sum and an OUTPUT cable both read the engine's output after LINE UP), and an Output item to the right of the items, level with the top one, if the desk had none; the desk is saved as v 3, so this happens once; an imported version 1 scene is stored as the desk has it after the wiring. New items start unwired, so silent. Tests: desk-host DK2.6 (the silent host: alone, chain, sum, unplug), desk-cables-audio DK2.1/DK2.6 (a held note is silent unwired, heard into the Output, silent again unplugged), desk-audio-cables DK2.6 (a v 2 desk wired once, an Output added, a v 3 desk left; a version 1 scene wired and kept wired).
+
+## D-201 Colander starts with EG and RHYTHM 1 → SEQ 1 lit (C5.6, 2026-12-20)
+Options considered: every button off at start (ours, C1, "the panel drawings do not show button lights"); EG on only; the state the manual's first session plays from.
+Evidence: renders of Init with PLAY on and VOLUME 7: silent with EG off or on while no rhythm generator drives a sequencer, sound only in Held (rms 0.17); with EG on and RHYTHM 1 → SEQ 1, rms 0.029, peak 0.18. [CM p.15]: "Rhythm Generator 1 is currently producing a division of the master tempo to drive Sequencer 1, indicated by the illuminated SEQ 1 button", after "Press the blinking EG button so that it remains lit … press the PLAY button".
+Choice and reason: EG default On and RHYTHM 1 → SEQ 1 default lit, from that session; VOLUME stays at 0, as the setup text and basic settings have it [CM p.7, p.11]. The factory bank keeps every program as it was (its programs were written over an all-off Init: the bank script keeps RHYTHM 1 → SEQ 1 off where a program does not set it).

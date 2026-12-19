@@ -843,7 +843,7 @@ export const CONTROLS: readonly ControlDef[] = [
     "kind": "switch",
     "scope": "patch",
     "programmable": true,
-    "default": false,
+    "default": true,
     "at": [
       13.0,
       75.8
@@ -996,7 +996,7 @@ export const CONTROLS: readonly ControlDef[] = [
     "programmable": true,
     "min": 0,
     "max": 2,
-    "default": 0,
+    "default": 1,
     "at": [
       51.8,
       98.8

@@ -79,6 +79,7 @@ There is no LFO, no noise source and no external audio input [CS][CB].
   - PLAY starts and stops the sequencers and rhythm generators and gates the CLOCK output.
   - RESET puts both sequencers on step 1 and the rhythm generators at their start. Playing: they start again on the next clock pulse. Stopped: they wait for PLAY. Held: the sequencers stay on step 1 while the rhythm generators keep triggering the EGs; NEXT moves them on while held. RESET is combined with the RESET input.
   - NEXT advances the sequencers one step at once, running or stopped. It does not retrigger the EGs, except while RESET is held or gated [CM p.28][CS].
+  - Start state (D-201): EG lit and RHYTHM 1 → SEQ 1 lit, as the manual's first session plays [CM p.15]; VOLUME at 0 [CM p.7].
   - EG has three states [CM p.28][CM p.29]:
     - off: sequencer steps do not trigger the EGs (a legato sequence [CS]); TRIGGER and the TRIGGER input still do;
     - on: each sequencer step triggers both EGs;

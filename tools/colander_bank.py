@@ -209,7 +209,9 @@ def main():
         f.unlink()
     index = []
     for i, (name, cat, demo, notes, params, cables) in enumerate(PROGRAMS, 1):
-        p = {**INIT, **params}
+        # The bank was written with every rhythm button off by default (D-201 lit RHYTHM 1 →
+        # SEQ 1 in Init): a program that does not set it keeps it off.
+        p = {**INIT, "rhythm1_seq1": False, **params}
         p["volume"] = LEVEL.get(name, DEFAULT_VOLUME)
         unknown = set(params) - set(INIT)
         assert not unknown, (name, unknown)
