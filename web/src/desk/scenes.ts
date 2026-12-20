@@ -328,6 +328,33 @@ export class ScenesView {
     await this.store.put(previous);
   }
 
+  /** The stored scenes' names (SUPPER's scene picker, DK14.5). */
+  sceneNames(): Promise<string[]> {
+    return this.store.names().then((n) => n.filter((x) => x !== AUTO));
+  }
+
+  /** Load stored scene `name` as Load does, after `adjust` (SUPPER keeps itself on the desk,
+   * DK14.5). False when it is gone or broken (the desk stays as it is). */
+  async loadNamed(name: string, adjust: (s: Scene) => Scene = (s) => s): Promise<boolean> {
+    const raw = await this.store.get(name);
+    if (raw === undefined) {
+      this.say(`“${name}” is gone.`);
+      return false;
+    }
+    let s: Scene;
+    try {
+      s = adjust(parseScene(raw, this.host.rules));
+    } catch (e) {
+      this.say(`“${name}” is broken (${e instanceof Error ? e.message : String(e)}).`);
+      return false;
+    }
+    await this.swap(s);
+    this.setCurrent(name);
+    await this.list(name);
+    this.say(`Loaded “${name}”.`);
+    return true;
+  }
+
   private async load(): Promise<void> {
     const name = this.select.value;
     if (!name) return this.say("No scene to load: save one first.");

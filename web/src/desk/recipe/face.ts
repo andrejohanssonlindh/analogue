@@ -129,7 +129,7 @@ export class RecipeModule implements SlotModule {
   private ownHook?: ItemHook;
   /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */
   get hook(): ItemHook {
-    return (this.ownHook ??= stateHook({ keys: () => this.input, plays: false, running: () => true, state: () => this.saveState(), restore: (s) => this.restoreState(s), itemsChanged: () => this.itemsChanged() }));
+    return (this.ownHook ??= stateHook({ keys: () => this.input, plays: false, running: () => true, state: () => this.saveState(), restore: (s) => this.restoreState(s), itemsChanged: () => this.itemsChanged(), patterns: { count: PATTERNS, cue: (i) => this.cue(i) } }));
   }
   readonly id = "recipe";
   readonly jacks = [];
@@ -238,6 +238,15 @@ export class RecipeModule implements SlotModule {
   }
 
   /** For scenes and the saved desk. */
+  /** Pattern `i` chosen (a song cued it in the host, DK14.4): as a click on its button. */
+  cue(i: number): void {
+    if (i < 0 || i >= PATTERNS || (this.state.pattern === i && !this.state.chain.length)) return;
+    this.state.pattern = i;
+    this.state.chain = [];
+    this.selStep = null;
+    this.changed();
+  }
+
   saveState(): RecipeState {
     return JSON.parse(JSON.stringify(this.state)) as RecipeState;
   }

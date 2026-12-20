@@ -64,6 +64,9 @@ export interface ItemHook {
   program?(id: string): ItemSound | undefined;
   /** Its own step sequencer, which TIMER can drive. */
   readonly steps?: StepTarget;
+  /** A pattern sequencer (RECIPE): how many patterns, and one cued on its face (a song
+   * started it in the host, DK14.4). */
+  readonly patterns?: { count: number; cue(pattern: number): void };
   /** The item it plays notes into, for a sequencer that plays one item (FERMENT): the desk
    * keeps chains of them from looping (DK11.7). */
   target?(): number | null;
@@ -195,8 +198,10 @@ export function stateHook(o: {
   channel?: () => number;
   target?: () => number | null;
   itemsChanged?: () => void;
+  patterns?: { count: number; cue(pattern: number): void };
 }): ItemHook {
   const hook: ItemHook = {
+    patterns: o.patterns,
     controls: o.controls ?? (() => []),
     plays: o.plays,
     running: o.running,

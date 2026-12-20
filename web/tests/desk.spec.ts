@@ -105,7 +105,7 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
     Effects: ["Sieve", "Bitcrush", "Chorus", "Reverb", "Delay", "Fray"],
     Recorders: ["Tape", "Reel"],
     "Loopers and samplers": ["Tangle", "Spool", "Crumb"],
-    Sequencers: ["Recipe", "Ferment", "Timer"],
+    Sequencers: ["Recipe", "Ferment", "Timer", "Supper"],
     "Outside gear": ["MIDI device"],
     Desk: ["Output", "Input"],
   };

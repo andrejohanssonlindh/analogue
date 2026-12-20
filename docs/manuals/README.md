@@ -10,4 +10,5 @@ These are the user manuals, written for someone learning the instruments; panel 
 - [Recipe](recipe.md): the desk's step sequencer. It plays the instruments by notes and moves their knobs from step to step.
 - [Ferment](ferment.md): the desk's algorithmic sequencer: seven modes that make up notes or answer the ones you play.
 - [Timer](timer.md): a step-order clock for Kettle's sequencer: its eight steps backwards, shuffled, at random or in your own order, with swing, micro timing and repeats.
+- [Supper](supper.md): the desk's song arranger: sections of sounds, programs, patterns, mutes and moves, played as a song or launched live.
 - [MIDI device](mididevice.md): outside gear on the desk: playing it from the sequencers, sending it the clock, and lining it up in time.

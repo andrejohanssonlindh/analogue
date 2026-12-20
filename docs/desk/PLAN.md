@@ -467,14 +467,13 @@ The desk code (scenes, sounds over a reload, RECIPE/FERMENT/TIMER's item lists, 
 **New host operations (kit, `SeqSink`):** `set` (a value written for good on a frame: it becomes the control's base, so a lock over it comes back to the new value), `cable` (a patch cable of an engine on a frame), `data` (a data block, at the block that holds the frame), `mute` (an engine's output to its cables muted or not, a 5 ms ramp), `cue` (a pattern sequencer starts pattern N from its first step on the frame), `tempo` (the desk tempo from that block; a ramp is a tempo each block) and `stop` (the transport stops after the frame).
 
 **SUPPER's song:**
-- **Snapshots.** "Take" copies sounds from the desk through the hook: every item, or the ones ticked. A snapshot holds, for each item, its sound (program and patch, values, the face's state), and for the desk: each item's mute and each audio cable's send level, the OUTPUT level and the tempo. A snapshot can be taken again (update from the desk) or shown on the desk (apply now).
+- **Taking sounds.** A section's **Take** copies every item's sound from the desk through the hook (program and patch, values, a face's or a sequencer's own state) into the section: one "sound" change an item, replaced when taken again. ▶ on a section while stopped puts it on the desk at once (to hear it). (Built so in DK14.4: the sounds live in the section itself, not in a separate list of snapshots; send levels and the OUTPUT level are not taken.)
 - **Sections** (Intro, Verse, …): a name, a colour and a length (bars × beats per bar, 1–64 bars; a bar is 1–16 beats, 4 by default). What happens at its first beat:
-  - **items:** for each item, keep (default), a snapshot's sound, a stored program (a link: editing that program changes the song), mute or unmute;
+  - **items:** for each item, keep (default), its taken sound, a stored program (a link: editing that program changes the song), mute or unmute (a mute lasts until a section unmutes it or SUPPER leaves the desk);
   - **patterns:** a RECIPE (or any item with `patterns`) starts a pattern or a chain;
   - **sets:** any control of any item to a value (an instrument's own RUN, a pedal's bypass, Kettle's TEMPO, …), or an action pressed (RESET, TRIGGER);
   - **ramps:** any knob of any item from a value to another over the section (or over N bars), linear or curved, written each block;
   - **tempo:** keep, a tempo, or a ramp to a tempo over the section;
-  - **send levels:** each audio cable's level from the snapshot (fades between sections are ramps).
 - **The song (arrangement):** a list of entries, each a section × repeats (1–64) and what follows it: the next entry, another entry (go to, for a loop: once, or every time), stop, or the end of the song (stop or loop to the start). One section can be used in several entries.
 - **Desk scenes in the song** (a set list): an entry may load a desk scene instead of a section. This is not seamless: the transport stops, the desk changes (SUPPER stays, with its song), and when every engine is ready the transport starts again at the next entry if AUTO START is on. Sections that come after it reach the new desk's items by slot.
 

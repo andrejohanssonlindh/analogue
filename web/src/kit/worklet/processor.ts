@@ -738,6 +738,8 @@ class HostProcessor extends AudioWorkletProcessor {
                   : new SeqCore(c.kind, c.port, sampleRate, c.slot * 16);
           break;
         case "seq-remove":
+          // A song's mutes end with it (DK14.4).
+          if (this.seqs[c.slot] instanceof SongCore) this.muteT.fill(1);
           this.seqs[c.slot]?.dispose(this.dests);
           this.seqs[c.slot] = undefined;
           break;

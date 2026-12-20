@@ -1,0 +1,153 @@
+/* DK14.4: SUPPER's face: mode, beats a bar, launch quantize and LOOP; where the song is;
+ * the sections (play, colour, name, bars, Take, their changes); the song's entries. */
+.supper-panel {
+  --sp-edge: var(--panel-edge, #2e2e2c);
+  --sp-text: var(--legend, #f2f0ea);
+  --sp-dim: var(--legend-dim, #b5b3ac);
+  --sp-on: #e8e4d8;
+  --sp-now: #e0a23a;
+  --sp-cell: #262624;
+  padding: 10px 12px 12px;
+}
+.desk-item .slot-body > .panel.supper-panel {
+  width: 640px;
+}
+.supper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sp-text);
+}
+.supper-panel button,
+.supper-panel select,
+.supper-panel input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--sp-text);
+  background: #1f1f1d;
+  border: 1px solid var(--sp-edge);
+  border-radius: 4px;
+  padding: 2px 8px;
+  min-height: 26px;
+}
+.supper-panel button:hover:not(:disabled) {
+  border-color: var(--sp-dim);
+}
+.supper-panel button:disabled {
+  opacity: 0.45;
+}
+.supper-panel button[aria-pressed="true"] {
+  background: var(--sp-on);
+  color: #111;
+  border-color: var(--sp-on);
+}
+.supper-panel button:focus-visible,
+.supper-panel select:focus-visible,
+.supper-panel input:focus-visible {
+  outline: 2px solid var(--sp-now);
+  outline-offset: 1px;
+}
+.supper-top,
+.supper-sec-head,
+.supper-entry,
+.supper-adder,
+.supper-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.supper-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.supper-field-name,
+.supper-note {
+  color: var(--sp-dim);
+}
+.supper-num {
+  width: 64px;
+}
+.supper-status {
+  margin: 0;
+  min-height: 18px;
+  color: var(--sp-now);
+}
+.supper-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sp-dim);
+}
+.supper-sections,
+.supper-song {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.supper-sec,
+.supper-entry {
+  border-left: 6px solid var(--sec, #888);
+  background: var(--sp-cell);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.supper-sec.playing,
+.supper-entry.playing {
+  box-shadow: 0 0 0 2px var(--sp-now);
+}
+.supper-entry.start .supper-entry-n {
+  border-color: var(--sp-on);
+}
+.supper-colour {
+  width: 26px;
+  background: var(--sec, #888) !important;
+}
+.supper-name {
+  width: 120px;
+}
+.supper-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sp-edge);
+}
+.supper-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.supper-change {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.supper-change.none {
+  color: var(--sp-dim);
+}
+.supper-fields {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+/* An item a song muted (DK14.4): dimmed, with a mark. */
+.desk-item[data-muted="true"] .slot-body {
+  opacity: 0.55;
+}
+.desk-item[data-muted="true"] .slot-head::after {
+  content: "muted";
+  margin-left: 8px;
+  font-size: 12px;
+  color: #e0a23a;
+}

@@ -49,6 +49,8 @@ import { cleanRecipe } from "./recipe/state";
 import { cleanFerment, FermentModule } from "./ferment/ferment";
 import { cleanTimer, TimerModule, type TimerEnv, type TimerTarget } from "./timer/timer";
 import { cleanDevice, DeviceModule } from "./device/device";
+import { cleanSupper, SupperModule, type SupperEnv } from "./supper/supper";
+import { QUIET_HOOK } from "./hook";
 import { DeviceSender, type MidiPort } from "../kit/seq/devices-send";
 import { measureHeard } from "../kit/audio/measure";
 import type { NoteSink } from "../kit/input/notes";
@@ -105,20 +107,22 @@ const SEQ_SLOTS = 4;
 /** Outside MIDI devices (DK12.2) after them: no engine slot; device k = slot − DEV_SLOT. */
 const DEV_SLOT = SEQ_SLOT + SEQ_SLOTS;
 const DEV_SLOTS = 8;
-/** Every desk slot: engines, Output, Input, sequencers, devices. */
-const ALL_SLOTS = DEV_SLOT + DEV_SLOTS;
+/** SUPPER, the song arranger (one per desk, DK14.4), after them: a sequencer id of its own. */
+const SUPPER_SLOT = DEV_SLOT + DEV_SLOTS;
+/** Every desk slot: engines, Output, Input, sequencers, devices, SUPPER. */
+const ALL_SLOTS = SUPPER_SLOT + 1;
 /** The desk slot of an audio cable end (OUTPUT and INPUT are the host's own ends). */
 const deskSlot = (end: number) => (end === OUTPUT ? OUT_SLOT : end === INPUT ? IN_SLOT : end);
 /** The audio cable end of a desk slot. */
 const cableEnd = (slot: number) => (slot === OUT_SLOT ? OUTPUT : slot === IN_SLOT ? INPUT : slot);
 /** The items there is one of, by kind, and their slots. */
-const SINGLE: Record<string, number> = { output: OUT_SLOT, input: IN_SLOT };
+const SINGLE: Record<string, number> = { output: OUT_SLOT, input: IN_SLOT, supper: SUPPER_SLOT };
 /** Desk items that are not instruments (DK2.1). */
-const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe", ferment: "Ferment", timer: "Timer", mididevice: "MIDI device" };
+const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe: "Test pass-through", recipe: "Recipe", ferment: "Ferment", timer: "Timer", mididevice: "MIDI device", supper: "Supper" };
 /** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
 const SEQUENCERS = ["recipe", "ferment", "timer"];
 /** The kinds with a manual in docs/manuals (MAN.2). */
-const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS, "mididevice"];
+const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS, "supper", "mididevice"];
 /** Each sequencer's check of its saved state (a string says what is wrong). */
 const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
   recipe: (x) => {
@@ -137,6 +141,10 @@ const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
     const r = cleanDevice(x);
     return typeof r === "string" ? r : null;
   },
+  supper: (x) => {
+    const r = cleanSupper(x);
+    return typeof r === "string" ? r : null;
+  },
 };
 const kindName = (kind: string) => byId(kind)?.name ?? pedalById(kind)?.name ?? EXTRA[kind] ?? kind;
 const kindOk = (kind: unknown, slot: number) =>
@@ -144,7 +152,7 @@ const kindOk = (kind: unknown, slot: number) =>
   (SEQUENCERS.includes(kind)
     ? slot >= SEQ_SLOT && slot < DEV_SLOT
     : kind === "mididevice"
-      ? slot >= DEV_SLOT && slot < ALL_SLOTS
+      ? slot >= DEV_SLOT && slot < SUPPER_SLOT
     : kind in SINGLE
       ? slot === SINGLE[kind]
       : slot < SLOTS && (!!byId(kind) || !!pedalById(kind) || kind === "probe"));
@@ -316,6 +324,14 @@ const addDesk = addGroup("Desk");
     addItem("timer");
   });
   addSequencers.append(tm);
+  const sp = button("", "", "Add Supper");
+  sp.dataset.add = "supper";
+  sp.innerHTML = `<span class="pick-name">Supper</span><span class="pick-kind">song arranger: sections of sounds, patterns and changes, played in turn</span>`;
+  sp.addEventListener("click", () => {
+    add.open = false;
+    addItem("supper");
+  });
+  addSequencers.append(sp);
 }
 for (const info of MODULES) {
   const b = button("", "", `Add ${info.name}`);
@@ -424,6 +440,7 @@ const cells: (HTMLElement | undefined)[] = Array(ALL_SLOTS).fill(undefined);
 const nameOf = (slot: number) => {
   if (slot === OUT_SLOT || slot === OUTPUT) return "Output";
   if (slot === IN_SLOT || slot === INPUT) return "Input";
+  if (slot === SUPPER_SLOT) return "Supper";
   const it = items.get(slot);
   // An outside device by the name it was given (DK12.2).
   const dm = filled[slot];
@@ -977,7 +994,7 @@ async function startMidiOut(): Promise<void> {
 }
 /** A device's name shows on its item once given. */
 function paintNames(): void {
-  for (let k = DEV_SLOT; k < ALL_SLOTS; k++) {
+  for (let k = DEV_SLOT; k < SUPPER_SLOT; k++) {
     const c = cells[k];
     if (!c) continue;
     c.setAttribute("aria-label", nameOf(k));
@@ -1023,6 +1040,7 @@ function make(id: string, slot: number): SlotModule {
   if (id === "recipe") return new RecipeModule(slot, recipeEnv(slot));
   if (id === "ferment") return new FermentModule(slot, recipeEnv(slot));
   if (id === "timer") return new TimerModule(slot, timerEnv(recipeEnv(slot)));
+  if (id === "supper") return new SupperModule(slot, supperEnv(slot));
   if (id === "mididevice") return new DeviceModule(slot, deviceEnv(slot));
   const pedal = pedalById(id);
   if (pedal)
@@ -1112,6 +1130,50 @@ function timerEnv(r: RecipeEnv): TimerEnv {
     unclock: r.unclock,
     changed: r.changed,
   };
+}
+/** What SUPPER reaches of the desk (DK14.4): every item with a sound, through its hook. */
+function supperEnv(own: number): SupperEnv {
+  return {
+    items: () =>
+      [...items.keys()]
+        .filter((k) => k !== own && !!filled[k] && filled[k]!.hook !== QUIET_HOOK)
+        .sort((a, b) => a - b)
+        .map((k) => ({ slot: k, name: nameOf(k), hook: filled[k]!.hook })),
+    transport: { running: () => tempo.running },
+    tempo: (bpm) => {
+      if (Math.abs(bpm - tempo.tempo.bpm) > 1e-6 && tempo.tempo.source !== "midi") tempo.set({ bpm });
+    },
+    muted: (slot, on) => {
+      const c = cells[slot];
+      if (c) c.dataset.muted = String(on);
+    },
+    changed: () => soonSaveSounds(),
+    play: (on) => {
+      if (tempo.running !== on) tempo.toggle();
+    },
+    scenes: () => scenesView.sceneNames(),
+    loadScene: (name) => loadSceneKeepingSupper(name),
+  };
+}
+/** A desk scene loaded from SUPPER (DK14.5): SUPPER stays where it is with its song as it is
+ * now (a SUPPER saved in the scene is left out); resolves with the SUPPER on the new desk
+ * once every item with an engine or a host part runs (at most 10 s). */
+async function loadSceneKeepingSupper(name: string): Promise<SupperModule | undefined> {
+  const keep = items.get(SUPPER_SLOT);
+  const song = filled[SUPPER_SLOT]?.hook.sound();
+  const ok = await scenesView.loadNamed(name, (sc) => {
+    const list = sc.desk.items.filter((it) => it.slot !== SUPPER_SLOT);
+    const states = { ...sc.states };
+    delete states[SUPPER_SLOT];
+    if (keep) list.push({ ...keep });
+    if (keep && song) states[SUPPER_SLOT] = song;
+    return { ...sc, desk: { ...sc.desk, items: list }, states };
+  });
+  if (!ok) return undefined;
+  const ready = () => [...items.keys()].every((k) => !filled[k]?.attach || !host || filled[k]!.hook === QUIET_HOOK || filled[k]!.hook.running() || filled[k] instanceof PreviewModule);
+  for (let t = 0; t < 200 && !ready(); t++) await new Promise((r) => setTimeout(r, 50));
+  const m = filled[SUPPER_SLOT];
+  return m instanceof SupperModule ? m : undefined;
 }
 /** Each FERMENT's target as the others last saw it. */
 const fermentAims = new Map<number, number | null>();
