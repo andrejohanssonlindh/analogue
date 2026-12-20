@@ -3,6 +3,22 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-20, end of run after CU1: Curdle)
+- Done:
+  - Phase CU1 is signed off (D-204). The first verifier run failed one blocking item: changing the voice count with notes held left them stuck. It is fixed (every voice is released) and the re-run passed. Curdle is a swarm synthesizer of our own:
+    - Each voice is 32 coupled phase oscillators. Below the edge a note is a hissing, fluttering cloud spread across the stereo field. Past it the swarm falls into step and condenses into a tone in the middle.
+    - COUPLE (also on the mod wheel), SPREAD, CLUSTERS (2–4 clumps: the note jumps to a harmonic), TWIST and HEAT (melt it), INERTIA, START and SET (how a note begins), the tide (COUPLE breathing).
+    - BOND: voices pull each other to n:m ratios, so a held chord settles from equal temperament into just intonation (a major third to 388.6 ¢, a fifth to 704.1 ¢).
+    - Page /curdle/ with the dish (every oscillator drawn live), /curdle/listen/ (12 factory programs at −26 LUFS), the desk item, manual docs/manuals/curdle.md.
+  - Native and WASM renders are bit-identical (stereo parity). 500 fuzz cases pass after a phase-step clamp, added when one case diverged.
+  - check.py is green at HEAD.
+- Blocked (unchanged):
+  - S4.4a and S5.7 wait on S5.5 (Skillet listening).
+  - DK3.7b waits on DK3.6.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - CU1.7: listen to Curdle (new).
+  - DK14.7: make a song with SUPPER. DK13.4: try TIMER with Kettle. DK12.8: try the desk with your groove box. DK10.8: try RECIPE. DK11.4: try FERMENT.
+
 ## Run summary (2026-12-20, end of run after DK14: SUPPER)
 - Done:
   - J16: resonance no longer buries the note in the shared ladder (D-199). DK2.6: the desk plays only what is wired to the Output (D-200). C5.6: Colander starts with EG and RHYTHM 1 → SEQ 1 lit (D-201).
