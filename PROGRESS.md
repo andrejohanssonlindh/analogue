@@ -725,3 +725,6 @@ which HUMAN tasks are waiting. -->
 2026-12-20 CU1.4 PASS WASM 106 KB, 15× real time (V8); native/WASM parity exact (max diff 0.0, 48k and 96k); page /curdle/ with the dish; instrument-ui (Curdle) all pass; fuzz 500 cases after the phase-step clamp (one NaN case found and fixed)
 2026-12-20 CU1.5 PASS Curdle on the desk: a MIDI note sounds on both channels; Add → Instruments → Curdle
 2026-12-20 CU1.6 PASS 12 factory programs at −26.0 LUFS median (stereo loudness; Just Chord −24.9, Melt −27.7), peaks ≤ 0.80; listening page /curdle/listen/; manual docs/manuals/curdle.md
+2026-12-20 CU1.8 PASS phase CU1 verifier sign-off, feature mode, base 59dab56: first run FAIL (a voice-count change with notes held left them stuck, rms 0.131 after release; fixed in 97cc177, every voice released), re-run PASS; follow-ups CU1.9 CU1.10
+2026-12-20 CU1.9 PASS a note-on's early control step counts only the frames that passed: the tide after 40 note-ons in 1 s within one control period of none (was 0.0059 turns off); factory renders bit-identical
+2026-12-20 CU1.10 PASS the engine's unused seeded RNG draw removed; all 12 factory renders bit-identical (sha256), parity exact

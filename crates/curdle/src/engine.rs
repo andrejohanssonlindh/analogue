@@ -138,6 +138,8 @@ pub struct Engine {
     alloc: Allocator,
     n_voices: usize,
     ctrl_left: usize,
+    /// Frames of the current control period cut short by note-ons (not elapsed).
+    ctrl_skip: usize,
     tide_phase: f32,
     bonds: [Bond; 6],
     n_bonds: usize,
@@ -149,10 +151,8 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(fs: f32, seed: u64) -> Self {
-        let mut rng = Rng::new(seed ^ 0xC0DD_1E00_5A12_3000);
         let voices = core::array::from_fn(|v| {
             let mut r = Rng::stream(seed, v as u64 + 1);
-            let _ = rng.next_u32();
             Voice::new(fs, &mut r)
         });
         let mut e = Self {
@@ -163,6 +163,7 @@ impl Engine {
             alloc: Allocator::new(MAX_VOICES),
             n_voices: MAX_VOICES,
             ctrl_left: 0,
+            ctrl_skip: 0,
             tide_phase: 0.0,
             bonds: [Bond::default(); 6],
             n_bonds: 0,
@@ -173,6 +174,11 @@ impl Engine {
         };
         e.update_env();
         e
+    }
+
+    /// The tide's phase, in turns (tests).
+    pub fn tide_phase(&self) -> f32 {
+        self.tide_phase
     }
 
     pub fn patch(&self) -> &Patch {
@@ -256,7 +262,9 @@ impl Engine {
         x.active = true;
         x.env.gate(false);
         x.env.gate(true);
-        // The new note's drive at once (not at the next control period).
+        // The new note's drive at once (not at the next control period); the frames the
+        // period still had are not counted as time passed (CU1.9).
+        self.ctrl_skip += self.ctrl_left;
         self.ctrl_left = 0;
     }
 
@@ -286,7 +294,8 @@ impl Engine {
             self.update_env();
         }
         let fs = self.fs;
-        let dt = CTRL as f32 / fs;
+        let dt = CTRL.saturating_sub(self.ctrl_skip) as f32 / fs;
+        self.ctrl_skip = 0;
         let p = self.patch;
         let spread = map::SPREAD_CENTS.at(p.spread);
         let m = map::clusters(p.clusters);

@@ -305,3 +305,27 @@ fn a_voice_count_change_leaves_no_stuck_notes() {
         );
     }
 }
+
+/// The tide (and each voice's SET ramp) runs on the frames that pass, not on how many
+/// note-ons cut a control period short (CU1.9).
+#[test]
+fn note_ons_do_not_drift_the_tide() {
+    let run = |notes: bool| {
+        let mut e = Engine::new(FS, 2);
+        e.set("tide_rate", 6.0);
+        e.note_on(48, 100);
+        let mut buf = vec![0.0f32; 1_210];
+        for k in 0..40 {
+            if notes {
+                e.note_on(60 + (k % 12) as u8, 90);
+            }
+            e.process(&mut buf);
+        }
+        e.tide_phase()
+    };
+    let (a, b) = (run(false), run(true));
+    // At most one control period (32 frames) apart: where the last period starts differs.
+    // Before CU1.9 each note-on added the rest of a period: 0.0059 turns here.
+    let tide_hz = 0.02 * 1000f32.powf(0.6);
+    assert!((a - b).abs() < tide_hz * 32.0 / FS, "{a} vs {b}");
+}
