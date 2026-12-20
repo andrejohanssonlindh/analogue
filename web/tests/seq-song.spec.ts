@@ -206,3 +206,12 @@ test("the same song gives the same frames; a section applied while stopped is he
   s.block(10, 120, BLOCK, false, 0, sink);
   expect(got.length).toBe(1);
 });
+
+test("a tempo ramp with no start tempo ramps from the tempo the section starts at", () => {
+  const { bpms } = run(song([sec(4, 1, { tempo: 0, tempoTo: 140, tempoBeats: 8 })], [entry(0, 2)]), 100, 6);
+  // Rises from 100 (the transport's) to 140, never below 100.
+  expect(bpms.length).toBeGreaterThan(2);
+  expect(Math.min(...bpms)).toBeGreaterThanOrEqual(100);
+  expect(bpms[0]).toBeLessThan(105);
+  expect(bpms[bpms.length - 1]).toBe(140);
+});

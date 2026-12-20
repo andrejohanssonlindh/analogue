@@ -455,7 +455,7 @@ The user asked (2026-12-20) for "a scene controller: a sequencer that can shift 
 **The common hook (`ItemHook`, every desk item has one).** What any item can do, asked of the item instead of tested on its class:
 - `name`, `kind`; `controls()`: the controls a sequencer may set, lock, move or press (knobs, switches, buttons, actions);
 - `notes`: where its notes go (instruments, note-playing pedals, FERMENT, TIMER, a MIDI device);
-- `sound()`, `check(s)`, `restore(s)`: its whole sound now, a stored sound's check (scenes, the reload, SUPPER), and putting one back (as `soundOf`/`restoreSound` did);
+- `sound()`, `restore(s)`: its whole sound now, and putting one back (as `soundOf`/`restoreSound` did). (Built so in DK14.1: a scene's sounds are still checked by kind (`DEFS`/`FACE_CHECK` in main.ts), because the check runs before the scene's items exist; no `check` on the hook.)
 - `compile(s)`: a sound as what the host can apply on a frame: parameter values, patch cables and data blocks for an engine (absent where a sound is page-only, e.g. a sequencer's or a pedal face's own state);
 - `reflect(s)`: show a sound the host has already applied (knobs, the program's name) without writing to the engine again;
 - `programs()`: its stored programs (id, name), for "load program X";

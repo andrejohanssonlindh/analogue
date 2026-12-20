@@ -61,7 +61,7 @@ Open a section's changes to see them, remove one (**✕**) or add one. To add on
 - **A pattern** (a Recipe): Recipe starts that pattern from its first step on the section's first beat. A chain it was playing stops. Recipe's face shows the pattern chosen.
 - **Set a control**: any knob, switch or setting of the item, to a value in the control's own units (switches: 0 off, 1 on). It becomes the control's value, as if you had turned it. A sequencer lock on the control still wins while it holds, and lets go to the new value.
 - **Press a button**: an action button such as Kettle's **ADVANCE** or **RESET**.
-- **Ramp a knob**: the knob moves from one value to another over some bars (0: the section's length), straight (curve 0), slow then fast (curve above 0) or fast then slow (below 0). It moves smoothly, a little every few milliseconds.
+- **Ramp a knob**: the knob moves from one value to another over some bars (0: the section's length), straight (curve 0), slow then fast (curve above 0) or fast then slow (below 0). It moves smoothly, a little every few milliseconds. A ramp runs once from the section's start: on the section's repeats the knob stays at the end value. A section moves 32 knobs at most.
 - **Program change (MIDI)**: for an outside MIDI device, a program change on its channel.
 - **The desk → Load a desk scene**: a saved scene (Scene → Save as in the top bar) comes first. See section 7.
 
@@ -72,7 +72,7 @@ A section with no changes leaves the desk as it is: the song just counts its bar
 Each section's changes end with its tempo:
 
 - **Tempo**: the desk's tempo at the section's start (0 keeps the tempo as it is).
-- **to** and **over bars**: a tempo it moves to, over that many bars (0: the section's length), for a speed-up or a slow-down.
+- **to** and **over bars**: a tempo it moves to, over that many bars (0: the section's length), for a speed-up or a slow-down. With **Tempo** 0 it moves from the tempo the section starts at.
 
 The tempo box in the top bar shows each section's tempo when it starts. Under MIDI clock, the clock's tempo wins.
 
@@ -123,4 +123,5 @@ Supper's song is kept with the desk: over a reload, and in each saved scene. Its
 
 - Supper times everything in the desk's engine, on the sample. When a section starts, the panels show the new values, Recipe shows its pattern and the tempo box shows the tempo, about a block later. A Recipe's, Ferment's or Timer's own state, and a pedal face's own state (such as a looper's), are put back by the page at that moment, a few milliseconds after the beat.
 - Removing Supper ends its mutes.
+- Removing the section that is playing, while the song plays, silences the song until you press **▶** again.
 - Taking sounds copies them into the song. A song with many sections of many instruments is a large part of the desk's saved state. Programs (links) are lighter.

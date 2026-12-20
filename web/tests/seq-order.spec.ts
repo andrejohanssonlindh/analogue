@@ -55,3 +55,22 @@ test.describe("DK11.9 the sequencers' run order", () => {
     }
   });
 });
+
+test("DK14.4 the song arranger runs before every other sequencer, so its changes land before their notes", async () => {
+  const { SongCore } = await import("../src/kit/seq/song-core");
+  const ch = new MessageChannel();
+  const song = new SongCore(ch.port1 as unknown as MessagePort, 48000);
+  const program = { sections: [{ beats: 4, ops: [], ramps: [], tempo: 0, tempoTo: 0, tempoBeats: 0 }], entries: [{ section: 0, repeats: 1, next: -1, once: false }], live: false, start: 0, loop: false, quantize: 4 };
+  ch.port2.postMessage({ type: "program", program });
+  await new Promise((r) => setTimeout(r, 50));
+  const seqs = desk({ 18: [0], 19: [1], 21: [18] });
+  seqs[30] = song;
+  const o = new Int32Array(N);
+  const n = orderSeqs(seqs, o, new Int32Array(N), new Uint8Array(N));
+  const got = [...o.slice(0, n)];
+  expect(got[0]).toBe(30);
+  expect(got.indexOf(21)).toBeLessThan(got.indexOf(18));
+  expect(got.sort()).toEqual([18, 19, 21, 30]);
+  ch.port1.close();
+  ch.port2.close();
+});

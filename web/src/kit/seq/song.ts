@@ -121,6 +121,8 @@ export class SongSeq {
   /** The beat into the playing pass and the tempo it asked for last (0 none). */
   beat = 0;
   bpm = 0;
+  /** The tempo the playing section's tempo ramp starts from: its own, or the one it began at. */
+  private tempoFrom = 0;
 
   constructor(private readonly rate: number) {}
 
@@ -242,6 +244,7 @@ export class SongSeq {
     this.rampLast.fill(NaN);
     const sec = p.sections[s];
     this.ops(sec, this.blk.frame(t), sink);
+    this.tempoFrom = sec.tempo > 0 ? sec.tempo : (60 * this.rate) / this.blk.fpb;
     if (sec.tempo > 0) {
       this.bpm = sec.tempo;
       sink.tempo?.(sec.tempo);
@@ -344,9 +347,9 @@ export class SongSeq {
       this.rampLast[i] = v;
       sink.set?.(r.slot, 0, r.param, v);
     }
-    if (sec.tempoTo > 0 && sec.tempo > 0) {
+    if (sec.tempoTo > 0 && this.tempoFrom > 0) {
       const x = sec.tempoBeats > 0 ? Math.min(1, into / sec.tempoBeats) : 1;
-      const bpm = sec.tempo + (sec.tempoTo - sec.tempo) * x;
+      const bpm = this.tempoFrom + (sec.tempoTo - this.tempoFrom) * x;
       if (bpm !== this.bpm) {
         this.bpm = bpm;
         sink.tempo?.(bpm);

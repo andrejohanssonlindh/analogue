@@ -11,7 +11,7 @@ import type { EngineHost } from "../../kit/audio/host";
 import type { NoteSink } from "../../kit/input/notes";
 import { NoteRouter } from "../../kit/input/notes";
 import { SongClient } from "../../kit/seq/client";
-import { NEXT, SongOp, STOP, type SongProgram, type SongRamp, type SongSection, type SongStep } from "../../kit/seq/song";
+import { MAX_RAMPS, NEXT, SongOp, STOP, type SongProgram, type SongRamp, type SongSection, type SongStep } from "../../kit/seq/song";
 import type { SongReport } from "../../kit/seq/song-core";
 import { Panel } from "../../kit/ui/panel";
 import { stateHook, type ItemHook } from "../hook";
@@ -125,6 +125,7 @@ export function cleanSupper(x: unknown): SupperState | string {
     if (!isNum(s.tempo) || !isNum(s.tempoTo) || !isInt(s.tempoBars, 0, 64)) return "a broken section tempo";
     if ((s.tempo !== 0 && (s.tempo < 20 || s.tempo > 300)) || (s.tempoTo !== 0 && (s.tempoTo < 20 || s.tempoTo > 300))) return "a tempo out of 20–300";
     if (!Array.isArray(s.changes) || s.changes.length > MAX_CHANGES) return "a section's changes are broken";
+    if ((s.changes as { kind?: unknown }[]).filter((c) => isObj(c) && c.kind === "ramp").length > MAX_RAMPS) return `more than ${MAX_RAMPS} ramps in a section`;
     const changes: SupperChange[] = [];
     for (const c of s.changes as unknown[]) {
       if (!isObj(c) || !isInt(c.slot, 0, 63) || !KINDS.includes(c.kind as ChangeKind)) return "a broken change";
@@ -956,6 +957,10 @@ export class SupperModule implements SlotModule {
     add.addEventListener("click", () => {
       const c = read();
       if (!c || sec.changes.length >= MAX_CHANGES) return;
+      if (c.kind === "ramp" && sec.changes.filter((x) => x.kind === "ramp").length >= MAX_RAMPS) {
+        this.status.textContent = `A section moves ${MAX_RAMPS} knobs at most: remove a ramp first.`;
+        return;
+      }
       // One sound or program an item a section: the new one replaces the old.
       if (c.kind === "sound" || c.kind === "program") sec.changes = sec.changes.filter((x) => !(x.slot === c.slot && (x.kind === "sound" || x.kind === "program")));
       if (c.kind === "scene") sec.changes = sec.changes.filter((x) => x.kind !== "scene");

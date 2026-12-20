@@ -108,6 +108,11 @@ test("a song is exported and imported as a file; a broken file is refused", asyn
   const three = await song(page);
   await s.getByLabel("Song file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...file, song: { ...file.song, beatsPerBar: 99 } })) });
   await expect(s.locator(".supper-status")).toHaveText(/A broken song: beats a bar/);
+  // The host moves 32 knobs a section at most: a 33rd ramp is refused, not dropped.
+  const ramp = { slot: 0, kind: "ramp", control: "vco_decay", value: 0, to: 1, bars: 0, curve: 0 };
+  const many = { ...file, song: { ...file.song, sections: [{ ...file.song.sections[0], changes: Array(33).fill(ramp) }] } };
+  await s.getByLabel("Song file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(many)) });
+  await expect(s.locator(".supper-status")).toHaveText("A broken song: more than 32 ramps in a section.");
   await s.getByLabel("Song file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(s.locator(".supper-status")).toHaveText("Not a song file.");
   expect(await song(page)).toBe(three);

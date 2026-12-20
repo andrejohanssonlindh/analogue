@@ -5,7 +5,7 @@
 
 import { AIM_SLOTS, type HostSeq } from "./core";
 import type { SeqSink } from "./notes";
-import { SongOp, SongSeq, type SongProgram } from "./song";
+import { SongSeq, type SongProgram } from "./song";
 
 export type SongCommand =
   | { type: "program"; program: SongProgram }
@@ -54,9 +54,9 @@ export class SongCore implements HostSeq {
     switch (c.type) {
       case "program":
         this.pending = c.program;
-        // The pattern sequencers it cues run after it in a block (DK11.6).
-        this.aims.fill(0);
-        for (const s of c.program.sections) for (const o of s.ops) if (o.op === SongOp.Cue && o.slot >= 0 && o.slot < AIM_SLOTS) this.aims[o.slot] = 1;
+        // Every other sequencer runs after it in a block (DK11.6): a section's changes reach
+        // any item on its first frame, before a note another sequencer plays there.
+        this.aims.fill(1);
         break;
       case "launch":
         this.song.launch(c.section);
