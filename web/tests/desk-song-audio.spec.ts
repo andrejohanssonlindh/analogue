@@ -52,6 +52,16 @@ test("a mute ramps down in 5 ms on its beat and back on the next", async ({ page
   expect(r.left[2 * BEAT + 240]).toBe(f32(0.5));
 });
 
+test("DK14.10 a muted engine is silent through an audio cable too: the pedal it feeds hears it fade and come back", async ({ page }) => {
+  const r = await render(page, "mute-cable", 1.6);
+  expect(r.left[BEAT - 1]).toBeCloseTo(0.5, 5);
+  expect(r.left[BEAT + 120]).toBeGreaterThan(0.2);
+  expect(r.left[BEAT + 120]).toBeLessThan(0.3);
+  expect(r.left[BEAT + 240]).toBe(0);
+  expect(r.left[2 * BEAT - 1]).toBe(0);
+  expect(r.left[2 * BEAT + 240]).toBeCloseTo(0.5, 5);
+});
+
 test("a cue starts RECIPE's pattern from its first step on the beat", async ({ page }) => {
   const r = await render(page, "cue", 1.5);
   expect(r.left[10]).toBe(f32(0.2));

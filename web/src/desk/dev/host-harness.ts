@@ -370,9 +370,11 @@ async function seqRender(spec: SeqRunSpec): Promise<{ left: number[]; dests: { b
 export interface SongRunSpec {
   /** "set": DC 0.2 at beat 0, 0.5 at beat 1; "lock": RECIPE locks DC to 0.9 over beats
    * 0.25–0.75 while the song sets 0.5 at beat 0.5; "mute": DC 0.5, muted at beat 1, back at
-   * beat 2; "cue": RECIPE's pattern 0 locks DC to 0.2, pattern 1 to 0.7, the song cues 1 at
-   * beat 2; "end": one 1-beat section at 60 BPM, the song's end stops the transport. */
-  what: "set" | "lock" | "mute" | "cue" | "end";
+   * beat 2; "mute-cable": the same, the probe heard only through the test pedal (slot 1) by
+   * an audio cable (DK14.10); "cue": RECIPE's pattern 0 locks DC to 0.2, pattern 1 to 0.7,
+   * the song cues 1 at beat 2; "end": one 1-beat section at 60 BPM, the song's end stops
+   * the transport. */
+  what: "set" | "lock" | "mute" | "mute-cable" | "cue" | "end";
   seconds: number;
 }
 
@@ -410,7 +412,18 @@ async function songRender(spec: SongRunSpec): Promise<{ left: number[]; transpor
     p.tracks[0].steps[3] = step({ trig: Trig.Lock });
     recipe = { patterns: [p], pattern: 0, chain: [], seed: 1, fill: false };
     program = on([sec(0.5, [set(0.2)]), sec(0.5, [set(0.5)])]);
-  } else if (spec.what === "mute") program = on([sec(1, [set(0.5)]), sec(1, [mute(true)]), sec(1, [mute(false)])]);
+  } else if (spec.what === "mute" || spec.what === "mute-cable") {
+    program = on([sec(1, [set(0.5)]), sec(1, [mute(true)]), sec(1, [mute(false)])]);
+    if (spec.what === "mute-cable") {
+      const p = await host.engine(1, { def: pedalById("thru")!.def, settleSeconds: 0 });
+      p.set("level", 1);
+      await p.flush();
+      await host.setAudio([
+        { from: 0, to: 1, gain: 1 },
+        { from: 1, to: OUTPUT, gain: 1 },
+      ]);
+    }
+  }
   else if (spec.what === "cue") {
     const pats = [0.2, 0.7].map((v) => {
       const p = emptyPattern();

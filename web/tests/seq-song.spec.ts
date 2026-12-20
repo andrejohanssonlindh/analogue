@@ -215,3 +215,32 @@ test("a tempo ramp with no start tempo ramps from the tempo the section starts a
   expect(bpms[0]).toBeLessThan(105);
   expect(bpms[bpms.length - 1]).toBe(140);
 });
+
+test("DK14.9 editing the song while it plays: a removed playing section ends its pass, then the song goes on", () => {
+  const three = song([sec(1, 1), sec(1, 2), sec(1, 3)], [entry(0), entry(1), entry(2)]);
+  // In B (beat 5 at 120 BPM: block 46), B is removed: A and C are left, C is next.
+  const at = Math.floor(frameOf(5, 120) / BLOCK);
+  const a = run(three, 120, 7.5, (i, s) => {
+    if (i === at) s.setProgram(song([sec(1, 1), sec(1, 3)], [entry(0), entry(1)]), { section: -1, entry: -1, next: 1 });
+  });
+  // C starts where B would have ended (beat 8), and the song ends after it (beat 12).
+  expect(marks(a.ev)).toEqual([
+    [1, 0],
+    [2, frameOf(4, 120)],
+    [3, frameOf(8, 120)],
+  ]);
+  expect(a.stopAt).toBe(frameOf(12, 120));
+  // In C (beat 9), A is removed: C is now section 1, entry 1, and plays on to its end.
+  const c = run(three, 120, 7.5, (i, s) => {
+    if (i === Math.floor(frameOf(9, 120) / BLOCK)) s.setProgram(song([sec(1, 2), sec(1, 3)], [entry(0), entry(1)]), { section: 1, entry: 1, next: 2 });
+  });
+  expect(c.stopAt).toBe(frameOf(12, 120));
+  // LIVE: the looping section removed, the first section left plays at the pass's end.
+  const live = run(song([sec(1, 1), sec(1, 2)], [], { live: true, start: 1 }), 120, 5, (i, s) => {
+    if (i === Math.floor(frameOf(2, 120) / BLOCK)) s.setProgram(song([sec(1, 1)], [], { live: true, start: 0 }), { section: -1, entry: -1, next: 0 });
+  });
+  expect(marks(live.ev)).toEqual([
+    [2, 0],
+    [1, frameOf(4, 120)],
+  ]);
+});

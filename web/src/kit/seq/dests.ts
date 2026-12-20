@@ -36,20 +36,30 @@ export class EventQueue {
     this.b[i] = b;
   }
 
-  /** Slot `slot`'s events into `out` as queue indices, by frame (stable); the count. */
+  /** Slot `slot`'s events into `out` as queue indices, by frame (stable); the count. On one
+   * frame, sets and cables come before notes and actions (DK14.11), so a note hears a lock
+   * or a song's change on its own frame, whenever in the block that was queued. */
   select(slot: number, out: Int32Array): number {
     let m = 0;
     for (let i = 0; i < this.n && m < out.length; i++) {
       if (this.slot[i] !== slot) continue;
-      // Insertion by frame, after any of the same frame.
+      // Insertion by frame, then sets and cables first, after any of the same.
+      const f = this.frame[i];
+      const r = this.rank(i);
       let j = m++;
-      while (j > 0 && this.frame[out[j - 1]] > this.frame[i]) {
+      while (j > 0 && (this.frame[out[j - 1]] > f || (this.frame[out[j - 1]] === f && this.rank(out[j - 1]) > r))) {
         out[j] = out[j - 1];
         j--;
       }
       out[j] = i;
     }
     return m;
+  }
+
+  /** 0: a set or a cable (heard by what else is on its frame); 1: the rest. */
+  private rank(i: number): number {
+    const k = this.kind[i];
+    return k === EventKind.Set || k === EventKind.Cable ? 0 : 1;
   }
 }
 

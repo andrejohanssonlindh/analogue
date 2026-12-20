@@ -11,7 +11,7 @@ import type { EngineHost } from "../../kit/audio/host";
 import type { NoteSink } from "../../kit/input/notes";
 import { NoteRouter } from "../../kit/input/notes";
 import { SongClient } from "../../kit/seq/client";
-import { MAX_RAMPS, NEXT, SongOp, STOP, type SongProgram, type SongRamp, type SongSection, type SongStep } from "../../kit/seq/song";
+import { MAX_RAMPS, NEXT, SongOp, STOP, type SongPlace, type SongProgram, type SongRamp, type SongSection, type SongStep } from "../../kit/seq/song";
 import type { SongReport } from "../../kit/seq/song-core";
 import { Panel } from "../../kit/ui/panel";
 import { stateHook, type ItemHook } from "../hook";
@@ -334,6 +334,8 @@ export class SupperModule implements SlotModule {
   private client?: SongClient;
   private host?: EngineHost;
   private report?: SongReport;
+  /** Where the playing song is in the next program sent (an edit while playing, DK14.9). */
+  private place?: SongPlace;
   private compiled: PageOp[][] = [];
   private lastStarted = 0;
   private sendQueued = false;
@@ -496,7 +498,8 @@ export class SupperModule implements SlotModule {
       this.sendQueued = false;
       const c = compileSupper(this.state, this.env.items());
       this.compiled = c.page;
-      this.client?.program(c.program);
+      this.client?.program(c.program, this.place);
+      this.place = undefined;
     });
   }
 
@@ -802,11 +805,34 @@ export class SupperModule implements SlotModule {
   private removeSection(i: number): void {
     const s = this.state;
     s.sections.splice(i, 1);
+    const map: number[] = s.entries.map((e) => (e.section === i ? -1 : 0));
+    let n = 0;
+    map.forEach((m, k) => (map[k] = m < 0 ? -1 : n++));
     s.entries = s.entries.filter((e) => e.section !== i).map((e) => ({ ...e, section: e.section > i ? e.section - 1 : e.section }));
-    for (const e of s.entries) if (e.next >= s.entries.length) e.next = NEXT;
+    this.renumber(map, (x) => (x === i ? -1 : x > i ? x - 1 : x));
     s.start = 0;
     this.open = -1;
     this.changed();
+  }
+
+  /** Entries renumbered (`map`: old index → new, −1 removed; `sections` the same for
+   * sections): each go-to follows its entry (one removed: then next), and a playing song
+   * is told where it now is, so it plays on (DK14.9). */
+  private renumber(map: number[], sections: (s: number) => number = (x) => x): void {
+    for (const e of this.state.entries)
+      if (e.next >= 0) {
+        const m = map[e.next] ?? -1;
+        e.next = m < 0 ? NEXT : m;
+      }
+    const r = this.report;
+    if (!r?.running || r.section < 0) return;
+    const entry = r.entry >= 0 ? (map[r.entry] ?? -1) : -1;
+    let next = this.state.mode === "live" ? 0 : this.state.entries.length;
+    if (r.entry >= 0) for (let k = r.entry + 1; k < map.length; k++) if (map[k] >= 0) {
+      next = map[k];
+      break;
+    }
+    this.place = { section: sections(r.section), entry, next };
   }
 
   /** A section's changes and the row that adds one. */
@@ -1058,9 +1084,9 @@ export class SupperModule implements SlotModule {
         up.addEventListener("click", () => this.moveEntry(i, -1));
         const del = btn("supper-del", "✕", `Remove entry ${i + 1}`);
         del.addEventListener("click", () => {
+          const map = s.entries.map((_, k) => (k === i ? -1 : k > i ? k - 1 : k));
           s.entries.splice(i, 1);
-          for (const x of s.entries) if (x.next === i) x.next = NEXT;
-          for (const x of s.entries) if (x.next > i) x.next--;
+          this.renumber(map);
           s.start = Math.min(s.start, Math.max(0, s.entries.length - 1));
           this.changed();
         });
@@ -1074,8 +1100,9 @@ export class SupperModule implements SlotModule {
     const s = this.state;
     const j = i + d;
     if (j < 0 || j >= s.entries.length) return;
+    const map = s.entries.map((_, k) => (k === i ? j : k === j ? i : k));
     [s.entries[i], s.entries[j]] = [s.entries[j], s.entries[i]];
-    for (const x of s.entries) x.next = x.next === i ? j : x.next === j ? i : x.next;
+    this.renumber(map);
     this.changed();
   }
 }

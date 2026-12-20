@@ -87,6 +87,14 @@ export interface SongProgram {
 export const MAX_ENTRIES = 256;
 export const MAX_SECTIONS = 64;
 export const MAX_RAMPS = 32;
+
+/** Where a playing song is in a new program (its indices; −1: removed), and the entry it goes
+ * on with when its playing entry was removed (LIVE: the section). DK14.9. */
+export interface SongPlace {
+  section: number;
+  entry: number;
+  next: number;
+}
 const EPS = 1e-9;
 
 const shape = (x: number, curve: number) => (curve === 0 ? x : Math.pow(x, Math.pow(2, curve)));
@@ -115,6 +123,11 @@ export class SongSeq {
   private readonly taken = new Uint8Array(MAX_ENTRIES);
   /** Ramps' last written values (none NaN). */
   private readonly rampLast = new Float64Array(MAX_RAMPS).fill(NaN);
+  /** The playing section or entry was removed by an edit: the pass ends after `goneBeats`,
+   * then `goneNext` plays. */
+  private gone = false;
+  private goneBeats = 0;
+  private goneNext = 0;
   /** Sections started so far (a repeat is not a start), and passes (each repeat too). */
   started = 0;
   passes = 0;
@@ -130,9 +143,24 @@ export class SongSeq {
     return this.wasRunning && !this.done;
   }
 
-  /** A new program (between blocks): the play state stays, clamped to the new song. */
-  setProgram(p: SongProgram): void {
+  /** A new program (between blocks): the play state stays, at `place` in the new song when
+   * given (an edit while playing), else clamped to it. A removed playing section or entry
+   * ends its pass at its old length, then the song goes on with `place.next`. */
+  setProgram(p: SongProgram, place?: SongPlace): void {
+    const old = this.prog;
     this.prog = p;
+    if (place && old && this.section >= 0 && !this.gone) {
+      const was = old.sections[this.section];
+      const lost = place.section < 0 || (!p.live && this.entry >= 0 && place.entry < 0);
+      this.section = place.section;
+      this.entry = p.live ? -1 : place.entry;
+      if (lost) {
+        this.gone = true;
+        this.goneBeats = was ? was.beats : 0;
+        this.goneNext = place.next;
+      }
+      return;
+    }
     if (this.section >= p.sections.length) this.section = -1;
     if (this.entry >= p.entries.length) this.entry = -1;
     if (p.live) this.entry = -1;
@@ -184,10 +212,10 @@ export class SongSeq {
       this.begin(p, b0, sink);
     }
     this.wasRunning = true;
-    if (this.done || this.section < 0) return;
+    if (this.done || (this.section < 0 && !this.gone)) return;
     for (let guard = 0; guard < 64; guard++) {
-      const sec = p.sections[this.section];
-      const end = this.s0 + Math.max(sec.beats, EPS);
+      const beats = this.gone ? this.goneBeats : p.sections[this.section].beats;
+      const end = this.s0 + Math.max(beats, EPS);
       const at = this.pendingAt(p, end, b.b0);
       const t = at < end ? at : end;
       if (t > b.hi + EPS) break;
@@ -215,6 +243,7 @@ export class SongSeq {
 
   /** START: the first entry (or the one jumped to) from `b0`. */
   private begin(p: SongProgram, b0: number, sink: SeqSink): void {
+    this.gone = false;
     if (p.live) {
       const s = this.pendSection >= 0 ? this.pendSection : p.start;
       this.pendSection = this.pendEntry = -1;
@@ -230,6 +259,13 @@ export class SongSeq {
     }
     this.entry = e;
     this.enter(p, p.entries[e].section, b0, sink);
+  }
+
+  /** The song ends at beat `t`: the desk stops. */
+  private finish(t: number, sink: SeqSink): void {
+    this.done = true;
+    this.section = -1;
+    sink.stop?.(this.blk.frame(t));
   }
 
   /** Section `s` starts at beat `t`: its operations on that frame. */
@@ -255,6 +291,24 @@ export class SongSeq {
 
   /** The pass ending (or a launch due) at `t`: what plays next. */
   private advance(p: SongProgram, t: number, launch: boolean, sink: SeqSink): void {
+    if (this.gone && !launch) {
+      this.gone = false;
+      const n = this.goneNext;
+      if (p.live) {
+        if (n >= 0 && n < p.sections.length) this.enter(p, n, t, sink);
+        else this.finish(t, sink);
+        return;
+      }
+      const e = n < p.entries.length ? n : p.loop && p.entries.length > 0 ? 0 : -1;
+      if (e < 0) {
+        this.finish(t, sink);
+        return;
+      }
+      this.entry = e;
+      this.enter(p, p.entries[e].section, t, sink);
+      return;
+    }
+    this.gone = false;
     if (launch) {
       const s = this.pendSection;
       const e = this.pendEntry;
@@ -284,9 +338,7 @@ export class SongSeq {
     }
     if (n === NEXT) n = this.entry + 1 < p.entries.length ? this.entry + 1 : p.loop ? 0 : STOP;
     if (n === STOP || n >= p.entries.length) {
-      this.done = true;
-      this.section = -1;
-      sink.stop?.(this.blk.frame(t));
+      this.finish(t, sink);
       return;
     }
     const same = n === this.entry;

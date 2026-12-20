@@ -208,6 +208,7 @@ and golden-file regenerations need an entry here first.
 - D-200 The desk plays only what is wired to the Output; older desks and scenes are wired once (DK2.6, 2026-12-19)
 - D-201 Colander starts with EG and RHYTHM 1 → SEQ 1 lit (C5.6, 2026-12-20)
 - D-202 SUPPER, the desk's song arranger, and the common item hook it reaches items through (DK14, 2026-12-20)
+- D-203 On one frame, sets and cables reach an engine before notes and actions (DK14.11, 2026-12-20)
 
 ---
 
@@ -2988,3 +2989,7 @@ Choice and reason: EG default On and RHYTHM 1 → SEQ 1 default lit, from that s
 Options considered: (a) a song as a list of whole desk scenes loaded in turn (exists today by hand; every change rebuilds engines: a gap, and nothing on the beat); (b) a page-side player that restores item sounds at section starts on a timer (tens of ms late and jittery: a note on the downbeat plays the old sound); (c) a sequencer in the host, like RECIPE, with the sounds compiled ahead into timed host operations, and the page doing only what it alone can, a block or so later. For reaching items: more `instanceof` branches in the desk (what RECIPE, FERMENT, TIMER and scenes do now), or one hook every item implements.
 Choice and reason: (c), with (a) kept as a song entry for changes a section cannot make (a different desk). One hook (`ItemHook`) for every item, which the desk code uses instead of class tests; the host gains `set`, `cable`, `data`, `mute`, `cue`, `tempo` and `stop` so a sound changes for good on a frame (locks only hold). The name is a meal served course by course. Plan in docs/desk/PLAN.md DK14.
 Addendum (DK14.8, 2026-12-20): the verifier found SUPPER ran after RECIPE, FERMENT and TIMER in a block (sequencers run in slot order unless one aims at another), so a note on a section's first frame reached the engine before the section's changes (a Fivefold unison or arpeggiator switch would cut or misroute it). SUPPER now aims at every slot and runs first; same-frame events keep their order in the queue. seq-order.spec proves the order. A tempo ramp with no start tempo now ramps from the tempo the section starts at; a section holds 32 ramps at most (refused, not dropped).
+
+## D-203 On one frame, sets and cables reach an engine before notes and actions (DK14.11, 2026-12-20)
+Options considered: (a) keep insertion order on a frame (a locked knob's write is queued at the block's end, after every note, so a note on that frame came before a RECIPE lock or a SUPPER change on that knob); (b) queue the song's table writes at once, which fixes SUPPER only; (c) order each frame in `EventQueue.select`: sets and cables first, then notes, actions and the rest, each in insertion order.
+Choice and reason: (c): one rule for every sequencer, so a note hears whatever is set on its own frame (an engine that reads a value at note-on, a unison or arpeggiator switch). seq-queue.spec proves both the rule and the locked-knob case; the 146 sequencer and desk audio specs pass unchanged.

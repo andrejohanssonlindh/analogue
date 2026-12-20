@@ -8,7 +8,7 @@ import type { GenCommand, GenReport } from "./gen-core";
 import type { SeqProgram } from "./model";
 import type { TimerProgram } from "./timer";
 import type { TimerCommand, TimerReport } from "./timer-core";
-import type { SongProgram } from "./song";
+import type { SongPlace, SongProgram } from "./song";
 import type { SongCommand, SongReport } from "./song-core";
 
 export class SeqClient {
@@ -208,8 +208,8 @@ export class SongClient {
     return c;
   }
 
-  program(program: SongProgram): void {
-    this.post({ type: "program", program });
+  program(program: SongProgram, place?: SongPlace): void {
+    this.post(place ? { type: "program", program, place } : { type: "program", program });
   }
 
   launch(section: number): void {

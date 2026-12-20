@@ -111,3 +111,23 @@ test("playing, a section's scene loads once: the desk stops, changes and plays t
   expect(await kinds()).toEqual(["kettle", "skillet", "supper"]);
   await page.locator(".desk-tempo-play").click();
 });
+
+test("DK14.9 removing the playing section while the song plays: its bar ends, then the song goes on", async ({ page }) => {
+  await open(page, [item(0, "kettle", 0, 0), item(SUPPER, "supper", 0, 1000)]);
+  const s = sp(page);
+  await s.getByRole("button", { name: "Add a section" }).click();
+  await s.getByRole("button", { name: "Add an entry" }).click();
+  await s.getByRole("combobox", { name: "Entry 3 section" }).selectOption("2");
+  for (const n of ["A", "B", "C"]) {
+    await s.getByRole("spinbutton", { name: `Section ${n} bars` }).fill("1");
+    await s.getByRole("spinbutton", { name: `Section ${n} bars` }).press("Enter");
+  }
+  await page.locator(".desk-tempo-play").click();
+  await expect.poll(async () => (await pos(page))?.section, { timeout: 5000 }).toBe(1);
+  await s.getByRole("button", { name: "Remove section B" }).click();
+  // C (now the second section) starts where B would have ended: a third start, and the
+  // song ends after it (before the fix it fell silent and played on).
+  await expect.poll(async () => (await pos(page))?.started, { timeout: 4000 }).toBe(3);
+  expect((await pos(page))?.section).toBe(1);
+  await expect(page.locator(".desk-tempo-play")).toHaveAttribute("aria-pressed", "false", { timeout: 4000 });
+});

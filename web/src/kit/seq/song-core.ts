@@ -5,10 +5,11 @@
 
 import { AIM_SLOTS, type HostSeq } from "./core";
 import type { SeqSink } from "./notes";
-import { SongSeq, type SongProgram } from "./song";
+import { SongSeq, type SongPlace, type SongProgram } from "./song";
 
 export type SongCommand =
-  | { type: "program"; program: SongProgram }
+  /** `place`: where the playing song is in it (an edit while playing, DK14.9). */
+  | { type: "program"; program: SongProgram; place?: SongPlace }
   /** LIVE: section `section` on the next quantized beat. */
   | { type: "launch"; section: number }
   /** SONG: entry `entry` on the next quantized beat (stopped: where START begins). */
@@ -38,6 +39,7 @@ export class SongCore implements HostSeq {
   readonly aims = new Uint8Array(AIM_SLOTS);
   private readonly song: SongSeq;
   private pending: SongProgram | undefined;
+  private pendingPlace: SongPlace | undefined;
   private reportFrames = 0;
   private readonly report: SongReport = { type: "song", running: false, entry: -1, rep: 0, section: -1, beat: 0, started: 0, passes: 0, bpm: 0 };
 
@@ -54,6 +56,7 @@ export class SongCore implements HostSeq {
     switch (c.type) {
       case "program":
         this.pending = c.program;
+        this.pendingPlace = c.place ?? this.pendingPlace;
         // Every other sequencer runs after it in a block (DK11.6): a section's changes reach
         // any item on its first frame, before a note another sequencer plays there.
         this.aims.fill(1);
@@ -78,8 +81,9 @@ export class SongCore implements HostSeq {
 
   block(b0: number, bpm: number, frames: number, running: boolean, starts: number, sink: SeqSink): void {
     if (this.pending) {
-      this.song.setProgram(this.pending);
+      this.song.setProgram(this.pending, this.pendingPlace);
       this.pending = undefined;
+      this.pendingPlace = undefined;
     }
     const s = this.song;
     const started = s.started;

@@ -125,3 +125,21 @@ test("a section cues a RECIPE pattern on its face; a broken song is refused", as
   }, SUPPER);
   expect(await page.evaluate((k) => JSON.stringify((window as unknown as W).desk.slots[k]!.state), SUPPER)).toBe(before);
 });
+
+test("DK14.9 a go-to follows its entry when entries are removed or moved", async ({ page }) => {
+  await open(page, [item(0, "kettle", 0, 0), item(SUPPER, "supper", 0, 1000)]);
+  const s = sp(page);
+  await s.getByRole("button", { name: "Add a section" }).click();
+  await s.getByRole("button", { name: "Add an entry" }).click();
+  await s.getByRole("combobox", { name: "Entry 3 section" }).selectOption("2");
+  await s.getByRole("combobox", { name: "Entry 1 then" }).selectOption("2");
+  // B's entry goes with B: entry 1 now goes to C's entry, which is entry 2.
+  await s.getByRole("button", { name: "Remove section B" }).click();
+  await expect(s.getByRole("combobox", { name: "Entry 1 then" })).toHaveValue("1");
+  // Moved up, C's entry is entry 1, and the go-to (now entry 2's) still points at it.
+  await s.getByRole("button", { name: "Move entry 2 up" }).click();
+  await expect(s.getByRole("combobox", { name: "Entry 2 then" })).toHaveValue("0");
+  // Its target removed, a go-to becomes "then next".
+  await s.getByRole("button", { name: "Remove entry 1" }).click();
+  await expect(s.getByRole("combobox", { name: "Entry 1 then" })).toHaveValue("-1");
+});
