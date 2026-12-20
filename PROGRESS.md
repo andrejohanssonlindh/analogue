@@ -3,6 +3,24 @@
 <!-- Run summary (written when no runnable task remains): what is done, what is blocked,
 which HUMAN tasks are waiting. -->
 
+## Run summary (2026-12-20, end of run after DK14: SUPPER)
+- Done:
+  - J16: resonance no longer buries the note in the shared ladder (D-199). DK2.6: the desk plays only what is wired to the Output (D-200). C5.6: Colander starts with EG and RHYTHM 1 → SEQ 1 lit (D-201).
+  - Phase DK14 is signed off (D-202). The first verifier run failed one blocking item, SUPPER running after the other sequencers in a block; it is fixed and the re-run passed. SUPPER is the desk's song arranger:
+    - Add → Sequencers → Supper. Sections take every item's sound (Take) or carry changes: a stored program, mute/unmute, a RECIPE pattern, any control set, a button press, a knob ramp, a MIDI program change, the tempo and a tempo ramp, or a whole saved desk scene first.
+    - SONG plays entries (repeats, then next / stop / go to, once); LIVE launches sections from ▶, notes from C3 or program changes, quantized to the bar, beat, section end or at once. Songs export and import as files.
+    - All of it runs in the desk host on the beat's exact frame, through one hook every item now implements (DK14.1). That hook replaced a dozen class tests in the desk code.
+    - On one frame, sets and cables now reach an engine before notes for every sequencer (D-203). A song edited while it plays plays on (DK14.9).
+    - A manual: docs/manuals/supper.md, on the site and behind the item's "?".
+  - check.py is green at HEAD; the deploy and the WebKit audio run for HEAD passed.
+- Blocked (unchanged):
+  - S4.4a and S5.7 wait on S5.5 (Skillet listening).
+  - DK3.7b waits on DK3.6.
+- CI note: RECIPE's "LFO live in the host" test failed once on WebKit (the table entry still active 5 s after STOP) and passed on the next run; no DK14 change touches that path. Watch for it again.
+- HUMAN tasks waiting (how-tos are in each task line, and in the desk's "To check" list):
+  - DK14.7: make a song with SUPPER (new).
+  - DK13.4: try TIMER with Kettle. DK12.8: try the desk with your groove box. DK10.8: try RECIPE. DK11.4: try FERMENT.
+
 ## Run summary (2026-12-17, end of run after DK13: TIMER)
 - Done: phase DK13 is signed off. The first verifier run failed two blocking items: an object allocated at each stop on the audio path, and own-clock notes timed against the wrong beat. Both are fixed in DK13.6; the re-run passed (D-197). TIMER is a step-order clock for Kettle's own sequencer, after a hardware add-on for the drum synth Kettle follows:
   - Add → Sequencers → Timer, PLAYS → a Kettle. It holds Kettle's RUN off and steps it with ADVANCE and TRIGGER on exact frames, reading Kettle's step light, so nothing needs aligning (DK13.1, DK13.2).
