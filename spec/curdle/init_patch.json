@@ -1,0 +1,31 @@
+{
+  "format": "curdle-patch",
+  "version": 1,
+  "name": "Init",
+  "params": {
+    "spread": 3.0,
+    "couple": 4.0,
+    "clusters": 0.0,
+    "twist": 0.0,
+    "heat": 1.5,
+    "inertia": 0.0,
+    "start": 0.0,
+    "set": 1.0,
+    "bond": 0.0,
+    "tide_rate": 3.0,
+    "tide_depth": 0.0,
+    "range": 7.0,
+    "grain": 5.0,
+    "width": 8.0,
+    "cutoff": 8.0,
+    "reso": 0.0,
+    "filter_mode": 0.0,
+    "track": 5.0,
+    "env_amt": 0.0,
+    "attack": 2.0,
+    "decay": 5.0,
+    "sustain": 10.0,
+    "release": 5.0,
+    "volume": 7.0
+  }
+}

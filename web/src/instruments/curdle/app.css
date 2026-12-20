@@ -1,0 +1,348 @@
+/* Curdle page (CU1.4): the kit page layout (as Fivefold's) in Curdle's colours (sour milk:
+ * warm dark ground, cream text, a whey-green accent), plus the dish: the swarms drawn live.
+ * Small screens: the panel becomes swipe pages; every touch target is at least 44 px. */
+body {
+  margin: 8px;
+  background: #14120f;
+  color: #f3ecdc;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.topbar h1 {
+  margin: 0 8px 0 0;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+.topbar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 14px;
+  margin: 0;
+  border: 1px solid #4a4237;
+  border-radius: 6px;
+  background: #1f1b16;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.topbar .start-audio {
+  background: #cfe07a;
+  color: #1d2210;
+  font-weight: 600;
+  border-color: #cfe07a;
+}
+.topbar p,
+.statusbar p {
+  margin: 0;
+}
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 12px;
+  color: #b8ae9c;
+}
+.help {
+  margin: 0;
+  font-size: 12px;
+  color: #b8ae9c;
+}
+.help a {
+  color: #cfe07a;
+}
+.panel-nav {
+  display: none;
+}
+
+/* Keyboard strip */
+.kbd-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kbd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #b8ae9c;
+}
+.kbd-oct {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #4a4237;
+  border-radius: 6px;
+  background: #1f1b16;
+  color: #f3ecdc;
+  font: 600 18px system-ui, sans-serif;
+  cursor: pointer;
+}
+.kbd-oct:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.osk {
+  --bw: max(44px, calc(60% / var(--n)));
+  display: flex;
+  position: relative;
+  height: 7rem;
+  user-select: none;
+}
+.osk-key {
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+}
+.osk-key.white {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background: #f4f1ea;
+}
+.osk-key.black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  left: calc(var(--x) * 100% / var(--n) - var(--bw) / 2);
+  width: var(--bw);
+  height: 60%;
+  background: #1b1b1b;
+}
+.osk-key.down {
+  background: #cfe07a;
+}
+/* P14.8: the computer key that plays each shown key. */
+.osk-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font: 600 12px system-ui, sans-serif;
+  color: #5b5446;
+  pointer-events: none;
+}
+.osk-key.black .osk-label {
+  color: #c9c2b2;
+}
+
+/* Small screens: swipe pages. */
+@media (max-width: 900px), (max-height: 500px) {
+  body {
+    margin: 4px;
+  }
+  #app {
+    gap: 4px;
+  }
+  .topbar {
+    gap: 4px 8px;
+  }
+  .topbar h1 {
+    font-size: 18px;
+  }
+  .statusbar {
+    font-size: 11px;
+  }
+  .help {
+    display: none;
+  }
+  /* Panel and keyboard first; programs below them. */
+  #programs {
+    order: 10;
+  }
+  .panel-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .panel-nav button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 1px solid #3d362d;
+    border-radius: 6px;
+    background: #1f1b16;
+    color: #b8ae9c;
+    font: 12px system-ui, sans-serif;
+    white-space: nowrap;
+  }
+  .panel-nav button[aria-current="true"] {
+    color: #1d2210;
+    background: #cfe07a;
+    border-color: #cfe07a;
+    font-weight: 600;
+  }
+  .panel {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .panel::-webkit-scrollbar {
+    display: none;
+  }
+  /* Curdle's sections are grouped in panel rows on wide screens; on small ones each
+   * section is a swipe page of its own. */
+  .panel-row {
+    display: contents;
+  }
+  /* The dish below the keyboard: the panel and the keys fit one screen. */
+  .dish {
+    order: 9;
+  }
+  .panel-section {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    border-radius: 8px;
+  }
+  .panel-section h2 {
+    display: none; /* the section strip names the page */
+  }
+  .panel-controls {
+    gap: 4px 8px;
+  }
+  /* Horizontal swipes pass through controls; vertical drags adjust them. */
+  .ctl {
+    touch-action: pan-x;
+  }
+  .toggle,
+  .action {
+    min-height: 44px;
+    min-width: 56px;
+    box-sizing: border-box;
+  }
+  .wheel-slot {
+    height: 72px;
+  }
+  .osk {
+    height: 92px;
+  }
+  /* Programs: 44 px rows and controls. */
+  #programs input[type="search"],
+  #programs input[type="text"],
+  .prog-buttons button,
+  .prog-item {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .prog-item {
+    align-items: center;
+  }
+}
+
+/* Phone landscape: the octave buttons sit beside the keys to save height. */
+@media (max-height: 500px) {
+  .kbd-strip {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .kbd-bar {
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kbd-range {
+    display: none;
+  }
+  .osk {
+    flex: 1;
+  }
+}
+
+/* The dish (dish.ts): every voice's swarm as dots on its ring; an order bar per voice. */
+.dish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 8px 12px;
+  border: 1px solid #4a4237;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 45%, #2a251d 0%, #17140f 75%);
+}
+.dish canvas {
+  width: 220px;
+  height: 220px;
+  flex: 0 0 auto;
+}
+.dish-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #b8ae9c;
+  min-width: 12rem;
+  max-width: 26rem;
+}
+.dish-legend p {
+  margin: 0;
+}
+.dish-bars {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+.dish-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #2f2a22;
+  overflow: hidden;
+}
+.dish-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--voice);
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .dish canvas {
+    width: 140px;
+    height: 140px;
+  }
+  .dish-legend > p {
+    display: none;
+  }
+}
+
+/* Curdle's panel and programs in its own colours (the kit's slate replaced). */
+.panel {
+  --panel-bg: #231f19;
+  --panel-edge: #4a4237;
+  --legend: #f3ecdc;
+  --legend-dim: #b8ae9c;
+  --accent: #cfe07a;
+  --knob: #14110d;
+  background: linear-gradient(180deg, #2c2720, var(--panel-bg));
+}
+section.programs {
+  background: #231f19;
+  border-color: #4a4237;
+}
+section.programs input,
+section.programs .prog-list,
+section.programs .prog-buttons button {
+  background: #1a1712;
+  border-color: #4a4237;
+}

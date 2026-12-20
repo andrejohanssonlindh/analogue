@@ -83,6 +83,10 @@ export function formatValue(c: ControlDef, v: number, get?: Lookup, all?: readon
   if (unit.startsWith("octaves per second")) return p >= 1000 ? "instant" : `${p.toFixed(p < 10 ? 2 : 0)} oct/s`;
   if (unit.startsWith("octaves")) return `${p.toFixed(1)} oct`;
   if (unit === "% duty") return `${Math.round(p)} %`;
+  if (unit === "cents") return `${Math.round(p)} ¢`;
+  if (unit === "degrees") return `${Math.round(p)}°`;
+  if (unit === "× edge") return `${p.toFixed(2)}× edge`;
+  if (unit === "Q") return `Q ${p.toFixed(p < 10 ? 2 : 1)}`;
   // Arpeggiator (post-original, D-053).
   if (unit === "arp pattern") return ARP_PATTERNS[Math.min(ARP_PATTERNS.length - 1, Math.max(0, p))];
   if (unit === "note division") return ARP_DIVISIONS[Math.min(ARP_DIVISIONS.length - 1, Math.max(0, p))];

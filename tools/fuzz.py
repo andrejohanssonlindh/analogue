@@ -194,7 +194,12 @@ def fivefold_settings(rng: random.Random) -> list[str]:
     return flags
 
 
-SETTINGS_MAKERS = {"fivefold": fivefold_settings}
+def curdle_settings(rng: random.Random) -> list[str]:
+    """Curdle: 1 to 4 voices (CU1.4)."""
+    return ["--voices", str(rng.randint(1, 4))]
+
+
+SETTINGS_MAKERS = {"fivefold": fivefold_settings, "curdle": curdle_settings}
 
 # P13.1 extreme cases (Fivefold): every modulation route at full amount.
 EXTREME_PATCH = {
@@ -242,8 +247,10 @@ def make_case(rng: random.Random, index: int, duration: float, extreme: bool = F
 
 
 def check_audio(x: np.ndarray, sr: int) -> list[str]:
-    problems = []
     x = np.asarray(x, dtype=np.float64)
+    if x.ndim == 2:  # stereo (CU1.4): each channel on its own
+        return [f"ch{c}: {p}" for c in range(x.shape[1]) for p in check_audio(x[:, c], sr)]
+    problems = []
     finite = np.isfinite(x)
     if not finite.all():
         problems.append(f"non-finite samples: {int((~finite).sum())}")

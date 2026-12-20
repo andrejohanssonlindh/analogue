@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Curdle · Listening session</title>
+    <style>
+      :root { --accent: #5d7a12; }
+      @media (prefers-color-scheme: dark) { :root { --accent: #cfe07a; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Listening session</h1>
+      <p class="lede">
+        Every factory program, twice: the offline render (the same engine and seed as the
+        tests) and live, through the engine in this browser. <strong>Play live</strong> loads
+        the program and plays its demo; afterwards the keyboard below, a MIDI keyboard or the
+        computer keys play it. Use headphones: Curdle is stereo, and a swarm that curdles
+        draws from wide to the centre.
+      </p>
+      <p class="meta">
+        Renders are 16-bit WAV at 48 kHz, at the level the instrument puts out (not
+        normalised): loudness is shown per program against the set's median. The instrument
+        is <a href="../">here</a>.
+      </p>
+      <div class="live-bar">
+        <p id="aud-status" role="status">Live: off (press a Play live button)</p>
+        <div id="aud-keys"></div>
+      </div>
+      <div id="aud-list"><p class="meta">Loading the program list…</p></div>
+    </main>
+    <script type="module" src="/src/instruments/curdle/listen.ts"></script>
+  </body>
+</html>

@@ -34,6 +34,8 @@ export default defineConfig({
         "colander-listen": fileURLToPath(new URL("./colander/listen/index.html", import.meta.url)),
         whisk: fileURLToPath(new URL("./whisk/index.html", import.meta.url)),
         "whisk-listen": fileURLToPath(new URL("./whisk/listen/index.html", import.meta.url)),
+        curdle: fileURLToPath(new URL("./curdle/index.html", import.meta.url)),
+        "curdle-listen": fileURLToPath(new URL("./curdle/listen/index.html", import.meta.url)),
         desk: fileURLToPath(new URL("./desk/index.html", import.meta.url)),
         manual: fileURLToPath(new URL("./manual/index.html", import.meta.url)),
         "desk-listen": fileURLToPath(new URL("./desk/listen/index.html", import.meta.url)),

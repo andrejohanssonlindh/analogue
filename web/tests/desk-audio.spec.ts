@@ -203,3 +203,36 @@ test("Fivefold on the desk (DK1.4): its panel and programs, no bay; MIDI and the
   await expect.poll(level, { timeout: 10_000 }).toBeGreaterThan(0.01);
   await page.mouse.up();
 });
+
+test("Curdle on the desk (CU1.5): a MIDI note on its channel sounds in stereo", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1392 });
+  await page.goto("./desk/");
+  await fillAll(page, ["curdle", null, null, null], ["all", "off", "off", "off"]);
+  await expect(slot(page, 0).locator('[data-control="couple"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Start audio" }).click();
+  await expect(page.locator("#audio-status")).toHaveAttribute("data-state", "running");
+  await page.evaluate(() => {
+    const w = window as unknown as { deskLevels: AnalyserNode[]; desk: { ctx: () => AudioContext; master: () => GainNode } };
+    const ctx = w.desk.ctx();
+    const split = ctx.createChannelSplitter(2);
+    w.desk.master().connect(split);
+    w.deskLevels = [0, 1].map((c) => {
+      const a = ctx.createAnalyser();
+      a.fftSize = 2048;
+      split.connect(a, c);
+      return a;
+    });
+  });
+  const levels = () =>
+    page.evaluate(() =>
+      (window as unknown as { deskLevels: AnalyserNode[] }).deskLevels.map((a) => {
+        const buf = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(buf);
+        return Math.max(...buf.map(Math.abs));
+      }),
+    );
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { desk: { slots: { synth?: unknown }[] } }).desk.slots[0]?.synth), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x90, 48, 110]));
+  await expect.poll(async () => Math.min(...(await levels())), { timeout: 10_000 }).toBeGreaterThan(0.01);
+  await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x80, 48, 0]));
+});

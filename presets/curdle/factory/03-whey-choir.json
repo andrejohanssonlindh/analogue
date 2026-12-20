@@ -1,0 +1,31 @@
+{
+  "format": "curdle-patch",
+  "version": 1,
+  "name": "Whey Choir",
+  "params": {
+    "spread": 4.0,
+    "couple": 6.0,
+    "clusters": 1.0,
+    "twist": 0.0,
+    "heat": 1.5,
+    "inertia": 0.0,
+    "start": 0.0,
+    "set": 4.0,
+    "bond": 0.0,
+    "tide_rate": 3.0,
+    "tide_depth": 0.0,
+    "range": 7.0,
+    "grain": 3.0,
+    "width": 9.0,
+    "cutoff": 7.0,
+    "reso": 0.0,
+    "filter_mode": 0.0,
+    "track": 5.0,
+    "env_amt": 0.0,
+    "attack": 5.5,
+    "decay": 5.0,
+    "sustain": 10.0,
+    "release": 6.5,
+    "volume": 4.82
+  }
+}

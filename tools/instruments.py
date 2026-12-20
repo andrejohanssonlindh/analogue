@@ -84,7 +84,8 @@ FIVEFOLD = Instrument(
 INSTRUMENTS: dict[str, Instrument] = {
     i.id: i
     for i in (FIVEFOLD, layout("kettle", "Kettle"), layout("skillet", "Skillet"),
-              layout("colander", "Colander"), layout("whisk", "Whisk"))
+              layout("colander", "Colander"), layout("whisk", "Whisk"),
+              layout("curdle", "Curdle"))
 }
 # The instruments that have an engine: WASM builds, renders, fuzzing, parity.
 ENGINES: dict[str, Instrument] = {k: v for k, v in INSTRUMENTS.items() if v.engine}

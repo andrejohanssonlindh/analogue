@@ -8,6 +8,7 @@ import * as kettle from "../../src/instruments/kettle/controls.generated";
 import * as skillet from "../../src/instruments/skillet/controls.generated";
 import * as colander from "../../src/instruments/colander/controls.generated";
 import * as whisk from "../../src/instruments/whisk/controls.generated";
+import * as curdle from "../../src/instruments/curdle/controls.generated";
 
 interface Table {
   CONTROLS: readonly ControlDef[];
@@ -21,6 +22,7 @@ const TABLES: Record<string, Table> = {
   skillet: { ...skillet, keyboard: false },
   colander: { ...colander, keyboard: false },
   whisk: { ...whisk, keyboard: false },
+  curdle,
 };
 
 export interface TestInstrument extends LanderEntry {

@@ -587,6 +587,7 @@ const INSTRUMENTS: &[(&str, RenderFn)] = &[
     (skillet::Engine::ID, render::<skillet::Engine>),
     (colander::Engine::ID, render::<colander::Engine>),
     (whisk::Engine::ID, render::<whisk::Engine>),
+    (curdle::Engine::ID, render::<curdle::Engine>),
     (kit::probe::Probe::ID, render::<kit::probe::Probe>),
 ];
 

@@ -1,0 +1,151 @@
+{
+  "sample_rate": 48000,
+  "seed": 1,
+  "median_lufs": -25.99,
+  "presets": [
+    {
+      "file": "factory/01-first-curd.json",
+      "name": "First Curd",
+      "category": "swarm",
+      "demo": "hold",
+      "sha256": "27b7b034a4c3eb27",
+      "peak": 0.1829,
+      "rms": 0.03523,
+      "non_finite": 0,
+      "lufs": -26.03,
+      "lu_from_median": -0.04
+    },
+    {
+      "file": "factory/02-slow-set.json",
+      "name": "Slow Set",
+      "category": "swarm",
+      "demo": "hold",
+      "sha256": "d7689d47aeaea438",
+      "peak": 0.2563,
+      "rms": 0.03397,
+      "non_finite": 0,
+      "lufs": -26.02,
+      "lu_from_median": -0.03
+    },
+    {
+      "file": "factory/03-whey-choir.json",
+      "name": "Whey Choir",
+      "category": "pad",
+      "demo": "chord-hold",
+      "sha256": "41c99e0f08c79f7b",
+      "peak": 0.1523,
+      "rms": 0.03391,
+      "non_finite": 0,
+      "lufs": -25.99,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/04-just-chord.json",
+      "name": "Just Chord",
+      "category": "pad",
+      "demo": "chord-hold",
+      "sha256": "394188c98d36da71",
+      "peak": 0.2462,
+      "rms": 0.03677,
+      "non_finite": 0,
+      "lufs": -24.85,
+      "lu_from_median": 1.14
+    },
+    {
+      "file": "factory/05-melt.json",
+      "name": "Melt",
+      "category": "pluck",
+      "demo": "bells",
+      "sha256": "11a7117c0ad2a33d",
+      "peak": 0.7231,
+      "rms": 0.02095,
+      "non_finite": 0,
+      "lufs": -27.65,
+      "lu_from_median": -1.66
+    },
+    {
+      "file": "factory/06-boiling-point.json",
+      "name": "Boiling Point",
+      "category": "swarm",
+      "demo": "hold",
+      "sha256": "f38580933a601cae",
+      "peak": 0.2598,
+      "rms": 0.03368,
+      "non_finite": 0,
+      "lufs": -25.98,
+      "lu_from_median": 0.01
+    },
+    {
+      "file": "factory/07-frustrated.json",
+      "name": "Frustrated",
+      "category": "pad",
+      "demo": "chord",
+      "sha256": "4dfb52f517aae56e",
+      "peak": 0.2182,
+      "rms": 0.0285,
+      "non_finite": 0,
+      "lufs": -25.98,
+      "lu_from_median": 0.01
+    },
+    {
+      "file": "factory/08-applause.json",
+      "name": "Applause",
+      "category": "crowd",
+      "demo": "crowd",
+      "sha256": "7d4bd5e6cd1a2ede",
+      "peak": 0.7987,
+      "rms": 0.06349,
+      "non_finite": 0,
+      "lufs": -25.99,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/09-cicada-field.json",
+      "name": "Cicada Field",
+      "category": "crowd",
+      "demo": "crowd",
+      "sha256": "553ed6dd1b36716b",
+      "peak": 0.5749,
+      "rms": 0.04739,
+      "non_finite": 0,
+      "lufs": -26.01,
+      "lu_from_median": -0.02
+    },
+    {
+      "file": "factory/10-glide-bass.json",
+      "name": "Glide Bass",
+      "category": "bass",
+      "demo": "bass",
+      "sha256": "68cd9888d31067a0",
+      "peak": 0.4424,
+      "rms": 0.03589,
+      "non_finite": 0,
+      "lufs": -25.99,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/11-harmonic-ladder.json",
+      "name": "Harmonic Ladder",
+      "category": "lead",
+      "demo": "wheel-swell",
+      "sha256": "ca27c2598fd862dc",
+      "peak": 0.195,
+      "rms": 0.03475,
+      "non_finite": 0,
+      "lufs": -25.99,
+      "lu_from_median": 0.0
+    },
+    {
+      "file": "factory/12-tide-pool.json",
+      "name": "Tide Pool",
+      "category": "pad",
+      "demo": "chord-hold",
+      "sha256": "5f7a9df2b2a455a8",
+      "peak": 0.1819,
+      "rms": 0.03428,
+      "non_finite": 0,
+      "lufs": -26.0,
+      "lu_from_median": -0.01
+    }
+  ]
+}

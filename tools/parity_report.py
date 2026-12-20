@@ -248,8 +248,33 @@ WHISK_CASES = [
 # Render options: rate, seed, settle, Fivefold's quality/voices/slop shorthands,
 # "settings": {name: value} for any engine setting (render CLI --setting name=value), and
 # "cables": {input jack: output jack} (patch format v2, D-070).
+def _events_curdle() -> dict:
+    ev = [{"t": 0.0, "type": "note_on", "note": 48, "velocity": 90},
+          {"t": 0.05, "type": "note_on", "note": 52, "velocity": 100},
+          {"t": 0.1, "type": "note_on", "note": 55, "velocity": 110},
+          {"t": 0.3, "type": "set", "id": "clusters", "value": 1.0},
+          {"t": 0.4, "type": "set", "id": "mod_wheel", "value": 0.6},
+          {"t": 0.5, "type": "note_off", "note": 52},
+          {"t": 0.6, "type": "note_on", "note": 64, "velocity": 80},
+          {"t": 0.7, "type": "set", "id": "pitch_wheel", "value": 0.5},
+          {"t": 0.9, "type": "note_off", "note": 48},
+          {"t": 1.0, "type": "set", "id": "twist", "value": 6.0}]
+    return {"duration_s": 1.4, "events": ev}
+
+
+CURDLE_BUSY = {"couple": 6.0, "spread": 5.0, "heat": 3.0, "inertia": 3.0, "bond": 8.0, "tide_rate": 6.0,
+               "tide_depth": 5.0, "grain": 7.0, "reso": 5.0, "filter_mode": 3.0, "env_amt": 3.0, "attack": 1.0,
+               "release": 3.0, "set": 2.0}
+
+CURDLE_CASES = [
+    # Four swarms with bonds, clusters, the tide, inertia, heat, both wheels and a twist.
+    ("swarms-48k", dict(CURDLE_BUSY), _events_curdle(), {"rate": 48000, "seed": 51, "settle": 0.1}),
+    ("swarms-96k-2v", {**CURDLE_BUSY, "start": 6.0, "range": 4.0}, _events_curdle(),
+     {"rate": 96000, "seed": 52, "settle": 0.1, "settings": {"voices": 2.0}}),
+]
+
 CASES = {"fivefold": FIVEFOLD_CASES, "kettle": KETTLE_CASES, "skillet": SKILLET_CASES,
-         "colander": COLANDER_CASES, "whisk": WHISK_CASES}
+         "colander": COLANDER_CASES, "whisk": WHISK_CASES, "curdle": CURDLE_CASES}
 SETTING_FLAGS = ("quality", "voices", "slop")
 
 
@@ -298,6 +323,8 @@ def run_case(inst: instruments.Instrument, exe: Path, tmp: Path, name: str, para
                    cwd=ROOT, check=True, capture_output=True)
     native, _ = sf.read(wav, dtype="float32")
     web = np.fromfile(raw, dtype="<f4")
+    if native.ndim == 2:  # stereo: the WASM side writes interleaved frames
+        web = web.reshape(-1, native.shape[1])
     if native.shape != web.shape:
         raise AssertionError(f"{name}: lengths {native.shape} vs {web.shape}")
     d = np.abs(native.astype(np.float64) - web.astype(np.float64))

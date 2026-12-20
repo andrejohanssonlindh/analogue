@@ -1,0 +1,16 @@
+{
+  "sample_rate": 48000,
+  "frames": 384000,
+  "duration_s": 8.0,
+  "peak": 0.19502314925193787,
+  "rms": 0.034745969439008345,
+  "dc": 2.3533317107309198e-11,
+  "non_finite": 0,
+  "settings": [
+    [
+      "voices",
+      4.0
+    ]
+  ],
+  "latency_s": null
+}

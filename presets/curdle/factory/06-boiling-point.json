@@ -1,0 +1,31 @@
+{
+  "format": "curdle-patch",
+  "version": 1,
+  "name": "Boiling Point",
+  "params": {
+    "spread": 3.0,
+    "couple": 3.3,
+    "clusters": 0.0,
+    "twist": 0.0,
+    "heat": 4.0,
+    "inertia": 0.0,
+    "start": 0.0,
+    "set": 1.0,
+    "bond": 0.0,
+    "tide_rate": 4.0,
+    "tide_depth": 3.0,
+    "range": 7.0,
+    "grain": 6.5,
+    "width": 10.0,
+    "cutoff": 8.0,
+    "reso": 0.0,
+    "filter_mode": 0.0,
+    "track": 5.0,
+    "env_amt": 0.0,
+    "attack": 2.0,
+    "decay": 5.0,
+    "sustain": 10.0,
+    "release": 5.0,
+    "volume": 6.89
+  }
+}

@@ -47,7 +47,7 @@ test.describe("MAN.2 the Markdown renderer", () => {
 test("MAN.2 /manual/ lists every manual and shows one", async ({ page }) => {
   await page.goto("./manual/");
   const nav = page.getByRole("navigation", { name: "Manuals" });
-  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Recipe", "Ferment", "Timer", "Supper", "MIDI device"]);
+  await expect(nav.getByRole("link")).toHaveText(["← Analogue", "Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Curdle", "Recipe", "Ferment", "Timer", "Supper", "MIDI device"]);
   await nav.getByRole("link", { name: "Kettle" }).click();
   await expect(page).toHaveURL(/manual\/\?m=kettle$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kettle: user manual");
@@ -63,7 +63,7 @@ test("MAN.2 /manual/ lists every manual and shows one", async ({ page }) => {
 
 test("MAN.2 the lander and each desk instrument and sequencer link to their manual", async ({ page }) => {
   await page.goto("./");
-  for (const id of ["fivefold", "kettle", "skillet", "colander", "whisk"])
+  for (const id of ["fivefold", "kettle", "skillet", "colander", "whisk", "curdle"])
     await expect(page.locator(`[data-instrument="${id}"]`).getByRole("link", { name: "Manual" })).toHaveAttribute("href", new RegExp(`manual/\\?m=${id}$`));
   await page.setViewportSize({ width: 1800, height: 1200 });
   await page.goto("./desk/");

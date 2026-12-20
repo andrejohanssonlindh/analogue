@@ -26,6 +26,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "curdle"
+version = "0.1.0"
+dependencies = [
+ "alloc-guard",
+ "dsp",
+ "kit",
+ "libm",
+ "serde_json",
+]
+
+[[package]]
+name = "curdle-wasm"
+version = "0.1.0"
+dependencies = [
+ "curdle",
+ "kit",
+]
+
+[[package]]
 name = "dsp"
 version = "0.1.0"
 dependencies = [
@@ -144,6 +163,7 @@ name = "render"
 version = "0.1.0"
 dependencies = [
  "colander",
+ "curdle",
  "engine",
  "hound",
  "kettle",

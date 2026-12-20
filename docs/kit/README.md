@@ -112,7 +112,7 @@ engine's cables and settings by that instrument's tables (S5.1a, D-121, DK1.4).
 **Readout units** (`ui/format.ts`): `Hz`, `s`, `semitones`, `semitones above …`, `octaves…`,
 `octaves per second…`, `% duty`, `gain`, `level`, `normalised`, `fraction…`, `wheel…`,
 `noise fraction…`, `arp pattern`, `note division`, `octave span`, `BPM`, `% of step`,
-`% swing`. A new unit is one more line in `formatValue`. A stepped control whose
+`% swing`, `cents`, `degrees`, `× edge`, `Q`. A new unit is one more line in `formatValue`. A stepped control whose
 positions have names lists them in its value block, `"choices": ["A", "B", "C"]`, and the
 readout shows the name (the validator checks one name per step).
 

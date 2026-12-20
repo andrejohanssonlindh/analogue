@@ -24,6 +24,7 @@ import { KettleModule } from "./instruments/kettle";
 import { SkilletModule } from "./instruments/skillet";
 import { ColanderModule } from "./instruments/colander";
 import { WhiskModule } from "./instruments/whisk";
+import { CurdleModule } from "./instruments/curdle";
 import { MODULES, byId } from "./modules";
 import { PreviewModule, type SlotModule } from "./slot";
 import { applyTheme, THEMES, themeById } from "./themes";
@@ -40,6 +41,7 @@ import { KETTLE } from "../instruments/kettle/instrument";
 import { SKILLET } from "../instruments/skillet/instrument";
 import { COLANDER } from "../instruments/colander/instrument";
 import { WHISK } from "../instruments/whisk/instrument";
+import { CURDLE } from "../instruments/curdle/instrument";
 import "./slots.css";
 import "./desk.css";
 import { todoMenu } from "./todo";
@@ -85,9 +87,9 @@ interface Saved {
 }
 
 /** A module with an engine: its own note router (MIDI and computer keys reach it). */
-type Playable = FivefoldModule | KettleModule | SkilletModule | ColanderModule | WhiskModule;
+type Playable = FivefoldModule | KettleModule | SkilletModule | ColanderModule | WhiskModule | CurdleModule;
 const playable = (m: SlotModule | undefined): m is Playable =>
-  m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule;
+  m instanceof FivefoldModule || m instanceof KettleModule || m instanceof SkilletModule || m instanceof ColanderModule || m instanceof WhiskModule || m instanceof CurdleModule;
 /** Takes notes (an instrument, a pedal that plays them, a sequencer): the computer keys
  * and the floating keyboard go where its hook says (DK14.1). */
 const noted = (m: SlotModule | undefined): m is SlotModule => !!m?.hook.keys;
@@ -122,7 +124,7 @@ const EXTRA: Record<string, string> = { output: "Output", input: "Input", probe:
 /** Sequencers (DK10): desk items with no engine and no audio, run in the host. */
 const SEQUENCERS = ["recipe", "ferment", "timer"];
 /** The kinds with a manual in docs/manuals (MAN.2). */
-const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", ...SEQUENCERS, "supper", "mididevice"];
+const MANUAL_KINDS = ["fivefold", "kettle", "skillet", "colander", "whisk", "curdle", ...SEQUENCERS, "supper", "mididevice"];
 /** Each sequencer's check of its saved state (a string says what is wrong). */
 const FACE_CHECK: Record<string, (x: unknown) => string | null> = {
   recipe: (x) => {
@@ -1060,6 +1062,7 @@ function make(id: string, slot: number): SlotModule {
   if (id === "skillet") return new SkilletModule(slot, hooks(slot));
   if (id === "colander") return new ColanderModule(slot, hooks(slot));
   if (id === "whisk") return new WhiskModule(slot, hooks(slot));
+  if (id === "curdle") return new CurdleModule(slot);
   return new PreviewModule(id, byId(id)!, slot, hooks(slot));
 }
 
@@ -1299,7 +1302,7 @@ function removeItem(slot: number): void {
 
 // ---- Scenes (DK2.4). ----
 /** Each instrument's definition, to check a scene's patches before the desk changes. */
-const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK };
+const DEFS: Record<string, InstrumentDef<unknown>> = { fivefold: FIVEFOLD, kettle: KETTLE, skillet: SKILLET, colander: COLANDER, whisk: WHISK, curdle: CURDLE };
 /** An item kind's controls (for a scene's values) and CV jacks (for its desk cables). */
 const controlsOf = (kind: string): Map<string, ControlDef> =>
   new Map((DEFS[kind]?.controls ?? pedalById(kind)?.def.controls ?? (kind === "probe" ? PROBE_CONTROLS : [])).map((c) => [c.id, c]));

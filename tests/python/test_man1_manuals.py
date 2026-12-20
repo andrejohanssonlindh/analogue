@@ -22,6 +22,7 @@ INSTRUMENTS = {
     "skillet": ROOT / "spec" / "skillet" / "controls.json",
     "colander": ROOT / "spec" / "colander" / "controls.json",
     "whisk": ROOT / "spec" / "whisk" / "controls.json",
+    "curdle": ROOT / "spec" / "curdle" / "controls.json",
 }
 ALL = [*INSTRUMENTS, "recipe"]
 PROTECTED = (

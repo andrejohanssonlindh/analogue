@@ -69,4 +69,15 @@ export const INSTRUMENTS: readonly LanderEntry[] = [
     path: "whisk/",
     links: [{ label: "Listening page", path: "whisk/listen/" }],
   },
+  {
+    id: "curdle",
+    name: "Curdle",
+    kind: "Swarm synthesizer",
+    blurb:
+      "Each voice is a crowd of 32 oscillators that pull on each other. Turn up the coupling " +
+      "and the crowd falls into step: breath curdles into tone, the stereo image draws in, " +
+      "clusters lift the note to a harmonic, and held chords tune themselves to pure ratios.",
+    path: "curdle/",
+    links: [{ label: "Listening page", path: "curdle/listen/" }],
+  },
 ];

@@ -80,6 +80,14 @@ DEMOS = {
     "play": lambda: {"duration_s": 5.5, "events": [_set(0.0, "play", 1), _set(4.5, "play", 0)]},
     # Nothing to play: the program sounds by itself (envelopes held open, C5.2).
     "drone": lambda: {"duration_s": 5.0, "events": []},
+    # Curdle (CU1.6): a chord held long enough to curdle and bond, then its release.
+    "chord-hold": lambda: {"duration_s": 9.0, "events": [_on(0, n) for n in CHORD] + [_off(6.5, n) for n in CHORD]},
+    # One low note held long: a far-down swarm of clicks falling into time.
+    "crowd": lambda: {"duration_s": 9.0, "events": [_on(0.0, 48), _off(8.0, 48)]},
+    # A held note with the MOD wheel (coupling) swelling up and back down.
+    "wheel-swell": lambda: {"duration_s": 8.0, "events": [_set(0.0, "mod_wheel", 0.0), _on(0.0, 52)]
+                            + [_set(0.5 + 0.25 * i, "mod_wheel", round(min(i, 24 - i) / 12, 3)) for i in range(25)]
+                            + [_off(7.0, 52)]},
 }
 
 
@@ -101,12 +109,13 @@ K2 = ([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621])
 
 
 def integrated_lufs(x: np.ndarray) -> float:
-    """Mono integrated loudness, LUFS. -inf for silence."""
-    y = lfilter(*K2, lfilter(*K1, x.astype(np.float64)))
+    """Integrated loudness, LUFS: mono, or stereo (frames × 2) as BS.1770 sums the
+    channels' mean squares (left and right weighted 1). -inf for silence."""
+    y = lfilter(*K2, lfilter(*K1, x.astype(np.float64), axis=0), axis=0)
     block, hop = int(0.4 * RATE), int(0.1 * RATE)
     if len(y) < block:
         return float("-inf")
-    z = np.array([np.mean(y[i:i + block] ** 2) for i in range(0, len(y) - block + 1, hop)])
+    z = np.array([np.sum(np.mean(y[i:i + block] ** 2, axis=0)) for i in range(0, len(y) - block + 1, hop)])
     lk = -0.691 + 10 * np.log10(np.maximum(z, 1e-30))
     g = z[lk > -70.0]
     if g.size == 0:

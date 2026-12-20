@@ -48,7 +48,7 @@ function load(): Saved {
 /** Text with the site's pages (/desk/, /kettle/listen/ …) and full URLs as links. */
 function linked(text: string): DocumentFragment {
   const frag = document.createDocumentFragment();
-  const re = /(https?:\/\/\S+[^\s.,;)])|(?<![\w/])(\/(?:desk|kettle|skillet|colander|whisk|fivefold)\/(?:listen\/)?)/g;
+  const re = /(https?:\/\/\S+[^\s.,;)])|(?<![\w/])(\/(?:desk|kettle|skillet|colander|whisk|curdle|fivefold)\/(?:listen\/)?)/g;
   let at = 0;
   for (const m of text.matchAll(re)) {
     frag.append(text.slice(at, m.index));

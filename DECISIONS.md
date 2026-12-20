@@ -209,6 +209,7 @@ and golden-file regenerations need an entry here first.
 - D-201 Colander starts with EG and RHYTHM 1 → SEQ 1 lit (C5.6, 2026-12-20)
 - D-202 SUPPER, the desk's song arranger, and the common item hook it reaches items through (DK14, 2026-12-20)
 - D-203 On one frame, sets and cables reach an engine before notes and actions (DK14.11, 2026-12-20)
+- D-204 Curdle: a swarm synthesizer of coupled phase oscillators (CU1.1, 2026-12-20)
 
 ---
 
@@ -2993,3 +2994,10 @@ Addendum (DK14.8, 2026-12-20): the verifier found SUPPER ran after RECIPE, FERME
 ## D-203 On one frame, sets and cables reach an engine before notes and actions (DK14.11, 2026-12-20)
 Options considered: (a) keep insertion order on a frame (a locked knob's write is queued at the block's end, after every note, so a note on that frame came before a RECIPE lock or a SUPPER change on that knob); (b) queue the song's table writes at once, which fixes SUPPER only; (c) order each frame in `EventQueue.select`: sets and cables first, then notes, actions and the rest, each in insertion order.
 Choice and reason: (c): one rule for every sequencer, so a note hears whatever is set on its own frame (an engine that reads a value at note-on, a unison or arpeggiator switch). seq-queue.spec proves both the rule and the locked-knob case; the 146 sequencer and desk audio specs pass unchanged.
+
+## D-204 Curdle: a swarm synthesizer of coupled phase oscillators (CU1.1, 2026-12-20)
+Options considered: a new physical model (bowed or struck bodies, bubbles in a boiling pot); a chaotic circuit (Chua-style oscillators); spectral modal synthesis with non-physical spectra; a swarm of coupled phase oscillators (Kuramoto–Sakaguchi with inertia, harmonic coupling, noise and n:m coupling between voices).
+Evidence: the others each have instruments or modules that sound like them; no instrument plays the synchronisation transition itself. The swarm's states are audibly different without any filter or waveform change: scattered pulse trains smear their upper harmonics into noise and spread across the stereo field; locked ones sum coherently and draw to the centre; harmonic (m) coupling condenses the crowd into m clusters and lifts the note to its m-th harmonic; n:m coupling between voices pulls an equal-tempered chord into just ratios. 32 oscillators a voice and 4 voices fit the CPU (measured in CU1.3); the oscillators' pulse is a periodic Gaussian at least 1.3 samples wide, band-limited without oversampling.
+Choice and reason: the swarm (docs/instruments/curdle/PLAN.md). COUPLE is scaled by the critical coupling of the current spread (K_c = 2σ·√(2π)/π for a Gaussian spread of σ rad/s, plus a 1.5 Hz floor) so the edge sits at the same knob place for every spread and pitch; the coherent sum's rise is partly compensated so a curdling voice blooms by a few dB instead of 15.
+
+Follow-ups in the same phase (CU1.4, CU1.5, 2026-12-20): a long fuzz run (seed 7, case 132: HEAT, COUPLE, the tide and the mod wheel near full, notes above 100) diverged to NaN: velocity plus heat noise left the phasor rotation's Taylor range and the Newton renormalisation blew up. The phase step of one sample is now clamped to 0.207 turns (1.3 rad; error < 2e-4) after the noise, not only the velocity before it (test the_hottest_swarm_stays_finite; 500 fuzz cases pass). The desk's 16 engine slots are a saved-format constant (Output, Input, the sequencers and devices sit at fixed numbers after them), so a 17th Add-menu kind does not raise it; desk.spec's add-every-kind test removes each engine item after checking it. Stereo instruments in the tools: render_presets' loudness sums the channels' mean squares (BS.1770), wasm_render writes interleaved frames and parity compares them, fuzz checks each channel.

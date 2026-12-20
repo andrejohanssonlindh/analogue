@@ -719,3 +719,9 @@ which HUMAN tasks are waiting. -->
 2026-12-20 DK14.10 PASS a muted engine is silent through an audio cable too (the host mutes its output buffer, which cables read): probe → test pedal → Output, 0 at beat 1 + 240 frames, back after; desk-song-audio 6/6
 2026-12-20 DK14.11 PASS on one frame, sets and cables reach an engine before notes and actions (EventQueue.select, D-203): a SUPPER set on a knob RECIPE locked comes before RECIPE's note on that frame; seq-queue 2/2 (both browsers)
 2026-12-20 DK14.12 PASS the song's set before a sequencer's note, end to end through Dests and the queue (seq-queue); sequencer and desk audio specs 146/146 unchanged
+2026-12-20 CU1.1 PASS Curdle's controls.json (24 knobs, 5 sections, wheels; D-204), registered, tables generated; laws checked against map.rs (22) and test_cu1_controls 3/3
+2026-12-20 CU1.2 PASS the swarm: 32 coupled phase oscillators a voice, edge at COUPLE ≈ 1× (knob 2.5–3.5) for every spread and pitch; locked pitch within a few cents at any twist and spread; clusters 2 drops H1 by 23 dB under H2
+2026-12-20 CU1.3 PASS the engine: 4 voices, BOND tunes a third to 388.6 ¢ and a fifth to 704.1 ¢ (just 386.3/702.0, ET 400/700); renders: flatness 0.016 → 0.0014 and L/R correlation 0.76 → 0.98 as it curdles, A3 at +0.7 ¢; 17× real time native; swarm.rs 12/12, no allocation at 48/96 kHz
+2026-12-20 CU1.4 PASS WASM 106 KB, 15× real time (V8); native/WASM parity exact (max diff 0.0, 48k and 96k); page /curdle/ with the dish; instrument-ui (Curdle) all pass; fuzz 500 cases after the phase-step clamp (one NaN case found and fixed)
+2026-12-20 CU1.5 PASS Curdle on the desk: a MIDI note sounds on both channels; Add → Instruments → Curdle
+2026-12-20 CU1.6 PASS 12 factory programs at −26.0 LUFS median (stereo loudness; Just Chord −24.9, Melt −27.7), peaks ≤ 0.80; listening page /curdle/listen/; manual docs/manuals/curdle.md

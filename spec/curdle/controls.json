@@ -1,0 +1,830 @@
+{
+  "version": 1,
+  "notes": "Curdle: a swarm synthesizer (docs/instruments/curdle/PLAN.md, D-204). A post-original instrument: no hardware facts, so every control cites the design decision. Each voice is a swarm of 32 coupled phase oscillators; the panel sets how they spread, couple, cluster and melt.",
+  "sections": [
+    {
+      "id": "swarm",
+      "label": "Swarm",
+      "row": 1
+    },
+    {
+      "id": "bond",
+      "label": "Bond & Tide",
+      "row": 1
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "row": 2
+    },
+    {
+      "id": "env",
+      "label": "Envelope",
+      "row": 2
+    },
+    {
+      "id": "wheels",
+      "label": "Wheels",
+      "row": 3
+    }
+  ],
+  "controls": [
+    {
+      "id": "spread",
+      "label": "Spread",
+      "label_hw": "SPREAD",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 3
+      },
+      "value": {
+        "unit": "cents",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 400,
+        "note": "standard deviation of the swarm's natural pitches around the note; 36 ¢ at the default"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "couple",
+      "label": "Couple",
+      "label_hw": "COUPLE",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 4
+      },
+      "value": {
+        "unit": "× edge",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 4,
+        "note": "coupling strength in units of the synchronisation edge for the current spread (1 = the critical coupling)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "clusters",
+      "label": "Clusters",
+      "label_hw": "CLUSTERS",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 3,
+        "default": 0
+      },
+      "value": {
+        "unit": "clusters",
+        "curve": "stepped",
+        "at_min": 1,
+        "at_max": 4,
+        "note": "the harmonic of the coupling: the swarm condenses into this many evenly spaced clusters, so the note rises to that harmonic",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 4,
+        "note": "a stepped selector"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "twist",
+      "label": "Twist",
+      "label_hw": "TWIST",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "degrees",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 88,
+        "note": "phase lag of the coupling: shifts the locked pitch and, near 90°, frustrates locking into restless partial order"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "heat",
+      "label": "Heat",
+      "label_hw": "HEAT",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 1.5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "phase noise on every oscillator (temperature); melts order"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "inertia",
+      "label": "Inertia",
+      "label_hw": "INERTIA",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "s",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 0.5,
+        "note": "time constant of each oscillator's frequency: pitches glide as they lock, and locking gains hysteresis"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "start",
+      "label": "Start",
+      "label_hw": "START",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "phase order a note starts with: 0 scattered (a cloud that curdles), 1 aligned (a strike that melts)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "set",
+      "label": "Set",
+      "label_hw": "SET",
+      "section": "swarm",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 1
+      },
+      "value": {
+        "unit": "s",
+        "curve": "squared",
+        "at_min": 0,
+        "at_max": 8,
+        "note": "time the coupling takes to rise after a note starts (an RC to the COUPLE value)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "bond",
+      "label": "Bond",
+      "label_hw": "BOND",
+      "section": "bond",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "coupling between voices at the nearest small-number ratio of their pitches: held chords pull into just intonation"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "tide_rate",
+      "label": "Tide Rate",
+      "label_hw": "TIDE RATE",
+      "section": "bond",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 3
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 0.02,
+        "at_max": 20,
+        "note": "a slow sine that moves the coupling of every voice"
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "tide_depth",
+      "label": "Tide Depth",
+      "label_hw": "TIDE DEPTH",
+      "section": "bond",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "× edge",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 2,
+        "note": "how far the tide moves COUPLE, up and down"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "range",
+      "label": "Range",
+      "label_hw": "RANGE",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 9,
+        "default": 7
+      },
+      "value": {
+        "unit": "octaves",
+        "curve": "stepped",
+        "at_min": -7,
+        "at_max": 2,
+        "note": "octave of the swarm; far down each oscillator is a click, and the swarm is a crowd clapping into time",
+        "choices": [
+          "−7",
+          "−6",
+          "−5",
+          "−4",
+          "−3",
+          "−2",
+          "−1",
+          "0",
+          "+1",
+          "+2"
+        ]
+      },
+      "taper": "stepped",
+      "resolution": {
+        "stored_levels": 10,
+        "note": "a stepped selector"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "grain",
+      "label": "Grain",
+      "label_hw": "GRAIN",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "width of each oscillator's pulse: 0 round (nearly a sine), 1 the narrowest click the sample rate allows"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "width",
+      "label": "Width",
+      "label_hw": "WIDTH",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 8
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "stereo spread of the oscillators; an ordered swarm draws to the centre by itself"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "cutoff",
+      "label": "Cutoff",
+      "label_hw": "CUTOFF",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 8
+      },
+      "value": {
+        "unit": "Hz",
+        "curve": "exp",
+        "at_min": 20,
+        "at_max": 20000
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "reso",
+      "label": "Resonance",
+      "label_hw": "RESONANCE",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "Q",
+        "curve": "exp",
+        "at_min": 0.5,
+        "at_max": 12
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "filter_mode",
+      "label": "LP-BP",
+      "label_hw": "LP-BP",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "low-pass (0) to band-pass (1)"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "track",
+      "label": "Key Track",
+      "label_hw": "KEY TRACK",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "cutoff follows the note: 1 = one octave per octave"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "env_amt",
+      "label": "Env Amt",
+      "label_hw": "ENV AMT",
+      "section": "voice",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      "value": {
+        "unit": "octaves",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 6,
+        "note": "the envelope opens the cutoff by up to 6 octaves"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false,
+      "size": "small"
+    },
+    {
+      "id": "attack",
+      "label": "Attack",
+      "label_hw": "ATTACK",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 2
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.001,
+        "at_max": 10
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "decay",
+      "label": "Decay",
+      "label_hw": "DECAY",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.005,
+        "at_max": 20
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "sustain",
+      "label": "Sustain",
+      "label_hw": "SUSTAIN",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 10
+      },
+      "value": {
+        "unit": "normalised",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "label_hw": "RELEASE",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 5
+      },
+      "value": {
+        "unit": "s",
+        "curve": "exp",
+        "at_min": 0.005,
+        "at_max": 20
+      },
+      "taper": "exponential",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "label_hw": "VOLUME",
+      "section": "env",
+      "kind": "knob",
+      "scope": "patch",
+      "programmable": true,
+      "panel": {
+        "min": 0,
+        "max": 10,
+        "default": 7
+      },
+      "value": {
+        "unit": "level",
+        "curve": "audio",
+        "at_min": 0,
+        "at_max": 1
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "pitch_wheel",
+      "label": "Pitch",
+      "label_hw": "PITCH",
+      "section": "wheels",
+      "kind": "wheel",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "detent": 0
+      },
+      "value": {
+        "unit": "semitones",
+        "curve": "linear",
+        "at_min": -2,
+        "at_max": 2
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    },
+    {
+      "id": "mod_wheel",
+      "label": "Mod",
+      "label_hw": "MOD",
+      "section": "wheels",
+      "kind": "wheel",
+      "scope": "performance",
+      "programmable": false,
+      "panel": {
+        "min": 0,
+        "max": 1,
+        "default": 0
+      },
+      "value": {
+        "unit": "wheel-mod amount",
+        "curve": "linear",
+        "at_min": 0,
+        "at_max": 1,
+        "note": "adds up to 3 × edge of coupling to every voice"
+      },
+      "taper": "linear",
+      "resolution": {
+        "stored_levels": null,
+        "note": "continuous"
+      },
+      "sources": [
+        "D-204"
+      ],
+      "unverified": false
+    }
+  ]
+}

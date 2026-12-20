@@ -223,3 +223,12 @@ def test_fuzz_works_for_another_instrument(tmp_path, monkeypatch):
     finally:
         fuzz.use_instrument("fivefold")
     assert fuzz.make_case(random.Random(5), 0, 1.0)["patch"]["format"] == "fivefold-patch"
+
+
+def test_check_audio_checks_each_stereo_channel():
+    """CU1.4: a stereo render is checked channel by channel."""
+    sr = 48000
+    x = np.zeros((sr, 2))
+    x[100, 1] = np.nan
+    assert fuzz.check_audio(x, sr) == ["ch1: non-finite samples: 1"]
+    assert fuzz.check_audio(np.zeros((sr, 2)), sr) == []

@@ -1,0 +1,101 @@
+{
+  "bank": "Factory",
+  "presets": [
+    {
+      "file": "factory/01-first-curd.json",
+      "name": "First Curd",
+      "category": "swarm",
+      "demo": "hold",
+      "notes": "The init sound: a note starts as a cloud of 32 detuned pulses and falls into step within a second. Turn COUPLE below the middle third and it stays a cloud; above, it locks faster and brighter.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/02-slow-set.json",
+      "name": "Slow Set",
+      "category": "swarm",
+      "demo": "hold",
+      "notes": "SET at four seconds: the coupling rises slowly, so a held note drifts as breath and hiss, flickers, and then condenses into a buzzing tone while its stereo image draws in to the middle.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/03-whey-choir.json",
+      "name": "Whey Choir",
+      "category": "pad",
+      "demo": "chord-hold",
+      "notes": "CLUSTERS 2: each voice condenses into two opposite clumps, so its fundamental cancels and the chord rises an octave as it curdles. Round pulses, a slow attack. Try CLUSTERS 3 for the twelfth.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/04-just-chord.json",
+      "name": "Just Chord",
+      "category": "pad",
+      "demo": "chord-hold",
+      "notes": "BOND at full: the voices pull on each other at the nearest small ratios, so the equal-tempered chord slides into just intonation as it curdles and its beating stops. Play a third and listen to it settle.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/05-melt.json",
+      "name": "Melt",
+      "category": "pluck",
+      "demo": "bells",
+      "notes": "START at full and COUPLE below the edge: each note is struck with every oscillator in step, a bright buzz that melts into a scattered shimmer, the upper harmonics first, as the spread and heat pull it apart.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/06-boiling-point.json",
+      "name": "Boiling Point",
+      "category": "swarm",
+      "demo": "hold",
+      "notes": "Right at the edge with some heat: a finite crowd cannot decide. The note flickers between breath and tone on its own, and the tide moves it across the edge and back.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/07-frustrated.json",
+      "name": "Frustrated",
+      "category": "pad",
+      "demo": "chord",
+      "notes": "TWIST near 80°: the coupling arrives late, so the swarm can never quite agree. Groups form, break and re-form: a restless, grainy chord that never settles.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/08-applause.json",
+      "name": "Applause",
+      "category": "crowd",
+      "demo": "crowd",
+      "notes": "RANGE six octaves down: each oscillator is a click, a few times a second. A held note is a crowd clapping out of time that falls into time with itself, like an audience asking for an encore.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/09-cicada-field.json",
+      "name": "Cicada Field",
+      "category": "crowd",
+      "demo": "crowd",
+      "notes": "Four octaves down with CLUSTERS 3 and heat: clicks at the edge of a buzz, three groups that chase each other in turn. The tide wakes and settles the field.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/10-glide-bass.json",
+      "name": "Glide Bass",
+      "category": "bass",
+      "demo": "bass",
+      "notes": "INERTIA gives every oscillator a heavy frequency: the swarm's pitches glide into the lock after each note, a growl that settles. One octave down, the envelope opens the filter.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/11-harmonic-ladder.json",
+      "name": "Harmonic Ladder",
+      "category": "lead",
+      "demo": "wheel-swell",
+      "notes": "CLUSTERS 3 with COUPLE just under the edge: the MOD wheel adds coupling, so pushing it curdles the note up onto its third harmonic and letting go melts it back down.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    },
+    {
+      "file": "factory/12-tide-pool.json",
+      "name": "Tide Pool",
+      "category": "pad",
+      "demo": "chord-hold",
+      "notes": "A slow tide (a few seconds a cycle) sweeps the coupling over the edge and back: the chord breathes between a wide cloud and a narrow, bonded tone.",
+      "level_note": "VOLUME set to level the bank (ours)"
+    }
+  ]
+}

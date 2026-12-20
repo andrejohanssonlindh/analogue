@@ -8,7 +8,7 @@ import "./manual.css";
 const files = import.meta.glob("../../../docs/manuals/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 /** Each manual by its id (the file name), in the index's order. */
 export const MANUALS: { id: string; title: string; text: string }[] = [];
-const ORDER = ["fivefold", "kettle", "skillet", "colander", "whisk", "recipe", "ferment", "timer", "supper", "mididevice"];
+const ORDER = ["fivefold", "kettle", "skillet", "colander", "whisk", "curdle", "recipe", "ferment", "timer", "supper", "mididevice"];
 for (const [path, text] of Object.entries(files)) {
   const id = /([\w-]+)\.md$/.exec(path)![1];
   if (id === "README") continue;

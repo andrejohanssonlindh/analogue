@@ -101,7 +101,7 @@ test("DK8.2: the Add menu is in groups, each with its heading", async ({ page })
   await page.locator(".desk-add summary").click();
   const menu = page.getByRole("group", { name: "Add to the desk" });
   const want: Record<string, string[]> = {
-    Instruments: ["Fivefold", "Kettle", "Skillet", "Colander", "Whisk"],
+    Instruments: ["Fivefold", "Kettle", "Skillet", "Colander", "Whisk", "Curdle"],
     Effects: ["Sieve", "Bitcrush", "Chorus", "Reverb", "Delay", "Fray"],
     Recorders: ["Tape", "Reel"],
     "Loopers and samplers": ["Tangle", "Spool", "Crumb"],
@@ -127,12 +127,20 @@ test("DK8.9: every kind in the Add menu adds itself", async ({ page }) => {
   await fresh(page);
   const kinds = await page.locator(".desk-add-list button[data-add]").evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.add!));
   expect(kinds.length).toBeGreaterThan(15);
+  // More kinds than the desk's 16 engine slots (CU1.5): each engine item is removed again
+  // once it is there; the others stay.
+  const kept: string[] = [];
   for (const kind of kinds) {
     await page.locator(".desk-add summary").click();
     await page.locator(`.desk-add-list button[data-add="${kind}"]`).click();
     await expect.poll(async () => (await items(page)).some((i) => i.kind === kind), kind).toBe(true);
+    const it = (await items(page)).find((i) => i.kind === kind)!;
+    if (it.slot < 16) {
+      await page.evaluate((s) => (window as unknown as { desk: { remove(s: number): void } }).desk.remove(s), it.slot);
+      await expect.poll(async () => (await items(page)).some((i) => i.kind === kind), kind).toBe(false);
+    } else kept.push(kind);
   }
-  expect((await items(page)).map((i) => i.kind).sort()).toEqual([...kinds].sort());
+  expect((await items(page)).map((i) => i.kind).sort()).toEqual(kept.sort());
 });
 
 test("DK8.9: a desk saved before panels grew is spread out once, keeping its order; a newer desk is left as it is", async ({ page }) => {

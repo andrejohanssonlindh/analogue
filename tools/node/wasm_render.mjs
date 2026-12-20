@@ -1,7 +1,8 @@
 // P10.6: render a patch + events file with the WASM module, the way crates/render does it
 // natively (same order: init, settings, patch, settle; events applied at the frame
-// round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE mono.
-// Any instrument module built with kit::export_wasm! (ABI 11; the left/mono output).
+// round(t * rate), blocks split at events and at 128 frames). Output: raw f32 LE, mono, or
+// interleaved left/right for an engine with stereo out (inst_audio_out_channels 2, CU1.4).
+// Any instrument module built with kit::export_wasm! (ABI 11).
 // Usage: node tools/node/wasm_render.mjs <module.wasm> <patch.json> <events.json> <out.f32>
 //          [--rate 48000] [--seed 0] [--settle 0.5] [--init <init_patch.json>]
 //          [--settings v0,v1,...]      every setting, in the engine's SETTINGS order
@@ -84,7 +85,10 @@ x.inst_settle(opt.settle);
 const evs = [...events.events].sort((a, b) => a.t - b.t);
 const at = (e) => Math.round(e.t * opt.rate);
 const frames = Math.round(events.duration_s * opt.rate);
-const out = new Float32Array(frames);
+// The output buffer holds the left channel, then the right one at BLOCK (kit MAX_FRAMES).
+const BLOCK = 128;
+const channels = x.inst_audio_out_channels();
+const out = new Float32Array(frames * channels);
 let pos = 0;
 let next = 0;
 while (pos < frames) {
@@ -113,7 +117,14 @@ while (pos < frames) {
   const untilEvent = next < evs.length ? at(evs[next]) - pos : Infinity;
   const n = Math.min(128, frames - pos, untilEvent);
   x.inst_process(n);
-  out.set(new Float32Array(x.memory.buffer, x.inst_out_ptr(), n), pos);
+  if (channels === 1) out.set(new Float32Array(x.memory.buffer, x.inst_out_ptr(), n), pos);
+  else {
+    const b = new Float32Array(x.memory.buffer, x.inst_out_ptr(), 2 * BLOCK);
+    for (let f = 0; f < n; f++) {
+      out[2 * (pos + f)] = b[f];
+      out[2 * (pos + f) + 1] = b[BLOCK + f];
+    }
+  }
   pos += n;
 }
 writeFileSync(outPath, Buffer.from(out.buffer));
