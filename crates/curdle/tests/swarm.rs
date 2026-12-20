@@ -299,6 +299,9 @@ fn a_voice_count_change_leaves_no_stuck_notes() {
         assert!((0..4).any(|v| e.voice_state(v, 1).2));
         e.note_off(60);
         e.process(&mut buf);
-        assert!((0..4).all(|v| !e.voice_state(v, 1).2), "{from} -> {to} after");
+        assert!(
+            (0..4).all(|v| !e.voice_state(v, 1).2),
+            "{from} -> {to} after"
+        );
     }
 }

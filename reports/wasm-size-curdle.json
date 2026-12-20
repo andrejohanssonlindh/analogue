@@ -1,5 +1,5 @@
 {
-  "bytes": 106241,
+  "bytes": 105436,
   "exports": [
     "inst_abi_version",
     "inst_apply_settings",
@@ -52,7 +52,7 @@
   "module": "curdle_wasm.wasm",
   "sections": {
     "1": 249,
-    "10": 75191,
+    "10": 74386,
     "11": 23783,
     "3": 117,
     "4": 5,
