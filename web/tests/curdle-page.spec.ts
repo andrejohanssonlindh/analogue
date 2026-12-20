@@ -51,3 +51,14 @@ test("with COUPLE at zero the note stays a cloud", async ({ page }) => {
   expect(Math.max(...seen)).toBeGreaterThanOrEqual(0);
   expect(Math.max(...seen)).toBeLessThan(40);
 });
+
+test("the voices setting turns the unused rings off", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog").getByLabel("Voices").selectOption("2");
+  await page.keyboard.press("Escape");
+  await note(page, true);
+  for (const v of ["3", "4"]) await expect(page.locator(`.dish-order[data-voice="${v}"]`)).toHaveText("off");
+  await expect.poll(() => order(page), { timeout: 10_000 }).toBeGreaterThan(80);
+  await note(page, false);
+});

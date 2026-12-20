@@ -202,7 +202,9 @@ impl Engine {
         if n != self.n_voices {
             self.n_voices = n;
             self.alloc = Allocator::new(n);
-            for v in &mut self.voices[n..] {
+            // The new allocator knows no held keys: release every voice (as Fivefold does),
+            // or the held ones would never see their note-off.
+            for v in &mut self.voices {
                 v.env.gate(false);
             }
         }

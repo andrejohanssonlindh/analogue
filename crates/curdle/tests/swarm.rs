@@ -271,3 +271,34 @@ fn the_hottest_swarm_stays_finite() {
         );
     }
 }
+
+/// Changing the voice count with notes held releases them all: no voice is left sounding
+/// after its keys are up (the page's CPU governor lowers it under load; verifier CU1.8).
+#[test]
+fn a_voice_count_change_leaves_no_stuck_notes() {
+    for (from, to) in [(4.0, 3.0), (4.0, 2.0), (2.0, 4.0)] {
+        let mut e = Engine::new(FS, 1);
+        e.set("couple", 6.0);
+        e.set("release", 0.0);
+        Instrument::set_settings(&mut e, &[from]);
+        for n in [48, 52, 55, 59] {
+            e.note_on(n, 100);
+        }
+        let mut buf = vec![0.0f32; 48_000];
+        e.process(&mut buf);
+        Instrument::set_settings(&mut e, &[to]);
+        for n in [48, 52, 55, 59] {
+            e.note_off(n);
+        }
+        e.process(&mut buf);
+        let sounding: Vec<bool> = (0..4).map(|v| e.voice_state(v, 1).2).collect();
+        assert_eq!(sounding, [false; 4], "{from} -> {to}");
+        // And the new count plays and releases as usual.
+        e.note_on(60, 100);
+        e.process(&mut buf[..4800]);
+        assert!((0..4).any(|v| e.voice_state(v, 1).2));
+        e.note_off(60);
+        e.process(&mut buf);
+        assert!((0..4).all(|v| !e.voice_state(v, 1).2), "{from} -> {to} after");
+    }
+}
