@@ -1,9 +1,11 @@
 // Curdle as a desk item (CU1.5): its panel and programs on the desk's engine host, played
 // from MIDI and the keyboard. Audio out only (stereo): it has no patch bay. Its page
-// (instruments/curdle/main.ts) adds settings, the key map and the dish; a slot runs at
-// the engine's default settings (4 voices).
+// (instruments/curdle/main.ts) adds settings and the key map; a slot runs at the engine's
+// default settings (4 voices). The dish (the swarms drawn live) is its extra view, below
+// the panel behind the header's Dish button (CU1.11).
 
 import { CURDLE } from "../../instruments/curdle/instrument";
+import { Dish } from "../../instruments/curdle/dish";
 import type { EngineHost } from "../../kit/audio/host";
 import type { Synth } from "../../kit/audio/synth";
 import { NoteRouter } from "../../kit/input/notes";
@@ -33,6 +35,20 @@ export class CurdleModule implements SlotModule {
   synth?: Synth;
   readonly router = new NoteRouter();
   private host?: EngineHost;
+  private readonly dish: Dish;
+  private dishShown = false;
+  readonly extra = {
+    label: "◉ Dish",
+    name: "the dish",
+    show: (on: boolean) => {
+      this.dishShown = on;
+      this.dish.root.hidden = !on;
+      if (on) {
+        this.dish.resize();
+        if (this.synth?.indicators.length) this.dish.update(this.synth.indicators);
+      }
+    },
+  };
 
   constructor(readonly slot: number) {
     let programs: ProgramsView | undefined;
@@ -57,6 +73,9 @@ export class CurdleModule implements SlotModule {
       undefined,
       { dropdown: true, idSuffix: `-slot${slot + 1}` },
     );
+    this.dish = new Dish(`dish-title-slot${slot + 1}`);
+    this.dish.root.hidden = true;
+    this.panel.root.append(this.dish.root);
   }
 
   get header(): HTMLElement[] {
@@ -70,11 +89,16 @@ export class CurdleModule implements SlotModule {
     for (const [id, v] of this.panel.values()) s.set(id, v);
     this.synth = s;
     this.router.attach(s);
+    // Only a shown dish draws.
+    s.onIndicators = (v) => {
+      if (this.dishShown) this.dish.update(v);
+    };
   }
 
   dispose(): void {
     this.router.allOff("midi");
     this.router.attach(undefined);
+    this.dish.dispose();
     if (this.synth) void this.host?.remove(this.slot);
     this.synth = undefined;
   }

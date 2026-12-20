@@ -419,3 +419,29 @@ test("the lander links the desk", async ({ page }) => {
   await page.getByRole("link", { name: "desk" }).click();
   await expect(page).toHaveURL(/\/desk\/$/);
 });
+
+test("CU1.11: Curdle's dish on the desk, hidden until its header button shows it; the desk keeps which", async ({ page }) => {
+  await fresh(page, { "desk.v1": deskItems(["curdle", "curdle"]) });
+  const cell = page.locator('.slot[data-slot="0"]');
+  const toggle = cell.getByRole("button", { name: "Curdle 1: show the dish" });
+  const dish = cell.locator(".dish");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(dish).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(dish).toBeVisible();
+  // Its canvas is sized to its laid-out width, and each item's dish has its own title.
+  expect(await dish.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(100);
+  await expect(page.locator("#dish-title-slot1")).toHaveCount(1);
+  await expect(page.locator("#dish-title-slot2")).toHaveCount(1);
+  await expect(page.locator('.slot[data-slot="1"] .dish')).toBeHidden();
+  // Kept over a reload.
+  await page.reload();
+  await expect(cell.locator(".dish")).toBeVisible();
+  await expect(page.locator('.slot[data-slot="1"] .dish')).toBeHidden();
+  await cell.getByRole("button", { name: "Curdle 1: show the dish" }).click();
+  await expect(cell.locator(".dish")).toBeHidden();
+  await page.reload();
+  await expect(cell.locator(".dish")).toBeHidden();
+  expect((await items(page)).every((it) => !("extra" in it))).toBe(true);
+});

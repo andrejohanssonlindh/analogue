@@ -2,9 +2,11 @@
 // voice, its 32 oscillators as dots at their phase relative to the voice's mean phase
 // (0 at the top). A scattered swarm's dots circle apart; as it curdles they gather into
 // one clump (or, with CLUSTERS m, into m clumps). Each dot leaves a short trail; a voice's
-// brightness is its envelope. Beside it, an order bar a voice (R, 0–100 %).
+// brightness is its envelope. Beside it, an order bar a voice (R, 0–100 %). The page shows
+// it always; the desk item behind its header button (CU1.11).
 
 import { INDICATOR, OSCILLATORS } from "./instrument";
+import "./dish.css";
 
 const COLORS = ["#cfe07a", "#f0d9a6", "#e8a35a", "#d98a9a"];
 const VOICES = 4;
@@ -20,17 +22,19 @@ export class Dish {
   private lastText = 0;
   /** The number of voices the engine plays (the voices setting). */
   voices = VOICES;
+  private readonly onResize = () => this.resize();
 
-  constructor() {
+  /** `id`: its title's element id (one a page: the desk has a dish an item). */
+  constructor(id = "dish-title") {
     this.root.className = "dish";
-    this.root.setAttribute("aria-labelledby", "dish-title");
+    this.root.setAttribute("aria-labelledby", id);
     this.canvas.setAttribute("role", "img");
     this.canvas.setAttribute("aria-label", "The dish: each voice's 32 oscillators as dots on a ring; they gather as the swarm curdles");
     this.ctx = this.canvas.getContext("2d");
     const legend = document.createElement("div");
     legend.className = "dish-legend";
     const title = document.createElement("p");
-    title.id = "dish-title";
+    title.id = id;
     title.innerHTML = "<strong>The dish</strong>: every oscillator of every voice. Scattered dots are a cloud; gathered dots are a curdled tone.";
     const grid = document.createElement("div");
     grid.className = "dish-bars";
@@ -53,7 +57,7 @@ export class Dish {
     legend.append(title, grid);
     this.root.append(this.canvas, legend);
     this.resize();
-    window.addEventListener("resize", () => this.resize());
+    window.addEventListener("resize", this.onResize);
     this.draw(true);
   }
 
@@ -78,8 +82,17 @@ export class Dish {
     }
   }
 
-  private resize(): void {
-    const css = this.canvas.getBoundingClientRect().width || 220;
+  /** Stop drawing and listening (the desk item went away). */
+  dispose(): void {
+    window.removeEventListener("resize", this.onResize);
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  /** Size the canvas to its laid-out width (unscaled: the desk zooms with a transform);
+   * call it when a hidden dish is shown. */
+  resize(): void {
+    const css = this.canvas.clientWidth || 220;
     const px = Math.round(css * (window.devicePixelRatio || 1));
     if (this.canvas.width !== px) {
       this.canvas.width = px;

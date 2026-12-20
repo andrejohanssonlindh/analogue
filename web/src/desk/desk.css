@@ -630,7 +630,8 @@ body {
   color: inherit;
   cursor: pointer;
 }
-.desk-clock-toggle[aria-pressed="true"] {
+.desk-clock-toggle[aria-pressed="true"],
+.desk-extra-toggle[aria-pressed="true"] {
   background: #3d5a2a;
   border-color: #7fbf5a;
 }

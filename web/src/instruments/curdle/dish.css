@@ -1,0 +1,59 @@
+/* The dish (dish.ts): every voice's swarm as dots on its ring; an order bar per voice.
+ * Shared by Curdle's page and its desk item (CU1.11). */
+.dish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 8px 12px;
+  border: 1px solid #4a4237;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 45%, #2a251d 0%, #17140f 75%);
+}
+.dish[hidden] {
+  display: none;
+}
+.dish canvas {
+  width: 220px;
+  height: 220px;
+  flex: 0 0 auto;
+}
+.dish-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #b8ae9c;
+  min-width: 12rem;
+  max-width: 26rem;
+}
+.dish-legend p {
+  margin: 0;
+}
+.dish-bars {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+.dish-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #2f2a22;
+  overflow: hidden;
+}
+.dish-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--voice);
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .dish canvas {
+    width: 140px;
+    height: 140px;
+  }
+  .dish-legend > p {
+    display: none;
+  }
+}

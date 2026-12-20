@@ -77,6 +77,8 @@ export interface ItemState {
   bay?: "left";
   /** It follows the desk clock (DK8.14); absent: its own. */
   clock?: "desk";
+  /** Its extra view is shown (SlotModule.extra, CU1.11); absent: hidden. */
+  extra?: true;
 }
 interface Saved {
   /** 2 from DK8.5 on (panels at one scale); older desks are spread out once (DK8.9). 3
@@ -214,6 +216,7 @@ function loadDesk(): Saved {
       if (!themeOk(it.theme, "desk")) it.theme = "desk";
       if (it.bay !== "left") delete it.bay;
       if (it.clock !== "desk") delete it.clock;
+      if (it.extra !== true) delete it.extra;
     }
     return { items, theme: themeOk(raw.theme) ? raw.theme : "black" };
   }
@@ -1673,6 +1676,25 @@ function build(slot: number): void {
     t.setAttribute("aria-pressed", String(it.clock === "desk"));
     t.title = "Run on the desk's PLAY / STOP and tempo";
     t.addEventListener("click", () => setClock([slot], it.clock !== "desk"));
+    head.append(t);
+  }
+  const x = m instanceof PedalModule ? undefined : m.extra;
+  if (x) {
+    // CU1.11: an item's extra view (Curdle's dish), shown or hidden, one click; kept.
+    const t = button("desk-extra-toggle", x.label, `${nameOf(slot)}: show ${x.name}`);
+    t.title = `Show or hide ${x.name}`;
+    const show = (on: boolean) => {
+      t.setAttribute("aria-pressed", String(on));
+      x.show(on);
+    };
+    show(!!it.extra);
+    t.addEventListener("click", () => {
+      if (it.extra) delete it.extra;
+      else it.extra = true;
+      show(!!it.extra);
+      save();
+      drawCables();
+    });
     head.append(t);
   }
   if (MANUAL_KINDS.includes(it.kind)) {

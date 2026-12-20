@@ -234,5 +234,17 @@ test("Curdle on the desk (CU1.5): a MIDI note on its channel sounds in stereo", 
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { desk: { slots: { synth?: unknown }[] } }).desk.slots[0]?.synth), { timeout: 10_000 }).toBe(true);
   await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x90, 48, 110]));
   await expect.poll(async () => Math.min(...(await levels())), { timeout: 10_000 }).toBeGreaterThan(0.01);
+  // CU1.11: shown, its dish draws the sounding swarm (lit pixels on the canvas).
+  await slot(page, 0).getByRole("button", { name: /show the dish/ }).click();
+  const lit = () =>
+    slot(page, 0)
+      .locator(".dish canvas")
+      .evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let k = 3; k < d.length; k += 4) if (d[k] > 128) n++;
+        return n;
+      });
+  await expect.poll(lit, { timeout: 10_000 }).toBeGreaterThan(50);
   await page.evaluate(() => (window as unknown as { desk: { midiIn: (d: number[]) => void } }).desk.midiIn([0x80, 48, 0]));
 });

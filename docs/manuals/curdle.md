@@ -73,7 +73,7 @@ The dish above the panel draws every swarm as it plays. Each voice has a ring, a
 
 ## 6. On the desk
 
-Add Curdle from the desk's Add menu. The desk item has the same panel and programs as the page. The page's Settings (voices, MIDI channel, seed) do not apply on the desk: a desk item always has four voices. Curdle has no patch bay. Its stereo audio output goes to the desk's Output, or by an audio cable into a pedal. Recipe, Ferment and Supper can play it and move its knobs like any other instrument. A Recipe lane on **COUPLE** or **CLUSTERS** makes a rhythm of curdling and melting.
+Add Curdle from the desk's Add menu. The desk item has the same panel and programs as the page. The **◉ Dish** button in the item's header shows the dish below the panel, or hides it again. The desk remembers which. The page's Settings (voices, MIDI channel, seed) do not apply on the desk: a desk item always has four voices. Curdle has no patch bay. Its stereo audio output goes to the desk's Output, or by an audio cable into a pedal. Recipe, Ferment and Supper can play it and move its knobs like any other instrument. A Recipe lane on **COUPLE** or **CLUSTERS** makes a rhythm of curdling and melting.
 
 ## 7. Settings
 

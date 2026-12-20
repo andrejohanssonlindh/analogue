@@ -46,6 +46,9 @@ export interface SlotModule {
   readonly bay?: PatchBayView;
   /** Extra controls for the slot's header bar. */
   readonly header: HTMLElement[];
+  /** A view it can show beside its panel or hide, one header button; the desk keeps which
+   * (ItemState.extra; CU1.11: Curdle's dish). `label` is the button's text, `name` the view's. */
+  readonly extra?: { label: string; name: string; show(on: boolean): void };
   /** Its programs (instruments): a desk scene keeps and restores the sound through it. */
   readonly programs?: ProgramsView;
   /** What it can do, for scenes, sequencers and SUPPER (DK14.1). */

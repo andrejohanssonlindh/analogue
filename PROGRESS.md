@@ -744,3 +744,4 @@ which HUMAN tasks are waiting. -->
 2026-12-20 CU1.8 PASS phase CU1 verifier sign-off, feature mode, base 59dab56: first run FAIL (a voice-count change with notes held left them stuck, rms 0.131 after release; fixed in 97cc177, every voice released), re-run PASS; follow-ups CU1.9 CU1.10
 2026-12-20 CU1.9 PASS a note-on's early control step counts only the frames that passed: the tide after 40 note-ons in 1 s within one control period of none (was 0.0059 turns off); factory renders bit-identical
 2026-12-20 CU1.10 PASS the engine's unused seeded RNG draw removed; all 12 factory renders bit-identical (sha256), parity exact
+2026-12-20 CU1.11 PASS Curdle's dish on the desk item behind a DISH header button, kept per item; a held note lights the dish (desk-audio), hidden/shown/reload (desk.spec)
